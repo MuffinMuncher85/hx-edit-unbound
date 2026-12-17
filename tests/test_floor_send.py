@@ -11,6 +11,7 @@ import unittest
 from unittest import mock
 import zipfile
 
+import capture_icons
 import floor_capture_store
 import floor_send
 import floor_store
@@ -202,6 +203,116 @@ class FloorSendTests(unittest.TestCase):
         self.assertFalse(floor_send.floor_state(lib, FakeMemory(), settings)['pending'])
         settings['floorLook']['assign']['default'] = 'space'
         self.assertTrue(floor_send.floor_state(lib, FakeMemory(), settings)['pending'])
+
+    def floor_tools(self, contract):
+        """A Floor tools checkout of that store_input CONTRACT: settings that name it."""
+        tools = self.root / f'tools-{contract}'
+        (tools / 'helix-floor' / 'floor' / 'auto').mkdir(parents=True, exist_ok=True)
+        (tools / 'helix-floor' / 'floor' / 'auto' / 'floor_look.py').write_text('')
+        (tools / 'helix-floor' / 'floor' / 'store_input.py').write_text(f'FORMAT = 1\nCONTRACT = {contract}\n')
+        return {'floorTools': str(tools)}
+
+    def kinds_floor(self):
+        """store_floor's library with gear on its captures, and the store's LIST of this launch: its numbers and one no
+        library capture holds (21, by its name)."""
+        library, memory, numbers, entries = self.store_floor()
+        for identity, gear in zip(sorted(entries), ('pedal', 'amp', 'amp-cab', 'cab', '', 'amp')):
+            entries[identity]['gear'] = gear
+        self.listed([floor_capture_store.StoreEntry(idx=n, cid=bytes([n]) * 16) for n in numbers.values()] +
+                    [floor_capture_store.StoreEntry(idx=21, cid=b'\x15' * 16, name='Tube Screamer Gain4', kind=1)])
+        return library, memory, entries
+
+    def test_the_capture_kinds_go_only_to_floor_tools_that_write_them(self):
+        """nam.kinds (hx-unbound-floor CONTRACT 9) for the Floor's NAM list tabs: with older tools the file is as before
+        (they would ignore it, but the look's hash would change and stay unsent); with CONTRACT 9 every number the look
+        lists has its kind, an emptied one 0."""
+        library, memory, _ = self.kinds_floor()
+        for contract in (8, floor_send.KINDS_CONTRACT):
+            settings = dict(self.floor_tools(contract), floorStoreSeen=True)
+            self.assertEqual(floor_send.kinds_on(settings), contract >= 9)
+            store = floor_send.store_contents(library, memory, settings)
+            if contract < 9:
+                self.assertNotIn('kinds', store['nam'])
+                continue
+            kinds = store['nam']['kinds']
+            self.assertEqual(set(kinds), set(store['nam']['slots']))                       # every number, 1..128
+            self.assertEqual({k: v for k, v in kinds.items() if v},
+                             {'5': 3, '7': 1, '9': 2, '11': 4, '21': 3})               # (13: no gear; the rest empty)
+        # by User IR slot: the remembered slots only (a capture the library doesn't keep goes by its name)
+        settings = self.floor_tools(9)
+        store = floor_send.store_contents(library, memory, settings)
+        self.assertEqual(set(store['nam']['kinds']), set(store['nam']['slots']))
+        self.assertEqual(store['nam']['kinds'], {k: floor_store.floor_kind(capture_icons.gear_of(name)) for k, name in
+                                                 (('3', 'Klon Full'), ('9', 'Deluxe Reverb'))})
+        # and a look's file keeps them, also with a record from before the capture set (look_store drops slots, not kinds)
+        self.assertEqual(floor_send.look_store(store, {})['nam']['kinds'], store['nam']['kinds'])
+
+    def test_a_changed_kind_alone_is_a_look_and_a_look_applied_before_kinds_is_one_look_not_a_send(self):
+        library, memory, entries = self.kinds_floor()
+        old = dict(self.floor_tools(8), floorStoreSeen=True)
+        new = dict(self.floor_tools(9), floorStoreSeen=True)
+        (self.root / floor_send.SENT_FILE).write_text(json.dumps({'written': '2026-12-02T20:00:00', 'scenes': ['studio'],
+                                                                  'captures': {'set': {'id': 'x', 'version': 1, 'ids': ['a']}}}))
+        # a look applied with tools before CONTRACT 9 (floor-look.json without kinds), and those tools still: in step
+        floor_send.mark_applied(floor_send.store_contents(library, memory, old), self.root)
+        self.assertNotIn('kinds', floor_send._read(self.root / floor_send.LOOK_FILE))
+        self.assertFalse(floor_send.floor_state(library, memory, old)['pending'])
+        entries['b' * 64]['gear'] = 'pedal'                         # (a kind changed: older tools write none, so nothing waits)
+        self.assertFalse(floor_send.floor_state(library, memory, old)['pending'])
+        # tools of CONTRACT 9: one ordinary look (pending, nothing that needs Update your Floor), then in step
+        state = floor_send.floor_state(library, memory, new)
+        self.assertTrue(state['pending'])
+        stale = floor_send.floor_state(library, memory, old)['stale']     # (what a send would bring: kinds are not in it)
+        self.assertEqual(state['stale'], stale)
+        self.assertEqual(floor_send.unsent(None, store := floor_send.store_contents(library, memory, new), new),
+                         floor_send.unsent(None, floor_send.store_contents(library, memory, old), old))
+        store = floor_send.store_contents(library, memory, new)
+        with mock.patch.object(floor_send, 'readiness', return_value=(True, [])), \
+                mock.patch.object(floor_send, 'fresh_numbers', return_value=None), \
+                mock.patch.object(floor_send, 'held_back', return_value=None), \
+                mock.patch.object(floor_send, 'paths', return_value=floor_send.paths(self.root)), \
+                mock.patch.object(floor_send, 'run_tool', return_value={'event': 'look', 'kinds': {}}) as tool:
+            self.assertEqual(floor_send.apply_look(library, memory, new)['event'], 'look')
+            self.assertEqual([c.args[0] for c in tool.call_args_list], ['look'])
+            self.assertIsNone(floor_send.apply_look(library, memory, new))             # (in step now: nothing to do)
+        self.assertEqual(floor_send._read(self.root / floor_send.LOOK_FILE)['kinds'],
+                         {k: v for k, v in store['nam']['kinds'].items() if v})
+        self.assertFalse(floor_send.floor_state(library, memory, new)['pending'])
+        # a kind alone changes the look: nothing else in the file changed
+        entries['b' * 64]['gear'] = 'amp-cab'
+        changed = floor_send.store_contents(library, memory, new)
+        self.assertEqual({k: v for k, v in changed.items() if k != 'nam'}, {k: v for k, v in store.items() if k != 'nam'})
+        self.assertEqual(changed['nam']['slots'], store['nam']['slots'])
+        self.assertNotEqual(floor_send.look_hash(changed, None), floor_send.look_hash(store, None))
+        self.assertTrue(floor_send.floor_state(library, memory, new)['pending'])
+        self.assertEqual(floor_send.floor_state(library, memory, new)['stale'], stale)
+
+    def test_a_changed_kind_is_a_restart_for_art_packs_to_say(self):
+        """The Floor reads the kinds once at start-up: a look or send that changes them is noted as a restart (the one
+        Art packs says after a send), one that writes the same kinds is not."""
+        folder = self.root
+        store = lambda kinds: {'nam': {'slots': {}, 'kinds': kinds}}            # noqa: E731
+        floor_send.mark_applied(store({'5': 1, '7': 0}), folder)                    # (before: no kinds known, zeros)
+        self.assertTrue(floor_send.restart_due(folder))
+        self.assertEqual(floor_send._read(folder / floor_send.LOOK_FILE)['kinds'], {'5': 1})
+        floor_send.floor_restarted(folder)
+        floor_send.mark_applied(store({'7': 0}), folder)                            # (a look: 5 not listed keeps its kind)
+        self.assertFalse(floor_send.restart_due(folder))
+        self.assertEqual(floor_send._read(folder / floor_send.LOOK_FILE)['kinds'], {'5': 1})
+        floor_send.mark_applied(store({'5': 0, '9': 3}), folder)                    # (5 emptied, 9 a pedal)
+        self.assertTrue(floor_send.restart_due(folder))
+        self.assertEqual(floor_send._read(folder / floor_send.LOOK_FILE)['kinds'], {'9': 3})
+        floor_send.floor_restarted(folder)
+        floor_send.mark_applied(store({'2': 2}), folder, whole=True)                # (a send writes every slot: 9 is 0)
+        self.assertEqual(floor_send._read(folder / floor_send.LOOK_FILE)['kinds'], {'2': 2})
+        floor_send.floor_restarted(folder)
+        floor_send.mark_applied({'nam': {'slots': {}}}, folder)                     # (older tools: nothing known, nothing said)
+        self.assertFalse(floor_send.restart_due(folder))
+        self.assertEqual(floor_send._read(folder / floor_send.LOOK_FILE)['kinds'], {'2': 2})
+        # a look that went on without some capture pictures wrote its kinds too
+        floor_send.note_missing(store({'4': 4}), folder, {'event': 'look', 'missing_captures': ['slot 4']})
+        self.assertTrue(floor_send.restart_due(folder))
+        self.assertEqual(floor_send._read(folder / floor_send.LOOK_FILE)['kinds'], {'2': 2, '4': 4})
 
     def _pack(self, variant, extra=()):
         buffer = io.BytesIO()

@@ -21,6 +21,19 @@ FOLDER = Path(__file__).with_name('nam_capture_icons')
 GEAR_GROUPS = {'amp': 'amp', 'preamp': 'amp', 'amp-cab': 'rig', 'amp-pedal-cab': 'rig',
                'pedal': 'pedal', 'pedal-amp': 'pedal', 'cab': 'other', 'studio': 'other',
                'outboard': 'other', 'experimental': 'other', 'space': 'other'}
+# The kinds of NAM capture, as the block picker's NAM categories file them by a capture's gear (tone_view.js
+# captureGroup; the names are nam_catalog.NAM_CATEGORY_GROUPS). A gear in none of them is "NAM Other". focus_view and the
+# Workbench show these; the Floor's NAM list makes its tabs from the same filing (floor_store.slot_kinds).
+NAM_KINDS = (('NAM Amp', ('amp', 'preamp')), ('NAM Amp + cab', ('amp-cab', 'amp-pedal-cab')), ('NAM Cab', ('cab',)),
+             ('NAM Pedal', ('pedal', 'pedal-amp')), ('NAM Other', ()))
+
+
+def nam_kind(gear):
+    """The NAM category (a name of NAM_KINDS) a capture of this library gear is filed under: the last, "NAM Other", for
+    a gear in none of the others, or none at all."""
+    return next((name for name, gears in NAM_KINDS if gear in gears), NAM_KINDS[-1][0])
+
+
 ALLOWED = {'pedal': {'pedal'}, 'amp': {'amp', 'rig', 'cab', 'other'}, 'rig': {'amp', 'rig', 'cab', 'other'},
            'other': {'amp', 'rig', 'cab', 'pedal', 'other'}}
 UPLOADED = re.compile(r'u_[0-9a-f]{16}')

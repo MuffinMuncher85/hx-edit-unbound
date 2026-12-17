@@ -67,6 +67,21 @@ class CaptureIconRulesTests(unittest.TestCase):
         self.assertEqual(pick('', None), pick('', None))
 
 
+class NamKindTests(unittest.TestCase):
+    def test_a_gear_is_filed_under_the_block_pickers_nam_category(self):
+        """capture_icons.NAM_KINDS is the one table: focus_view (Focus Mode, the Workbench) shows it and the Floor's NAM
+        list tabs come from it (floor_store.slot_kinds); tone_view.js captureGroup files by the same rule."""
+        import focus_view
+        self.assertIs(focus_view.NAM_KINDS, capture_icons.NAM_KINDS)
+        cases = {'amp': 'NAM Amp', 'preamp': 'NAM Amp', 'amp-cab': 'NAM Amp + cab', 'amp-pedal-cab': 'NAM Amp + cab',
+                 'cab': 'NAM Cab', 'pedal': 'NAM Pedal', 'pedal-amp': 'NAM Pedal', 'studio': 'NAM Other',
+                 'outboard': 'NAM Other', 'experimental': 'NAM Other', 'space': 'NAM Other', '': 'NAM Other',
+                 None: 'NAM Other', 'something new': 'NAM Other'}
+        self.assertEqual({gear: capture_icons.nam_kind(gear) for gear in cases}, cases)
+        # every gear a picture group names, and every gear gear_of reads from a name, is one of them
+        self.assertTrue(set(capture_icons.GROUP_GEAR.values()) <= {g for _, gears in capture_icons.NAM_KINDS for g in gears})
+
+
 class ChosenPictureTests(unittest.TestCase):
     def test_a_chosen_picture_wins_and_an_unknown_one_is_ignored(self):
         entry = {'name': 'Ibanez TS9', 'gear': 'pedal'}

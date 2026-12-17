@@ -167,6 +167,37 @@ def slot_pictures(slots, payloads, pictures=None, art_dirs=()):
     return out
 
 
+# The Floor's NAM list tabs (hx-unbound-floor store_input CONTRACT 9, nam.kinds; its docs/PICTURE_STORE.md "The capture
+# kinds"): one byte a capture slot, 0 not known, 1 amp, 2 amp + cab, 3 pedal, 4 other. From the NAM category HX Edit files
+# the capture under (capture_icons.NAM_KINDS), so the Floor's tab and HX Edit's category agree; the Floor has no Cab tab,
+# so a cab is "other" there.
+KIND_UNKNOWN, KIND_AMP, KIND_AMP_CAB, KIND_PEDAL, KIND_OTHER = 0, 1, 2, 3, 4
+FLOOR_KINDS = {'NAM Amp': KIND_AMP, 'NAM Amp + cab': KIND_AMP_CAB, 'NAM Cab': KIND_OTHER, 'NAM Pedal': KIND_PEDAL,
+               'NAM Other': KIND_OTHER}
+
+
+def floor_kind(gear):
+    """The Floor's kind byte for a capture of this library gear: 0 when no gear is known."""
+    return FLOOR_KINDS[capture_icons.nam_kind(gear)] if isinstance(gear, str) and gear else KIND_UNKNOWN
+
+
+def slot_kinds(slots, payloads):
+    """{slot: kind} (floor_kind) for every capture slot of slots (as slot_pictures takes them): a capture's library gear
+    (payloads' "gear"), else the gear its name says (capture_icons.gear_of: a capture the library does not keep, as its
+    picture is picked); 0 for a slot holding no NAM capture (another IR) or a capture whose gear is not known."""
+    out = {}
+    for slot, record in sorted((slots or {}).items()):
+        if type(slot) is not int or not 1 <= slot <= 128 or not isinstance(record, dict):
+            continue
+        if not record.get('contentId'):
+            out[slot] = KIND_UNKNOWN
+            continue
+        known = (payloads or {}).get(record['contentId'])
+        gear = known.get('gear') if isinstance(known, dict) else capture_icons.gear_of(str(record.get('name') or ''))
+        out[slot] = floor_kind(gear)
+    return out
+
+
 # The store's last whole LIST of this launch (the launcher hands over how to ask: live_store.listing), or None when it
 # has not been read. It is not kept between launches: the catalog keeps only the library captures' own records.
 _STORE_LIST = {'ask': None}
@@ -193,10 +224,10 @@ def store_slots(entries, pictures=None, listed=None):
     """On a Floor with a capture store, where every NAM block plays from the store: (slots, payloads) for slot_pictures,
     keyed by store Model number. slots: {number: {'name', 'contentId': the store key}} of every copy the store holds of a
     library capture, every kind (nam_library.floor_models: the records as the store's last LIST left them); payloads:
-    {store key: {'icon', 'id', 'name', 'version'}}, the library's picture for that capture, its library id and name, and
-    the version a Lite copy is (none for the Full). listed: the store's last whole LIST: a number it shows in a good state
-    that no library capture holds is here too, by the LIST's name (its picture picked from the name, as an IR-slot
-    capture's: id None)."""
+    {store key: {'icon', 'id', 'name', 'gear', 'version'}}, the library's picture for that capture, its library id, name
+    and gear, and the version a Lite copy is (none for the Full). listed: the store's last whole LIST: a number it shows in
+    a good state that no library capture holds is here too, by the LIST's name (its picture and gear picked from the name,
+    as an IR-slot capture's: id None)."""
     from nam_library import LITE_VARIANTS, floor_models, store_key
     slots, payloads = {}, {}
     for identity, entry in sorted((entries or {}).items()):
@@ -208,7 +239,8 @@ def store_slots(entries, pictures=None, listed=None):
             key = store_key(identity, variant)
             slots[number] = {'name': str(entry.get('name') or ''), 'contentId': key}
             payloads[key] = dict({'icon': capture_icons.icon_for(entry, pictures), 'id': identity,
-                                  'name': str(entry.get('name') or '')}, **({} if variant == 'full' else {'version': variant}))
+                                  'name': str(entry.get('name') or ''), 'gear': str(entry.get('gear') or '')},
+                                 **({} if variant == 'full' else {'version': variant}))
     for identity, entry in sorted((entries or {}).items()):
         # (an amp's versions in the version region: its number shows it too, floor_amps)
         amp = entry.get('floorAmp') if isinstance(entry, dict) else None
@@ -219,7 +251,8 @@ def store_slots(entries, pictures=None, listed=None):
         key = store_key(identity, variant)
         slots[number] = {'name': str(entry.get('name') or ''), 'contentId': key}
         payloads[key] = {'icon': capture_icons.icon_for(entry, pictures), 'id': identity,
-                         'name': str(entry.get('name') or ''), 'version': variant}
+                         'name': str(entry.get('name') or ''), 'gear': str(entry.get('gear') or ''),
+                         'version': variant}
     for found in listed or ():
         number, name = getattr(found, 'idx', None), str(getattr(found, 'name', '') or '')
         if (type(number) is not int or not 1 <= number <= 128 or number in slots
@@ -229,7 +262,8 @@ def store_slots(entries, pictures=None, listed=None):
         variant = floor_lite_store.variant_of_entry(getattr(found, 'kind', 1), getattr(found, 'layers', None))
         key = UNKNOWN_KEY.format(n=number)
         slots[number] = {'name': name, 'contentId': key}
-        payloads[key] = dict({'icon': capture_icons.pick(name), 'id': None, 'name': name},
+        payloads[key] = dict({'icon': capture_icons.pick(name), 'id': None, 'name': name,
+                              'gear': capture_icons.gear_of(name) or ''},
                              **({} if variant in (None, 'full') else {'version': variant}))
     return slots, payloads
 
