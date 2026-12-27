@@ -93,13 +93,22 @@ function createBridge({ baseUrl, invoke, fetchImpl = (...args) => fetch(...args)
     },
   };
 
+  const dropFiles = (kind, paths) => {
+    const list = Array.isArray(paths) ? paths.filter(file => typeof file === 'string' && file) : [];
+    if (!list.length) return Promise.resolve([]);
+    return Promise.resolve()
+      .then(() => invoke(IPC_CHANNELS.drop, { kind, paths: list }))
+      .then(messages => { if (messages) deliver(messages); return messages; })
+      .catch(error => deliver(notice(`Could not import the dropped files: ${error.message}`)));
+  };
+
   // workbench.html asks for its boot state once it has loaded: the demo session's catalog, preset, library, look...
   const boot = () => fetchImpl(url('/api/boot'))
     .then(readJson)
     .then(deliver)
     .catch(error => deliver(responseNotice(error)));
 
-  return { action, boot, deliver, webview };
+  return { action, boot, deliver, dropFiles, webview };
 }
 
 module.exports = { createBridge };

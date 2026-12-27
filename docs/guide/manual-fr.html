@@ -305,6 +305,12 @@ dans <code>~/Library/Application Support/HX Edit NAM/NAM Library</code>. Elle co
       <code>.nam</code>. La bibliothèque affiche le nom, le type d'équipement, l'instrument, l'image, la source et les
       emplacements de la capture. Vous pouvez modifier le type d'équipement, l'instrument et l'image, exporter le
       fichier <code>.nam</code> et supprimer une capture de ce PC.</li>
+  <li>Déposez des fichiers <code>.nam</code> sur le tiroir <strong>Captures</strong> du Workbench pour les garder
+      dans la bibliothèque et envoyer chacun dans le premier emplacement User IR libre de 1 à 127. Déposez des
+      réponses impulsionnelles <code>.wav</code> sur le tiroir <strong>IRs</strong> pour les envoyer directement dans
+      le premier emplacement User IR libre. Le dépôt ne change pas la chaîne : la capture ou l'IR apparaît dans son
+      tiroir, prêt à être glissé sur un bloc. Les fichiers du mauvais type, les WAV inutilisables et les fichiers qui
+      ne tiennent pas dans les emplacements libres sont refusés avec un message.</li>
   <li>Le convertisseur embarqué produit la charge utile A2 Lite d'un <code>.nam</code>. Une capture que le
       convertisseur ne traite pas reste dans la bibliothèque et l'application en explique la raison. La conversion
       n'écrit rien sur le Floor.</li>
@@ -319,7 +325,9 @@ dans <code>~/Library/Application Support/HX Edit NAM/NAM Library</code>. Elle co
 <strong>Library</strong> et choisissez <strong>Put on Floor</strong> pour une capture ou une version. L'application
 envoie la paire A2 Lite de la capture dans le premier emplacement User IR libre de 1 à 127 (ou réutilise son
 emplacement déjà vérifié) puis règle le moteur NAM et l'emplacement du bloc. Pedal, Light 16 et Light 14 utilisent
-leurs propres modèles de bloc et emplacements ; le firmware connecté doit déclarer ces blocs.</p>
+leurs propres modèles de bloc et emplacements ; le firmware connecté doit déclarer ces blocs. Un fichier déposé sur
+le tiroir Captures envoie seulement la capture ; choisissez un bloc puis glissez la nouvelle capture dessus quand
+vous voulez la jouer. Un fichier <code>.wav</code> déposé sur le tiroir IRs est envoyé comme User IR simple.</p>
 
 <p><strong>Preview</strong> envoie une capture dans l'emplacement 128 et la place sur le bloc NAM sélectionné.
 <strong>End preview</strong> (ou la fermeture de la bibliothèque) remet l'emplacement précédent du bloc et vide
@@ -484,6 +492,8 @@ une capture absente de la bibliothèque de ce PC est affichée comme un IR simpl
       formats et le renommage du preset mémorisé fonctionnent.</li>
   <li>Un catalogue TONE3000 intégré ou une prévisualisation audio. La vue TONE3000 ouvre la page de choix du site dans
       le navigateur système et télécharge le premier modèle A2 compatible.</li>
+  <li>L'import des réponses impulsionnelles propriétaires <code>.hir</code> de Line 6. Envoyez les IR au format
+      <code>.wav</code> ; un fichier <code>.hir</code> est refusé.</li>
   <li>Le scan des IR, Levels et les tâches d'optimisation/entraînement dans la démo hors ligne. Ses emplacements sont
       simulés et sa bibliothèque est en mémoire.</li>
   <li>Conserver entre deux lancements les modifications de la bibliothèque de démo, le choix de disposition ou un

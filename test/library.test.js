@@ -87,6 +87,55 @@ test('a chosen NAM capture is read and sent to the library', async () => {
   assert.equal(calls[0].options.body.toString(), '{"architecture":"WaveNet"}');
 });
 
+test('files dropped on a drawer are read and sent to that drawer\'s import route', async () => {
+  const folder = tempDir();
+  const capture = path.join(folder, 'Plexi.nam');
+  const impulse = path.join(folder, 'Vintage 4x12.wav');
+  fs.writeFileSync(capture, '{"architecture":"WaveNet"}');
+  fs.writeFileSync(impulse, 'RIFF-wav-bytes');
+  const { calls, fetchImpl } = fakeFetch([
+    ['/api/library/capture', jsonReply([{ type: 'state' }])],
+    ['/api/library/ir', jsonReply([{ type: 'state' }])],
+  ]);
+  const library = createLibrary({ dialog: fakeDialog({}), nativeImage: {}, baseUrl: 'http://127.0.0.1:9999/', fetchImpl });
+
+  const captures = await library.importDropped({ kind: 'captures', paths: [capture] });
+  assert.equal(captures[0].type, 'state');
+  assert.equal(calls[0].url, 'http://127.0.0.1:9999/api/library/capture?name=Plexi.nam');
+  assert.equal(calls[0].options.body.toString(), '{"architecture":"WaveNet"}');
+
+  const irs = await library.importDropped({ kind: 'irs', paths: [impulse] });
+  assert.equal(irs[0].type, 'state');
+  assert.equal(calls[1].url, 'http://127.0.0.1:9999/api/library/ir?name=Vintage%204x12.wav');
+  assert.equal(calls[1].options.body.toString(), 'RIFF-wav-bytes');
+});
+
+test('a dropped file of the wrong kind is refused without a request', async () => {
+  const folder = tempDir();
+  const text = path.join(folder, 'notes.txt');
+  const ir = path.join(folder, 'cab.wav');
+  fs.writeFileSync(text, 'notes');
+  fs.writeFileSync(ir, 'wav');
+  const { calls, fetchImpl } = fakeFetch([]);
+  const library = createLibrary({ dialog: fakeDialog({}), nativeImage: {}, baseUrl: 'http://127.0.0.1:9999/', fetchImpl });
+
+  const capture = await library.importDropped({ kind: 'captures', paths: [text, ir] });
+  assert.ok(capture.every(message => message.type === 'notice'));
+  const impulses = await library.importDropped({ kind: 'irs', paths: [text] });
+  assert.equal(impulses[0].type, 'notice');
+  assert.equal(calls.length, 0);
+});
+
+test('a drop request with no files or too many files is refused', async () => {
+  const { calls, fetchImpl } = fakeFetch([]);
+  const library = createLibrary({ dialog: fakeDialog({}), nativeImage: {}, baseUrl: 'http://127.0.0.1:9999/', fetchImpl });
+  assert.equal((await library.importDropped({ kind: 'captures', paths: [] }))[0].type, 'notice');
+  assert.equal((await library.importDropped({ kind: 'nope', paths: ['/tmp/a.nam'] }))[0].type, 'notice');
+  const many = Array.from({ length: 201 }, (_, index) => `/tmp/${index}.nam`);
+  assert.equal((await library.importDropped({ kind: 'captures', paths: many }))[0].type, 'notice');
+  assert.equal(calls.length, 0);
+});
+
 test('a folder of captures is walked for .nam files, subfolders included', async () => {
   const folder = tempDir();
   fs.mkdirSync(path.join(folder, 'sub'));

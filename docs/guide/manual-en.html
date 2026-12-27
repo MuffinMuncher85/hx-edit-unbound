@@ -288,6 +288,11 @@ library is at <code>%LOCALAPPDATA%\HX Edit NAM\NAM Library</code> on Windows and
   <li><strong>File → Import NAM Captures…</strong> (or <strong>Import a Folder…</strong>) adds <code>.nam</code> files.
       The library shows names, gear, instrument, a picture, the source and the capture's slots. You can change the
       gear, instrument and picture, export the <code>.nam</code> file, and delete a capture from this PC.</li>
+  <li>Drop <code>.nam</code> files on the Workbench's <strong>Captures</strong> drawer to keep them in the library and
+      upload each one to the lowest free User IR slot 1–127. Drop <code>.wav</code> impulse responses on the
+      <strong>IRs</strong> drawer to upload them straight to the lowest free User IR slot. Dropping does not change
+      the chain: the new capture or IR appears in its drawer, ready to drag onto a block. Files of the wrong type,
+      unusable WAVs and files that do not fit the free slots are refused with a message.</li>
   <li>The bundled converter makes the A2 Lite payload of a <code>.nam</code>. A capture that the converter cannot
       handle stays in the library and the app reports why. Converting does not write to the Floor.</li>
   <li>The library's slots are matched by content id, not by the name on the display. A slot holding a plain IR that
@@ -300,7 +305,9 @@ library is at <code>%LOCALAPPDATA%\HX Edit NAM\NAM Library</code> on Windows and
 <p>Select an amp or preamp block in the chain (the app will switch it to the NAM engine), open <strong>Library</strong>
 and choose <strong>Put on Floor</strong> for a capture or version. The app uploads the A2 Lite pair of the capture to
 the lowest free User IR slot 1–127 (or reuses its verified slot) and sets the block's NAM engine and slot. Pedal,
-Light 16 and Light 14 use their own block models and slots; the connected firmware must declare those blocks.</p>
+Light 16 and Light 14 use their own block models and slots; the connected firmware must declare those blocks. A file
+dropped on the Captures drawer only uploads the capture; choose a block and drag the new capture onto it when you are
+ready to play it. A <code>.wav</code> dropped on the IRs drawer is uploaded as a plain User IR.</p>
 
 <p><strong>Preview</strong> uploads a capture to slot 128 and puts it on the selected NAM block. <strong>End preview</strong>
 (or closing the library) restores the block's previous slot and clears slot 128. If slot 128 holds something that is
@@ -454,6 +461,8 @@ library on this PC is shown as a plain IR.</p>
       rename work.</li>
   <li>An embedded TONE3000 catalogue or audio preview. The TONE3000 view opens the site's choose-tone page in the
       system browser and downloads the first compatible A2 model.</li>
+  <li>Importing Line 6's proprietary <code>.hir</code> impulse responses. Upload IRs as <code>.wav</code> files; a
+      <code>.hir</code> file is refused.</li>
   <li>The live IR scan, Levels and the optimizer/training jobs in the offline demo. The demo's slots are simulated
       and its library is in memory.</li>
   <li>Persisting demo library edits, layout choices or a settings folder between runs.</li>

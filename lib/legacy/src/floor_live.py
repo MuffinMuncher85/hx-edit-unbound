@@ -454,6 +454,14 @@ class LiveSession(SessionBase):
     def import_nam_data(self, data, filename):
         return self.library_backend.import_nam(data, filename)
 
+    def import_capture_data(self, data, filename):
+        with self._lock:
+            return self.slots.import_capture(data, filename)
+
+    def import_ir_data(self, data, filename):
+        with self._lock:
+            return self.slots.import_ir(data, filename)
+
     def import_demo_picture(self, value):
         return self.library_backend.import_picture(value)
 

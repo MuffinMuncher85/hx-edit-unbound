@@ -39,20 +39,26 @@ test('main IPC handlers accept only their window and use the current library and
   });
 
   assert.deepEqual([...handlers.keys()].sort(), [
-    IPC_CHANNELS.choose, IPC_CHANNELS.savePreset, IPC_CHANNELS.keyStatus, IPC_CHANNELS.keySave,
+    IPC_CHANNELS.choose, IPC_CHANNELS.drop, IPC_CHANNELS.savePreset, IPC_CHANNELS.keyStatus, IPC_CHANNELS.keySave,
     IPC_CHANNELS.keyRemove, IPC_CHANNELS.keyClose,
   ].sort());
 
   // The main-window handlers reject the key window, and only look up the library when the request is allowed.
   assert.deepEqual(await handlers.get(IPC_CHANNELS.choose)({ sender: keyWindow.webContents }, { kind: 'nam' }), []);
+  assert.deepEqual(await handlers.get(IPC_CHANNELS.drop)({ sender: keyWindow.webContents }, {}), []);
   assert.deepEqual(await handlers.get(IPC_CHANNELS.savePreset)({ sender: keyWindow.webContents }), []);
   library = {
     choose: async choice => [{ type: 'state', choice }],
+    importDropped: async request => [{ type: 'state', request }],
     exportPreset: async () => [{ type: 'notice', text: 'exported' }],
   };
   assert.deepEqual(
     await handlers.get(IPC_CHANNELS.choose)({ sender: mainWindow.webContents }, { kind: 'nam' }),
     [{ type: 'state', choice: { kind: 'nam' } }],
+  );
+  assert.deepEqual(
+    await handlers.get(IPC_CHANNELS.drop)({ sender: mainWindow.webContents }, { kind: 'captures', paths: ['/tmp/a.nam'] }),
+    [{ type: 'state', request: { kind: 'captures', paths: ['/tmp/a.nam'] } }],
   );
   assert.deepEqual(
     await handlers.get(IPC_CHANNELS.savePreset)({ sender: mainWindow.webContents }),

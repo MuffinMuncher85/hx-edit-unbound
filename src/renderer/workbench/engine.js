@@ -150,6 +150,16 @@ if (actions) {
   };
   actions.drawerLift = (which, capture, event) => liftLibrary(event, which, DRAWERS[which], capture);
   actions.drawerManage = () => setView('open', 'library');
+  let importingDrops = false;
+  actions.importDrop = (which, files) => {
+    if (!files || !files.length) return;
+    if (!host || typeof host.importDrop !== 'function') { toast('Dropping files needs the desktop app.'); return; }
+    if (importingDrops) { toast('The dropped files are still being added.'); return; }
+    importingDrops = true;
+    Promise.resolve(host.importDrop(which, files))
+      .catch(error => toast('The dropped files could not be imported: ' + error.message))
+      .finally(() => { importingDrops = false; });
+  };
   actions.floorAsk = (doing, more) => floorAsk(doing, more);
   actions.lookScope = scope => { lookScope = scope; lookPart = 'scene'; shownLook = ''; publishLook(); };
   actions.lookPart = part => { lookPart = part; shownLook = ''; publishLook(); };
@@ -1508,8 +1518,9 @@ const DRAWERS = {
   captures: {
     title: 'Captures', rail: 'Captures', icon: 'capture', search: 'Search captures', tint: NAM_TINT, tile: 'nam-drop', drag: 'capture-drag',
     hint: modeWord('The captures on the Floor: drag one onto the chain', 'Demo NAM captures: drag one onto the chain'),
-    foot: 'Drag a capture onto a "+" to add a NAM block, or onto a NAM block to swap its capture. Click: put it on the selected NAM block. Undo takes it back.',
-    empty: modeWord('No captures on the Floor yet. Add some with the NAM library (in the rail).', 'No demo captures are loaded yet.'), none: 'No capture matches.',
+    foot: 'Drag a capture onto a "+" to add a NAM block, or onto a NAM block to swap its capture. Click: put it on the selected NAM block. Drop .nam files here to add captures. Undo takes it back.',
+    empty: modeWord('No captures on the Floor yet. Drop a .nam file here, or add some with the NAM library (in the rail).', 'No demo captures are loaded yet. Drop a .nam file here to add one.'), none: 'No capture matches.',
+    dropHint: modeWord('Drop .nam captures here to add them to the Floor', 'Drop .nam captures here to add them to the demo'),
     items: () => server.state.captures || [], model: () => server.catalog.nam[0], fits: block => isNam(block),
     words: c => [c.name || 'IR slot ' + c.slot, namKind(c)], kinds: true,
     swap: (block, c) => ask('capture', {dsp: block.dsp, id: block.id, slot: c.slot}),
@@ -1519,8 +1530,9 @@ const DRAWERS = {
   irs: {
     title: 'IRs', rail: 'IRs', icon: 'ir', search: 'Search IRs', tint: IR_TINT, tile: 'ir-drop', drag: 'ir-drag',
     hint: modeWord("The Floor's IRs (without the captures' slots): drag one onto the chain", 'Demo IR slots: drag one onto the chain'),
-    foot: 'Drag an IR onto a "+" to add an IR block, or onto an IR block to change its IR. Click: load it into the selected IR block. Undo takes it back.',
-    empty: modeWord('No IRs on the Floor besides the captures. Import IRs on HX Edit\'s own screen (its IR list).', 'No demo IR slots are loaded yet.'), none: 'No IR matches.',
+    foot: 'Drag an IR onto a "+" to add an IR block, or onto an IR block to change its IR. Click: load it into the selected IR block. Drop .wav files here to add IRs. Undo takes it back.',
+    empty: modeWord('No IRs on the Floor besides the captures. Drop a .wav IR here to add one.', 'No demo IR slots are loaded yet. Drop a .wav IR here to add one.'), none: 'No IR matches.',
+    dropHint: modeWord('Drop .wav IRs here to add them to the Floor', 'Drop .wav IRs here to add them to the demo'),
     items: () => server.state.irs || [], model: () => IR_BLOCK, fits: block => isIr(block),
     words: i => [i.name || 'IR ' + i.slot, 'IR'], kinds: false,
     swap: (block, i) => ask('ir', {dsp: block.dsp, id: block.id, slot: i.slot}),
@@ -1829,7 +1841,7 @@ function drawDrawer() {
     search: kind.search, query: capQueryText, kinds: kind.kinds,
     chips: kind.kinds ? [{group: '', label: 'All', count: all.length, on: !capKind},
       ...groups.filter(g => counts.has(g)).map(g => ({group: g, label: g, count: counts.get(g), on: capKind === g}))] : [],
-    rows: sections, trouble: said.trouble || '', empty: said.empty || '', foot: kind.foot,
+    rows: sections, trouble: said.trouble || '', empty: said.empty || '', foot: kind.foot, dropHint: kind.dropHint,
     canManage: drawer === 'captures', expandIcon: ICON.expand, irIcon: RAIL_ICON.ir,
   };
   dispatch?.({type: 'drawer', drawer: data});

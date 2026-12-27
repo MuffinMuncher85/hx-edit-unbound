@@ -11,6 +11,7 @@ import copy
 import json
 import re
 import threading
+from pathlib import Path
 
 import floor_firmware
 import floor_inventory
@@ -306,6 +307,89 @@ class LiveSlots:
         self.sync()
         self.apply_state()
         return result + self._state_message() + self.backend.messages() + self._session_status()
+
+    def import_capture(self, data, filename):
+        """Keep a dropped .nam file and put it in the lowest free User IR slot.
+
+        This is the drawer's own import: it does not select or convert a chain block.  The capture can then be
+        dragged from the Captures drawer onto a NAM block."""
+        name = Path(str(filename or 'capture.nam')).name
+        if not name.lower().endswith('.nam') or not data:
+            return [{'type': 'notice', 'text': 'Choose a valid .nam file.'}]
+        try:
+            nam_library.check_nam(data)
+        except ValueError as error:
+            return [{'type': 'notice', 'text': f'NAM file refused: {error}'}]
+        if not self.synced:
+            self.sync()
+            self.apply_state()
+        try:
+            identity, _new = self.library.add_data(data, name, source='file')
+        except (OSError, ValueError) as error:
+            return [{'type': 'notice', 'text': str(error)}]
+        messages = self.backend.messages()
+        entry = self.library.entries().get(identity) or {}
+        slots = entry.get('irSlots') or []
+        if slots:
+            return messages + [{'type': 'notice',
+                                'text': f'{entry.get("name") or name} is already on the Floor in User IR slot {slots[0]}.'}]
+        return messages + self._install_capture(identity, name)
+
+    def _install_capture(self, identity, source_name):
+        entry = self.library.entries().get(identity) or {}
+        free = self._free_slots()
+        if not free:
+            return [{'type': 'notice', 'text': 'All 127 User IR slots are full. Clear a slot in the Library first.'}]
+        slot = free[0]
+        self._busy = True
+        try:
+            self._upload(slot, identity)
+        except Exception as error:
+            self._error = str(error)
+            return [{'type': 'notice', 'text': f'{source_name} could not be put on the Floor: {error}'}]
+        finally:
+            self._busy = False
+        self.sync()
+        self.apply_state()
+        label = entry.get('name') or source_name
+        return (self._state_message() + self.backend.messages()
+                + [{'type': 'notice', 'text': f'{label} is now in User IR slot {slot}.'}])
+
+    def import_ir(self, data, filename):
+        """Add a dropped .wav impulse response to the lowest free User IR slot."""
+        name = Path(str(filename or 'impulse.wav')).name
+        if not name.lower().endswith('.wav') or not data:
+            return [{'type': 'notice', 'text': 'Choose a valid .wav impulse response.'}]
+        try:
+            samples = ir_wav.samples_from_wav(data)
+            content = floor_inventory.inspect_payload(ir_wav.wav_from_samples(samples))['contentId']
+        except (ir_wav.WavError, ValueError, KeyError) as error:
+            return [{'type': 'notice', 'text': f'{name} is not a usable IR WAV: {error}'}]
+        if not self.synced:
+            self.sync()
+            self.apply_state()
+        for slot, ident in sorted(self.content.items()):
+            if slot < 128 and ident == content:
+                return [{'type': 'notice', 'text': f'That IR is already in User IR slot {slot}.'}]
+        free = self._free_slots()
+        if not free:
+            return [{'type': 'notice', 'text': 'All 127 User IR slots are full. Clear a slot in the Library first.'}]
+        slot = free[0]
+        label = nam_convert.keep_end(nam_convert.ascii_name(Path(name).stem), 31)
+        self._busy = True
+        try:
+            self.editor.upload_ir(slot - 1, label, samples)
+            self.names[slot] = label
+            self.content[slot] = content
+        except Exception as error:
+            self._error = str(error)
+            return [{'type': 'notice', 'text': f'{name} could not be put on the Floor: {error}'}]
+        finally:
+            self._busy = False
+        self.sync()
+        self.apply_state()
+        return (self._state_message() + self.backend.messages()
+                + [{'type': 'notice', 'text': f'{label} is now in User IR slot {slot}.'}])
 
     def _do_use(self, identity):
         block = self._selected()

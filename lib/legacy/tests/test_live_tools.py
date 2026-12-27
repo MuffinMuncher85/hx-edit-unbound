@@ -1,4 +1,5 @@
 """Live Workbench tool wiring: IR slots, assignments, Levels and the library."""
+import hashlib
 import json
 import struct
 
@@ -64,6 +65,59 @@ def seed_wav(library, samples, name='Plexi'):
 def make_live(tmp_path, blob=None, editor=None):
     editor = editor or FakeIrEditor(blob=blob)
     return floor_live.LiveSession(nam_catalog(), resources(tmp_path), editor=editor), editor
+
+
+def dropped_nam(weights=(0.1, 0.2)):
+    return json.dumps({'version': '0.5.4', 'architecture': 'WaveNet', 'config': {}, 'weights': list(weights),
+                       'metadata': {'name': 'Plexi', 'gear_type': 'amp'}}).encode('utf-8')
+
+
+def fake_converter(tmp_path, wav_bytes):
+    script = tmp_path / 'nam2ir.py'
+    script.write_text(
+        "import sys\n"
+        "from pathlib import Path\n"
+        "Path(sys.argv[sys.argv.index('-o') + 1]).write_bytes(bytes.fromhex(%r))\n" % wav_bytes.hex(),
+        encoding='utf-8')
+    return script
+
+
+def test_dropped_ir_and_capture_are_installed_in_free_slots(tmp_path):
+    live, editor = make_live(tmp_path)
+    wav = ir_wav.wav_from_samples(nam_samples())
+    converted = nam_samples()
+    converted[-1] = 1.0
+    live.library_backend.converter = fake_converter(tmp_path, ir_wav.wav_from_samples(converted))
+
+    messages = live.import_ir_data(wav, 'Vintage.wav')
+    assert any(message.get('type') == 'state' for message in messages)
+    assert editor.irs[0][0] == 'Vintage'
+    assert live.state['irs'] == [{'slot': 1, 'name': 'Vintage'}]
+
+    duplicate = live.import_ir_data(wav, 'Again.wav')
+    assert any('already' in message.get('text', '') for message in duplicate)
+    assert len(editor.irs) == 1
+
+    data = dropped_nam()
+    result = live.import_capture_data(data, 'Plexi.nam')
+    assert any(message.get('type') == 'state' for message in result)
+    identity = hashlib.sha256(data).hexdigest()
+    assert live.library_backend.library.entries()[identity]['irSlots'] == [2]
+    assert editor.irs[1][0] == 'Plexi'
+    capture = live.state['captures'][0]
+    assert (capture['slot'], capture['id'], capture['name'], capture['gear']) == (2, identity, 'Plexi', 'amp')
+
+    refused = live.import_ir_data(b'not a wav', 'Broken.wav')
+    assert refused[0]['type'] == 'notice'
+    assert len(editor.irs) == 2
+
+
+def test_dropped_capture_refuses_bad_files(tmp_path):
+    live, editor = make_live(tmp_path)
+    assert live.import_capture_data(b'', 'empty.nam')[0]['type'] == 'notice'
+    assert live.import_capture_data(b'{}', 'bad.nam')[0]['type'] == 'notice'
+    assert live.import_ir_data(b'', 'empty.wav')[0]['type'] == 'notice'
+    assert not editor.irs
 
 
 def test_live_slots_sync_install_preview_and_restore(tmp_path):

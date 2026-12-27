@@ -13,7 +13,9 @@ from pathlib import Path
 import focus_view
 import helix_native
 from hx_resources import find_resources
+import ir_wav
 import library_backend
+import nam_convert
 import workbench
 
 from session_base import SessionBase, _defaults
@@ -340,6 +342,53 @@ class DemoSession(SessionBase):
         return self._library_message() + self._notice(
             f"{name} was added to the temporary demo library; the A2 Lite conversion was tested as a 48 kHz WAV. "
             "The demo does not write to the Floor.")
+
+    def import_capture_data(self, data: bytes, filename: str) -> list[dict]:
+        with self._lock:
+            return self._import_capture_data(data, filename)
+
+    def _import_capture_data(self, data: bytes, filename: str) -> list[dict]:
+        name = Path(filename).name
+        if not name.lower().endswith('.nam') or not data:
+            return self._notice("Choose a valid .nam file.")
+        messages = self.import_nam_data(data, filename)
+        identity = hashlib.sha256(data).hexdigest()
+        entry = self.demo_library_entries.get(identity)
+        if entry is None:
+            return messages
+        slots = entry.get('irSlots') or []
+        if slots:
+            return messages + self._notice(f'{name} is already a demo capture in slot {slots[0]}.')
+        used = {item.get('slot') for item in self.state.get('captures', []) + self.state.get('irs', [])}
+        slot = next((number for number in range(1, 128) if number not in used), None)
+        if slot is None:
+            return messages + self._notice('All 127 demo capture slots are full.')
+        self._sync_capture_slot(identity, slot)
+        return (messages + self._messages() + self._library_message()
+                + self._notice(f'{name} was added to the demo captures in slot {slot}. The demo does not write to the Floor.'))
+
+    def import_ir_data(self, data: bytes, filename: str) -> list[dict]:
+        with self._lock:
+            return self._import_ir_data(data, filename)
+
+    def _import_ir_data(self, data: bytes, filename: str) -> list[dict]:
+        name = Path(filename).name
+        if not name.lower().endswith('.wav') or not data:
+            return self._notice("Choose a valid .wav impulse response.")
+        try:
+            ir_wav.samples_from_wav(data)
+        except ir_wav.WavError as error:
+            return self._notice(f'{name} is not a usable IR WAV: {error}')
+        title = nam_convert.keep_end(nam_convert.ascii_name(Path(name).stem), 31)
+        if any(str(item.get('name', '')).casefold() == title.casefold() for item in self.state.get('irs', [])):
+            return self._notice(f'{title} is already a demo IR.')
+        used = {item.get('slot') for item in self.state.get('captures', []) + self.state.get('irs', [])}
+        slot = next((number for number in range(1, 128) if number not in used), None)
+        if slot is None:
+            return self._notice('All 127 demo IR slots are full.')
+        self.state['irs'].append({'slot': slot, 'name': title})
+        return (self._messages() + self._library_message()
+                + self._notice(f'{title} was added to the demo IRs in slot {slot}. The demo does not write to the Floor.'))
 
     def import_demo_picture(self, value: object) -> list[dict]:
         if not isinstance(value, dict) or not isinstance(value.get("id"), str) or value["id"] not in self.demo_library_entries:

@@ -49,13 +49,13 @@ channel handlers in `ipc/`, process services in `services/`, and `workers/` rese
 | Part | Where | What it does |
 |---|---|---|
 | Electron main process | `src/main/main.js` | App lifecycle, window, backend startup, menus and the TONE3000 key window |
-| Main-process IPC | `src/main/ipc/index.js` | Sender-checked Workbench choose/export calls, TONE3000 key calls, and messages/page actions to the Workbench window |
+| Main-process IPC | `src/main/ipc/index.js` | Sender-checked Workbench choose/export/drop calls, TONE3000 key calls, and messages/page actions to the Workbench window |
 | Main-process services | `src/main/services/` | App protocol, backend supervisor, library/files, TONE3000 key store, desktop log and path/runtime discovery |
 | Main-process workers | `src/main/workers/` | Reserved for Node `worker_threads`; there is no main-process worker today (long jobs run in Python threads) |
 | Renderer server and API proxy | `src/main/services/app-protocol.js` | Serves `hxapp://app/` from the Vite-built renderer (`build/renderer/` in a checkout, `Resources/renderer` packaged), the generated boot config, and proxies `/api/*` and `/assets/*` to Python |
 | Preload | `src/preload/preload.js`, `src/preload/key-preload.js`, `src/preload/bridge.js` | The page's only host (`window.hxWebview` via `contextBridge`), the backend's HTTP API and the app dialogs; the key window's narrower `window.hxToneKey` host |
 | Shared IPC contract | `src/shared/ipc.js` | Channel names used by both the main process and the preload scripts |
-| Library and files | `src/main/services/library.js` | App dialogs and uploads/downloads: NAM captures and folders, pictures, preset JSON, HLX/HLS/HLB, capture export |
+| Library and files | `src/main/services/library.js` | App dialogs and uploads/downloads: NAM captures and folders, dropped NAM/IR files, pictures, preset JSON, HLX/HLS/HLB, capture export |
 | Backend supervisor | `src/main/services/backend.js` | Starts `workbench_demo.py`, reads its ready line, stops it cleanly |
 | Paths and runtimes | `src/main/services/paths.js` | Finds the backend, the Python runtime and HX Edit 3.82's `res` folder (checkout and packaged) |
 | TONE3000 key | `src/main/services/live.js` | The saved TONE3000 Publishable Key file |
@@ -266,6 +266,10 @@ hxapp://app/ (build/renderer)  ⇄  window.hxWebview (preload/preload.js + bridg
                                                                                  │
                                                                                  └── hx:choose (IPC) ──▶ src/main/ipc/index.js ──▶ src/main/services/library.js: file dialogs, picture resize, upload/download
 ```
+External files dropped on the Captures or IRs drawer follow the same boundary: the renderer passes the dropped
+`File` objects to `window.hxWebview.importDrop`, the preload resolves their paths with `webUtils.getPathForFile`,
+and the sender-checked `hx:drop-files` IPC call lets the main-process library service read them and POST the bytes
+to `/api/library/capture` or `/api/library/ir`. The engine only receives the resulting messages.
 
 The backend prints one ready line on stdout (`HX_EDIT_UNBOUND_READY {"url": …, "port": …, "boot": {"demo": …, "live": …}}`),
 and stops by itself when its stdin closes — so it cannot outlive the app. It serves only the JSON API and HX Edit/art

@@ -31,6 +31,10 @@ function registerIpc({ ipcMain, getMainWindow, getKeyWindow, getLibrary, live })
     if (!fromWorkbench(event)) return [];
     return getLibrary().choose(choice).catch(error => notice(error.message));
   });
+  ipcMain.handle(IPC_CHANNELS.drop, (event, request) => {
+    if (!fromWorkbench(event)) return [];
+    return getLibrary().importDropped(request).catch(error => notice(error.message));
+  });
   ipcMain.handle(IPC_CHANNELS.savePreset, event => {
     if (!fromWorkbench(event)) return [];
     return getLibrary().exportPreset().catch(error => notice(error.message));

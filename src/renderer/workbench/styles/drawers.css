@@ -50,3 +50,7 @@
   .prow.cur { background: var(--raise2); box-shadow: inset 2px 0 0 #f0c94a; } .prow.cur span:first-child { color: #f0c94a; }
   .prow.blank span:last-child { color: var(--faint); }
 
+  /* files dropped from the desktop: the drawer that accepts them says so while they are held over it */
+  .drawer { position: relative; }
+  .drawer .dropveil { position: absolute; inset: 6px; z-index: 5; pointer-events: none; display: grid; place-items: center; padding: 18px;
+    border: 1px dashed #f0c94a; border-radius: 10px; background: rgb(14 16 21 / .92); color: var(--ink); text-align: center; font-size: 13px; }

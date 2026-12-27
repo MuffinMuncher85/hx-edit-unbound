@@ -2,7 +2,7 @@
 
 // The Workbench window's preload: it is the page's host, exposed to the page as window.hxWebview.
 
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 const { createBridge } = require('./bridge');
 const { IPC_CHANNELS } = require('../shared/ipc');
 
@@ -10,6 +10,21 @@ const bridge = createBridge({
   baseUrl: window.location.origin,
   invoke: (channel, payload) => ipcRenderer.invoke(channel, payload),
 });
+
+// Files from the desktop's file manager: the page passes the dropped File objects, the preload resolves their paths
+// and the main process reads them, so the renderer never touches the file system.
+function droppedPaths(files) {
+  const paths = [];
+  for (const file of Array.from(files || [])) {
+    try {
+      const found = webUtils.getPathForFile(file);
+      if (found) paths.push(found);
+    } catch {
+      // (not a desktop file: the drop is ignored)
+    }
+  }
+  return paths;
+}
 
 // Results of the app's own menus and dialogs (File > Import NAM Captures..., Workbench > Tuner, ...) go to the page
 // as if its host had sent them.
@@ -33,6 +48,7 @@ contextBridge.exposeInMainWorld('hxWebview', {
   addEventListener(type, callback) { bridge.webview.addEventListener(type, callback); },
   removeEventListener(type, callback) { bridge.webview.removeEventListener(type, callback); },
   postMessage(raw) { bridge.webview.postMessage(raw); },
+  importDrop(kind, files) { return bridge.dropFiles(kind, droppedPaths(files)); },
 });
 
 // The page's Save button (top bar) writes nothing to the Floor offline: in the app it exports the preset as JSON, as

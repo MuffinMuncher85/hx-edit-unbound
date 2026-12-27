@@ -216,6 +216,17 @@ test('Workbench state and page shell are React modules with the target feature f
   assert.ok(boardView.includes('context.ui.libraryDrag'));
   assert.match(fs.readFileSync(path.join(RENDERER, 'workbench', 'components', 'drawers', 'LibraryDrawer.jsx'), 'utf8'),
     /actions\.drawerLift\(data\.which, row\.item, event\)/);
+  assert.match(sideShell, /draggingFiles\(event\)/);
+  assert.match(sideShell, /onDrop\(event\)/);
+  assert.match(sideShell, /actions\.importDrop\(drawer, files\)/);
+  assert.match(engine, /actions\.importDrop = \(which, files\)/);
+  assert.match(engine, /importingDrops/);
+  assert.match(engine, /host\.importDrop\(which, files\)/);
+  assert.match(engine, /dropHint: modeWord\('Drop \.nam captures here/);
+  assert.match(engine, /dropHint: modeWord\('Drop \.wav IRs here/);
+  const preload = fs.readFileSync(path.join(ROOT, 'src', 'preload', 'preload.js'), 'utf8');
+  assert.match(preload, /webUtils\.getPathForFile\(file\)/);
+  assert.match(preload, /importDrop\(kind, files\)/);
 });
 
 test('classic page scripts and window globals are gone', () => {

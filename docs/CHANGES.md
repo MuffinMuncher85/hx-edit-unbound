@@ -28,6 +28,11 @@ script-based macOS/Windows launchers; those are retired and their old manuals ar
   and Python guard suites were updated in lockstep with the removed sources.
 - Chain dragging again reaches the nearest place within 44 px of the pointer, and the offered lane-B places sit just
   under lane A instead of overlapping the next path, so a block can be dragged to the other path reliably.
+- Dropping files on the Workbench's Captures or IRs drawer now imports them onto the Floor's User IR slots. A dropped
+  `.nam` capture joins the NAM library and is uploaded through its A2 Lite conversion; a dropped `.wav` impulse
+  response is uploaded directly. Both use the lowest free slot 1–127, leave the chain untouched and report refused
+  files. The Electron preload resolves the dropped files' paths; the main process reads the files, so the renderer
+  never touches the file system. The offline demo adds them to its in-memory slots with the same drawer feedback.
 - Workbench CSS is split into feature sheets under `workbench/styles/`; `workbench.css` is an ordered `@import` sheet so
   the cascade remains the same while the styles it contains live beside their features.
 

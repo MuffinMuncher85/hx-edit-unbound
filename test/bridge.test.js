@@ -62,6 +62,36 @@ test('choose requests go to the app and what it returns reaches the page', async
   assert.deepEqual(got, [{ type: 'library', library: { rows: [] } }]);
 });
 
+test('dropped files go to the app and its messages reach the page', async () => {
+  const { calls, fetchImpl } = recorder({});
+  const invoked = [];
+  const bridge = createBridge({
+    baseUrl: 'http://127.0.0.1:9999',
+    invoke: async (channel, payload) => { invoked.push([channel, payload]); return [{ type: 'state' }]; },
+    fetchImpl,
+  });
+  const got = [];
+  bridge.webview.addEventListener('message', event => got.push(event.data));
+  await bridge.dropFiles('captures', ['/tmp/Plexi.nam', '', null]);
+  assert.deepEqual(invoked, [['hx:drop-files', { kind: 'captures', paths: ['/tmp/Plexi.nam'] }]]);
+  assert.equal(calls.length, 0);
+  assert.deepEqual(got, [{ type: 'state' }]);
+});
+
+test('a failed drop reports a notice instead of a crash', async () => {
+  const bridge = createBridge({
+    baseUrl: 'http://127.0.0.1:9999',
+    invoke: async () => { throw new Error('disk full'); },
+    fetchImpl: async () => ({ json: async () => [] }),
+  });
+  const got = [];
+  bridge.webview.addEventListener('message', event => got.push(event.data));
+  assert.deepEqual(await bridge.dropFiles('irs', []), []);
+  await bridge.dropFiles('irs', ['/tmp/cab.wav']);
+  assert.equal(got[0].type, 'notice');
+  assert.match(got[0].text, /disk full/);
+});
+
 test('boot asks the backend for the demo state once the page has loaded', async () => {
   const { calls, fetchImpl } = recorder({ '/api/boot': [{ type: 'catalog', catalog: {} }] });
   const bridge = createBridge({ baseUrl: 'http://127.0.0.1:9999', invoke: async () => [], fetchImpl });

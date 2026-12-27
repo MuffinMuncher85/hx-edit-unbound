@@ -7,6 +7,7 @@ const IPC_CHANNELS = Object.freeze({
   messages: 'hx:messages',
   action: 'hx:action',
   choose: 'hx:choose',
+  drop: 'hx:drop-files',
   savePreset: 'hx:save-preset',
   keyStatus: 'hx:key-status',
   keySave: 'hx:key-save',

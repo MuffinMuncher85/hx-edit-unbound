@@ -10,7 +10,13 @@ const path = require('node:path');
 const MAX_IMPORT_BYTES = 64 * 1024 * 1024;
 const MAX_HELIX_BYTES = 16 * 1024 * 1024;
 const MAX_NAM_FOLDER_FILES = 2000;
+const MAX_DROP_FILES = 200;
 const PICTURE_SIZE = 256;          // a library picture is a PNG of at most this many pixels (workbench's own rule)
+
+const DROPPED_FILES = {
+  captures: { route: '/api/library/capture', extension: '.nam', label: '.nam captures' },
+  irs: { route: '/api/library/ir', extension: '.wav', label: '.wav IRs' },
+};
 
 function notice(text) {
   return [{ type: 'notice', text }];
@@ -82,10 +88,14 @@ function createLibrary({ dialog, nativeImage, baseUrl, window = null, fetchImpl 
     return found;
   };
 
-  const uploadNamFiles = async filePaths => {
+  const uploadFiles = async (filePaths, route, extension, label) => {
     const messages = [];
     for (const file of filePaths) {
       const name = path.basename(file);
+      if (path.extname(name).toLowerCase() !== extension) {
+        messages.push(...notice(`${name}: only ${label} can be imported here.`));
+        continue;
+      }
       try {
         const stat = await fsp.stat(file);
         if (!stat.isFile() || stat.size === 0) {
@@ -96,12 +106,28 @@ function createLibrary({ dialog, nativeImage, baseUrl, window = null, fetchImpl 
           messages.push(...notice(`${name}: the file is too large to import.`));
           continue;
         }
-        messages.push(...await postBytes(`/api/library/import?name=${encodeURIComponent(name)}`, await fsp.readFile(file)));
+        messages.push(...await postBytes(`${route}?name=${encodeURIComponent(name)}`, await fsp.readFile(file)));
       } catch (error) {
         messages.push(...notice(`${name} : ${error.message}`));
       }
     }
     return messages;
+  };
+
+  const uploadNamFiles = filePaths => uploadFiles(filePaths, '/api/library/import', '.nam', '.nam captures');
+
+  const importDropped = async request => {
+    if (!request || typeof request !== 'object' || !DROPPED_FILES[request.kind]) {
+      return notice('Invalid drop request.');
+    }
+    const files = Array.isArray(request.paths)
+      ? request.paths.filter(file => typeof file === 'string' && file) : [];
+    if (!files.length) return notice('No files were dropped.');
+    if (files.length > MAX_DROP_FILES) {
+      return notice(`Too many files were dropped; add at most ${MAX_DROP_FILES} at a time.`);
+    }
+    const drop = DROPPED_FILES[request.kind];
+    return uploadFiles(files, drop.route, drop.extension, drop.label);
   };
 
   const importNam = async () => {
@@ -235,9 +261,10 @@ function createLibrary({ dialog, nativeImage, baseUrl, window = null, fetchImpl 
   };
 
   return {
-    choose, collectNam, exportCapture, exportHls, exportPreset, importJson, importNam, importNamFolder, importPicture,
-    openNative, uploadNamFiles,
+    choose, collectNam, exportCapture, exportHls, exportPreset, importDropped, importJson, importNam, importNamFolder,
+    importPicture, openNative, uploadNamFiles,
   };
 }
 
-module.exports = { MAX_HELIX_BYTES, MAX_IMPORT_BYTES, MAX_NAM_FOLDER_FILES, PICTURE_SIZE, attachmentName, createLibrary, messagesFrom, notice };
+module.exports = { DROPPED_FILES, MAX_DROP_FILES, MAX_HELIX_BYTES, MAX_IMPORT_BYTES, MAX_NAM_FOLDER_FILES, PICTURE_SIZE,
+  attachmentName, createLibrary, messagesFrom, notice };

@@ -112,6 +112,24 @@ class DemoHandler(BaseHTTPRequestHandler):
                 return
             self._json(200, self.server.session.import_nam_data(data, filename))
             return
+        if route == "/api/library/capture":
+            try:
+                data = self._read_body(64 * 1024 * 1024)
+                filename = parse_qs(parsed.query).get("name", ["capture.nam"])[0]
+            except ValueError:
+                self._json(400, DemoSession._notice("Invalid or oversized NAM file."))
+                return
+            self._json(200, self.server.session.import_capture_data(data, filename))
+            return
+        if route == "/api/library/ir":
+            try:
+                data = self._read_body(64 * 1024 * 1024)
+                filename = parse_qs(parsed.query).get("name", ["impulse.wav"])[0]
+            except ValueError:
+                self._json(400, DemoSession._notice("Invalid or oversized IR file."))
+                return
+            self._json(200, self.server.session.import_ir_data(data, filename))
+            return
         if route == "/api/library/picture":
             try:
                 request = self._read_json_body(6 * 1024 * 1024)

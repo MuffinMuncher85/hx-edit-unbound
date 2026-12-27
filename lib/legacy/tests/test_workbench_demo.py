@@ -9,6 +9,7 @@ from pathlib import Path
 
 import msgpack
 
+import ir_wav
 import ui_assets
 import workbench_demo
 
@@ -167,6 +168,26 @@ class DemoStateTests(unittest.TestCase):
         imported = session.import_nam_data(data, "Temporary capture.nam")
         self.assertEqual(imported[0]["type"], "library")
         self.assertTrue(any(row["name"] == "Temporary capture" for row in session._library_view()["rows"]))
+
+    def test_dropped_ir_and_capture_files_land_in_the_demo_slots(self):
+        session = workbench_demo.DemoSession(catalog())
+        wav = ir_wav.wav_from_samples([0.1] * 128)
+        messages = session.import_ir_data(wav, "Custom IR.wav")
+        assert any(message["type"] == "notice" for message in messages)
+        assert session.state["irs"][-1] == {"slot": 4, "name": "Custom IR"}
+        again = session.import_ir_data(wav, "Custom IR.wav")
+        assert "already" in again[0]["text"]
+
+        data = b'{"architecture":"WaveNet","config":{},"weights":[0.0]}'
+        added = session.import_capture_data(data, "Dropped capture.nam")
+        assert any(message["type"] == "state" for message in added)
+        entry = next(item for item in session.demo_library_entries.values() if item["name"] == "Dropped capture")
+        slot = entry["irSlots"][0]
+        assert slot == 5
+        assert any(row["slot"] == slot and row["name"] == "Dropped capture" for row in session.state["captures"])
+
+        bad = session.import_ir_data(b"not a wav", "Broken.wav")
+        assert bad[0]["type"] == "notice"
 
     def test_static_page_uses_the_preload_host(self):
         page = (UI / "workbench" / "engine.js").read_text(encoding="utf-8")
