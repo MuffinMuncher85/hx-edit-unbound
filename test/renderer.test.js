@@ -154,6 +154,11 @@ test('Workbench state and page shell are React modules with the target feature f
   ];
   for (const name of files) assert.ok(fs.statSync(path.join(RENDERER, 'workbench', name)).isFile(), name);
   const hard = fs.readFileSync(path.join(RENDERER, 'workbench', 'components', 'topbar', 'WorkbenchHeader.jsx'), 'utf8');
+  assert.match(hard, /id="menuButton"/);
+  assert.match(hard, /<svg className="mark" viewBox="0 0 32 32"/);
+  assert.ok(!hard.includes('<svg className="app"'));
+  assert.match(fs.readFileSync(path.join(RENDERER, 'workbench', 'styles', 'topbar.css'), 'utf8'),
+    /\.logo \.mark \{[^}]*width: 28px; height: 28px/);
   assert.match(hard, /id="save"/);
   assert.match(hard, /id="tuner"/);
   assert.match(hard, /<Toast text=\{ui\.toast\}/);

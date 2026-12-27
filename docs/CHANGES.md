@@ -19,6 +19,8 @@ script-based macOS/Windows launchers; those are retired and their old manuals ar
   dedicated React root are gone. The Workbench's pure layout modules and all six `floor_packs/` view-model modules
   remain framework-free, and `library_card.html` keeps using the inline concatenation path. React `ArtPacksView` and
   `FloorChip` render the same models in both pages.
+- The top-left layout menu button's brand icon shows again: its SVG reused the `.app` class of the page grid, which
+  collapsed the mark to a 2 px strip; the mark now has its own `.mark` class.
 - The Workbench server snapshot now has one owner: the provider-scoped object is updated before the engine handles a
   host message and is read by the engine and its React views alike; the engine no longer keeps catalog/state/DSP/
   library/look/Floor/tone/pin copies. The `.app` layout, full and half classes are derived from context view state.

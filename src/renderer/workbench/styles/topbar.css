@@ -3,7 +3,7 @@
   .logo { width: 68px; height: 100%; display: grid; place-items: center; flex: none; }
   .logo button { width: 44px; height: 38px; border-radius: 9px; display: flex; align-items: center; justify-content: center; gap: 3px; padding-left: 3px; }
   .logo button:hover, .logo button[aria-expanded=true] { background: var(--raise); }
-  .logo .app { width: 28px; height: 28px; flex: none; }
+  .logo .mark { width: 28px; height: 28px; flex: none; }
   .logo .caret { width: 7px; height: 7px; color: var(--faint); flex: none; }
   .now { display: flex; align-items: center; gap: 2px; min-width: 0; }
   .now .step { width: 22px; height: 34px; border-radius: 6px; color: var(--faint); display: grid; place-items: center; flex: none; }
