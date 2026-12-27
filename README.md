@@ -29,7 +29,8 @@ page in the system browser. HX Edit 3.82 is still needed as the source of Line 6
   in the banner. The demo also carries a temporary NAM capture library, NAM import and Helix/preset-JSON file tools.
 - **NAM library and the 128 User IR slots** — the live session reads the Floor's slot list and content ids, uploads,
   previews in slot 128, clears, and verifies slots; the NAM library on this PC is persistent. Capture and version
-  actions work from the library's Library and Floor slots pages.
+  actions work from the library's Library and Floor slots pages. Dropping `.nam` captures or `.wav` IRs on the
+  Workbench drawers uploads them to a free slot, and right-clicking a drawer row offers Delete to clear that slot.
 - **Controller and footswitch assignments** — reads and edits a block's controllers, travel, MIDI CC, bypass
   footswitch, label, colour and momentary setting from the unit's assignment tables.
 - **Levels** — scans the loaded setlist's presets and snapshots through USB audio, applies output-Level trims with

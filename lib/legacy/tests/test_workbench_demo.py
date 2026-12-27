@@ -189,6 +189,19 @@ class DemoStateTests(unittest.TestCase):
         bad = session.import_ir_data(b"not a wav", "Broken.wav")
         assert bad[0]["type"] == "notice"
 
+    def test_clearing_a_slot_removes_the_drawer_item_and_refuses_a_used_slot(self):
+        session = workbench_demo.DemoSession(catalog())
+        cleared = session.handle({"name": "clear", "value": {"slots": [3]}})
+        assert cleared[0]["type"] == "state"
+        assert all(row["slot"] != 3 for row in session.state["captures"])
+        assert all(3 not in (entry.get("irSlots") or []) for entry in session.demo_library_entries.values())
+        assert any(entry["name"] == "Warm Bass Demo" for entry in session.demo_library_entries.values())
+
+        session.handle({"name": "capture", "value": {"dsp": 0, "id": "block0", "slot": 2}})
+        refused = session.handle({"name": "clear", "value": {"slots": [2]}})
+        assert refused[0]["type"] == "notice"
+        assert any(row["slot"] == 2 for row in session.state["captures"])
+
     def test_static_page_uses_the_preload_host(self):
         page = (UI / "workbench" / "engine.js").read_text(encoding="utf-8")
         self.assertIn("const OLD_PAGES = new Set();", page)

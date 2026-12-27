@@ -54,3 +54,15 @@
   .drawer { position: relative; }
   .drawer .dropveil { position: absolute; inset: 6px; z-index: 5; pointer-events: none; display: grid; place-items: center; padding: 18px;
     border: 1px dashed #f0c94a; border-radius: 10px; background: rgb(14 16 21 / .92); color: var(--ink); text-align: center; font-size: 13px; }
+  /* a drawer row's right-click menu: the delete button removes the item from the Floor */
+  .ctxmenu { position: fixed; z-index: 80; width: 244px; padding: 6px; border-radius: 10px; background: #15171c;
+    box-shadow: 0 0 0 1px var(--line), 0 24px 60px rgb(0 0 0 / .75); display: grid; gap: 4px; }
+  .ctxmenu .cmhead { display: grid; gap: 2px; padding: 7px 9px 5px; }
+  .ctxmenu .cmhead b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-size: 13px; font-weight: 600; }
+  .ctxmenu .cmhead small { color: var(--faint); font-size: 11.5px; }
+  .ctxmenu .cmdelete { height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: 7px;
+    border: 1px solid rgb(239 68 68 / .45); background: rgb(239 68 68 / .14); color: #ff9b9b; font-size: 13px; text-align: left; }
+  .ctxmenu .cmdelete:hover { background: rgb(239 68 68 / .27); border-color: rgb(239 68 68 / .8); color: #ffd0d0; }
+  .ctxmenu .cmdelete span { display: contents; }
+  .ctxmenu .cmdelete svg { width: 15px; height: 15px; }
+  .ctxmenu .cmnote { padding: 3px 9px 6px; color: var(--faint); font-size: 11px; line-height: 1.4; }

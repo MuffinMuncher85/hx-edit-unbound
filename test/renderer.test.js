@@ -141,7 +141,7 @@ test('Workbench state and page shell are React modules with the target feature f
     'components/picker/ModelCapturePicker.jsx', 'components/drawers/WorkbenchSide.jsx',
     'components/drawers/Rail.jsx', 'components/drawers/PresetDrawer.jsx',
     'components/drawers/CaptureDrawer.jsx', 'components/drawers/IrDrawer.jsx',
-    'components/drawers/LibraryDrawer.jsx',
+    'components/drawers/LibraryDrawer.jsx', 'components/drawers/DrawerContextMenu.jsx',
     'components/views/PresetGridView.jsx', 'components/views/FloorLookView.jsx',
     'components/views/LevelsView.jsx', 'components/views/LibraryView.jsx',
     'components/views/Tone3000View.jsx', 'components/WorkbenchFirmwareNote.jsx',
@@ -224,6 +224,19 @@ test('Workbench state and page shell are React modules with the target feature f
   assert.match(engine, /host\.importDrop\(which, files\)/);
   assert.match(engine, /dropHint: modeWord\('Drop \.nam captures here/);
   assert.match(engine, /dropHint: modeWord\('Drop \.wav IRs here/);
+  assert.match(engine, /actions\.drawerDelete = \(which, item\)/);
+  assert.match(engine, /ask\('clear', \{slots: \[item\.slot\]\}\)/);
+  const libraryDrawer = fs.readFileSync(path.join(RENDERER, 'workbench', 'components', 'drawers', 'LibraryDrawer.jsx'), 'utf8');
+  assert.match(libraryDrawer, /onContextMenu=/);
+  assert.match(libraryDrawer, /actions\.drawerDelete|act\.drawerDelete/);
+  assert.match(libraryDrawer, /DrawerContextMenu/);
+  const contextMenu = fs.readFileSync(path.join(RENDERER, 'workbench', 'components', 'drawers', 'DrawerContextMenu.jsx'), 'utf8');
+  assert.match(contextMenu, /role="menu"/);
+  assert.match(contextMenu, /className="cmdelete"/);
+  assert.match(contextMenu, /Delete/);
+  assert.match(contextMenu, /createPortal\(/);
+  const drawersCss = fs.readFileSync(path.join(RENDERER, 'workbench', 'styles', 'drawers.css'), 'utf8');
+  assert.match(drawersCss, /\.ctxmenu \.cmdelete/);
   const preload = fs.readFileSync(path.join(ROOT, 'src', 'preload', 'preload.js'), 'utf8');
   assert.match(preload, /webUtils\.getPathForFile\(file\)/);
   assert.match(preload, /importDrop\(kind, files\)/);

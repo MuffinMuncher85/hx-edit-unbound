@@ -33,6 +33,9 @@ script-based macOS/Windows launchers; those are retired and their old manuals ar
   response is uploaded directly. Both use the lowest free slot 1–127, leave the chain untouched and report refused
   files. The Electron preload resolves the dropped files' paths; the main process reads the files, so the renderer
   never touches the file system. The offline demo adds them to its in-memory slots with the same drawer feedback.
+- Right-clicking a capture or IR row in a drawer opens a menu with a red Delete button. Delete clears that User IR
+  slot: a NAM capture stays in the local NAM library, an IR is removed from the Floor, and a slot used by the loaded
+  preset is still refused.
 - Workbench CSS is split into feature sheets under `workbench/styles/`; `workbench.css` is an ordered `@import` sheet so
   the cascade remains the same while the styles it contains live beside their features.
 

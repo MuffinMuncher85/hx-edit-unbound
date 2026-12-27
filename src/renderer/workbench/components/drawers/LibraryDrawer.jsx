@@ -1,13 +1,15 @@
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import FallbackImage from '../../../shared/components/FallbackImage.jsx';
 import { useOptionalWorkbench } from '../../WorkbenchContext.jsx';
+import DrawerContextMenu from './DrawerContextMenu.jsx';
 
 const SEARCH = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>';
 
-function Row({data, row, actions, lifted}) {
+function Row({data, row, actions, lifted, onMenu}) {
   return (
     <button className={'caprow' + (row.on ? ' on' : '') + (lifted ? ' lifted' : '')} title={row.title}
-      onPointerDown={event => actions.drawerLift && actions.drawerLift(data.which, row.item, event)}>
+      onPointerDown={event => actions.drawerLift && actions.drawerLift(data.which, row.item, event)}
+      onContextMenu={event => onMenu(event, row)}>
       {data.which === 'captures'
         ? <FallbackImage urls={row.pictureUrls} small alt="" />
         : <span className="irwave" dangerouslySetInnerHTML={{__html: data.irIcon}} />}
@@ -19,9 +21,19 @@ function Row({data, row, actions, lifted}) {
 
 export default function LibraryDrawer({data, actions} = {}) {
   const context = useOptionalWorkbench();
+  const [menu, setMenu] = useState(null);
   if (!data) return null;
   const act = actions || {};
   const drag = context && context.ui.libraryDrag;
+  const openMenu = (event, row) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setMenu({x: event.clientX, y: event.clientY, which: data.which, item: row.item, name: row.name});
+  };
+  const deleteItem = item => {
+    setMenu(null);
+    if (act.drawerDelete) act.drawerDelete(item.which, item.item);
+  };
   return (
     <>
       <h3>{data.title}
@@ -52,7 +64,7 @@ export default function LibraryDrawer({data, actions} = {}) {
           <Fragment key={section.group || ('group' + sectionIndex)}>
             {section.group ? <div className="grp">{section.group}</div> : null}
             {section.rows.map(row => (
-              <Row key={row.item.slot} data={data} row={row} actions={act}
+              <Row key={row.item.slot} data={data} row={row} actions={act} onMenu={openMenu}
                 lifted={!!drag && drag.which === data.which && drag.slot === row.item.slot} />
             ))}
           </Fragment>
@@ -60,6 +72,7 @@ export default function LibraryDrawer({data, actions} = {}) {
         {data.empty ? <div className="none">{data.empty}</div> : null}
       </div>
       <div className="dfoot">{data.foot}</div>
+      {menu ? <DrawerContextMenu menu={menu} onClose={() => setMenu(null)} onDelete={deleteItem} /> : null}
     </>
   );
 }

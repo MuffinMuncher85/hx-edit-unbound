@@ -48,7 +48,8 @@ def test_gui_pages_scripts_and_pictures_live_in_the_renderer():
                  'components/views/LibraryView.jsx', 'components/views/Tone3000View.jsx',
                  'components/WorkbenchFirmwareNote.jsx', 'components/WorkbenchConfirm.jsx',
                  'components/KnobDefs.jsx', 'components/WorkbenchPicturePicker.jsx',
-                 'components/topbar/PresetBar.jsx', 'components/drawers/LibraryDrawer.jsx'):
+                 'components/topbar/PresetBar.jsx', 'components/drawers/LibraryDrawer.jsx',
+                 'components/drawers/DrawerContextMenu.jsx'):
         assert (UI / 'workbench' / name).is_file(), name
     for name in ('chain.js', 'pending.js', 'selection.js', 'history.js', 'layout.js', 'save-state.js',
                  'levels.js', 'names.js', 'setlists.js', 'slots.js', 'notices.js', 'index.js'):

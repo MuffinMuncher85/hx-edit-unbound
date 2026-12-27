@@ -160,6 +160,10 @@ if (actions) {
       .catch(error => toast('The dropped files could not be imported: ' + error.message))
       .finally(() => { importingDrops = false; });
   };
+  actions.drawerDelete = (which, item) => {
+    if (!['captures', 'irs'].includes(which) || !item || !Number.isInteger(item.slot)) return;
+    ask('clear', {slots: [item.slot]});
+  };
   actions.floorAsk = (doing, more) => floorAsk(doing, more);
   actions.lookScope = scope => { lookScope = scope; lookPart = 'scene'; shownLook = ''; publishLook(); };
   actions.lookPart = part => { lookPart = part; shownLook = ''; publishLook(); };
@@ -2614,7 +2618,7 @@ function libraryDrop(kind, c, target) {
   kind.add({dsp: target.dsp, lane: target.lane, place: target.place}, c);
 }
 function liftLibrary(event, which, kind, c) {
-  if (event.button !== 0) return;
+  if (event.button !== 0 || event.ctrlKey) return;
   const start = {x: event.clientX, y: event.clientY}, info = libraryDragInfo(which, kind, c);
   let active = false, target = null;
   const move = e => {

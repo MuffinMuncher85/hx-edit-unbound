@@ -293,6 +293,9 @@ library is at <code>%LOCALAPPDATA%\HX Edit NAM\NAM Library</code> on Windows and
       <strong>IRs</strong> drawer to upload them straight to the lowest free User IR slot. Dropping does not change
       the chain: the new capture or IR appears in its drawer, ready to drag onto a block. Files of the wrong type,
       unusable WAVs and files that do not fit the free slots are refused with a message.</li>
+  <li>Right-click a capture or IR row in its drawer and choose the red <strong>Delete</strong> button to clear its
+      User IR slot. A slot used by the loaded preset is refused. A cleared NAM capture stays in the NAM library (use
+      the Library view to delete it from this PC); a cleared IR is gone from the Floor.</li>
   <li>The bundled converter makes the A2 Lite payload of a <code>.nam</code>. A capture that the converter cannot
       handle stays in the library and the app reports why. Converting does not write to the Floor.</li>
   <li>The library's slots are matched by content id, not by the name on the display. A slot holding a plain IR that
