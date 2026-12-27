@@ -1,4 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
+import { workbenchNearestSlot } from '../logic/index.js';
+
+function targetOf(slot) {
+  if (!slot || slot.dataset.place === undefined) return null;
+  return {dsp: Number(slot.dataset.dsp), lane: Number(slot.dataset.lane), place: Number(slot.dataset.place)};
+}
+
+// A slot under the pointer, or the nearest one within reach: the places are small dots while a block is dragged.
+function dropTargetAt(x, y) {
+  const under = document.elementFromPoint(x, y);
+  const direct = under && under.closest ? under.closest('.slot.spot') : null;
+  if (direct) return targetOf(direct);
+  const board = document.getElementById('board');
+  if (!board) return null;
+  const slots = [...board.querySelectorAll('.slot.spot')]
+    .filter(slot => slot.style.visibility !== 'hidden')
+    .map(slot => {
+      const box = slot.getBoundingClientRect();
+      return {...targetOf(slot), x: box.left + box.width / 2, y: box.top + box.height / 2};
+    });
+  return workbenchNearestSlot(slots, x, y);
+}
 
 // Pointer dragging for the Workbench signal chain: a block to any place, or the split / mixer
 // along lane A. The hook owns the transient drag state; a drop is reported by its callbacks.
@@ -33,10 +55,7 @@ export function useChainDrag({onMove, onMoveNode}) {
         s.grabY = kind === 'block' ? Math.max(0, Math.min(92, startY - (s.payload.tile?.getBoundingClientRect().top || startY))) : 0;
       }
       if (kind === 'block') {
-        const under = document.elementFromPoint(e.clientX, e.clientY);
-        const slot = under && under.closest ? under.closest('.slot.spot') : null;
-        const target = slot && slot.dataset.place !== undefined
-          ? {dsp: Number(slot.dataset.dsp), lane: Number(slot.dataset.lane), place: Number(slot.dataset.place)} : null;
+        const target = dropTargetAt(e.clientX, e.clientY);
         s.target = target;
         setDrag({kind: 'block', block: s.payload.block, x: e.clientX, y: e.clientY,
           grabX: s.grabX, grabY: s.grabY, target});

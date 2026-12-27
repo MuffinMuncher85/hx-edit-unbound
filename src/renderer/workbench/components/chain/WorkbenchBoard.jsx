@@ -75,6 +75,7 @@ export default function WorkbenchBoard({data: given, actions, ask} = {}) {
   const data = model;
   const {layout, width, sizes} = data;
   const g = geometry(width);
+  const branchY = sizes.YA + 44;
   const two = YB => YB;
   const targetKey = t => t ? t.dsp + '|' + t.lane + '|' + t.place : '';
   const nowKey = data.nowKey;
@@ -175,8 +176,8 @@ export default function WorkbenchBoard({data: given, actions, ask} = {}) {
     }
     p.a.forEach((block, k) => children.push(block ? tile(block, k, sizes.YA, 0) : slot(k, sizes.YA, 0, p)));
     if (!bl) {
-      children.push(<div key="laneb-hint" className="laneb-hint offered" style={{top: sizes.YB + 'px', visibility: dragging ? 'visible' : 'hidden'}} />);
-      for (let k = 0; k < 8; k++) children.push(slot(k, sizes.YB, 1, p, true));
+      children.push(<div key="laneb-hint" className="laneb-hint offered" style={{top: branchY + 'px', visibility: dragging ? 'visible' : 'hidden'}} />);
+      for (let k = 0; k < 8; k++) children.push(slot(k, branchY, 1, p, true));
     }
     if (p.input) children.push(io(p.input, sizes.YA, false));
     if (p.output) children.push(io(p.output, sizes.YA, true));

@@ -26,6 +26,8 @@ script-based macOS/Windows launchers; those are retired and their old manuals ar
   removed. The engine now only reads element geometry for drag targets, chain sizing and native tool placement.
 - The preload contracts (`#save`, `#tuner`, `window.hxWebview`, `window.__HX_BOOT__`) are unchanged, and the Node
   and Python guard suites were updated in lockstep with the removed sources.
+- Chain dragging again reaches the nearest place within 44 px of the pointer, and the offered lane-B places sit just
+  under lane A instead of overlapping the next path, so a block can be dragged to the other path reliably.
 - Workbench CSS is split into feature sheets under `workbench/styles/`; `workbench.css` is an ordered `@import` sheet so
   the cascade remains the same while the styles it contains live beside their features.
 

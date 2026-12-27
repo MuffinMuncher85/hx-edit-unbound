@@ -16,6 +16,20 @@
 //   outputA of path 1: 2, 3 or 4 sends it into path 2 (Path 2A, 2B or 2A+B).
 export const WORKBENCH_PLACES = 8;
 export const WORKBENCH_INTO_PATH_2 = Object.freeze({2: ['A'], 3: ['B'], 4: ['A', 'B']});
+export const WORKBENCH_DROP_REACH = 44;
+
+// The place a dragged block or capture drops on: the nearest spot within reach, since the spots are small while a
+// drag is in progress. Slots are {dsp, lane, place, x, y}; no target means the drop lands off the chain.
+export function workbenchNearestSlot(slots, x, y, reach = WORKBENCH_DROP_REACH) {
+  let best = null, bestDistance = Infinity;
+  for (const slot of Array.isArray(slots) ? slots : []) {
+    const dx = Math.abs(x - slot.x), dy = Math.abs(y - slot.y);
+    if (dx >= reach || dy >= reach) continue;
+    const distance = dx * dx + dy * dy;
+    if (distance < bestDistance) { bestDistance = distance; best = slot; }
+  }
+  return best ? {dsp: best.dsp, lane: best.lane, place: best.place} : null;
+}
 
 export function workbenchName(list, code) {
   // A short name from HX Edit's own list ("Multi (Guitar, Aux, Variax)" -> "Multi").

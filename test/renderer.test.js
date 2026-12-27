@@ -26,6 +26,26 @@ test('the renderer is a React 19 application built with Vite', async () => {
   assert.equal(floorPacks.tabDot({chip: {key: 'behind'}}), true);
 });
 
+test('chain drag drops find the nearest place within reach', async () => {
+  const { workbenchNearestSlot, WORKBENCH_DROP_REACH } =
+    await import(pathToFileURL(path.join(RENDERER, 'workbench', 'logic', 'chain.js')).href);
+  const slots = [
+    { dsp: 0, lane: 0, place: 0, x: 100, y: 100 },
+    { dsp: 1, lane: 0, place: 0, x: 130, y: 128 },
+    { dsp: 0, lane: 1, place: 4, x: 600, y: 100 },
+  ];
+  assert.deepEqual(workbenchNearestSlot(slots, 118, 118), { dsp: 1, lane: 0, place: 0 });
+  assert.deepEqual(workbenchNearestSlot(slots, 90, 90), { dsp: 0, lane: 0, place: 0 });
+  assert.deepEqual(workbenchNearestSlot(slots, 139, 118), { dsp: 1, lane: 0, place: 0 });
+  assert.equal(workbenchNearestSlot(slots, 130 + WORKBENCH_DROP_REACH, 128), null);
+  assert.equal(workbenchNearestSlot(slots, 300, 300), null);
+
+  const board = fs.readFileSync(path.join(RENDERER, 'workbench', 'components', 'chain', 'WorkbenchBoard.jsx'), 'utf8');
+  assert.match(board, /const branchY = sizes\.YA \+ 44/);
+  assert.ok(board.includes('slot(k, branchY, 1, p, true)'));
+  assert.ok(!board.includes('slot(k, sizes.YB, 1, p, true)'));
+});
+
 test('both pages use one React entry with grouped controller logic modules', () => {
   const workbench = fs.readFileSync(path.join(RENDERER, 'workbench.html'), 'utf8');
   const focus = fs.readFileSync(path.join(RENDERER, 'focus_view.html'), 'utf8');
