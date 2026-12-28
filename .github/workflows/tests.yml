@@ -22,7 +22,8 @@ jobs:
         with:
           node-version: 22
       - run: python -m pip install -r requirements-dev.txt
-      - run: python -m pytest -q -rs
+      # Only this editor's tests: the Electron app in electron/ has its own suite, with files of the same names.
+      - run: python -m pytest -q -rs tests
       # The Floor capture converter (Send capture to Floor) is not in this repository: it runs from the hx-unbound-floor
       # checkout (helix-floor/floor/nam_full_raw.py). Its protocol tests (a stand-in converter) run in the step above; the
       # real-converter tests use a capture the test makes itself and run here, on their own, against that checkout (nothing
