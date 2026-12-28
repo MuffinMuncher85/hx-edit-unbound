@@ -111,7 +111,7 @@ class KnobTests(unittest.TestCase):
 @unittest.skipUnless(NODE, 'Node.js is not installed')
 class SlotCountTests(unittest.TestCase):
     def test_each_slot_counts_once(self):
-        layout = (UI / 'workbench' / 'logic' / 'index.js').as_uri()
+        layout = (UI.parents[1] / 'build' / 'domain' / 'workbench' / 'index.js').as_uri()
         # (during the slot check after a preset change: the captures seen before are still listed, and the same slots
         # again as other captures)
         captures = [{'slot': s, 'name': 'c%d' % s} for s in range(1, 24)]
@@ -125,11 +125,11 @@ class SlotCountTests(unittest.TestCase):
         self.assertEqual(found[1], {'captures': 0, 'irs': 0, 'used': 0})
 
     def test_the_captures_meter_and_the_tray_count_that_way(self):
-        page = (UI / 'workbench' / 'engine.js').read_text(encoding='utf-8')
-        library = (UI / 'workbench' / 'components' / 'views' / 'LibraryView.jsx').read_text(encoding='utf-8')
+        page = (UI / 'workbench' / 'services' / 'Tone3000Service.ts').read_text(encoding='utf-8')
+        library = (UI / 'workbench' / 'components' / 'views' / 'library' / 'libraryModel.ts').read_text(encoding='utf-8')
         self.assertIn('const slotCount = workbenchSlotCount(state.captures, state.irs, state.otherCaptures);', library)
         self.assertIn('captures: slotCount.captures + (state.slot128 ? 1 : 0), irs: slotCount.irs,', library)
-        self.assertIn('const floorUsed = () => workbenchSlotCount(server.state.captures, server.state.irs, server.state.otherCaptures).used;', page)
+        self.assertIn('return workbenchSlotCount(state?.captures, state?.irs, state?.otherCaptures).used;', page)
         self.assertNotIn('(state.captures || []).length + (state.otherCaptures || []).length', page)
 
 

@@ -1,0 +1,63 @@
+// MessagePack values as Line 6's MessagePort carries them. Decoded strings and binaries are both raw
+// bytes, matching Python msgpack's raw=True: names and preset blobs are never decoded as text here.
+
+export type UsbMap = Map<unknown, UsbValue>;
+
+export type UsbValue =
+  | null
+  | boolean
+  | number
+  | string
+  | Uint8Array
+  | UsbValue[]
+  | UsbMap;
+
+export interface TransportMessage {
+  type: number;
+  version: number;
+  source: number;
+  destination: number;
+  flags: number | null;
+  sequence: number;
+  window: number;
+  data: Uint8Array;
+  mtu: number;
+}
+
+export interface UsbDeviceInfo {
+  product: number;
+  model: string;
+  serial: string;
+  editable: boolean;
+}
+
+export interface UsbDetectedDevice {
+  product: number;
+  serial: string;
+}
+
+export type UsbTrace = (message: string) => void;
+
+export function usbMap(entries: readonly (readonly [UsbValue, UsbValue])[] = []): UsbMap {
+  const map: UsbMap = new Map();
+  for (const [key, value] of entries) map.set(key, value);
+  return map;
+}
+
+export function isUsbMap(value: unknown): value is UsbMap {
+  return(value instanceof Map);
+}
+
+export function mapGet(map: UsbMap, key: UsbValue): UsbValue | undefined {
+  return map.get(key);
+}
+
+export function mapNumber(map: UsbMap, key: UsbValue, fallback = 0): number {
+  const value = map.get(key);
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+}
+
+export function mapBool(map: UsbMap, key: UsbValue, fallback = false): boolean {
+  const value = map.get(key);
+  return typeof value === 'boolean' ? value : fallback;
+}

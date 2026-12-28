@@ -33,11 +33,20 @@ jobs:
       - name: Install dependencies (npm + backend .venv)
         run: npm install --no-audit --no-fund
 
-      - name: Build the React renderer
+      - name: Type-check the TypeScript sources
+        run: npm run typecheck
+
+      - name: Build the renderer and the Node bundles
         run: npm run build
 
       - name: Run the Node tests
         run: npm test
+
+      - name: Run the TypeScript unit tests
+        run: npm run test:unit
+
+      - name: Lint the TypeScript sources
+        run: npm run lint
 
       - name: Run the Python tests
         shell: bash

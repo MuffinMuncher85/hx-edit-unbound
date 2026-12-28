@@ -1,8 +1,13 @@
 # Live Workbench workflow
 
 This is what the current Electron app does with a Helix Floor connected over USB. "Live" means the app reads the
-unit's own edit buffer and writes edits back to it. The app starts its backend in live mode on every launch; when the
-unit cannot be reached it shows the offline demo instead and says why.
+unit's own edit buffer and writes edits back to it. The app starts its TypeScript live session when the unit is on
+USB; when the unit cannot be reached it shows the offline demo instead and says why. The table below describes the
+full live toolset; the default TypeScript session currently implements the edit buffer, save/snapshots/tempo/routing,
+undo/redo, setlists, preset JSON/`.hlx`, controller/footswitch assignments, TONE3000 selection, User IR slot
+install/preview/clear, the persistent NAM library view/metadata/import/export/pictures, and optimizer/version training
+with the training-tools download. Levels, A/B Hear and Floor look/Art packs remain in the Python oracle
+(`HX_UNBOUND_TS_DEMO=0`) or are not yet wired.
 
 Setup (HX Edit data, firmware, libusb/driver) is in [FLOOR-SETUP.md](FLOOR-SETUP.md). The user interface is covered in
 the [English manual](guide/manual-en.html) and [French manual](guide/manual-fr.html).

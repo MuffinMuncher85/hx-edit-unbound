@@ -22,14 +22,14 @@ from nam_convert import IR_NAME_LIMIT, ascii_name, keep_end
 FOLDER = Path(os.environ.get('LOCALAPPDATA', Path.home())) / 'HX Edit NAM' / 'NAM Library'
 PAGE = ui_assets.UI / 'library_card.html'
 FLOOR_PACKS = (
-    ui_assets.UI / 'floor_packs' / 'words.js',
-    ui_assets.UI / 'floor_packs' / 'cells.js',
-    ui_assets.UI / 'floor_packs' / 'connection.js',
-    ui_assets.UI / 'floor_packs' / 'packs-view.js',
-    ui_assets.UI / 'floor_packs' / 'chip-view.js',
-    ui_assets.UI / 'floor_packs' / 'dom.js',
-    ui_assets.UI / 'floor_packs' / 'art-packs.js',
-    ui_assets.UI / 'floor_packs' / 'floor-chip.js',
+    ui_assets.UI / 'floor_packs' / 'words.ts',
+    ui_assets.UI / 'floor_packs' / 'cells.ts',
+    ui_assets.UI / 'floor_packs' / 'connection.ts',
+    ui_assets.UI / 'floor_packs' / 'packs-view.ts',
+    ui_assets.UI / 'floor_packs' / 'chip-view.ts',
+    ui_assets.UI / 'floor_packs' / 'dom.ts',
+    ui_assets.UI / 'floor_packs' / 'art-packs.ts',
+    ui_assets.UI / 'floor_packs' / 'floor-chip.ts',
 )
 GEARS = {'amp': 'Amp', 'amp-cab': 'Amp + cab', 'pedal': 'Pedal', 'preamp': 'Preamp',
          'cab': 'Cab capture', 'studio': 'Studio', 'outboard': 'Outboard', 'experimental': 'Experimental',
@@ -861,10 +861,7 @@ def floor_packs_script():
     """The Art packs ES modules as the one classic script embedded in the library page."""
     script = ["(function () {", "  'use strict';"]
     for path in FLOOR_PACKS:
-        for line in path.read_text(encoding='utf-8').splitlines():
-            if line.startswith('import '):
-                continue
-            script.append(line[7:] if line.startswith('export ') else line)
+        script.extend(strip_floor_pack_types(path.read_text(encoding='utf-8')))
     script += [
         "  const out = {packsView, chipView, tabDot, ArtPacks, FloorChip};",
         "  if (typeof window !== 'undefined') window.FloorPacks = out;",
@@ -872,3 +869,39 @@ def floor_packs_script():
         '})();',
     ]
     return '\n'.join(script) + '\n'
+
+
+FUNCTION_TYPES = re.compile(r'^(\s*function\s+\w+\s*)\(([^)]*)\)\s*(?::\s*[^{]+)?\s*\{')
+VARIABLE_TYPES = re.compile(r'^(\s*(?:const|let|var)\s+\w+)\s*:\s*[^=;]+?(\s*[=;].*)?$')
+
+
+def strip_floor_pack_types(source):
+    """The floor_packs TypeScript as the plain JavaScript the library page inlines.
+
+    Those modules only use annotations the page never needs at runtime: type-only imports,
+    function parameter and return types, and variable type annotations. Strip those and no more.
+    """
+    lines = []
+    for line in source.splitlines():
+        if line.startswith('import '):
+            continue
+        if line.startswith('export '):
+            line = line[7:]
+        line = FUNCTION_TYPES.sub(lambda m: m.group(1) + '(' + _plain_params(m.group(2)) + ') {', line)
+        line = VARIABLE_TYPES.sub(lambda m: m.group(1) + (m.group(2) or ''), line)
+        lines.append(line)
+    return lines
+
+
+def _plain_params(params):
+    plain = []
+    for part in params.split(','):
+        part = part.strip()
+        if not part:
+            continue
+        head, sep, default = part.partition('=')
+        head = head.split(':', 1)[0].strip()
+        if head.endswith('?'):
+            head = head[:-1]
+        plain.append(head + (' = ' + default.strip() if sep else ''))
+    return ', '.join(plain)

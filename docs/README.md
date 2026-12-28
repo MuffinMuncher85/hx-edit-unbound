@@ -55,6 +55,13 @@ is still mirrored into the demo library. The
 [manual](guide/manual-en.html#limitations) and [live workflow](FLOOR-WORKFLOW.md#what-the-live-session-still-does-not-do)
 spell these out.
 
+The default TypeScript live host currently exposes the edit buffer, save-after-confirm, snapshots, tempo, routing,
+undo/redo, setlists, preset JSON and `.hlx` files, controller/footswitch assignments, TONE3000 selection, User IR slot
+install/preview/clear, the persistent NAM library's view, metadata edits, imports, exports and pictures, and
+optimizer/version training with the training-tools download. Levels, A/B Hear and Floor look/Art packs are not yet
+wired there; those parts of the lists above describe the full Python oracle session and are selected only with
+`HX_UNBOUND_TS_DEMO=0` (or `HX_UNBOUND_FORCE_PYTHON=1`).
+
 ## Guides and generated files
 
 - `guide/manual-en.html` and `guide/manual-fr.html` are the source manuals.

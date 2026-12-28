@@ -3,42 +3,43 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { createBridge } = require('../src/preload/bridge');
+const { createBridge } = require('../build/preload/bridge');
+const { IPC_CHANNELS } = require('../build/shared/ipc/channels');
 
 function recorder(responses = {}) {
   const calls = [];
-  const fetchImpl = async (url, options = {}) => {
-    calls.push({ url, options });
-    const key = Object.keys(responses).find(match => url.endsWith(match));
-    return { ok: true, json: async () => (key ? responses[key] : []) };
+  const invoke = async (channel, payload) => {
+    calls.push({ channel, payload });
+    return Object.prototype.hasOwnProperty.call(responses, channel) ? responses[channel] : [];
   };
-  return { calls, fetchImpl };
+  return { calls, invoke };
 }
 
 const tick = () => new Promise(resolve => setTimeout(resolve, 5));
 
-test('postMessage sends the page action to the backend and delivers its messages', async () => {
-  const { calls, fetchImpl } = recorder({ '/api/action': [{ type: 'state', state: { blocks: [] } }] });
-  const bridge = createBridge({ baseUrl: 'http://127.0.0.1:9999', invoke: async () => [], fetchImpl });
+test('postMessage sends the page action over IPC and delivers its messages', async () => {
+  const response = [{ type: 'state', state: { blocks: [] } }];
+  const { calls, invoke } = recorder({ [IPC_CHANNELS.command]: response });
+  const bridge = createBridge({ baseUrl: 'http://127.0.0.1:9999', invoke });
   const got = [];
   bridge.webview.addEventListener('message', event => got.push(event.data));
   bridge.webview.postMessage(JSON.stringify({ name: 'set', value: { key: 'Drive', value: 3 } }));
   await tick();
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].url, 'http://127.0.0.1:9999/api/action');
-  assert.equal(calls[0].options.method, 'POST');
-  assert.deepEqual(JSON.parse(calls[0].options.body), { name: 'set', value: { key: 'Drive', value: 3 } });
-  assert.deepEqual(got, [{ type: 'state', state: { blocks: [] } }]);
+  assert.equal(calls[0].channel, IPC_CHANNELS.command);
+  assert.deepEqual(calls[0].payload, { name: 'set', value: { key: 'Drive', value: 3 } });
+  assert.deepEqual(got, response);
 });
 
 test('actions are sent one at a time, in order', async () => {
   const order = [];
-  const fetchImpl = async (url, options = {}) => {
-    order.push(JSON.parse(options.body).name);
+  const invoke = async (channel, payload) => {
+    if (channel !== IPC_CHANNELS.command) return [];
+    order.push(payload.name);
     await new Promise(resolve => setTimeout(resolve, order.length === 1 ? 15 : 0));
-    return { ok: true, json: async () => [] };
+    return [];
   };
-  const bridge = createBridge({ baseUrl: 'http://127.0.0.1:9999', invoke: async () => [], fetchImpl });
+  const bridge = createBridge({ baseUrl: 'http://127.0.0.1:9999', invoke });
   bridge.webview.postMessage(JSON.stringify({ name: 'first' }));
   bridge.webview.postMessage(JSON.stringify({ name: 'second' }));
   await bridge.action({ name: 'third' });
@@ -46,35 +47,25 @@ test('actions are sent one at a time, in order', async () => {
 });
 
 test('choose requests go to the app and what it returns reaches the page', async () => {
-  const { calls, fetchImpl } = recorder({});
-  const invoked = [];
-  const bridge = createBridge({
-    baseUrl: 'http://127.0.0.1:9999',
-    invoke: async (channel, payload) => { invoked.push([channel, payload]); return [{ type: 'library', library: { rows: [] } }]; },
-    fetchImpl,
-  });
+  const { calls, invoke } = recorder({ [IPC_CHANNELS.choose]: [{ type: 'library', library: { rows: [] } }] });
+  const bridge = createBridge({ baseUrl: 'http://127.0.0.1:9999', invoke });
   const got = [];
   bridge.webview.addEventListener('message', event => got.push(event.data));
   bridge.webview.postMessage(JSON.stringify({ name: 'choose', value: { kind: 'nam' } }));
   await tick();
-  assert.deepEqual(invoked, [['hx:choose', { kind: 'nam' }]]);
-  assert.equal(calls.length, 0);
+  assert.deepEqual(calls, [{ channel: IPC_CHANNELS.choose, payload: { kind: 'nam' } }]);
   assert.deepEqual(got, [{ type: 'library', library: { rows: [] } }]);
 });
 
 test('dropped files go to the app and its messages reach the page', async () => {
-  const { calls, fetchImpl } = recorder({});
-  const invoked = [];
-  const bridge = createBridge({
-    baseUrl: 'http://127.0.0.1:9999',
-    invoke: async (channel, payload) => { invoked.push([channel, payload]); return [{ type: 'state' }]; },
-    fetchImpl,
-  });
+  const { calls, invoke } = recorder({ [IPC_CHANNELS.drop]: [{ type: 'state' }] });
+  const bridge = createBridge({ baseUrl: 'http://127.0.0.1:9999', invoke });
   const got = [];
   bridge.webview.addEventListener('message', event => got.push(event.data));
   await bridge.dropFiles('captures', ['/tmp/Plexi.nam', '', null]);
-  assert.deepEqual(invoked, [['hx:drop-files', { kind: 'captures', paths: ['/tmp/Plexi.nam'] }]]);
-  assert.equal(calls.length, 0);
+  assert.deepEqual(calls, [
+    { channel: IPC_CHANNELS.drop, payload: { kind: 'captures', paths: ['/tmp/Plexi.nam'] } },
+  ]);
   assert.deepEqual(got, [{ type: 'state' }]);
 });
 
@@ -82,7 +73,6 @@ test('a failed drop reports a notice instead of a crash', async () => {
   const bridge = createBridge({
     baseUrl: 'http://127.0.0.1:9999',
     invoke: async () => { throw new Error('disk full'); },
-    fetchImpl: async () => ({ json: async () => [] }),
   });
   const got = [];
   bridge.webview.addEventListener('message', event => got.push(event.data));
@@ -92,19 +82,36 @@ test('a failed drop reports a notice instead of a crash', async () => {
   assert.match(got[0].text, /disk full/);
 });
 
-test('boot asks the backend for the demo state once the page has loaded', async () => {
-  const { calls, fetchImpl } = recorder({ '/api/boot': [{ type: 'catalog', catalog: {} }] });
-  const bridge = createBridge({ baseUrl: 'http://127.0.0.1:9999', invoke: async () => [], fetchImpl });
+test('boot asks the session over IPC for the state once the page has loaded', async () => {
+  const boot = [{ type: 'catalog', catalog: {} }];
+  const { calls, invoke } = recorder({ [IPC_CHANNELS.boot]: boot });
+  const bridge = createBridge({ baseUrl: 'http://127.0.0.1:9999', invoke });
   const got = [];
   bridge.webview.addEventListener('message', event => got.push(event.data));
   await bridge.boot();
-  assert.equal(calls[0].url, 'http://127.0.0.1:9999/api/boot');
-  assert.deepEqual(got, [{ type: 'catalog', catalog: {} }]);
+  assert.equal(calls[0].channel, IPC_CHANNELS.boot);
+  assert.deepEqual(got, boot);
+});
+
+test('the live banner reads its status and reloads boot over IPC', async () => {
+  const status = { live: true, name: 'Test Preset', changed: true };
+  const boot = [{ type: 'state' }];
+  const { calls, invoke } = recorder({
+    [IPC_CHANNELS.liveStatus]: status,
+    [IPC_CHANNELS.boot]: boot,
+  });
+  const bridge = createBridge({ baseUrl: 'http://127.0.0.1:9999', invoke });
+  const got = [];
+  bridge.webview.addEventListener('message', event => got.push(event.data));
+  assert.deepEqual(await bridge.liveStatus(), status);
+  assert.deepEqual(await bridge.reloadBoot(), boot);
+  assert.deepEqual(calls.map(call => call.channel), [IPC_CHANNELS.liveStatus, IPC_CHANNELS.boot]);
+  assert.deepEqual(got, []);
 });
 
 test('the Focus view is another page of the same session: a demoNavigate message moves the window there and back', async () => {
-  const { fetchImpl } = recorder({ '/api/action': [{ type: 'demoNavigate', href: '/focus' }] });
-  const bridge = createBridge({ baseUrl: 'http://127.0.0.1:9999', invoke: async () => [], fetchImpl });
+  const { invoke } = recorder({ [IPC_CHANNELS.command]: [{ type: 'demoNavigate', href: '/focus' }] });
+  const bridge = createBridge({ baseUrl: 'http://127.0.0.1:9999', invoke });
   const moved = [], got = [];
   const previous = global.window;
   global.window = { location: { assign: href => moved.push(href) } };
@@ -115,21 +122,21 @@ test('the Focus view is another page of the same session: a demoNavigate message
   } finally {
     global.window = previous;
   }
-  assert.deepEqual(moved, ['http://127.0.0.1:9999/focus']);    // (/focus: Focus Mode's own page, same backend)
+  assert.deepEqual(moved, ['http://127.0.0.1:9999/focus']);    // (/focus: Focus Mode's own page, same session)
   assert.deepEqual(got, []);                                   // (the page is replaced: the page itself is not handed it)
 });
 
-test('messages from the app menus are delivered like the backend\'s own', () => {
-  const bridge = createBridge({ baseUrl: 'http://127.0.0.1:9999', invoke: async () => [], fetchImpl: async () => ({ json: async () => [] }) });
+test('messages from the app menus are delivered like the session\'s own', () => {
+  const bridge = createBridge({ baseUrl: 'http://127.0.0.1:9999', invoke: async () => [] });
   const got = [];
   bridge.webview.addEventListener('message', event => got.push(event.data));
   bridge.deliver([{ type: 'notice', text: 'Preset JSON exporté.' }]);
   assert.deepEqual(got, [{ type: 'notice', text: 'Preset JSON exporté.' }]);
 });
 
-test('a backend that stops answering becomes a notice, not a crash', async () => {
+test('a session that stops answering becomes a notice, not a crash', async () => {
   const failing = async () => { throw new Error('connect ECONNREFUSED'); };
-  const bridge = createBridge({ baseUrl: 'http://127.0.0.1:9999', invoke: async () => [], fetchImpl: failing });
+  const bridge = createBridge({ baseUrl: 'http://127.0.0.1:9999', invoke: failing });
   const got = [];
   bridge.webview.addEventListener('message', event => got.push(event.data));
   bridge.webview.postMessage(JSON.stringify({ name: 'undo' }));
@@ -139,33 +146,35 @@ test('a backend that stops answering becomes a notice, not a crash', async () =>
 });
 
 test('malformed posts are ignored', () => {
-  const bridge = createBridge({ baseUrl: 'http://127.0.0.1:9999', invoke: async () => [], fetchImpl: async () => ({ json: async () => [] }) });
+  const { calls, invoke } = recorder();
+  const bridge = createBridge({ baseUrl: 'http://127.0.0.1:9999', invoke });
   assert.doesNotThrow(() => {
     bridge.webview.postMessage('not json');
     bridge.webview.postMessage(JSON.stringify({ value: 1 }));
     bridge.webview.postMessage(null);
   });
+  assert.deepEqual(calls, []);
 });
 
-test('an HTTP error from the backend becomes a notice with its status', async () => {
-  let parsed = false;
-  const fetchImpl = async () => ({ ok: false, status: 500, json: async () => { parsed = true; return []; } });
-  const bridge = createBridge({ baseUrl: 'http://127.0.0.1:9999', invoke: async () => [], fetchImpl });
-  const got = [];
-  bridge.webview.addEventListener('message', event => got.push(event.data));
-  await bridge.action({ name: 'undo' });
-  assert.equal(parsed, false);
-  assert.equal(got[0].type, 'notice');
-  assert.match(got[0].text, /500/);
-});
-
-test('boot does not parse a failed backend response as state', async () => {
-  let parsed = false;
-  const fetchImpl = async () => ({ ok: false, status: 502, json: async () => { parsed = true; return []; } });
-  const bridge = createBridge({ baseUrl: 'http://127.0.0.1:9999', invoke: async () => [], fetchImpl });
+test('a failed boot request becomes a notice with its detail', async () => {
+  const bridge = createBridge({
+    baseUrl: 'http://127.0.0.1:9999',
+    invoke: async () => { throw new Error('no handler registered'); },
+  });
   const got = [];
   bridge.webview.addEventListener('message', event => got.push(event.data));
   await bridge.boot();
-  assert.equal(parsed, false);
-  assert.match(got[0].text, /502/);
+  assert.equal(got[0].type, 'notice');
+  assert.match(got[0].text, /no handler registered/);
+});
+
+test('boot does not parse a non-list response as state', async () => {
+  const bridge = createBridge({
+    baseUrl: 'http://127.0.0.1:9999',
+    invoke: async () => ({ unexpected: true }),
+  });
+  const got = [];
+  bridge.webview.addEventListener('message', event => got.push(event.data));
+  assert.deepEqual(await bridge.boot(), []);
+  assert.deepEqual(got, []);
 });

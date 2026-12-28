@@ -6,7 +6,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const live = require('../src/main/services/live');
+const { ToneKeyStore } = require('../build/main/services/ToneKeyStore');
+const live = new ToneKeyStore();
 
 function tempDir(prefix) {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));

@@ -52,7 +52,8 @@ trouve dans l'appareil : la chaîne de signal, les blocs, leurs modèles et para
 tempo et une partie du routage. Il ouvre aussi une démo clairement identifiée, entièrement en mémoire, quand aucun
 appareil n'est disponible.</p>
 
-<p>Le projet est désormais une seule application Electron pour Windows et macOS, avec un seul backend Python. Au
+<p>Le projet est désormais une seule application Electron pour Windows et macOS, avec des hôtes de session TypeScript
+et un sidecar/oracle Python. Au
 lancement, elle lit le catalogue de modèles de Line 6 dans une installation de <strong>HX Edit 3.82</strong>. Elle ne
 lance pas HX Edit, ne le copie pas et n'injecte pas de page dedans. HX Edit est une source de données, pas l'éditeur
 que vous utilisez.</p>
@@ -126,7 +127,7 @@ une session avec la variable <code>HX_EDIT_UNBOUND_RESOURCES</code>. HX Edit doi
 besoin d'être lancé pour que l'application démarre ou pour la démo hors ligne.</p>
 
 <h2 id="sessions">5. Session en direct et démo hors ligne</h2>
-<p>Le backend démarre toujours en mode direct. Sa session est choisie ainsi :</p>
+<p>L'application TypeScript démarre sa session directe quand un appareil répond sur USB. Sa session est choisie ainsi :</p>
 
 <table>
 <tr><th>Situation</th><th>Ce que fait l'application</th></tr>
@@ -146,6 +147,12 @@ de notification) puis relancez HX Edit Unbound.</p>
 <p>En démo, chaque modification reste en mémoire pour la session. Elle ne peut rien écrire sur un Floor. La démo sert
 à apprendre l'interface, essayer une disposition de blocs et utiliser les outils NAM/fichiers locaux décrits plus
 bas.</p>
+
+<p>La session directe TypeScript par défaut fournit l'édition en direct, l'enregistrement, les snapshots, le routage,
+les setlists, le JSON de preset et les fichiers Helix, la bibliothèque NAM persistante et les emplacements User IR,
+les affectations de contrôleurs/pédales et la sélection TONE3000, ainsi que l'optimisation/entraînement des versions
+avec le téléchargement des outils. Levels, l'A/B Hear et les Art packs/Floor look restent dans l'oracle Python hérité
+(<code>HX_UNBOUND_TS_DEMO=0</code>) et ne sont pas encore câblés dans la session TypeScript par défaut.</p>
 </section>
 
 <section>
@@ -502,6 +509,8 @@ une capture absente de la bibliothèque de ce PC est affichée comme un IR simpl
       simulés et sa bibliothèque est en mémoire.</li>
   <li>Conserver entre deux lancements les modifications de la bibliothèque de démo, le choix de disposition ou un
       dossier de réglages.</li>
+  <li>Levels, l'A/B Hear et les Art packs/Floor look dans la session directe TypeScript par défaut ; ils restent
+      disponibles via l'oracle Python explicite.</li>
   <li>Un bouton Enregistrer de la barre supérieure qui effectue l'enregistrement flash : dans cette version il exporte
       le preset en JSON. Utilisez la commande Save de la vue Presets pour l'enregistrement flash confirmé.</li>
 </ul>
@@ -520,11 +529,11 @@ npm test
 .venv/bin/python -m pytest -q
 bash scripts/build-macos.sh          # sous macOS
 python scripts/build-windows.py      # sous Windows x64</pre>
-<p>La compilation embarque le runtime Python et le backend, puis electron-builder écrit l'installeur. Pousser un tag
+<p>La compilation embarque le runtime Python, le sidecar NAM et le backend oracle hérité, puis electron-builder écrit l'installeur. Pousser un tag
 <code>v*</code> lance les workflows macOS et Windows et publie le <code>.dmg</code> et le <code>.exe</code> dans la GitHub
 Release. La suite Python est configurée pour <code>lib/legacy/tests</code> ; le frontend utilise <code>node --test</code>.
-Sur ce dépôt, les suites annoncent 522 réussites / 23 ignorés (Python) et 66 réussites (frontend) sur le Mac de
-développement.</p>
+Sur ce dépôt, les suites annoncent 536 réussites / 17 ignorés (Python), 78 réussites / 2 ignorés (Node) et 342 tests
+Vitest réussis sur le Mac de développement.</p>
 
 <h2 id="credits">22. Crédits et mentions légales</h2>
 <p>HX Edit Unbound s'appuie sur les travaux de la communauté HX Unbound, des projets HX Edit Unbound et HX Unbound Floor

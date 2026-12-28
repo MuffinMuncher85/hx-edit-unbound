@@ -51,7 +51,8 @@
 unit over USB: the signal chain, blocks, their models and parameters, bypass, snapshots, tempo and some routing. It
 also opens a clear, in-memory demo when no unit is available.</p>
 
-<p>The project is now one Electron application for Windows and macOS, with one Python backend. At launch it reads
+<p>The project is now one Electron application for Windows and macOS, with TypeScript session hosts and a Python
+sidecar/oracle. At launch it reads
 Line 6's model catalog from an installed <strong>HX Edit 3.82</strong>. It does not start HX Edit, patch a copy of it
 or inject a page into it. HX Edit is a data dependency, not the editor you are using.</p>
 
@@ -76,8 +77,8 @@ Electron session. They are listed under <a href="#limitations">Current limitatio
 </table>
 
 <p>No Python, Node.js or terminal is needed for a packaged app; the optional TONE3000 selection uses the system
-browser. The installer carries its own Python 3.13
-runtime and the backend. Hardware is optional for development and for the demo; the test suites need no unit.</p>
+browser. The installer carries its own Python 3.13 runtime for the NAM sidecar and the legacy oracle backend. Hardware
+is optional for development and for the demo; the test suites need no unit.</p>
 
 <p>The app does not support a Helix Stomp, a Helix Effects unit or a Helix LT as a validated pairing. Stock Floor
 firmware is not validated by this repository either. If you use another unit or firmware build, firmware behaviour
@@ -123,7 +124,7 @@ folder itself. The normal locations are:</p>
 running for the app to start or for the offline demo to work.</p>
 
 <h2 id="sessions">5. Live session and offline demo</h2>
-<p>The app's backend always starts in live mode. Its session is chosen as follows:</p>
+<p>The TypeScript app starts its live session when a unit answers on USB. Its session is chosen as follows:</p>
 
 <table>
 <tr><th>Situation</th><th>What the app does</th></tr>
@@ -140,6 +141,12 @@ HX Edit completely (including any tray/agent process) and start HX Edit Unbound 
 
 <p>In the demo every change stays in memory for that run. It cannot write to a Floor. The demo is useful for learning
 the interface, for trying a block layout and for the local NAM/file tools described below.</p>
+
+<p>The default TypeScript live session currently provides live editing, save, snapshots, routing, setlists,
+preset JSON/Helix files, the persistent NAM library and User IR slots, controller/footswitch assignments and TONE3000
+selection, plus optimizer/version training with the training-tools download. Levels, A/B Hear and the Floor look/Art
+packs remain in the legacy Python oracle (<code>HX_UNBOUND_TS_DEMO=0</code>) and are not yet wired into the default
+TypeScript session.</p>
 </section>
 
 <section>
@@ -469,6 +476,8 @@ library on this PC is shown as a plain IR.</p>
   <li>The live IR scan, Levels and the optimizer/training jobs in the offline demo. The demo's slots are simulated
       and its library is in memory.</li>
   <li>Persisting demo library edits, layout choices or a settings folder between runs.</li>
+  <li>Levels, A/B Hear and Floor look/Art packs in the default TypeScript live session; they remain available through
+      the explicit Python oracle.</li>
   <li>A top-bar Save button that performs the live flash save: in this build it exports preset JSON. Use the Save
       control in the Presets view for the confirmed flash write.</li>
 </ul>
@@ -485,10 +494,11 @@ npm test
 .venv/bin/python -m pytest -q
 bash scripts/build-macos.sh          # on macOS
 python scripts/build-windows.py      # on Windows x64</pre>
-<p>The build bundles the Python runtime and backend, then electron-builder writes the installer. Pushing a
+<p>The build bundles the Python runtime, the NAM sidecar and the legacy oracle backend, then electron-builder writes the installer. Pushing a
 <code>v*</code> tag runs the macOS and Windows workflows and publishes the <code>.dmg</code> and <code>.exe</code> on the
 GitHub Release. The Python suite is configured for <code>lib/legacy/tests</code>; the frontend uses <code>node --test</code>.
-At this checkout the suites report 522 passed / 23 skipped (Python) and 66 passed (frontend) on the development Mac.</p>
+At this checkout the suites report 536 passed / 17 skipped (Python), 78 passed / 2 skipped (Node) and 342 Vitest
+tests passed on the development Mac.</p>
 
 <h2 id="credits">22. Credits and legal notices</h2>
 <p>HX Edit Unbound builds on the work of the HX Unbound community, Suddl3's HX Edit Unbound and HX Unbound Floor

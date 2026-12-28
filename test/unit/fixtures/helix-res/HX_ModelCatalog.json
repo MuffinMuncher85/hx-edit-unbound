@@ -1,0 +1,11 @@
+{
+  "categories": [
+    {"name": "Amp", "models": [{"id": "HD2_AmpTest"}],
+     "subcategories": [{"name": "Stereo", "models": [{"id": "HD2_AmpTestStereo"}]}]},
+    {"name": "Cab", "models": [{"id": "HD2_CabTest"}]},
+    {"name": "Delay", "models": [{"id": "HD2_DelayTest"}]},
+    {"name": "Reverb", "models": [{"id": "HD2_ReverbTest"}]},
+    {"name": "Send/Return", "models": [{"id": "HD2_SendTest"}]},
+    {"name": "Pitch/Synth", "models": [{"id": "HD2_ThreeNote"}]}
+  ]
+}

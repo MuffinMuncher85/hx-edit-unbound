@@ -10,15 +10,15 @@ UI = REPO / 'src' / 'renderer'
 
 def test_gui_pages_scripts_and_pictures_live_in_the_renderer():
     assert ui_assets.UI == UI
-    for name in ('workbench.html', 'focus_view.html', 'app.jsx',
+    for name in ('workbench.html', 'focus_view.html', 'app.tsx',
                  'library_card.html', 'real_names.csv',
-                 'shared/controls/format.js', 'shared/controls/useParamDrag.js', 'shared/controls/ParamControl.jsx',
-                 'shared/host/useHostBridge.js', 'shared/host/useLiveStatus.js',
-                 'shared/components/LiveBanner.jsx', 'shared/components/DemoTonePanel.jsx',
-                 'shared/components/ConfirmDialog.jsx', 'shared/components/Toast.jsx',
-                 'shared/components/StickyNote.jsx'):
+                 'shared/controls/format.ts', 'shared/controls/useParamDrag.ts', 'shared/controls/ParamControl.tsx',
+                 'shared/host/useHostBridge.ts', 'shared/host/useLiveStatus.ts',
+                 'shared/components/LiveBanner.tsx', 'shared/components/DemoTonePanel.tsx',
+                 'shared/components/ConfirmDialog.tsx', 'shared/components/Toast.tsx',
+                 'shared/components/StickyNote.tsx'):
         assert (UI / name).is_file(), name
-    for name in ('ArtPacksView.jsx', 'FloorChip.jsx'):
+    for name in ('ArtPacksView.tsx', 'FloorChip.tsx'):
         assert (UI / 'shared' / 'components' / 'FloorPacks' / name).is_file(), name
     for name in ('pane_controls.js', 'live-banner.js', 'demo-helpers.js'):
         assert not (UI / name).exists(), name
@@ -26,36 +26,38 @@ def test_gui_pages_scripts_and_pictures_live_in_the_renderer():
     assert not (UI / 'workbench' / 'workbench-controller.js').exists()
     assert not (UI / 'workbench' / 'runtime.js').exists()
     assert not (UI / 'workbench' / 'hooks' / 'useWorkbenchRuntime.js').exists()
-    for name in ('FocusContext.jsx', 'FocusPage.jsx', 'hooks/useFocusLook.js', 'hooks/useGearCutout.js',
-                 'components/FocusChainStrip.jsx', 'components/FocusStage.jsx', 'components/FocusDeck.jsx',
-                 'components/FocusFloorPreview.jsx', 'components/FocusPicker.jsx', 'components/FocusLookPanel.jsx'):
+    for name in ('FocusContext.tsx', 'FocusPage.tsx', 'hooks/useFocusLook.ts', 'hooks/useGearCutout.ts',
+                 'components/FocusChainStrip.tsx', 'components/FocusStage.tsx', 'components/FocusDeck.tsx',
+                 'components/FocusFloorPreview.tsx', 'components/FocusPicker.tsx', 'components/FocusLookPanel.tsx'):
         assert (UI / 'focus' / name).is_file(), name
-    for name in ('WorkbenchContext.jsx', 'WorkbenchPage.jsx', 'engine.js',
-                 'hooks/useChainDrag.js', 'hooks/useSaveFlow.js', 'hooks/useRename.js',
-                 'hooks/useSetlistBrowse.js',
-                 'components/topbar/WorkbenchHeader.jsx', 'components/topbar/PresetDropdown.jsx',
-                 'components/topbar/SnapshotBar.jsx', 'components/topbar/AppMenu.jsx',
-                 'components/chain/WorkbenchBoard.jsx', 'components/chain/DspPath.jsx',
-                 'components/chain/BlockTile.jsx', 'components/chain/SplitJoinNode.jsx',
-                 'components/chain/StageScene.jsx', 'components/inspector/WorkbenchInspector.jsx',
-                 'components/inspector/BlockControls.jsx', 'components/inspector/EndpointPicker.jsx',
-                 'components/inspector/BypassTab.jsx', 'components/inspector/SnapshotTab.jsx',
-                 'components/inspector/ClassicEditArea.jsx', 'components/picker/ModelCapturePicker.jsx',
-                 'components/drawers/WorkbenchSide.jsx', 'components/drawers/Rail.jsx',
-                 'components/drawers/PresetDrawer.jsx', 'components/drawers/CaptureDrawer.jsx',
-                 'components/drawers/IrDrawer.jsx', 'components/views/PresetGridView.jsx',
-                 'components/views/FloorLookView.jsx', 'components/views/LevelsView.jsx',
-                 'components/views/LibraryView.jsx', 'components/views/Tone3000View.jsx',
-                 'components/WorkbenchFirmwareNote.jsx', 'components/WorkbenchConfirm.jsx',
-                 'components/KnobDefs.jsx', 'components/WorkbenchPicturePicker.jsx',
-                 'components/topbar/PresetBar.jsx', 'components/drawers/LibraryDrawer.jsx',
-                 'components/drawers/DrawerContextMenu.jsx'):
+    for name in ('WorkbenchContext.tsx', 'WorkbenchPage.tsx', 'WorkbenchFacade.ts',
+                 'hooks/useChainDrag.ts', 'hooks/useSaveFlow.ts', 'hooks/useRename.ts',
+                 'hooks/useSetlistBrowse.ts',
+                 'components/topbar/WorkbenchHeader.tsx', 'components/topbar/PresetDropdown.tsx',
+                 'components/topbar/SnapshotBar.tsx', 'components/topbar/AppMenu.tsx',
+                 'components/chain/WorkbenchBoard.tsx', 'components/chain/DspPath.tsx',
+                 'components/chain/BlockTile.tsx', 'components/chain/SplitJoinNode.tsx',
+                 'components/chain/StageScene.tsx', 'components/inspector/WorkbenchInspector.tsx',
+                 'components/inspector/BlockControls.tsx', 'components/inspector/EndpointPicker.tsx',
+                 'components/inspector/BypassTab.tsx', 'components/inspector/SnapshotTab.tsx',
+                 'components/inspector/ClassicEditArea.tsx', 'components/picker/ModelCapturePicker.tsx',
+                 'components/drawers/WorkbenchSide.tsx', 'components/drawers/Rail.tsx',
+                 'components/drawers/PresetDrawer.tsx', 'components/drawers/CaptureDrawer.tsx',
+                 'components/drawers/IrDrawer.tsx', 'components/views/PresetGridView.tsx',
+                 'components/views/FloorLookView.tsx', 'components/views/LevelsView.tsx',
+                 'components/views/LibraryView.tsx', 'components/views/Tone3000View.tsx',
+                 'components/WorkbenchFirmwareNote.tsx', 'components/WorkbenchConfirm.tsx',
+                 'components/KnobDefs.tsx', 'components/WorkbenchPicturePicker.tsx',
+                 'components/topbar/PresetBar.tsx', 'components/drawers/LibraryDrawer.tsx',
+                 'components/drawers/DrawerContextMenu.tsx'):
         assert (UI / 'workbench' / name).is_file(), name
-    for name in ('chain.js', 'pending.js', 'selection.js', 'history.js', 'layout.js', 'save-state.js',
-                 'levels.js', 'names.js', 'setlists.js', 'slots.js', 'notices.js', 'index.js'):
-        assert (UI / 'workbench' / 'logic' / name).is_file(), name
-    for name in ('words.js', 'cells.js', 'connection.js', 'packs-view.js', 'chip-view.js', 'dom.js',
-                 'art-packs.js', 'floor-chip.js', 'index.js'):
+    domain = REPO / 'src' / 'domain' / 'workbench'
+    for name in ('chain/chain.ts', 'chain/layout.ts', 'chain/selection.ts', 'history/history.ts',
+                 'history/pending.ts', 'levels/levels.ts', 'library/notices.ts', 'library/slots.ts',
+                 'presets/names.ts', 'presets/save-state.ts', 'presets/setlists.ts', 'index.ts'):
+        assert (domain / name).is_file(), name
+    for name in ('words.ts', 'cells.ts', 'connection.ts', 'packs-view.ts', 'chip-view.ts', 'dom.ts',
+                 'art-packs.ts', 'floor-chip.ts', 'index.ts'):
         assert (UI / 'floor_packs' / name).is_file(), name
     for name in ('tone_card.html', 'tone_side.html', 'focus_view.js', 'tone_view.js', 'nam_view.js'):
         assert (UI / 'legacy' / name).is_file(), name

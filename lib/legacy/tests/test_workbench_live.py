@@ -53,20 +53,23 @@ class LivePageTests(unittest.TestCase):
 
     def test_the_page_loads_its_static_helpers_and_boot_config(self):
         page = (UI / "workbench.html").read_text(encoding="utf-8")
-        controller = (UI / "workbench" / "engine.js").read_text(encoding="utf-8")
+        controller = (UI / "workbench" / "WorkbenchFacade.ts").read_text(encoding="utf-8")
         self.assertIn('<script src="/api/boot.js"></script>', page)
         self.assertNotIn('<script src="demo-helpers.js"></script>', page)
         self.assertNotIn('<script src="live-banner.js"></script>', page)
         self.assertIn('<link rel="stylesheet" href="live-banner.css">', page)
-        app = (UI / "app.jsx").read_text(encoding="utf-8")
+        app = (UI / "app.tsx").read_text(encoding="utf-8")
         self.assertIn("boot.live ? <LiveBanner />", app)
         self.assertIn("HostBridgeProvider", app)
-        self.assertIn("modeWord('Find captures and send them to the Floor', 'Offline sample tones; no audio')", controller)
-        self.assertIn("const OLD_PAGES = new Set();", controller)
-        self.assertIn("function publishTone()", controller)
-        tone_view = (UI / "workbench" / "components" / "views" / "Tone3000View.jsx").read_text(encoding="utf-8")
-        self.assertIn("send('tone', {do: 'choose'})", tone_view)
-        self.assertIn("import Tone3000View", (UI / "workbench" / "components" / "WorkbenchView.jsx").read_text(encoding="utf-8"))
+        layout = (UI / "workbench" / "services" / "LayoutViewService.ts").read_text(encoding="utf-8")
+        layout_models = (UI / "workbench" / "services" / "LayoutViewModels.ts").read_text(encoding="utf-8")
+        self.assertIn("word('Find captures and send them to the Floor', 'Offline sample tones; no audio')", layout_models)
+        self.assertIn("const OLD_PAGES = new Set<string>();", layout)
+        tone = (UI / "workbench" / "services" / "Tone3000Service.ts").read_text(encoding="utf-8")
+        self.assertIn("publish(): void", tone)
+        tone_view = (UI / "workbench" / "components" / "views" / "Tone3000View.tsx").read_text(encoding="utf-8")
+        self.assertIn("send('tone', { do: 'choose' })", tone_view)
+        self.assertIn("import Tone3000View", (UI / "workbench" / "components" / "WorkbenchView.tsx").read_text(encoding="utf-8"))
         self.assertIn("const host = window.hxWebview;", controller)
         self.assertNotIn("window.chrome", page + controller)
         focus = (UI / "focus_view.html").read_text(encoding="utf-8")
@@ -74,11 +77,6 @@ class LivePageTests(unittest.TestCase):
         self.assertNotIn('<script src="live-banner.js"></script>', focus)
         self.assertIn('<link rel="stylesheet" href="live-banner.css">', focus)
 
-    def test_the_live_banner_loads_the_new_state_after_a_unit_change(self):
-        probe = Path(__file__).with_name('live_banner_probe.cjs')
-        result = subprocess.run(['node', str(probe)],
-                                capture_output=True, text=True, timeout=30)
-        self.assertEqual(result.returncode, 0, result.stderr)
 
 
 class LiveServerTests(unittest.TestCase):

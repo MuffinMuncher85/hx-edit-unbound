@@ -1,7 +1,8 @@
 # HX Edit Unbound on macOS
 
-HX Edit Unbound is a standalone Electron desktop application. It carries its own Python backend and Python runtime,
-so a player needs no Python, Node.js or terminal; the optional TONE3000 selection uses the system browser. Line 6 HX Edit 3.82 is still needed as a **data source**:
+HX Edit Unbound is a standalone Electron desktop application with TypeScript session hosts. It carries its own Python
+runtime for the NAM sidecar and the legacy oracle backend, so a player needs no Python, Node.js or terminal; the
+optional TONE3000 selection uses the system browser. Line 6 HX Edit 3.82 is still needed as a **data source**:
 its local catalog files tell HX Edit Unbound what models exist. HX Edit itself is never started, copied or patched.
 
 ## Requirements

@@ -12,6 +12,8 @@ Layout (src/main/services/paths.js and src/main/services/backend.js read the sam
       src/                     lib/legacy/src: the Python modules
       lib/nam/                 the 9 NAM converter files (nam2ir.py, its helpers and recips_table.json): the backend
                                looks in root lib/nam in a checkout and in lib/nam beside src/ in the bundle
+      sidecar/nam/             the NAM stdio sidecar (server.py); it finds the backend modules in src/ and the
+                               converter in lib/nam beside it in the bundle
       lib/hx-unbound-floor/    the HX Unbound Floor tool checkout (the helix-floor runtime, its LICENSE and NOTICE)
       art/                     the optional picture pack (lib/legacy/art), with --with-art
       manifest.json            what this bundle holds
@@ -55,9 +57,10 @@ CONVERTER_FILES = (
     "nam_lite.py", "nam_pack.py", "sasm.py", "ssim.py", "recips_table.json",
 )
 CONVERTER_DIR = LIB / "nam"
+SIDECAR_DIR = REPO / "sidecar" / "nam"       # the NAM stdio sidecar; the bundle stages it as sidecar/nam
 FLOOR_TOOLS = LIB / "hx-unbound-floor"      # the git submodule; the bundle stages it as lib/hx-unbound-floor
 FLOOR_TOOL_FILES = ("LICENSE", "NOTICE")
-MANAGED = ("src", "ui", "platform", "lib", "runtime", "art", "bin")   # ui: clean an older bundle's page copy
+MANAGED = ("src", "ui", "platform", "lib", "sidecar", "runtime", "art", "bin")   # ui: clean an older bundle's page copy
 IGNORE = shutil.ignore_patterns("build", "legacy", "__pycache__", "*.pyc", "*.pyo", "*.exe", "*.dll", "*.pdb", ".DS_Store")
 
 
@@ -97,6 +100,17 @@ def copy_app(output: Path) -> Path:
     return target
 
 
+def copy_requirements(output: Path) -> str:
+    """The training tools' pins: nam_tools reads requirements-train.txt beside src/ in the bundle."""
+    source = BACKEND / "requirements-train.txt"
+    if not source.is_file():
+        raise SystemExit(f"lib/legacy/requirements-train.txt was not found under {REPO}.")
+    target = output / "requirements-train.txt"
+    shutil.copy2(source, target)
+    say(f"requirements: {target}")
+    return "requirements-train.txt"
+
+
 def copy_converter(output: Path) -> list[str]:
     source = CONVERTER_DIR
     missing = [name for name in CONVERTER_FILES if not (source / name).is_file()]
@@ -108,6 +122,17 @@ def copy_converter(output: Path) -> list[str]:
         shutil.copy2(source / name, target / name)
     say(f"converter: {len(CONVERTER_FILES)} files from {source}")
     return list(CONVERTER_FILES)
+
+
+def copy_sidecar(output: Path) -> list[str]:
+    """Copy the NAM sidecar beside src/ and lib/nam, where its bundled path lookup expects it."""
+    if not (SIDECAR_DIR / "server.py").is_file():
+        raise SystemExit(f"the NAM sidecar is missing from {SIDECAR_DIR}: server.py was not found.")
+    target = output / "sidecar" / "nam"
+    shutil.copytree(SIDECAR_DIR, target, ignore=IGNORE)
+    files = sorted(path.relative_to(output).as_posix() for path in target.rglob("*") if path.is_file())
+    say(f"sidecar: {target}")
+    return files
 
 
 def copy_floor_tools(output: Path) -> str:
@@ -219,7 +244,9 @@ def main(argv: list[str] | None = None) -> int:
     output.mkdir(parents=True, exist_ok=True)
     clean(output)
     copy_app(output)
+    requirements = copy_requirements(output)
     converter = copy_converter(output)
+    sidecar = copy_sidecar(output)
     floor_tools = copy_floor_tools(output)
     runtime = None if args.skip_runtime else install_runtime(output, args.arch)
     art = copy_art(output) if args.with_art else False
@@ -230,7 +257,9 @@ def main(argv: list[str] | None = None) -> int:
         "arch": args.arch,
         "runtime": str(runtime.relative_to(output)) if runtime else None,
         "python": PYTHON_VERSION if runtime else None,
+        "requirements": requirements,
         "converter": converter,
+        "sidecar": sidecar,
         "floorTools": floor_tools,
         "art": art,
     }

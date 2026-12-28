@@ -8,7 +8,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { Writable } = require('node:stream');
 
-const { createDesktopLog } = require('../src/main/services/desktop-log');
+const { createDesktopLog } = require('../build/main/services/DesktopLogger');
 
 function tempDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'hx-desktop-log-'));
@@ -74,7 +74,7 @@ test('desktop log does not throw an uncaught EPIPE when its stdout pipe closes',
   const dir = tempDir();
   const file = path.join(dir, 'logs', 'desktop.log');
   const script = `
-const { createDesktopLog } = require(${JSON.stringify(path.join(__dirname, '..', 'src', 'main', 'services', 'desktop-log.js'))});
+const { createDesktopLog } = require(${JSON.stringify(path.join(__dirname, '..', 'build', 'main', 'services', 'DesktopLogger.js'))});
 const log = createDesktopLog({ file: ${JSON.stringify(file)} });
 let count = 0;
 const timer = setInterval(() => {

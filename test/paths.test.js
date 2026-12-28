@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const paths = require('../src/main/services/paths');
+const paths = require('../build/main/services/paths');
 
 function tempDir(prefix = 'hx-paths-') {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
@@ -44,6 +44,28 @@ test('rendererPageRoot is the Vite build in a checkout and Resources/renderer wh
     paths.rendererPageRoot({ packaged: true, resourcesPath: '/Applications/HX Edit Unbound.app/Contents/Resources', root }),
     '/Applications/HX Edit Unbound.app/Contents/Resources/renderer',
   );
+});
+
+test('the NAM sidecar and converter are in the repo in a checkout and under Resources/backend when packaged', () => {
+  const root = '/checkout';
+  assert.equal(paths.namSidecarScript({ packaged: false, root, env: {} }), path.join(root, 'sidecar', 'nam', 'server.py'));
+  assert.equal(paths.namConverterScript({ packaged: false, root, env: {} }), path.join(root, 'lib', 'nam', 'nam2ir.py'));
+  assert.equal(
+    paths.namSidecarScript({ packaged: true, resourcesPath: '/Applications/HX Edit Unbound.app/Contents/Resources', root, env: {} }),
+    '/Applications/HX Edit Unbound.app/Contents/Resources/backend/sidecar/nam/server.py',
+  );
+  assert.equal(
+    paths.namConverterScript({ packaged: true, resourcesPath: '/Applications/HX Edit Unbound.app/Contents/Resources', root, env: {} }),
+    '/Applications/HX Edit Unbound.app/Contents/Resources/backend/lib/nam/nam2ir.py',
+  );
+});
+
+test('the NAM sidecar and converter follow HX_EDIT_UNBOUND_BACKEND in a checkout', () => {
+  const backend = path.join('/tmp', 'custom-backend');
+  assert.equal(paths.namSidecarScript({ packaged: false, env: { HX_EDIT_UNBOUND_BACKEND: backend } }),
+    path.join(backend, 'sidecar', 'nam', 'server.py'));
+  assert.equal(paths.namConverterScript({ packaged: false, env: { HX_EDIT_UNBOUND_BACKEND: backend } }),
+    path.join(backend, 'lib', 'nam', 'nam2ir.py'));
 });
 
 test('a checkout runs the lib/legacy/ sources even when a build bundle exists, unless HX_EDIT_UNBOUND_BACKEND says otherwise', () => {

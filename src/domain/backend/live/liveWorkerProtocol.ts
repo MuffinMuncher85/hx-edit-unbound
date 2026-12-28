@@ -1,0 +1,193 @@
+// The typed request/response boundary between the main-process client and the USB session worker.
+
+import type { ServerMessage } from '../../../shared/protocol/messages';
+
+export type LiveWorkerMethod =
+  | 'open'
+  | 'ask'
+  | 'poll'
+  | 'preset'
+  | 'import-document'
+  | 'import-native'
+  | 'import-nam'
+  | 'import-capture'
+  | 'import-ir'
+  | 'import-picture'
+  | 'export-native'
+  | 'export-nam'
+  | 'library-view'
+  | 'status'
+  | 'close';
+
+export interface LiveWorkerOpenOptions {
+  resources: string;
+  rendererRoot: string;
+  backendRoot?: string;
+  env?: Record<string, string | undefined>;
+}
+
+export interface LiveWorkerOpenResult {
+  folders: Record<string, string>;
+  boot: ServerMessage[];
+}
+
+/** The worker's request to open a URL in the system browser; the main process answers with a reply. */
+export interface LiveWorkerOpenUrlRequest {
+  id: number;
+  method: 'open-url';
+  url: string;
+}
+
+export interface LiveWorkerOpenUrlReply {
+  id: number;
+  ok: true;
+  method: 'open-url';
+  payload: boolean;
+}
+
+export type LiveWorkerRequest =
+  | { id: number; method: 'open'; options: LiveWorkerOpenOptions }
+  | { id: number; method: 'ask'; request: unknown }
+  | { id: number; method: 'poll' }
+  | { id: number; method: 'preset' }
+  | { id: number; method: 'import-document'; document: unknown }
+  | { id: number; method: 'import-native'; data: Uint8Array; filename: string }
+  | { id: number; method: 'import-nam'; data: Uint8Array; filename: string }
+  | { id: number; method: 'import-capture'; data: Uint8Array; filename: string }
+  | { id: number; method: 'import-ir'; data: Uint8Array; filename: string }
+  | { id: number; method: 'import-picture'; value: unknown }
+  | { id: number; method: 'export-native'; suffix?: string }
+  | { id: number; method: 'export-nam'; identity: string }
+  | { id: number; method: 'library-view' }
+  | { id: number; method: 'status' }
+  | { id: number; method: 'close' };
+
+export interface LiveWorkerSuccess {
+  id: number;
+  ok: true;
+  method: LiveWorkerMethod;
+  payload: unknown;
+}
+
+export interface LiveWorkerFailure {
+  id: number;
+  ok: false;
+  method: string;
+  error: { code: string; message: string };
+}
+
+export type LiveWorkerResponse = LiveWorkerSuccess | LiveWorkerFailure;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function validId(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0;
+}
+
+function envRecord(value: unknown): Record<string, string | undefined> | null {
+  if (!isRecord(value)) return null;
+  const out: Record<string, string | undefined> = {};
+  for (const [key, item] of Object.entries(value)) {
+    if (typeof item !== 'string' && typeof item !== 'undefined') return null;
+    out[key] = item;
+  }
+  return out;
+}
+
+function openOptions(value: unknown): LiveWorkerOpenOptions | null {
+  if (!isRecord(value) || typeof value.resources !== 'string' || typeof value.rendererRoot !== 'string') {
+    return null;
+  }
+  if (value.backendRoot !== undefined && typeof value.backendRoot !== 'string') return null;
+  const env = value.env === undefined ? undefined : envRecord(value.env);
+  if (value.env !== undefined && env === null) return null;
+  return {
+    resources: value.resources,
+    rendererRoot: value.rendererRoot,
+    ...(typeof value.backendRoot === 'string' ? { backendRoot: value.backendRoot } : {}),
+    ...(env ? { env } : {}),
+  };
+}
+
+function importRequest(id: number, value: Record<string, unknown>): LiveWorkerRequest | null {
+  if (!(value.data instanceof Uint8Array) || typeof value.filename !== 'string') return null;
+  const data = value.data;
+  const filename = value.filename;
+  switch (value.method) {
+    case 'import-native': return { id, method: 'import-native', data, filename };
+    case 'import-nam': return { id, method: 'import-nam', data, filename };
+    case 'import-capture': return { id, method: 'import-capture', data, filename };
+    case 'import-ir': return { id, method: 'import-ir', data, filename };
+    default: return null;
+  }
+}
+
+export function parseLiveWorkerRequest(value: unknown): LiveWorkerRequest | null {
+  if (!isRecord(value) || !validId(value.id) || typeof value.method !== 'string') return null;
+  const id = value.id;
+  switch (value.method) {
+    case 'open': {
+      const options = openOptions(value.options);
+      return options === null ? null : { id, method: 'open', options };
+    }
+    case 'ask': return { id, method: 'ask', request: value.request };
+    case 'poll': return { id, method: 'poll' };
+    case 'preset': return { id, method: 'preset' };
+    case 'import-document': return { id, method: 'import-document', document: value.document };
+    case 'import-native':
+    case 'import-nam':
+    case 'import-capture':
+    case 'import-ir':
+      return importRequest(id, value);
+    case 'import-picture': return { id, method: 'import-picture', value: value.value };
+    case 'export-native': {
+      if (value.suffix !== undefined && typeof value.suffix !== 'string') return null;
+      return { id, method: 'export-native', ...(typeof value.suffix === 'string' ? { suffix: value.suffix } : {}) };
+    }
+    case 'export-nam': {
+      if (typeof value.identity !== 'string') return null;
+      return { id, method: 'export-nam', identity: value.identity };
+    }
+    case 'library-view': return { id, method: 'library-view' };
+    case 'status': return { id, method: 'status' };
+    case 'close': return { id, method: 'close' };
+    default: return null;
+  }
+}
+
+export function parseLiveWorkerOpenUrlRequest(value: unknown): LiveWorkerOpenUrlRequest | null {
+  if (!isRecord(value) || !validId(value.id) || value.method !== 'open-url') return null;
+  if (typeof value.url !== 'string' || !value.url) return null;
+  return { id: value.id, method: 'open-url', url: value.url };
+}
+
+export function liveWorkerOpenUrlReply(id: number, opened: boolean): LiveWorkerOpenUrlReply {
+  return { id, ok: true, method: 'open-url', payload: opened };
+}
+
+export function parseLiveWorkerOpenUrlReply(value: unknown): LiveWorkerOpenUrlReply | null {
+  if (!isRecord(value) || !validId(value.id) || value.method !== 'open-url') return null;
+  if (value.ok !== true || typeof value.payload !== 'boolean') return null;
+  return { id: value.id, ok: true, method: 'open-url', payload: value.payload };
+}
+
+export function liveWorkerSuccess(id: number, method: LiveWorkerMethod, payload: unknown): LiveWorkerSuccess {
+  return { id, ok: true, method, payload };
+}
+
+export function liveWorkerFailure(id: number, method: string, code: string, message: string): LiveWorkerFailure {
+  return { id, ok: false, method, error: { code, message } };
+}
+
+export function isLiveWorkerResponse(value: unknown): value is LiveWorkerResponse {
+  if (!isRecord(value) || !validId(value.id) || typeof value.ok !== 'boolean') return false;
+  if (typeof value.method !== 'string') return false;
+  if (!value.ok) {
+    return isRecord(value.error)
+      && typeof value.error.code === 'string'
+      && typeof value.error.message === 'string';
+  }
+  return 'payload' in value;
+}

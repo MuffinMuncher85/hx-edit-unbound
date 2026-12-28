@@ -1,7 +1,7 @@
 # HX Edit Unbound on Windows
 
-HX Edit Unbound is the same standalone Electron desktop app as on macOS. It carries its own Python backend and
-Windows Python runtime, so a player needs no Python, Node.js or terminal; the optional TONE3000 selection uses the
+HX Edit Unbound is the same standalone Electron desktop app as on macOS. It carries TypeScript session hosts and its
+own Windows Python runtime for the NAM sidecar and legacy oracle backend, so a player needs no Python, Node.js or terminal; the optional TONE3000 selection uses the
 system browser. Line 6 HX Edit 3.82 is needed as a **data source** for its local model catalog and (for live USB) its
 driver; HX Edit is never started or patched.
 

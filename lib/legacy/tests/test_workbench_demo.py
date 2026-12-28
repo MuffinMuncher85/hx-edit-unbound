@@ -203,14 +203,16 @@ class DemoStateTests(unittest.TestCase):
         assert any(row["slot"] == 2 for row in session.state["captures"])
 
     def test_static_page_uses_the_preload_host(self):
-        page = (UI / "workbench" / "engine.js").read_text(encoding="utf-8")
-        self.assertIn("const OLD_PAGES = new Set();", page)
-        self.assertIn("function publishTone()", page)
-        helpers = (UI / "shared" / "components" / "DemoTonePanel.jsx").read_text(encoding="utf-8")
+        page = (UI / "workbench" / "WorkbenchFacade.ts").read_text(encoding="utf-8")
+        layout = (UI / "workbench" / "services" / "LayoutViewService.ts").read_text(encoding="utf-8")
+        self.assertIn("const OLD_PAGES = new Set<string>();", layout)
+        tone = (UI / "workbench" / "services" / "Tone3000Service.ts").read_text(encoding="utf-8")
+        self.assertIn("publish(): void", tone)
+        helpers = (UI / "shared" / "components" / "DemoTonePanel.tsx").read_text(encoding="utf-8")
         self.assertIn("TONE3000 · demo selection", helpers)
         self.assertIn("demoTone", helpers)
         self.assertNotIn("MutationObserver", helpers)
-        app = (UI / "app.jsx").read_text(encoding="utf-8")
+        app = (UI / "app.tsx").read_text(encoding="utf-8")
         self.assertIn("boot.live ? <LiveBanner />", app)
         for classic in ("demo-helpers.js", "live-banner.js", "pane_controls.js"):
             self.assertNotIn(classic, (UI / "workbench.html").read_text(encoding="utf-8"))
@@ -231,12 +233,12 @@ class DemoStateTests(unittest.TestCase):
         self.assertEqual(session.handle({"name": "menu", "value": "focus"}), [{"type": "demoNavigate", "href": "/focus"}])
         self.assertEqual(session.handle({"name": "exit"}), [{"type": "demoNavigate", "href": "/"}])
         self.assertEqual(session.handle({"name": "menu", "value": "classic"})[0]["type"], "notice")
-        header = (UI / "focus" / "components" / "FocusHeader.jsx").read_text(encoding="utf-8")
+        header = (UI / "focus" / "components" / "FocusHeader.tsx").read_text(encoding="utf-8")
         self.assertIn("ask('exit')", header)                     # (its Editor button)
         focus = (UI / "focus_view.html").read_text(encoding="utf-8")
         self.assertNotIn("pane_controls.js", focus)
         self.assertNotIn("live-banner.js", focus)
-        self.assertIn('<script type="module" src="./app.jsx"></script>', focus)
+        self.assertIn('<script type="module" src="./app.tsx"></script>', focus)
         with running() as url:
             request = urllib.request.Request(url + "api/action", data=json.dumps({"name": "menu", "value": "focus"}).encode("utf-8"),
                                              headers={"Content-Type": "application/json"})
@@ -246,8 +248,8 @@ class DemoStateTests(unittest.TestCase):
     def test_focus_view_loads_its_same_origin_block_pictures_without_cors_mode(self):
         # (Electron serves /assets/ from hxapp://app itself. A crossOrigin image asks the custom protocol for a CORS
         # response, which it does not give: the large block canvas then stays blank and has no geometry to place.)
-        source = (UI / "focus" / "hooks" / "useGearCutout.js").read_text(encoding="utf-8")
-        self.assertIn("export function picture(url)", source)
+        source = (UI / "focus" / "hooks" / "useGearCutout.ts").read_text(encoding="utf-8")
+        self.assertIn("export function picture(url: string)", source)
         self.assertNotIn("img.crossOrigin", source)
 
     def test_only_local_focus_asset_urls_are_rewritten(self):

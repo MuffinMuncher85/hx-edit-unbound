@@ -17,7 +17,7 @@ test('root manifest wires the setup commands and is the one Electron manifest', 
   assert.equal(fs.existsSync(path.join(ROOT, 'frontend')), false);
   assert.equal(manifest.workspaces, undefined);
   assert.equal(manifest.name, 'hx-unbound-electron');
-  assert.equal(manifest.main, 'src/main/main.js');
+  assert.equal(manifest.main, 'build/main/main.js');
   assert.equal(manifest.scripts.setup, 'node scripts/setup-dependencies.mjs');
   assert.equal(manifest.scripts.postinstall, 'node scripts/setup-dependencies.mjs --backend-only');
   assert.equal(manifest.scripts['install:frontend'], 'node scripts/setup-dependencies.mjs --frontend-only');
@@ -51,7 +51,7 @@ test('the build scripts and build config live at the repository root', () => {
   for (const name of ['after-pack.js', 'build-macos.sh', 'build-windows.py', 'bundle-backend.py']) {
     assert.ok(fs.existsSync(path.join(ROOT, 'scripts', name)), name);
   }
-  assert.ok(fs.existsSync(path.join(ROOT, 'vite.config.mjs')));
+  assert.ok(fs.existsSync(path.join(ROOT, 'vite.config.ts')));
   assert.ok(fs.existsSync(path.join(ROOT, 'package-lock.json')));
   assert.equal(manifest.build.appId, 'com.hxeditunbound.desktop');
 
@@ -59,7 +59,7 @@ test('the build scripts and build config live at the repository root', () => {
   assert.equal(builderConfig.appId, 'com.hxeditunbound.desktop');
   assert.equal(typeof builderConfig.afterPack, 'function');
   assert.deepEqual(builderConfig.extraResources, [{ from: 'build/backend', to: 'backend' }, { from: 'build/renderer', to: 'renderer' }]);
-  assert.deepEqual(builderConfig.asarUnpack, ['src/renderer/**/*']);
+  assert.deepEqual(builderConfig.asarUnpack, ['src/renderer/**/*', 'node_modules/usb/**/*']);
   assert.ok(builderConfig.files.includes('!src/renderer/legacy/**/*'));
   assert.equal(builderConfig.directories.buildResources, 'resources');
   assert.equal(builderConfig.mac.icon, 'resources/icon.icns');

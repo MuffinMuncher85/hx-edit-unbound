@@ -1,0 +1,4960 @@
+{
+ "catalog": "session-catalog.json",
+ "trace": [
+  {
+   "action": {
+    "name": "select",
+    "value": {
+     "dsp": 0,
+     "id": "block0"
+    }
+   },
+   "messages": [
+    {
+     "type": "state",
+     "state": {
+      "preset": {
+       "setlist": 0,
+       "number": 0,
+       "name": "US Deluxe - Offline Demo"
+      },
+      "selected": {
+       "dsp": 0,
+       "id": "block0"
+      },
+      "values": {
+       "Drive": 0.5
+      },
+      "snapshots": [
+       "Clean",
+       "Edge",
+       "Lead",
+       "Ambient"
+      ],
+      "snapshot": 0,
+      "tempo": 112.0,
+      "topology": [
+       "A",
+       "A"
+      ],
+      "blocks": [
+       {
+        "dsp": 0,
+        "id": "inputA",
+        "model": "HD2_In",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block0",
+        "model": "HD2_AmpUSDeluxeVib",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block1",
+        "model": "HD2_Cab1x12USDeluxe",
+        "position": 1,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block2",
+        "model": "HD2_DelaySimpleDelay",
+        "position": 2,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block3",
+        "model": "HD2_ReverbPlate",
+        "position": 3,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "outputA",
+        "model": "HD2_Out",
+        "position": 9,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       }
+      ],
+      "captures": [
+       {
+        "slot": 1,
+        "id": "343450def1cc2acacd421296c54b52d55d57be27f429adeb56fcc099b41ecc0b",
+        "name": "Brit Gold Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 2,
+        "id": "4aab679d2d211d14ea8936257bbeb6a199ffc0393dc4b84507a76403d63ef8de",
+        "name": "US Deluxe Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 3,
+        "id": "5689f4e551fa8e108ab2ea917ee8d613612d1d4a5a9b2afa7517df222d27d573",
+        "name": "Warm Bass Demo",
+        "gear": "amp"
+       }
+      ],
+      "irs": [
+       {
+        "slot": 10,
+        "name": "Studio 1x12 IR"
+       },
+       {
+        "slot": 11,
+        "name": "Vintage 4x12 IR"
+       }
+      ],
+      "assign": {
+       "dsp": 0,
+       "id": "block0",
+       "controls": {
+        "Drive": {
+         "controller": 19,
+         "min": 0.0,
+         "max": 1.0,
+         "cc": 0
+        }
+       },
+       "footswitch": {
+        "index": null,
+        "color": 0,
+        "label": "",
+        "momentary": false,
+        "enabled": true,
+        "cc": 0
+       },
+       "snapshots": [
+        {
+         "on": true,
+         "values": {
+          "Drive": 0.5
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 1.1
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 1.7
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 2.3
+         }
+        }
+       ]
+      },
+      "undoAt": 0,
+      "redo": false
+     }
+    },
+    {
+     "type": "dsp",
+     "dsp": [
+      {
+       "used": 43.5,
+       "budget": 75,
+       "level": ""
+      },
+      {
+       "used": 0.0,
+       "budget": 75,
+       "level": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "action": {
+    "name": "model",
+    "value": {
+     "dsp": 0,
+     "id": "block0",
+     "symbol": "HD2_AmpPlacaterClean"
+    }
+   },
+   "messages": [
+    {
+     "type": "state",
+     "state": {
+      "preset": {
+       "setlist": 0,
+       "number": 0,
+       "name": "US Deluxe - Offline Demo"
+      },
+      "selected": {
+       "dsp": 0,
+       "id": "block0"
+      },
+      "values": {
+       "Drive": 1.0
+      },
+      "snapshots": [
+       "Clean",
+       "Edge",
+       "Lead",
+       "Ambient"
+      ],
+      "snapshot": 0,
+      "tempo": 112.0,
+      "topology": [
+       "A",
+       "A"
+      ],
+      "blocks": [
+       {
+        "dsp": 0,
+        "id": "inputA",
+        "model": "HD2_In",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block0",
+        "model": "HD2_AmpPlacaterClean",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block1",
+        "model": "HD2_Cab1x12USDeluxe",
+        "position": 1,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block2",
+        "model": "HD2_DelaySimpleDelay",
+        "position": 2,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block3",
+        "model": "HD2_ReverbPlate",
+        "position": 3,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "outputA",
+        "model": "HD2_Out",
+        "position": 9,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       }
+      ],
+      "captures": [
+       {
+        "slot": 1,
+        "id": "343450def1cc2acacd421296c54b52d55d57be27f429adeb56fcc099b41ecc0b",
+        "name": "Brit Gold Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 2,
+        "id": "4aab679d2d211d14ea8936257bbeb6a199ffc0393dc4b84507a76403d63ef8de",
+        "name": "US Deluxe Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 3,
+        "id": "5689f4e551fa8e108ab2ea917ee8d613612d1d4a5a9b2afa7517df222d27d573",
+        "name": "Warm Bass Demo",
+        "gear": "amp"
+       }
+      ],
+      "irs": [
+       {
+        "slot": 10,
+        "name": "Studio 1x12 IR"
+       },
+       {
+        "slot": 11,
+        "name": "Vintage 4x12 IR"
+       }
+      ],
+      "assign": {
+       "dsp": 0,
+       "id": "block0",
+       "controls": {
+        "Drive": {
+         "controller": 19,
+         "min": 0.0,
+         "max": 1.0,
+         "cc": 0
+        }
+       },
+       "footswitch": {
+        "index": null,
+        "color": 0,
+        "label": "",
+        "momentary": false,
+        "enabled": true,
+        "cc": 0
+       },
+       "snapshots": [
+        {
+         "on": true,
+         "values": {
+          "Drive": 1.0
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 1.6
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 2.2
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 2.8
+         }
+        }
+       ]
+      },
+      "undoAt": 1,
+      "redo": false
+     }
+    },
+    {
+     "type": "dsp",
+     "dsp": [
+      {
+       "used": 47.3,
+       "budget": 75,
+       "level": ""
+      },
+      {
+       "used": 0.0,
+       "budget": 75,
+       "level": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "action": {
+    "name": "set",
+    "value": {
+     "dsp": 0,
+     "id": "block0",
+     "key": "Drive",
+     "value": 7
+    }
+   },
+   "messages": [
+    {
+     "type": "state",
+     "state": {
+      "preset": {
+       "setlist": 0,
+       "number": 0,
+       "name": "US Deluxe - Offline Demo"
+      },
+      "selected": {
+       "dsp": 0,
+       "id": "block0"
+      },
+      "values": {
+       "Drive": 7
+      },
+      "snapshots": [
+       "Clean",
+       "Edge",
+       "Lead",
+       "Ambient"
+      ],
+      "snapshot": 0,
+      "tempo": 112.0,
+      "topology": [
+       "A",
+       "A"
+      ],
+      "blocks": [
+       {
+        "dsp": 0,
+        "id": "inputA",
+        "model": "HD2_In",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block0",
+        "model": "HD2_AmpPlacaterClean",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block1",
+        "model": "HD2_Cab1x12USDeluxe",
+        "position": 1,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block2",
+        "model": "HD2_DelaySimpleDelay",
+        "position": 2,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block3",
+        "model": "HD2_ReverbPlate",
+        "position": 3,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "outputA",
+        "model": "HD2_Out",
+        "position": 9,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       }
+      ],
+      "captures": [
+       {
+        "slot": 1,
+        "id": "343450def1cc2acacd421296c54b52d55d57be27f429adeb56fcc099b41ecc0b",
+        "name": "Brit Gold Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 2,
+        "id": "4aab679d2d211d14ea8936257bbeb6a199ffc0393dc4b84507a76403d63ef8de",
+        "name": "US Deluxe Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 3,
+        "id": "5689f4e551fa8e108ab2ea917ee8d613612d1d4a5a9b2afa7517df222d27d573",
+        "name": "Warm Bass Demo",
+        "gear": "amp"
+       }
+      ],
+      "irs": [
+       {
+        "slot": 10,
+        "name": "Studio 1x12 IR"
+       },
+       {
+        "slot": 11,
+        "name": "Vintage 4x12 IR"
+       }
+      ],
+      "assign": {
+       "dsp": 0,
+       "id": "block0",
+       "controls": {
+        "Drive": {
+         "controller": 19,
+         "min": 0.0,
+         "max": 1.0,
+         "cc": 0
+        }
+       },
+       "footswitch": {
+        "index": null,
+        "color": 0,
+        "label": "",
+        "momentary": false,
+        "enabled": true,
+        "cc": 0
+       },
+       "snapshots": [
+        {
+         "on": true,
+         "values": {
+          "Drive": 7
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 1.6
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 2.2
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 2.8
+         }
+        }
+       ]
+      },
+      "undoAt": 2,
+      "redo": false
+     }
+    },
+    {
+     "type": "dsp",
+     "dsp": [
+      {
+       "used": 47.3,
+       "budget": 75,
+       "level": ""
+      },
+      {
+       "used": 0.0,
+       "budget": 75,
+       "level": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "action": {
+    "name": "assign",
+    "value": {
+     "dsp": 0,
+     "id": "block0",
+     "field": "controller",
+     "key": "Drive",
+     "value": 1
+    }
+   },
+   "messages": [
+    {
+     "type": "state",
+     "state": {
+      "preset": {
+       "setlist": 0,
+       "number": 0,
+       "name": "US Deluxe - Offline Demo"
+      },
+      "selected": {
+       "dsp": 0,
+       "id": "block0"
+      },
+      "values": {
+       "Drive": 7
+      },
+      "snapshots": [
+       "Clean",
+       "Edge",
+       "Lead",
+       "Ambient"
+      ],
+      "snapshot": 0,
+      "tempo": 112.0,
+      "topology": [
+       "A",
+       "A"
+      ],
+      "blocks": [
+       {
+        "dsp": 0,
+        "id": "inputA",
+        "model": "HD2_In",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block0",
+        "model": "HD2_AmpPlacaterClean",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block1",
+        "model": "HD2_Cab1x12USDeluxe",
+        "position": 1,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block2",
+        "model": "HD2_DelaySimpleDelay",
+        "position": 2,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block3",
+        "model": "HD2_ReverbPlate",
+        "position": 3,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "outputA",
+        "model": "HD2_Out",
+        "position": 9,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       }
+      ],
+      "captures": [
+       {
+        "slot": 1,
+        "id": "343450def1cc2acacd421296c54b52d55d57be27f429adeb56fcc099b41ecc0b",
+        "name": "Brit Gold Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 2,
+        "id": "4aab679d2d211d14ea8936257bbeb6a199ffc0393dc4b84507a76403d63ef8de",
+        "name": "US Deluxe Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 3,
+        "id": "5689f4e551fa8e108ab2ea917ee8d613612d1d4a5a9b2afa7517df222d27d573",
+        "name": "Warm Bass Demo",
+        "gear": "amp"
+       }
+      ],
+      "irs": [
+       {
+        "slot": 10,
+        "name": "Studio 1x12 IR"
+       },
+       {
+        "slot": 11,
+        "name": "Vintage 4x12 IR"
+       }
+      ],
+      "assign": {
+       "dsp": 0,
+       "id": "block0",
+       "controls": {
+        "Drive": {
+         "controller": 1,
+         "min": 0.0,
+         "max": 1.0,
+         "cc": 0
+        }
+       },
+       "footswitch": {
+        "index": null,
+        "color": 0,
+        "label": "",
+        "momentary": false,
+        "enabled": true,
+        "cc": 0
+       },
+       "snapshots": [
+        {
+         "on": true,
+         "values": {
+          "Drive": 7
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 1.6
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 2.2
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 2.8
+         }
+        }
+       ]
+      },
+      "undoAt": 3,
+      "redo": false
+     }
+    },
+    {
+     "type": "dsp",
+     "dsp": [
+      {
+       "used": 47.3,
+       "budget": 75,
+       "level": ""
+      },
+      {
+       "used": 0.0,
+       "budget": 75,
+       "level": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "action": {
+    "name": "undo"
+   },
+   "messages": [
+    {
+     "type": "state",
+     "state": {
+      "preset": {
+       "setlist": 0,
+       "number": 0,
+       "name": "US Deluxe - Offline Demo"
+      },
+      "selected": {
+       "dsp": 0,
+       "id": "block0"
+      },
+      "values": {
+       "Drive": 7
+      },
+      "snapshots": [
+       "Clean",
+       "Edge",
+       "Lead",
+       "Ambient"
+      ],
+      "snapshot": 0,
+      "tempo": 112.0,
+      "topology": [
+       "A",
+       "A"
+      ],
+      "blocks": [
+       {
+        "dsp": 0,
+        "id": "inputA",
+        "model": "HD2_In",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block0",
+        "model": "HD2_AmpPlacaterClean",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block1",
+        "model": "HD2_Cab1x12USDeluxe",
+        "position": 1,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block2",
+        "model": "HD2_DelaySimpleDelay",
+        "position": 2,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block3",
+        "model": "HD2_ReverbPlate",
+        "position": 3,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "outputA",
+        "model": "HD2_Out",
+        "position": 9,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       }
+      ],
+      "captures": [
+       {
+        "slot": 1,
+        "id": "343450def1cc2acacd421296c54b52d55d57be27f429adeb56fcc099b41ecc0b",
+        "name": "Brit Gold Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 2,
+        "id": "4aab679d2d211d14ea8936257bbeb6a199ffc0393dc4b84507a76403d63ef8de",
+        "name": "US Deluxe Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 3,
+        "id": "5689f4e551fa8e108ab2ea917ee8d613612d1d4a5a9b2afa7517df222d27d573",
+        "name": "Warm Bass Demo",
+        "gear": "amp"
+       }
+      ],
+      "irs": [
+       {
+        "slot": 10,
+        "name": "Studio 1x12 IR"
+       },
+       {
+        "slot": 11,
+        "name": "Vintage 4x12 IR"
+       }
+      ],
+      "assign": {
+       "dsp": 0,
+       "id": "block0",
+       "controls": {
+        "Drive": {
+         "controller": 19,
+         "min": 0.0,
+         "max": 1.0,
+         "cc": 0
+        }
+       },
+       "footswitch": {
+        "index": null,
+        "color": 0,
+        "label": "",
+        "momentary": false,
+        "enabled": true,
+        "cc": 0
+       },
+       "snapshots": [
+        {
+         "on": true,
+         "values": {
+          "Drive": 7
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 1.6
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 2.2
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 2.8
+         }
+        }
+       ]
+      },
+      "undoAt": 1,
+      "redo": true
+     }
+    },
+    {
+     "type": "dsp",
+     "dsp": [
+      {
+       "used": 47.3,
+       "budget": 75,
+       "level": ""
+      },
+      {
+       "used": 0.0,
+       "budget": 75,
+       "level": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "action": {
+    "name": "redo"
+   },
+   "messages": [
+    {
+     "type": "state",
+     "state": {
+      "preset": {
+       "setlist": 0,
+       "number": 0,
+       "name": "US Deluxe - Offline Demo"
+      },
+      "selected": {
+       "dsp": 0,
+       "id": "block0"
+      },
+      "values": {
+       "Drive": 7
+      },
+      "snapshots": [
+       "Clean",
+       "Edge",
+       "Lead",
+       "Ambient"
+      ],
+      "snapshot": 0,
+      "tempo": 112.0,
+      "topology": [
+       "A",
+       "A"
+      ],
+      "blocks": [
+       {
+        "dsp": 0,
+        "id": "inputA",
+        "model": "HD2_In",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block0",
+        "model": "HD2_AmpPlacaterClean",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block1",
+        "model": "HD2_Cab1x12USDeluxe",
+        "position": 1,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block2",
+        "model": "HD2_DelaySimpleDelay",
+        "position": 2,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block3",
+        "model": "HD2_ReverbPlate",
+        "position": 3,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "outputA",
+        "model": "HD2_Out",
+        "position": 9,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       }
+      ],
+      "captures": [
+       {
+        "slot": 1,
+        "id": "343450def1cc2acacd421296c54b52d55d57be27f429adeb56fcc099b41ecc0b",
+        "name": "Brit Gold Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 2,
+        "id": "4aab679d2d211d14ea8936257bbeb6a199ffc0393dc4b84507a76403d63ef8de",
+        "name": "US Deluxe Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 3,
+        "id": "5689f4e551fa8e108ab2ea917ee8d613612d1d4a5a9b2afa7517df222d27d573",
+        "name": "Warm Bass Demo",
+        "gear": "amp"
+       }
+      ],
+      "irs": [
+       {
+        "slot": 10,
+        "name": "Studio 1x12 IR"
+       },
+       {
+        "slot": 11,
+        "name": "Vintage 4x12 IR"
+       }
+      ],
+      "assign": {
+       "dsp": 0,
+       "id": "block0",
+       "controls": {
+        "Drive": {
+         "controller": 1,
+         "min": 0.0,
+         "max": 1.0,
+         "cc": 0
+        }
+       },
+       "footswitch": {
+        "index": null,
+        "color": 0,
+        "label": "",
+        "momentary": false,
+        "enabled": true,
+        "cc": 0
+       },
+       "snapshots": [
+        {
+         "on": true,
+         "values": {
+          "Drive": 7
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 1.6
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 2.2
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 2.8
+         }
+        }
+       ]
+      },
+      "undoAt": 4,
+      "redo": false
+     }
+    },
+    {
+     "type": "dsp",
+     "dsp": [
+      {
+       "used": 47.3,
+       "budget": 75,
+       "level": ""
+      },
+      {
+       "used": 0.0,
+       "budget": 75,
+       "level": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "action": {
+    "name": "set",
+    "value": {
+     "dsp": 0,
+     "id": "block0",
+     "key": "@enabled",
+     "value": false,
+     "phase": "single"
+    }
+   },
+   "messages": [
+    {
+     "type": "state",
+     "state": {
+      "preset": {
+       "setlist": 0,
+       "number": 0,
+       "name": "US Deluxe - Offline Demo"
+      },
+      "selected": {
+       "dsp": 0,
+       "id": "block0"
+      },
+      "values": {
+       "Drive": 7
+      },
+      "snapshots": [
+       "Clean",
+       "Edge",
+       "Lead",
+       "Ambient"
+      ],
+      "snapshot": 0,
+      "tempo": 112.0,
+      "topology": [
+       "A",
+       "A"
+      ],
+      "blocks": [
+       {
+        "dsp": 0,
+        "id": "inputA",
+        "model": "HD2_In",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block0",
+        "model": "HD2_AmpPlacaterClean",
+        "position": 0,
+        "path": 0,
+        "enabled": false,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block1",
+        "model": "HD2_Cab1x12USDeluxe",
+        "position": 1,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block2",
+        "model": "HD2_DelaySimpleDelay",
+        "position": 2,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block3",
+        "model": "HD2_ReverbPlate",
+        "position": 3,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "outputA",
+        "model": "HD2_Out",
+        "position": 9,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       }
+      ],
+      "captures": [
+       {
+        "slot": 1,
+        "id": "343450def1cc2acacd421296c54b52d55d57be27f429adeb56fcc099b41ecc0b",
+        "name": "Brit Gold Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 2,
+        "id": "4aab679d2d211d14ea8936257bbeb6a199ffc0393dc4b84507a76403d63ef8de",
+        "name": "US Deluxe Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 3,
+        "id": "5689f4e551fa8e108ab2ea917ee8d613612d1d4a5a9b2afa7517df222d27d573",
+        "name": "Warm Bass Demo",
+        "gear": "amp"
+       }
+      ],
+      "irs": [
+       {
+        "slot": 10,
+        "name": "Studio 1x12 IR"
+       },
+       {
+        "slot": 11,
+        "name": "Vintage 4x12 IR"
+       }
+      ],
+      "assign": {
+       "dsp": 0,
+       "id": "block0",
+       "controls": {
+        "Drive": {
+         "controller": 1,
+         "min": 0.0,
+         "max": 1.0,
+         "cc": 0
+        }
+       },
+       "footswitch": {
+        "index": null,
+        "color": 0,
+        "label": "",
+        "momentary": false,
+        "enabled": true,
+        "cc": 0
+       },
+       "snapshots": [
+        {
+         "on": false,
+         "values": {
+          "Drive": 7
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 1.6
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 2.2
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 2.8
+         }
+        }
+       ]
+      },
+      "undoAt": 5,
+      "redo": false
+     }
+    },
+    {
+     "type": "dsp",
+     "dsp": [
+      {
+       "used": 47.3,
+       "budget": 75,
+       "level": ""
+      },
+      {
+       "used": 0.0,
+       "budget": 75,
+       "level": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "action": {
+    "name": "undo"
+   },
+   "messages": [
+    {
+     "type": "state",
+     "state": {
+      "preset": {
+       "setlist": 0,
+       "number": 0,
+       "name": "US Deluxe - Offline Demo"
+      },
+      "selected": {
+       "dsp": 0,
+       "id": "block0"
+      },
+      "values": {
+       "Drive": 7
+      },
+      "snapshots": [
+       "Clean",
+       "Edge",
+       "Lead",
+       "Ambient"
+      ],
+      "snapshot": 0,
+      "tempo": 112.0,
+      "topology": [
+       "A",
+       "A"
+      ],
+      "blocks": [
+       {
+        "dsp": 0,
+        "id": "inputA",
+        "model": "HD2_In",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block0",
+        "model": "HD2_AmpPlacaterClean",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block1",
+        "model": "HD2_Cab1x12USDeluxe",
+        "position": 1,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block2",
+        "model": "HD2_DelaySimpleDelay",
+        "position": 2,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block3",
+        "model": "HD2_ReverbPlate",
+        "position": 3,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "outputA",
+        "model": "HD2_Out",
+        "position": 9,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       }
+      ],
+      "captures": [
+       {
+        "slot": 1,
+        "id": "343450def1cc2acacd421296c54b52d55d57be27f429adeb56fcc099b41ecc0b",
+        "name": "Brit Gold Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 2,
+        "id": "4aab679d2d211d14ea8936257bbeb6a199ffc0393dc4b84507a76403d63ef8de",
+        "name": "US Deluxe Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 3,
+        "id": "5689f4e551fa8e108ab2ea917ee8d613612d1d4a5a9b2afa7517df222d27d573",
+        "name": "Warm Bass Demo",
+        "gear": "amp"
+       }
+      ],
+      "irs": [
+       {
+        "slot": 10,
+        "name": "Studio 1x12 IR"
+       },
+       {
+        "slot": 11,
+        "name": "Vintage 4x12 IR"
+       }
+      ],
+      "assign": {
+       "dsp": 0,
+       "id": "block0",
+       "controls": {
+        "Drive": {
+         "controller": 1,
+         "min": 0.0,
+         "max": 1.0,
+         "cc": 0
+        }
+       },
+       "footswitch": {
+        "index": null,
+        "color": 0,
+        "label": "",
+        "momentary": false,
+        "enabled": true,
+        "cc": 0
+       },
+       "snapshots": [
+        {
+         "on": true,
+         "values": {
+          "Drive": 7
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 1.6
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 2.2
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 2.8
+         }
+        }
+       ]
+      },
+      "undoAt": 3,
+      "redo": true
+     }
+    },
+    {
+     "type": "dsp",
+     "dsp": [
+      {
+       "used": 47.3,
+       "budget": 75,
+       "level": ""
+      },
+      {
+       "used": 0.0,
+       "budget": 75,
+       "level": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "action": {
+    "name": "redo"
+   },
+   "messages": [
+    {
+     "type": "state",
+     "state": {
+      "preset": {
+       "setlist": 0,
+       "number": 0,
+       "name": "US Deluxe - Offline Demo"
+      },
+      "selected": {
+       "dsp": 0,
+       "id": "block0"
+      },
+      "values": {
+       "Drive": 7
+      },
+      "snapshots": [
+       "Clean",
+       "Edge",
+       "Lead",
+       "Ambient"
+      ],
+      "snapshot": 0,
+      "tempo": 112.0,
+      "topology": [
+       "A",
+       "A"
+      ],
+      "blocks": [
+       {
+        "dsp": 0,
+        "id": "inputA",
+        "model": "HD2_In",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block0",
+        "model": "HD2_AmpPlacaterClean",
+        "position": 0,
+        "path": 0,
+        "enabled": false,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block1",
+        "model": "HD2_Cab1x12USDeluxe",
+        "position": 1,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block2",
+        "model": "HD2_DelaySimpleDelay",
+        "position": 2,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block3",
+        "model": "HD2_ReverbPlate",
+        "position": 3,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "outputA",
+        "model": "HD2_Out",
+        "position": 9,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       }
+      ],
+      "captures": [
+       {
+        "slot": 1,
+        "id": "343450def1cc2acacd421296c54b52d55d57be27f429adeb56fcc099b41ecc0b",
+        "name": "Brit Gold Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 2,
+        "id": "4aab679d2d211d14ea8936257bbeb6a199ffc0393dc4b84507a76403d63ef8de",
+        "name": "US Deluxe Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 3,
+        "id": "5689f4e551fa8e108ab2ea917ee8d613612d1d4a5a9b2afa7517df222d27d573",
+        "name": "Warm Bass Demo",
+        "gear": "amp"
+       }
+      ],
+      "irs": [
+       {
+        "slot": 10,
+        "name": "Studio 1x12 IR"
+       },
+       {
+        "slot": 11,
+        "name": "Vintage 4x12 IR"
+       }
+      ],
+      "assign": {
+       "dsp": 0,
+       "id": "block0",
+       "controls": {
+        "Drive": {
+         "controller": 1,
+         "min": 0.0,
+         "max": 1.0,
+         "cc": 0
+        }
+       },
+       "footswitch": {
+        "index": null,
+        "color": 0,
+        "label": "",
+        "momentary": false,
+        "enabled": true,
+        "cc": 0
+       },
+       "snapshots": [
+        {
+         "on": false,
+         "values": {
+          "Drive": 7
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 1.6
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 2.2
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 2.8
+         }
+        }
+       ]
+      },
+      "undoAt": 6,
+      "redo": false
+     }
+    },
+    {
+     "type": "dsp",
+     "dsp": [
+      {
+       "used": 47.3,
+       "budget": 75,
+       "level": ""
+      },
+      {
+       "used": 0.0,
+       "budget": 75,
+       "level": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "action": {
+    "name": "set",
+    "value": {
+     "dsp": 0,
+     "id": "block0",
+     "key": "Drive",
+     "value": 2,
+     "phase": "begin"
+    }
+   },
+   "messages": [
+    {
+     "type": "state",
+     "state": {
+      "preset": {
+       "setlist": 0,
+       "number": 0,
+       "name": "US Deluxe - Offline Demo"
+      },
+      "selected": {
+       "dsp": 0,
+       "id": "block0"
+      },
+      "values": {
+       "Drive": 2
+      },
+      "snapshots": [
+       "Clean",
+       "Edge",
+       "Lead",
+       "Ambient"
+      ],
+      "snapshot": 0,
+      "tempo": 112.0,
+      "topology": [
+       "A",
+       "A"
+      ],
+      "blocks": [
+       {
+        "dsp": 0,
+        "id": "inputA",
+        "model": "HD2_In",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block0",
+        "model": "HD2_AmpPlacaterClean",
+        "position": 0,
+        "path": 0,
+        "enabled": false,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block1",
+        "model": "HD2_Cab1x12USDeluxe",
+        "position": 1,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block2",
+        "model": "HD2_DelaySimpleDelay",
+        "position": 2,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block3",
+        "model": "HD2_ReverbPlate",
+        "position": 3,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "outputA",
+        "model": "HD2_Out",
+        "position": 9,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       }
+      ],
+      "captures": [
+       {
+        "slot": 1,
+        "id": "343450def1cc2acacd421296c54b52d55d57be27f429adeb56fcc099b41ecc0b",
+        "name": "Brit Gold Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 2,
+        "id": "4aab679d2d211d14ea8936257bbeb6a199ffc0393dc4b84507a76403d63ef8de",
+        "name": "US Deluxe Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 3,
+        "id": "5689f4e551fa8e108ab2ea917ee8d613612d1d4a5a9b2afa7517df222d27d573",
+        "name": "Warm Bass Demo",
+        "gear": "amp"
+       }
+      ],
+      "irs": [
+       {
+        "slot": 10,
+        "name": "Studio 1x12 IR"
+       },
+       {
+        "slot": 11,
+        "name": "Vintage 4x12 IR"
+       }
+      ],
+      "assign": {
+       "dsp": 0,
+       "id": "block0",
+       "controls": {
+        "Drive": {
+         "controller": 1,
+         "min": 0.0,
+         "max": 1.0,
+         "cc": 0
+        }
+       },
+       "footswitch": {
+        "index": null,
+        "color": 0,
+        "label": "",
+        "momentary": false,
+        "enabled": true,
+        "cc": 0
+       },
+       "snapshots": [
+        {
+         "on": false,
+         "values": {
+          "Drive": 2
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 1.6
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 2.2
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 2.8
+         }
+        }
+       ]
+      },
+      "undoAt": 6,
+      "redo": false
+     }
+    },
+    {
+     "type": "dsp",
+     "dsp": [
+      {
+       "used": 47.3,
+       "budget": 75,
+       "level": ""
+      },
+      {
+       "used": 0.0,
+       "budget": 75,
+       "level": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "action": {
+    "name": "set",
+    "value": {
+     "dsp": 0,
+     "id": "block0",
+     "key": "Drive",
+     "value": 8,
+     "phase": "end"
+    }
+   },
+   "messages": [
+    {
+     "type": "state",
+     "state": {
+      "preset": {
+       "setlist": 0,
+       "number": 0,
+       "name": "US Deluxe - Offline Demo"
+      },
+      "selected": {
+       "dsp": 0,
+       "id": "block0"
+      },
+      "values": {
+       "Drive": 8
+      },
+      "snapshots": [
+       "Clean",
+       "Edge",
+       "Lead",
+       "Ambient"
+      ],
+      "snapshot": 0,
+      "tempo": 112.0,
+      "topology": [
+       "A",
+       "A"
+      ],
+      "blocks": [
+       {
+        "dsp": 0,
+        "id": "inputA",
+        "model": "HD2_In",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block0",
+        "model": "HD2_AmpPlacaterClean",
+        "position": 0,
+        "path": 0,
+        "enabled": false,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block1",
+        "model": "HD2_Cab1x12USDeluxe",
+        "position": 1,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block2",
+        "model": "HD2_DelaySimpleDelay",
+        "position": 2,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block3",
+        "model": "HD2_ReverbPlate",
+        "position": 3,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "outputA",
+        "model": "HD2_Out",
+        "position": 9,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       }
+      ],
+      "captures": [
+       {
+        "slot": 1,
+        "id": "343450def1cc2acacd421296c54b52d55d57be27f429adeb56fcc099b41ecc0b",
+        "name": "Brit Gold Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 2,
+        "id": "4aab679d2d211d14ea8936257bbeb6a199ffc0393dc4b84507a76403d63ef8de",
+        "name": "US Deluxe Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 3,
+        "id": "5689f4e551fa8e108ab2ea917ee8d613612d1d4a5a9b2afa7517df222d27d573",
+        "name": "Warm Bass Demo",
+        "gear": "amp"
+       }
+      ],
+      "irs": [
+       {
+        "slot": 10,
+        "name": "Studio 1x12 IR"
+       },
+       {
+        "slot": 11,
+        "name": "Vintage 4x12 IR"
+       }
+      ],
+      "assign": {
+       "dsp": 0,
+       "id": "block0",
+       "controls": {
+        "Drive": {
+         "controller": 1,
+         "min": 0.0,
+         "max": 1.0,
+         "cc": 0
+        }
+       },
+       "footswitch": {
+        "index": null,
+        "color": 0,
+        "label": "",
+        "momentary": false,
+        "enabled": true,
+        "cc": 0
+       },
+       "snapshots": [
+        {
+         "on": false,
+         "values": {
+          "Drive": 8
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 1.6
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 2.2
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 2.8
+         }
+        }
+       ]
+      },
+      "undoAt": 7,
+      "redo": false
+     }
+    },
+    {
+     "type": "dsp",
+     "dsp": [
+      {
+       "used": 47.3,
+       "budget": 75,
+       "level": ""
+      },
+      {
+       "used": 0.0,
+       "budget": 75,
+       "level": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "action": {
+    "name": "undo"
+   },
+   "messages": [
+    {
+     "type": "state",
+     "state": {
+      "preset": {
+       "setlist": 0,
+       "number": 0,
+       "name": "US Deluxe - Offline Demo"
+      },
+      "selected": {
+       "dsp": 0,
+       "id": "block0"
+      },
+      "values": {
+       "Drive": 7
+      },
+      "snapshots": [
+       "Clean",
+       "Edge",
+       "Lead",
+       "Ambient"
+      ],
+      "snapshot": 0,
+      "tempo": 112.0,
+      "topology": [
+       "A",
+       "A"
+      ],
+      "blocks": [
+       {
+        "dsp": 0,
+        "id": "inputA",
+        "model": "HD2_In",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block0",
+        "model": "HD2_AmpPlacaterClean",
+        "position": 0,
+        "path": 0,
+        "enabled": false,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block1",
+        "model": "HD2_Cab1x12USDeluxe",
+        "position": 1,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block2",
+        "model": "HD2_DelaySimpleDelay",
+        "position": 2,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block3",
+        "model": "HD2_ReverbPlate",
+        "position": 3,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "outputA",
+        "model": "HD2_Out",
+        "position": 9,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       }
+      ],
+      "captures": [
+       {
+        "slot": 1,
+        "id": "343450def1cc2acacd421296c54b52d55d57be27f429adeb56fcc099b41ecc0b",
+        "name": "Brit Gold Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 2,
+        "id": "4aab679d2d211d14ea8936257bbeb6a199ffc0393dc4b84507a76403d63ef8de",
+        "name": "US Deluxe Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 3,
+        "id": "5689f4e551fa8e108ab2ea917ee8d613612d1d4a5a9b2afa7517df222d27d573",
+        "name": "Warm Bass Demo",
+        "gear": "amp"
+       }
+      ],
+      "irs": [
+       {
+        "slot": 10,
+        "name": "Studio 1x12 IR"
+       },
+       {
+        "slot": 11,
+        "name": "Vintage 4x12 IR"
+       }
+      ],
+      "assign": {
+       "dsp": 0,
+       "id": "block0",
+       "controls": {
+        "Drive": {
+         "controller": 1,
+         "min": 0.0,
+         "max": 1.0,
+         "cc": 0
+        }
+       },
+       "footswitch": {
+        "index": null,
+        "color": 0,
+        "label": "",
+        "momentary": false,
+        "enabled": true,
+        "cc": 0
+       },
+       "snapshots": [
+        {
+         "on": false,
+         "values": {
+          "Drive": 7
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 1.6
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 2.2
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 2.8
+         }
+        }
+       ]
+      },
+      "undoAt": 5,
+      "redo": true
+     }
+    },
+    {
+     "type": "dsp",
+     "dsp": [
+      {
+       "used": 47.3,
+       "budget": 75,
+       "level": ""
+      },
+      {
+       "used": 0.0,
+       "budget": 75,
+       "level": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "action": {
+    "name": "snapshot",
+    "value": 1
+   },
+   "messages": [
+    {
+     "type": "state",
+     "state": {
+      "preset": {
+       "setlist": 0,
+       "number": 0,
+       "name": "US Deluxe - Offline Demo"
+      },
+      "selected": {
+       "dsp": 0,
+       "id": "block0"
+      },
+      "values": {
+       "Drive": 1.6
+      },
+      "snapshots": [
+       "Clean",
+       "Edge",
+       "Lead",
+       "Ambient"
+      ],
+      "snapshot": 1,
+      "tempo": 112.0,
+      "topology": [
+       "A",
+       "A"
+      ],
+      "blocks": [
+       {
+        "dsp": 0,
+        "id": "inputA",
+        "model": "HD2_In",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block0",
+        "model": "HD2_AmpPlacaterClean",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block1",
+        "model": "HD2_Cab1x12USDeluxe",
+        "position": 1,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block2",
+        "model": "HD2_DelaySimpleDelay",
+        "position": 2,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block3",
+        "model": "HD2_ReverbPlate",
+        "position": 3,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "outputA",
+        "model": "HD2_Out",
+        "position": 9,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       }
+      ],
+      "captures": [
+       {
+        "slot": 1,
+        "id": "343450def1cc2acacd421296c54b52d55d57be27f429adeb56fcc099b41ecc0b",
+        "name": "Brit Gold Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 2,
+        "id": "4aab679d2d211d14ea8936257bbeb6a199ffc0393dc4b84507a76403d63ef8de",
+        "name": "US Deluxe Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 3,
+        "id": "5689f4e551fa8e108ab2ea917ee8d613612d1d4a5a9b2afa7517df222d27d573",
+        "name": "Warm Bass Demo",
+        "gear": "amp"
+       }
+      ],
+      "irs": [
+       {
+        "slot": 10,
+        "name": "Studio 1x12 IR"
+       },
+       {
+        "slot": 11,
+        "name": "Vintage 4x12 IR"
+       }
+      ],
+      "assign": {
+       "dsp": 0,
+       "id": "block0",
+       "controls": {
+        "Drive": {
+         "controller": 1,
+         "min": 0.0,
+         "max": 1.0,
+         "cc": 0
+        }
+       },
+       "footswitch": {
+        "index": null,
+        "color": 0,
+        "label": "",
+        "momentary": false,
+        "enabled": true,
+        "cc": 0
+       },
+       "snapshots": [
+        {
+         "on": false,
+         "values": {
+          "Drive": 7
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 1.6
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 2.2
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 2.8
+         }
+        }
+       ]
+      },
+      "undoAt": 6,
+      "redo": false
+     }
+    },
+    {
+     "type": "dsp",
+     "dsp": [
+      {
+       "used": 47.3,
+       "budget": 75,
+       "level": ""
+      },
+      {
+       "used": 0.0,
+       "budget": 75,
+       "level": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "action": {
+    "name": "snapValue",
+    "value": {
+     "dsp": 0,
+     "id": "block0",
+     "snapshot": 1,
+     "key": "Drive",
+     "value": 9
+    }
+   },
+   "messages": [
+    {
+     "type": "state",
+     "state": {
+      "preset": {
+       "setlist": 0,
+       "number": 0,
+       "name": "US Deluxe - Offline Demo"
+      },
+      "selected": {
+       "dsp": 0,
+       "id": "block0"
+      },
+      "values": {
+       "Drive": 9
+      },
+      "snapshots": [
+       "Clean",
+       "Edge",
+       "Lead",
+       "Ambient"
+      ],
+      "snapshot": 1,
+      "tempo": 112.0,
+      "topology": [
+       "A",
+       "A"
+      ],
+      "blocks": [
+       {
+        "dsp": 0,
+        "id": "inputA",
+        "model": "HD2_In",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block0",
+        "model": "HD2_AmpPlacaterClean",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block1",
+        "model": "HD2_Cab1x12USDeluxe",
+        "position": 1,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block2",
+        "model": "HD2_DelaySimpleDelay",
+        "position": 2,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block3",
+        "model": "HD2_ReverbPlate",
+        "position": 3,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "outputA",
+        "model": "HD2_Out",
+        "position": 9,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       }
+      ],
+      "captures": [
+       {
+        "slot": 1,
+        "id": "343450def1cc2acacd421296c54b52d55d57be27f429adeb56fcc099b41ecc0b",
+        "name": "Brit Gold Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 2,
+        "id": "4aab679d2d211d14ea8936257bbeb6a199ffc0393dc4b84507a76403d63ef8de",
+        "name": "US Deluxe Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 3,
+        "id": "5689f4e551fa8e108ab2ea917ee8d613612d1d4a5a9b2afa7517df222d27d573",
+        "name": "Warm Bass Demo",
+        "gear": "amp"
+       }
+      ],
+      "irs": [
+       {
+        "slot": 10,
+        "name": "Studio 1x12 IR"
+       },
+       {
+        "slot": 11,
+        "name": "Vintage 4x12 IR"
+       }
+      ],
+      "assign": {
+       "dsp": 0,
+       "id": "block0",
+       "controls": {
+        "Drive": {
+         "controller": 1,
+         "min": 0.0,
+         "max": 1.0,
+         "cc": 0
+        }
+       },
+       "footswitch": {
+        "index": null,
+        "color": 0,
+        "label": "",
+        "momentary": false,
+        "enabled": true,
+        "cc": 0
+       },
+       "snapshots": [
+        {
+         "on": false,
+         "values": {
+          "Drive": 7
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 9
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 2.2
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 2.8
+         }
+        }
+       ]
+      },
+      "undoAt": 7,
+      "redo": false
+     }
+    },
+    {
+     "type": "dsp",
+     "dsp": [
+      {
+       "used": 47.3,
+       "budget": 75,
+       "level": ""
+      },
+      {
+       "used": 0.0,
+       "budget": 75,
+       "level": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "action": {
+    "name": "tempo",
+    "value": 128
+   },
+   "messages": [
+    {
+     "type": "state",
+     "state": {
+      "preset": {
+       "setlist": 0,
+       "number": 0,
+       "name": "US Deluxe - Offline Demo"
+      },
+      "selected": {
+       "dsp": 0,
+       "id": "block0"
+      },
+      "values": {
+       "Drive": 9
+      },
+      "snapshots": [
+       "Clean",
+       "Edge",
+       "Lead",
+       "Ambient"
+      ],
+      "snapshot": 1,
+      "tempo": 128.0,
+      "topology": [
+       "A",
+       "A"
+      ],
+      "blocks": [
+       {
+        "dsp": 0,
+        "id": "inputA",
+        "model": "HD2_In",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block0",
+        "model": "HD2_AmpPlacaterClean",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block1",
+        "model": "HD2_Cab1x12USDeluxe",
+        "position": 1,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block2",
+        "model": "HD2_DelaySimpleDelay",
+        "position": 2,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block3",
+        "model": "HD2_ReverbPlate",
+        "position": 3,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "outputA",
+        "model": "HD2_Out",
+        "position": 9,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       }
+      ],
+      "captures": [
+       {
+        "slot": 1,
+        "id": "343450def1cc2acacd421296c54b52d55d57be27f429adeb56fcc099b41ecc0b",
+        "name": "Brit Gold Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 2,
+        "id": "4aab679d2d211d14ea8936257bbeb6a199ffc0393dc4b84507a76403d63ef8de",
+        "name": "US Deluxe Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 3,
+        "id": "5689f4e551fa8e108ab2ea917ee8d613612d1d4a5a9b2afa7517df222d27d573",
+        "name": "Warm Bass Demo",
+        "gear": "amp"
+       }
+      ],
+      "irs": [
+       {
+        "slot": 10,
+        "name": "Studio 1x12 IR"
+       },
+       {
+        "slot": 11,
+        "name": "Vintage 4x12 IR"
+       }
+      ],
+      "assign": {
+       "dsp": 0,
+       "id": "block0",
+       "controls": {
+        "Drive": {
+         "controller": 1,
+         "min": 0.0,
+         "max": 1.0,
+         "cc": 0
+        }
+       },
+       "footswitch": {
+        "index": null,
+        "color": 0,
+        "label": "",
+        "momentary": false,
+        "enabled": true,
+        "cc": 0
+       },
+       "snapshots": [
+        {
+         "on": false,
+         "values": {
+          "Drive": 7
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 9
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 2.2
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Drive": 2.8
+         }
+        }
+       ]
+      },
+      "undoAt": 8,
+      "redo": false
+     }
+    },
+    {
+     "type": "dsp",
+     "dsp": [
+      {
+       "used": 47.3,
+       "budget": 75,
+       "level": ""
+      },
+      {
+       "used": 0.0,
+       "budget": 75,
+       "level": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "action": {
+    "name": "add",
+    "value": {
+     "dsp": 1,
+     "lane": 0,
+     "place": 0,
+     "symbol": "HD2_DelaySimpleDelay"
+    }
+   },
+   "messages": [
+    {
+     "type": "state",
+     "state": {
+      "preset": {
+       "setlist": 0,
+       "number": 0,
+       "name": "US Deluxe - Offline Demo"
+      },
+      "selected": {
+       "dsp": 1,
+       "id": "block0"
+      },
+      "values": {
+       "Time": 0.25
+      },
+      "snapshots": [
+       "Clean",
+       "Edge",
+       "Lead",
+       "Ambient"
+      ],
+      "snapshot": 1,
+      "tempo": 128.0,
+      "topology": [
+       "A",
+       "A"
+      ],
+      "blocks": [
+       {
+        "dsp": 0,
+        "id": "inputA",
+        "model": "HD2_In",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block0",
+        "model": "HD2_AmpPlacaterClean",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block1",
+        "model": "HD2_Cab1x12USDeluxe",
+        "position": 1,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block2",
+        "model": "HD2_DelaySimpleDelay",
+        "position": 2,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block3",
+        "model": "HD2_ReverbPlate",
+        "position": 3,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "outputA",
+        "model": "HD2_Out",
+        "position": 9,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 1,
+        "id": "block0",
+        "model": "HD2_DelaySimpleDelay",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       }
+      ],
+      "captures": [
+       {
+        "slot": 1,
+        "id": "343450def1cc2acacd421296c54b52d55d57be27f429adeb56fcc099b41ecc0b",
+        "name": "Brit Gold Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 2,
+        "id": "4aab679d2d211d14ea8936257bbeb6a199ffc0393dc4b84507a76403d63ef8de",
+        "name": "US Deluxe Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 3,
+        "id": "5689f4e551fa8e108ab2ea917ee8d613612d1d4a5a9b2afa7517df222d27d573",
+        "name": "Warm Bass Demo",
+        "gear": "amp"
+       }
+      ],
+      "irs": [
+       {
+        "slot": 10,
+        "name": "Studio 1x12 IR"
+       },
+       {
+        "slot": 11,
+        "name": "Vintage 4x12 IR"
+       }
+      ],
+      "assign": {
+       "dsp": 1,
+       "id": "block0",
+       "controls": {
+        "Time": {
+         "controller": 19,
+         "min": 0.0,
+         "max": 1.0,
+         "cc": 0
+        }
+       },
+       "footswitch": {
+        "index": null,
+        "color": 0,
+        "label": "",
+        "momentary": false,
+        "enabled": true,
+        "cc": 0
+       },
+       "snapshots": [
+        {
+         "on": true,
+         "values": {
+          "Time": 0.25
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Time": 0.25
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Time": 0.25
+         }
+        },
+        {
+         "on": true,
+         "values": {
+          "Time": 0.25
+         }
+        }
+       ]
+      },
+      "undoAt": 9,
+      "redo": false
+     }
+    },
+    {
+     "type": "dsp",
+     "dsp": [
+      {
+       "used": 47.3,
+       "budget": 75,
+       "level": ""
+      },
+      {
+       "used": 3.3,
+       "budget": 75,
+       "level": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "action": {
+    "name": "add",
+    "value": {
+     "dsp": 1,
+     "lane": 0,
+     "place": 1,
+     "symbol": "HD2_ImpulseResponse1024",
+     "slot": 10
+    }
+   },
+   "messages": [
+    {
+     "type": "state",
+     "state": {
+      "preset": {
+       "setlist": 0,
+       "number": 0,
+       "name": "US Deluxe - Offline Demo"
+      },
+      "selected": {
+       "dsp": 1,
+       "id": "block1"
+      },
+      "values": {},
+      "snapshots": [
+       "Clean",
+       "Edge",
+       "Lead",
+       "Ambient"
+      ],
+      "snapshot": 1,
+      "tempo": 128.0,
+      "topology": [
+       "A",
+       "A"
+      ],
+      "blocks": [
+       {
+        "dsp": 0,
+        "id": "inputA",
+        "model": "HD2_In",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block0",
+        "model": "HD2_AmpPlacaterClean",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block1",
+        "model": "HD2_Cab1x12USDeluxe",
+        "position": 1,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block2",
+        "model": "HD2_DelaySimpleDelay",
+        "position": 2,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block3",
+        "model": "HD2_ReverbPlate",
+        "position": 3,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "outputA",
+        "model": "HD2_Out",
+        "position": 9,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 1,
+        "id": "block0",
+        "model": "HD2_DelaySimpleDelay",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 1,
+        "id": "block1",
+        "model": "HD2_ImpulseResponse1024",
+        "position": 1,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": 10
+       }
+      ],
+      "captures": [
+       {
+        "slot": 1,
+        "id": "343450def1cc2acacd421296c54b52d55d57be27f429adeb56fcc099b41ecc0b",
+        "name": "Brit Gold Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 2,
+        "id": "4aab679d2d211d14ea8936257bbeb6a199ffc0393dc4b84507a76403d63ef8de",
+        "name": "US Deluxe Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 3,
+        "id": "5689f4e551fa8e108ab2ea917ee8d613612d1d4a5a9b2afa7517df222d27d573",
+        "name": "Warm Bass Demo",
+        "gear": "amp"
+       }
+      ],
+      "irs": [
+       {
+        "slot": 10,
+        "name": "Studio 1x12 IR"
+       },
+       {
+        "slot": 11,
+        "name": "Vintage 4x12 IR"
+       }
+      ],
+      "assign": {
+       "dsp": 1,
+       "id": "block1",
+       "controls": {},
+       "footswitch": {
+        "index": null,
+        "color": 0,
+        "label": "",
+        "momentary": false,
+        "enabled": true,
+        "cc": 0
+       },
+       "snapshots": [
+        {
+         "on": true,
+         "values": {}
+        },
+        {
+         "on": true,
+         "values": {}
+        },
+        {
+         "on": true,
+         "values": {}
+        },
+        {
+         "on": true,
+         "values": {}
+        }
+       ]
+      },
+      "undoAt": 10,
+      "redo": false
+     }
+    },
+    {
+     "type": "dsp",
+     "dsp": [
+      {
+       "used": 47.3,
+       "budget": 75,
+       "level": ""
+      },
+      {
+       "used": 6.3,
+       "budget": 75,
+       "level": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "action": {
+    "name": "capture",
+    "value": {
+     "dsp": 0,
+     "id": "block0",
+     "slot": 2
+    }
+   },
+   "messages": [
+    {
+     "type": "state",
+     "state": {
+      "preset": {
+       "setlist": 0,
+       "number": 0,
+       "name": "US Deluxe - Offline Demo"
+      },
+      "selected": {
+       "dsp": 0,
+       "id": "block0"
+      },
+      "values": {},
+      "snapshots": [
+       "Clean",
+       "Edge",
+       "Lead",
+       "Ambient"
+      ],
+      "snapshot": 1,
+      "tempo": 128.0,
+      "topology": [
+       "A",
+       "A"
+      ],
+      "blocks": [
+       {
+        "dsp": 0,
+        "id": "inputA",
+        "model": "HD2_In",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block0",
+        "model": "HD2_AmpNAMLite",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": 2
+       },
+       {
+        "dsp": 0,
+        "id": "block1",
+        "model": "HD2_Cab1x12USDeluxe",
+        "position": 1,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block2",
+        "model": "HD2_DelaySimpleDelay",
+        "position": 2,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block3",
+        "model": "HD2_ReverbPlate",
+        "position": 3,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "outputA",
+        "model": "HD2_Out",
+        "position": 9,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 1,
+        "id": "block0",
+        "model": "HD2_DelaySimpleDelay",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 1,
+        "id": "block1",
+        "model": "HD2_ImpulseResponse1024",
+        "position": 1,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": 10
+       }
+      ],
+      "captures": [
+       {
+        "slot": 1,
+        "id": "343450def1cc2acacd421296c54b52d55d57be27f429adeb56fcc099b41ecc0b",
+        "name": "Brit Gold Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 2,
+        "id": "4aab679d2d211d14ea8936257bbeb6a199ffc0393dc4b84507a76403d63ef8de",
+        "name": "US Deluxe Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 3,
+        "id": "5689f4e551fa8e108ab2ea917ee8d613612d1d4a5a9b2afa7517df222d27d573",
+        "name": "Warm Bass Demo",
+        "gear": "amp"
+       }
+      ],
+      "irs": [
+       {
+        "slot": 10,
+        "name": "Studio 1x12 IR"
+       },
+       {
+        "slot": 11,
+        "name": "Vintage 4x12 IR"
+       }
+      ],
+      "assign": {
+       "dsp": 0,
+       "id": "block0",
+       "controls": {},
+       "footswitch": {
+        "index": null,
+        "color": 0,
+        "label": "",
+        "momentary": false,
+        "enabled": true,
+        "cc": 0
+       },
+       "snapshots": [
+        {
+         "on": true,
+         "values": {}
+        },
+        {
+         "on": true,
+         "values": {}
+        },
+        {
+         "on": true,
+         "values": {}
+        },
+        {
+         "on": true,
+         "values": {}
+        }
+       ]
+      },
+      "undoAt": 11,
+      "redo": false
+     }
+    },
+    {
+     "type": "dsp",
+     "dsp": [
+      {
+       "used": 64.3,
+       "budget": 75,
+       "level": ""
+      },
+      {
+       "used": 6.3,
+       "budget": 75,
+       "level": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "action": {
+    "name": "ir",
+    "value": {
+     "dsp": 1,
+     "id": "block0",
+     "slot": 11
+    }
+   },
+   "messages": [
+    {
+     "type": "state",
+     "state": {
+      "preset": {
+       "setlist": 0,
+       "number": 0,
+       "name": "US Deluxe - Offline Demo"
+      },
+      "selected": {
+       "dsp": 1,
+       "id": "block0"
+      },
+      "values": {},
+      "snapshots": [
+       "Clean",
+       "Edge",
+       "Lead",
+       "Ambient"
+      ],
+      "snapshot": 1,
+      "tempo": 128.0,
+      "topology": [
+       "A",
+       "A"
+      ],
+      "blocks": [
+       {
+        "dsp": 0,
+        "id": "inputA",
+        "model": "HD2_In",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block0",
+        "model": "HD2_AmpNAMLite",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": 2
+       },
+       {
+        "dsp": 0,
+        "id": "block1",
+        "model": "HD2_Cab1x12USDeluxe",
+        "position": 1,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block2",
+        "model": "HD2_DelaySimpleDelay",
+        "position": 2,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block3",
+        "model": "HD2_ReverbPlate",
+        "position": 3,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "outputA",
+        "model": "HD2_Out",
+        "position": 9,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 1,
+        "id": "block0",
+        "model": "HD2_ImpulseResponse1024",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": 11
+       },
+       {
+        "dsp": 1,
+        "id": "block1",
+        "model": "HD2_ImpulseResponse1024",
+        "position": 1,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": 10
+       }
+      ],
+      "captures": [
+       {
+        "slot": 1,
+        "id": "343450def1cc2acacd421296c54b52d55d57be27f429adeb56fcc099b41ecc0b",
+        "name": "Brit Gold Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 2,
+        "id": "4aab679d2d211d14ea8936257bbeb6a199ffc0393dc4b84507a76403d63ef8de",
+        "name": "US Deluxe Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 3,
+        "id": "5689f4e551fa8e108ab2ea917ee8d613612d1d4a5a9b2afa7517df222d27d573",
+        "name": "Warm Bass Demo",
+        "gear": "amp"
+       }
+      ],
+      "irs": [
+       {
+        "slot": 10,
+        "name": "Studio 1x12 IR"
+       },
+       {
+        "slot": 11,
+        "name": "Vintage 4x12 IR"
+       }
+      ],
+      "assign": {
+       "dsp": 1,
+       "id": "block0",
+       "controls": {},
+       "footswitch": {
+        "index": null,
+        "color": 0,
+        "label": "",
+        "momentary": false,
+        "enabled": true,
+        "cc": 0
+       },
+       "snapshots": [
+        {
+         "on": true,
+         "values": {}
+        },
+        {
+         "on": true,
+         "values": {}
+        },
+        {
+         "on": true,
+         "values": {}
+        },
+        {
+         "on": true,
+         "values": {}
+        }
+       ]
+      },
+      "undoAt": 12,
+      "redo": false
+     }
+    },
+    {
+     "type": "dsp",
+     "dsp": [
+      {
+       "used": 64.3,
+       "budget": 75,
+       "level": ""
+      },
+      {
+       "used": 6.0,
+       "budget": 75,
+       "level": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "action": {
+    "name": "clear",
+    "value": {
+     "slots": [
+      3
+     ]
+    }
+   },
+   "messages": [
+    {
+     "type": "state",
+     "state": {
+      "preset": {
+       "setlist": 0,
+       "number": 0,
+       "name": "US Deluxe - Offline Demo"
+      },
+      "selected": {
+       "dsp": 1,
+       "id": "block0"
+      },
+      "values": {},
+      "snapshots": [
+       "Clean",
+       "Edge",
+       "Lead",
+       "Ambient"
+      ],
+      "snapshot": 1,
+      "tempo": 128.0,
+      "topology": [
+       "A",
+       "A"
+      ],
+      "blocks": [
+       {
+        "dsp": 0,
+        "id": "inputA",
+        "model": "HD2_In",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block0",
+        "model": "HD2_AmpNAMLite",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": 2
+       },
+       {
+        "dsp": 0,
+        "id": "block1",
+        "model": "HD2_Cab1x12USDeluxe",
+        "position": 1,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block2",
+        "model": "HD2_DelaySimpleDelay",
+        "position": 2,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block3",
+        "model": "HD2_ReverbPlate",
+        "position": 3,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "outputA",
+        "model": "HD2_Out",
+        "position": 9,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 1,
+        "id": "block0",
+        "model": "HD2_ImpulseResponse1024",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": 11
+       },
+       {
+        "dsp": 1,
+        "id": "block1",
+        "model": "HD2_ImpulseResponse1024",
+        "position": 1,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": 10
+       }
+      ],
+      "captures": [
+       {
+        "slot": 1,
+        "id": "343450def1cc2acacd421296c54b52d55d57be27f429adeb56fcc099b41ecc0b",
+        "name": "Brit Gold Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 2,
+        "id": "4aab679d2d211d14ea8936257bbeb6a199ffc0393dc4b84507a76403d63ef8de",
+        "name": "US Deluxe Demo",
+        "gear": "amp"
+       }
+      ],
+      "irs": [
+       {
+        "slot": 10,
+        "name": "Studio 1x12 IR"
+       },
+       {
+        "slot": 11,
+        "name": "Vintage 4x12 IR"
+       }
+      ],
+      "assign": {
+       "dsp": 1,
+       "id": "block0",
+       "controls": {},
+       "footswitch": {
+        "index": null,
+        "color": 0,
+        "label": "",
+        "momentary": false,
+        "enabled": true,
+        "cc": 0
+       },
+       "snapshots": [
+        {
+         "on": true,
+         "values": {}
+        },
+        {
+         "on": true,
+         "values": {}
+        },
+        {
+         "on": true,
+         "values": {}
+        },
+        {
+         "on": true,
+         "values": {}
+        }
+       ]
+      },
+      "undoAt": 12,
+      "redo": false
+     }
+    },
+    {
+     "type": "dsp",
+     "dsp": [
+      {
+       "used": 64.3,
+       "budget": 75,
+       "level": ""
+      },
+      {
+       "used": 6.0,
+       "budget": 75,
+       "level": ""
+      }
+     ]
+    },
+    {
+     "type": "library",
+     "rows": [
+      {
+       "id": "343450def1cc2acacd421296c54b52d55d57be27f429adeb56fcc099b41ecc0b",
+       "name": "Brit Gold Demo",
+       "gear": "amp",
+       "irSlots": [
+        1
+       ]
+      },
+      {
+       "id": "4aab679d2d211d14ea8936257bbeb6a199ffc0393dc4b84507a76403d63ef8de",
+       "name": "US Deluxe Demo",
+       "gear": "amp",
+       "irSlots": [
+        2
+       ]
+      },
+      {
+       "id": "5689f4e551fa8e108ab2ea917ee8d613612d1d4a5a9b2afa7517df222d27d573",
+       "name": "Warm Bass Demo",
+       "gear": "amp",
+       "irSlots": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "action": {
+    "name": "library",
+    "value": {
+     "do": "gear",
+     "id": "343450def1cc2acacd421296c54b52d55d57be27f429adeb56fcc099b41ecc0b",
+     "value": "cab"
+    }
+   },
+   "messages": [
+    {
+     "type": "library",
+     "rows": [
+      {
+       "id": "343450def1cc2acacd421296c54b52d55d57be27f429adeb56fcc099b41ecc0b",
+       "name": "Brit Gold Demo",
+       "gear": "cab",
+       "irSlots": [
+        1
+       ]
+      },
+      {
+       "id": "4aab679d2d211d14ea8936257bbeb6a199ffc0393dc4b84507a76403d63ef8de",
+       "name": "US Deluxe Demo",
+       "gear": "amp",
+       "irSlots": [
+        2
+       ]
+      },
+      {
+       "id": "5689f4e551fa8e108ab2ea917ee8d613612d1d4a5a9b2afa7517df222d27d573",
+       "name": "Warm Bass Demo",
+       "gear": "amp",
+       "irSlots": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "action": {
+    "name": "levels",
+    "value": {
+     "do": "use",
+     "arg": "343450def1cc2acacd421296c54b52d55d57be27f429adeb56fcc099b41ecc0b"
+    }
+   },
+   "messages": [
+    {
+     "type": "state",
+     "state": {
+      "preset": {
+       "setlist": 0,
+       "number": 0,
+       "name": "US Deluxe - Offline Demo"
+      },
+      "selected": {
+       "dsp": 1,
+       "id": "block0"
+      },
+      "values": {},
+      "snapshots": [
+       "Clean",
+       "Edge",
+       "Lead",
+       "Ambient"
+      ],
+      "snapshot": 1,
+      "tempo": 128.0,
+      "topology": [
+       "A",
+       "A"
+      ],
+      "blocks": [
+       {
+        "dsp": 0,
+        "id": "inputA",
+        "model": "HD2_In",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block0",
+        "model": "HD2_AmpNAMLite",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": 2
+       },
+       {
+        "dsp": 0,
+        "id": "block1",
+        "model": "HD2_Cab1x12USDeluxe",
+        "position": 1,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block2",
+        "model": "HD2_DelaySimpleDelay",
+        "position": 2,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block3",
+        "model": "HD2_ReverbPlate",
+        "position": 3,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "outputA",
+        "model": "HD2_Out",
+        "position": 9,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 1,
+        "id": "block0",
+        "model": "HD2_AmpNAMLite",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": 1
+       },
+       {
+        "dsp": 1,
+        "id": "block1",
+        "model": "HD2_ImpulseResponse1024",
+        "position": 1,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": 10
+       }
+      ],
+      "captures": [
+       {
+        "slot": 1,
+        "id": "343450def1cc2acacd421296c54b52d55d57be27f429adeb56fcc099b41ecc0b",
+        "name": "Brit Gold Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 2,
+        "id": "4aab679d2d211d14ea8936257bbeb6a199ffc0393dc4b84507a76403d63ef8de",
+        "name": "US Deluxe Demo",
+        "gear": "amp"
+       }
+      ],
+      "irs": [
+       {
+        "slot": 10,
+        "name": "Studio 1x12 IR"
+       },
+       {
+        "slot": 11,
+        "name": "Vintage 4x12 IR"
+       }
+      ],
+      "assign": {
+       "dsp": 1,
+       "id": "block0",
+       "controls": {},
+       "footswitch": {
+        "index": null,
+        "color": 0,
+        "label": "",
+        "momentary": false,
+        "enabled": true,
+        "cc": 0
+       },
+       "snapshots": [
+        {
+         "on": true,
+         "values": {}
+        },
+        {
+         "on": true,
+         "values": {}
+        },
+        {
+         "on": true,
+         "values": {}
+        },
+        {
+         "on": true,
+         "values": {}
+        }
+       ]
+      },
+      "undoAt": 13,
+      "redo": false
+     }
+    },
+    {
+     "type": "dsp",
+     "dsp": [
+      {
+       "used": 64.3,
+       "budget": 75,
+       "level": ""
+      },
+      {
+       "used": 46.0,
+       "budget": 75,
+       "level": ""
+      }
+     ]
+    },
+    {
+     "type": "library",
+     "rows": [
+      {
+       "id": "343450def1cc2acacd421296c54b52d55d57be27f429adeb56fcc099b41ecc0b",
+       "name": "Brit Gold Demo",
+       "gear": "cab",
+       "irSlots": [
+        1
+       ]
+      },
+      {
+       "id": "4aab679d2d211d14ea8936257bbeb6a199ffc0393dc4b84507a76403d63ef8de",
+       "name": "US Deluxe Demo",
+       "gear": "amp",
+       "irSlots": [
+        2
+       ]
+      },
+      {
+       "id": "5689f4e551fa8e108ab2ea917ee8d613612d1d4a5a9b2afa7517df222d27d573",
+       "name": "Warm Bass Demo",
+       "gear": "amp",
+       "irSlots": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "action": {
+    "name": "look",
+    "value": {
+     "scope": "default",
+     "category": "default",
+     "scene": "studio"
+    }
+   },
+   "messages": [
+    {
+     "type": "look",
+     "look": {
+      "assign": {
+       "default": "studio",
+       "category": {
+        "amp": "stage",
+        "preamp": "stage",
+        "distortion": "studio",
+        "cab": "stage",
+        "impulse response": "stage",
+        "dynamics": "studio",
+        "eq": "studio",
+        "modulation": "aurora",
+        "delay": "deep_sea",
+        "reverb": "cloud_sunset",
+        "filter": "ice_cave",
+        "pitchsynth": "space",
+        "wah": "studio",
+        "volumepan": "studio",
+        "input": "foh_desk",
+        "output": "rack",
+        "sendreturn": "patch_bay",
+        "split": "road_cases",
+        "merge": "black",
+        "looper": "soft_glow"
+       }
+      },
+      "factory": {
+       "default": "studio",
+       "category": {
+        "amp": "stage",
+        "preamp": "stage",
+        "distortion": "studio",
+        "cab": "stage",
+        "impulse response": "stage",
+        "dynamics": "studio",
+        "eq": "studio",
+        "modulation": "aurora",
+        "delay": "deep_sea",
+        "reverb": "cloud_sunset",
+        "filter": "ice_cave",
+        "pitchsynth": "space",
+        "wah": "studio",
+        "volumepan": "studio",
+        "input": "foh_desk",
+        "output": "rack",
+        "sendreturn": "patch_bay",
+        "split": "road_cases",
+        "merge": "black",
+        "looper": "soft_glow"
+       }
+      },
+      "categories": [
+       [
+        "amp",
+        "Amp"
+       ],
+       [
+        "preamp",
+        "Preamp"
+       ],
+       [
+        "distortion",
+        "Distortion"
+       ],
+       [
+        "cab",
+        "Cab"
+       ],
+       [
+        "impulse response",
+        "IR"
+       ],
+       [
+        "dynamics",
+        "Dynamics"
+       ],
+       [
+        "eq",
+        "EQ"
+       ],
+       [
+        "modulation",
+        "Modulation"
+       ],
+       [
+        "delay",
+        "Delay"
+       ],
+       [
+        "reverb",
+        "Reverb"
+       ],
+       [
+        "filter",
+        "Filter"
+       ],
+       [
+        "pitchsynth",
+        "Pitch/Synth"
+       ],
+       [
+        "wah",
+        "Wah"
+       ],
+       [
+        "volumepan",
+        "Volume/Pan"
+       ],
+       [
+        "input",
+        "Input"
+       ],
+       [
+        "output",
+        "Output"
+       ],
+       [
+        "sendreturn",
+        "Send/Return"
+       ],
+       [
+        "split",
+        "Split"
+       ],
+       [
+        "merge",
+        "Merge"
+       ],
+       [
+        "looper",
+        "Looper"
+       ]
+      ],
+      "presets": {}
+     }
+    }
+   ]
+  },
+  {
+   "action": {
+    "name": "rename",
+    "value": {
+     "what": "preset",
+     "name": "Renamed Demo"
+    }
+   },
+   "messages": [
+    {
+     "type": "state",
+     "state": {
+      "preset": {
+       "setlist": 0,
+       "number": 0,
+       "name": "Renamed Demo"
+      },
+      "selected": {
+       "dsp": 1,
+       "id": "block0"
+      },
+      "values": {},
+      "snapshots": [
+       "Clean",
+       "Edge",
+       "Lead",
+       "Ambient"
+      ],
+      "snapshot": 1,
+      "tempo": 128.0,
+      "topology": [
+       "A",
+       "A"
+      ],
+      "blocks": [
+       {
+        "dsp": 0,
+        "id": "inputA",
+        "model": "HD2_In",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block0",
+        "model": "HD2_AmpNAMLite",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": 2
+       },
+       {
+        "dsp": 0,
+        "id": "block1",
+        "model": "HD2_Cab1x12USDeluxe",
+        "position": 1,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block2",
+        "model": "HD2_DelaySimpleDelay",
+        "position": 2,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block3",
+        "model": "HD2_ReverbPlate",
+        "position": 3,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "outputA",
+        "model": "HD2_Out",
+        "position": 9,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 1,
+        "id": "block0",
+        "model": "HD2_AmpNAMLite",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": 1
+       },
+       {
+        "dsp": 1,
+        "id": "block1",
+        "model": "HD2_ImpulseResponse1024",
+        "position": 1,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": 10
+       }
+      ],
+      "captures": [
+       {
+        "slot": 1,
+        "id": "343450def1cc2acacd421296c54b52d55d57be27f429adeb56fcc099b41ecc0b",
+        "name": "Brit Gold Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 2,
+        "id": "4aab679d2d211d14ea8936257bbeb6a199ffc0393dc4b84507a76403d63ef8de",
+        "name": "US Deluxe Demo",
+        "gear": "amp"
+       }
+      ],
+      "irs": [
+       {
+        "slot": 10,
+        "name": "Studio 1x12 IR"
+       },
+       {
+        "slot": 11,
+        "name": "Vintage 4x12 IR"
+       }
+      ],
+      "assign": {
+       "dsp": 1,
+       "id": "block0",
+       "controls": {},
+       "footswitch": {
+        "index": null,
+        "color": 0,
+        "label": "",
+        "momentary": false,
+        "enabled": true,
+        "cc": 0
+       },
+       "snapshots": [
+        {
+         "on": true,
+         "values": {}
+        },
+        {
+         "on": true,
+         "values": {}
+        },
+        {
+         "on": true,
+         "values": {}
+        },
+        {
+         "on": true,
+         "values": {}
+        }
+       ]
+      },
+      "undoAt": 14,
+      "redo": false
+     }
+    },
+    {
+     "type": "dsp",
+     "dsp": [
+      {
+       "used": 64.3,
+       "budget": 75,
+       "level": ""
+      },
+      {
+       "used": 46.0,
+       "budget": 75,
+       "level": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "action": {
+    "name": "rename",
+    "value": {
+     "what": "snapshot",
+     "index": 0,
+     "name": "Snap Zero"
+    }
+   },
+   "messages": [
+    {
+     "type": "state",
+     "state": {
+      "preset": {
+       "setlist": 0,
+       "number": 0,
+       "name": "Renamed Demo"
+      },
+      "selected": {
+       "dsp": 1,
+       "id": "block0"
+      },
+      "values": {},
+      "snapshots": [
+       "Snap Zero",
+       "Edge",
+       "Lead",
+       "Ambient"
+      ],
+      "snapshot": 1,
+      "tempo": 128.0,
+      "topology": [
+       "A",
+       "A"
+      ],
+      "blocks": [
+       {
+        "dsp": 0,
+        "id": "inputA",
+        "model": "HD2_In",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block0",
+        "model": "HD2_AmpNAMLite",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": 2
+       },
+       {
+        "dsp": 0,
+        "id": "block1",
+        "model": "HD2_Cab1x12USDeluxe",
+        "position": 1,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block2",
+        "model": "HD2_DelaySimpleDelay",
+        "position": 2,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block3",
+        "model": "HD2_ReverbPlate",
+        "position": 3,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "outputA",
+        "model": "HD2_Out",
+        "position": 9,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 1,
+        "id": "block0",
+        "model": "HD2_AmpNAMLite",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": 1
+       },
+       {
+        "dsp": 1,
+        "id": "block1",
+        "model": "HD2_ImpulseResponse1024",
+        "position": 1,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": 10
+       }
+      ],
+      "captures": [
+       {
+        "slot": 1,
+        "id": "343450def1cc2acacd421296c54b52d55d57be27f429adeb56fcc099b41ecc0b",
+        "name": "Brit Gold Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 2,
+        "id": "4aab679d2d211d14ea8936257bbeb6a199ffc0393dc4b84507a76403d63ef8de",
+        "name": "US Deluxe Demo",
+        "gear": "amp"
+       }
+      ],
+      "irs": [
+       {
+        "slot": 10,
+        "name": "Studio 1x12 IR"
+       },
+       {
+        "slot": 11,
+        "name": "Vintage 4x12 IR"
+       }
+      ],
+      "assign": {
+       "dsp": 1,
+       "id": "block0",
+       "controls": {},
+       "footswitch": {
+        "index": null,
+        "color": 0,
+        "label": "",
+        "momentary": false,
+        "enabled": true,
+        "cc": 0
+       },
+       "snapshots": [
+        {
+         "on": true,
+         "values": {}
+        },
+        {
+         "on": true,
+         "values": {}
+        },
+        {
+         "on": true,
+         "values": {}
+        },
+        {
+         "on": true,
+         "values": {}
+        }
+       ]
+      },
+      "undoAt": 15,
+      "redo": false
+     }
+    },
+    {
+     "type": "dsp",
+     "dsp": [
+      {
+       "used": 64.3,
+       "budget": 75,
+       "level": ""
+      },
+      {
+       "used": 46.0,
+       "budget": 75,
+       "level": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "action": {
+    "name": "save"
+   },
+   "messages": [
+    {
+     "type": "notice",
+     "text": "Saving is disabled in the offline demo: nothing is written to the Floor."
+    }
+   ]
+  },
+  {
+   "action": {
+    "name": "tray",
+    "value": {
+     "do": "save"
+    }
+   },
+   "messages": [
+    {
+     "type": "notice",
+     "text": "Use the import and export commands; this hardware action is disabled in the offline demo."
+    }
+   ]
+  },
+  {
+   "action": {
+    "name": "importDocument"
+   },
+   "messages": [
+    {
+     "type": "state",
+     "state": {
+      "preset": {
+       "setlist": 0,
+       "number": 0,
+       "name": "Renamed Demo"
+      },
+      "selected": {
+       "dsp": 0,
+       "id": "block0"
+      },
+      "values": {},
+      "snapshots": [
+       "Snap Zero",
+       "Edge",
+       "Lead",
+       "Ambient"
+      ],
+      "snapshot": 1,
+      "tempo": 128.0,
+      "topology": [
+       "A",
+       "A"
+      ],
+      "blocks": [
+       {
+        "dsp": 0,
+        "id": "inputA",
+        "model": "HD2_In",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "outputA",
+        "model": "HD2_Out",
+        "position": 9,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block0",
+        "model": "HD2_AmpNAMLite",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": 2
+       },
+       {
+        "dsp": 0,
+        "id": "block1",
+        "model": "HD2_Cab1x12USDeluxe",
+        "position": 1,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block2",
+        "model": "HD2_DelaySimpleDelay",
+        "position": 2,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 0,
+        "id": "block3",
+        "model": "HD2_ReverbPlate",
+        "position": 3,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": null
+       },
+       {
+        "dsp": 1,
+        "id": "block0",
+        "model": "HD2_AmpNAMLite",
+        "position": 0,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": 1
+       },
+       {
+        "dsp": 1,
+        "id": "block1",
+        "model": "HD2_ImpulseResponse1024",
+        "position": 1,
+        "path": 0,
+        "enabled": true,
+        "stereo": null,
+        "slot": 10
+       }
+      ],
+      "captures": [
+       {
+        "slot": 1,
+        "id": "343450def1cc2acacd421296c54b52d55d57be27f429adeb56fcc099b41ecc0b",
+        "name": "Brit Gold Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 2,
+        "id": "4aab679d2d211d14ea8936257bbeb6a199ffc0393dc4b84507a76403d63ef8de",
+        "name": "US Deluxe Demo",
+        "gear": "amp"
+       },
+       {
+        "slot": 3,
+        "id": "5689f4e551fa8e108ab2ea917ee8d613612d1d4a5a9b2afa7517df222d27d573",
+        "name": "Warm Bass Demo",
+        "gear": "amp"
+       }
+      ],
+      "irs": [
+       {
+        "slot": 10,
+        "name": "Studio 1x12 IR"
+       },
+       {
+        "slot": 11,
+        "name": "Vintage 4x12 IR"
+       }
+      ],
+      "assign": {
+       "dsp": 0,
+       "id": "block0",
+       "controls": {},
+       "footswitch": {
+        "index": null,
+        "color": 0,
+        "label": "",
+        "momentary": false,
+        "enabled": true,
+        "cc": 0
+       },
+       "snapshots": [
+        {
+         "on": true,
+         "values": {}
+        },
+        {
+         "on": true,
+         "values": {}
+        },
+        {
+         "on": true,
+         "values": {}
+        },
+        {
+         "on": true,
+         "values": {}
+        }
+       ]
+      },
+      "undoAt": 0,
+      "redo": false
+     }
+    },
+    {
+     "type": "dsp",
+     "dsp": [
+      {
+       "used": 64.3,
+       "budget": 75,
+       "level": ""
+      },
+      {
+       "used": 46.0,
+       "budget": 75,
+       "level": ""
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
