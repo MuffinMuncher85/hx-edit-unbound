@@ -10,9 +10,8 @@ Layout (the TypeScript locator and services read the same paths under Contents/R
     build/backend/
       runtime/                 python-build-standalone (installed with uv): bin/python3.13 on macOS, python.exe on
                                Windows, and its lib/ or Lib/
-      lib/nam/                 the 9 NAM converter files (nam2ir.py, its helpers and recips_table.json): the backend
-                               looks in root lib/nam in a checkout and in lib/nam beside the worker in the bundle
-      sidecar/nam/             the NAM stdio worker (server.py), its modules and requirements; tests are excluded
+      sidecar/nam/             the NAM stdio worker (server.py), its modules, requirements and vendored converter
+                               under vendor/helix-lt-nam/ (nam2ir.py, its helpers and recips_table.json); tests excluded
       lib/hx-unbound-floor/    the HX Unbound Floor tool checkout (the helix-floor runtime, its LICENSE and NOTICE)
       manifest.json            what this bundle holds
 
@@ -48,19 +47,19 @@ RUNTIME_PACKAGES = ("msgpack==1.2.4", "pillow", "pyusb==1.3.1", "numpy", "soundd
 # The Windows bundle needs the same packages as macOS (the list is kept separately for its installer check).
 WINDOWS_RUNTIME_PACKAGES = ("msgpack==1.2.4", "pillow", "pyusb==1.3.1", "numpy", "sounddevice==0.5.6",
                             "soundfile==0.14.0", "libusb-package==1.0.30.1")
+SIDECAR_DIR = REPO / "sidecar" / "nam"       # the NAM stdio sidecar; the bundle stages it as sidecar/nam
 # The converter tools the app's entry points use.
 CONVERTER_FILES = (
     "LICENSE", "nam2ir.py", "hx_ctl.py", "hx_dfu_reboot.py",
     "nam_lite.py", "nam_pack.py", "sasm.py", "ssim.py", "recips_table.json",
 )
-CONVERTER_DIR = LIB / "nam"
-SIDECAR_DIR = REPO / "sidecar" / "nam"       # the NAM stdio sidecar; the bundle stages it as sidecar/nam
+CONVERTER_DIR = SIDECAR_DIR / "vendor" / "helix-lt-nam"
 FLOOR_TOOLS = LIB / "hx-unbound-floor"      # the git submodule; the bundle stages it as lib/hx-unbound-floor
 FLOOR_TOOL_FILES = ("LICENSE", "NOTICE")
 MANAGED = ("src", "ui", "platform", "lib", "sidecar", "runtime", "art", "bin")   # ui: clean an older bundle's page copy
 IGNORE = shutil.ignore_patterns("build", "legacy", "__pycache__", "*.pyc", "*.pyo", "*.exe", "*.dll", "*.pdb", ".DS_Store")
 SIDECAR_IGNORE = shutil.ignore_patterns(
-    "tests", "requirements-dev.txt", "__pycache__", ".pytest_cache", "*.pyc", "*.pyo", ".DS_Store"
+    "tests", "requirements-dev.txt", "helix-lt-nam-fit", "__pycache__", ".pytest_cache", "*.pyc", "*.pyo", ".DS_Store"
 )
 
 
@@ -102,21 +101,17 @@ def copy_requirements(output: Path) -> str:
     return "sidecar/nam/requirements-train.txt"
 
 
-def copy_converter(output: Path) -> list[str]:
+def check_converter() -> list[str]:
     source = CONVERTER_DIR
     missing = [name for name in CONVERTER_FILES if not (source / name).is_file()]
     if missing:
         raise SystemExit(f"the converter files are missing from {source}: {', '.join(missing)}")
-    target = output / "lib" / "nam"
-    target.mkdir(parents=True, exist_ok=True)
-    for name in CONVERTER_FILES:
-        shutil.copy2(source / name, target / name)
     say(f"converter: {len(CONVERTER_FILES)} files from {source}")
     return list(CONVERTER_FILES)
 
 
 def copy_sidecar(output: Path) -> list[str]:
-    """Copy the NAM worker beside lib/nam, without its developer tests or development requirements."""
+    """Copy the NAM worker and vendored converter without developer tests or requirements."""
     if not (SIDECAR_DIR / "server.py").is_file():
         raise SystemExit(f"the NAM sidecar is missing from {SIDECAR_DIR}: server.py was not found.")
     target = output / "sidecar" / "nam"
@@ -238,9 +233,9 @@ def main(argv: list[str] | None = None) -> int:
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
     clean(output)
+    converter = check_converter()
     sidecar = copy_sidecar(output)
     requirements = copy_requirements(output)
-    converter = copy_converter(output)
     floor_tools = copy_floor_tools(output)
     runtime = None if args.skip_runtime else install_runtime(output, args.arch)
     manifest = {

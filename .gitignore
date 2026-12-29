@@ -1,16 +1,18 @@
 # Python / environments / builds
 .venv/
-/lib/nam/helix-lt-nam-fit/  # the pinned fit tools nam_tools clones beside the converter
+/sidecar/nam/vendor/helix-lt-nam/helix-lt-nam-fit/  # the pinned fit tools nam_tools clones beside the converter
 **/__pycache__/
 *.py[cod]
 **/build/
 **/dist/
 *.egg-info/
+
 # The Electron app: dependencies, the bundled backend and its caches are built, not committed
 /node_modules/
 /build/backend/
 /build/renderer/
 /.cache/
+
 # the macOS icon is generated from resources/icon.png
 /resources/icon.icns
 
@@ -35,10 +37,6 @@ release-assets/
 Thumbs.db
 Desktop.ini
 
-# GitHub Spec Kit local feature specs & active state
-/specs/
-.specify/feature.json
-
 # Misc
-.deepzora
+.dsh
 /coverage/

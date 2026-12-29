@@ -33,7 +33,7 @@ export function repoRoot(): string {
 
 /**
  * The app's backend resource root: the staged sidecar/converter/Floor-tool bundle when one exists, else the
- * checkout root where sidecar/nam, lib/nam and lib/hx-unbound-floor live. The renderer is separate.
+ * checkout root where sidecar/nam (with its vendored converter) and lib/hx-unbound-floor live. The renderer is separate.
  */
 export function backendRoot({
   packaged = false,
@@ -65,8 +65,8 @@ export function namSidecarScript({
 }
 
 /**
- * The converter the NAM sidecar drives: lib/nam/nam2ir.py in a checkout, or its staged copy under
- * Resources/backend/lib/nam in the packaged app.
+ * The converter the NAM sidecar drives: vendor/helix-lt-nam/nam2ir.py under sidecar/nam in a checkout, or
+ * its staged copy under Resources/backend/sidecar/nam/vendor/helix-lt-nam in the packaged app.
  */
 export function namConverterScript({
   packaged = false,
@@ -75,10 +75,19 @@ export function namConverterScript({
   env = process.env,
 }: PathOptions = {}): string {
   if (env.HX_EDIT_UNBOUND_BACKEND) {
-    return path.join(path.resolve(env.HX_EDIT_UNBOUND_BACKEND), "lib", "nam", "nam2ir.py");
+    return path.join(
+      path.resolve(env.HX_EDIT_UNBOUND_BACKEND),
+      "sidecar",
+      "nam",
+      "vendor",
+      "helix-lt-nam",
+      "nam2ir.py",
+    );
   }
-  if (packaged) return path.join(resourcesPath, "backend", "lib", "nam", "nam2ir.py");
-  return path.join(root, "lib", "nam", "nam2ir.py");
+  if (packaged) {
+    return path.join(resourcesPath, "backend", "sidecar", "nam", "vendor", "helix-lt-nam", "nam2ir.py");
+  }
+  return path.join(root, "sidecar", "nam", "vendor", "helix-lt-nam", "nam2ir.py");
 }
 
 /**

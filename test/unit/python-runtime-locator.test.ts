@@ -32,7 +32,7 @@ function venvPath(root: string, platform: NodeJS.Platform): string {
 
 async function sidecarFiles(root: string): Promise<void> {
   await touch(join(root, "sidecar", "nam", "server.py"));
-  await touch(join(root, "lib", "nam", "nam2ir.py"));
+  await touch(join(root, "sidecar", "nam", "vendor", "helix-lt-nam", "nam2ir.py"));
 }
 
 describe("PythonRuntimeLocator", () => {
@@ -57,7 +57,7 @@ describe("PythonRuntimeLocator", () => {
         source: "explicit",
         cwd: root,
         script: join(root, "sidecar", "nam", "server.py"),
-        converter: join(root, "lib", "nam", "nam2ir.py"),
+        converter: join(root, "sidecar", "nam", "vendor", "helix-lt-nam", "nam2ir.py"),
       });
       const fallback = new PythonRuntimeLocator({ root, platform }).resolve();
       expect(fallback.runtime).toMatchObject({ command: bundled, source: "bundled", cwd: root });
@@ -74,7 +74,7 @@ describe("PythonRuntimeLocator", () => {
     const runtime = runtimePath(bundle, platform);
     await touch(runtime);
     await touch(join(bundle, "sidecar", "nam", "server.py"));
-    await touch(join(bundle, "lib", "nam", "nam2ir.py"));
+    await touch(join(bundle, "sidecar", "nam", "vendor", "helix-lt-nam", "nam2ir.py"));
     await touch(join(bundle, "sidecar", "nam", "requirements-train.txt"));
     const result = new PythonRuntimeLocator({ root, platform, backendRoot: bundle }).resolve();
     expect(result.runtime).toMatchObject({
@@ -82,7 +82,7 @@ describe("PythonRuntimeLocator", () => {
       source: "bundled",
       cwd: bundle,
       script: join(bundle, "sidecar", "nam", "server.py"),
-      converter: join(bundle, "lib", "nam", "nam2ir.py"),
+      converter: join(bundle, "sidecar", "nam", "vendor", "helix-lt-nam", "nam2ir.py"),
       requirements: join(bundle, "sidecar", "nam", "requirements-train.txt"),
     });
   });
@@ -95,7 +95,7 @@ describe("PythonRuntimeLocator", () => {
     const runtime = runtimePath(backend, platform);
     await touch(runtime);
     await touch(join(backend, "sidecar", "nam", "server.py"));
-    await touch(join(backend, "lib", "nam", "nam2ir.py"));
+    await touch(join(backend, "sidecar", "nam", "vendor", "helix-lt-nam", "nam2ir.py"));
     const packaged = new PythonRuntimeLocator({
       root,
       packaged: true,

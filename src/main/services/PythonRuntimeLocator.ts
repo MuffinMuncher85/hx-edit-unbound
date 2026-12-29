@@ -134,7 +134,7 @@ export class PythonRuntimeLocator {
   private isBundle(folder: string): boolean {
     return (
       this.exists(path.join(folder, "sidecar", "nam", "server.py")) ||
-      this.exists(path.join(folder, "lib", "nam", "nam2ir.py")) ||
+      this.exists(path.join(folder, "sidecar", "nam", "vendor", "helix-lt-nam", "nam2ir.py")) ||
       this.exists(path.join(folder, "runtime"))
     );
   }
@@ -171,7 +171,7 @@ export class PythonRuntimeLocator {
   }
 
   private converter(root: string, bundleRoot: string | null): string {
-    if (bundleRoot) return path.join(bundleRoot, "lib", "nam", "nam2ir.py");
+    if (bundleRoot) return path.join(bundleRoot, "sidecar", "nam", "vendor", "helix-lt-nam", "nam2ir.py");
     return this.paths().namConverterScript({
       packaged: false,
       root,

@@ -8,6 +8,7 @@ dist/
 .dsh/
 .specify/
 lib/
+sidecar/nam/vendor/
 
 # Retired injection-only pages; one is not valid HTML for Prettier's parser.
 src/renderer/legacy/

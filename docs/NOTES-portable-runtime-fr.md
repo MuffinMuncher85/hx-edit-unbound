@@ -10,9 +10,9 @@ L'application installée contient deux parties distinctes :
 
 - **Electron** : la fenêtre, les menus, les dialogues de fichiers, les hôtes de session TypeScript et le protocole
   `hxapp://app/` qui sert le renderer construit ;
-- **le runtime Python du sidecar** : les modules de `sidecar/nam/`, les neuf fichiers convertisseurs de `lib/nam/`, les
-  outils HX Unbound Floor de `lib/hx-unbound-floor/` (sous-module git) et, dans un paquet normal, un interpréteur
-  Python autonome.
+- **le runtime Python du sidecar** : les modules de `sidecar/nam/`, son convertisseur intégré sous
+  `sidecar/nam/vendor/helix-lt-nam/`, les outils HX Unbound Floor de `lib/hx-unbound-floor/` (sous-module git) et,
+  dans un paquet normal, un interpréteur Python autonome.
 
 Il n'y a pas de backend Python de session ou HTTP.
 
@@ -22,9 +22,9 @@ Il n'y a pas de backend Python de session ou HTTP.
 build/backend/
   runtime/       Python 3.13.7 (python-build-standalone, installé par uv)
                 msgpack, Pillow, pyusb, numpy, sounddevice, soundfile, libusb-package
-  lib/nam/       nam2ir.py, hx_ctl.py, hx_dfu_reboot.py, nam_lite.py, nam_pack.py,
-                 sasm.py, ssim.py, recips_table.json, LICENSE
-  sidecar/nam/   server.py, les modules du worker et requirements-train.txt
+  sidecar/nam/   server.py, les modules du worker, requirements-train.txt et le convertisseur
+                 vendor/helix-lt-nam/ (nam2ir.py, hx_ctl.py, hx_dfu_reboot.py, nam_lite.py, nam_pack.py,
+                 sasm.py, ssim.py, recips_table.json, LICENSE)
   lib/hx-unbound-floor/  le sous-module HX Unbound Floor (helix-floor, LICENSE, NOTICE)
   manifest.json
 ```
@@ -77,7 +77,7 @@ Le Workbench USB en direct utilise le paquet Node `usb` ; `pyusb` et la DLL `lib
 | `HX_EDIT_NAM_PYTHON`         | Interpréteur Python du sidecar NAM et de l'outil Floor, essayé en premier                                  |
 | `HX_EDIT_UNBOUND_PYTHON`     | Autre nom pour le même interpréteur explicite                                                              |
 | `HX_EDIT_UNBOUND_RESOURCES`  | Dossier `res` de HX Edit 3.82 ; prioritaire sur le choix mémorisé                                          |
-| `HX_EDIT_UNBOUND_BACKEND`    | Racine du paquet backend (`sidecar/nam`, `lib/nam`, `lib/hx-unbound-floor`, `runtime`)                     |
+| `HX_EDIT_UNBOUND_BACKEND`    | Racine du paquet backend (`sidecar/nam`, `lib/hx-unbound-floor`, `runtime`)                                |
 | `HX_EDIT_UNBOUND_RENDERER`   | Racine d'assets du renderer, posée par le processus principal Electron ; ce n'est pas un chemin de runtime |
 | `HX_EDIT_UNBOUND_DEVTOOLS=1` | Outils de développement et Recharger dans un build empaqueté                                               |
 

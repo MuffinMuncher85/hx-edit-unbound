@@ -13,11 +13,10 @@ import tempfile
 import threading
 
 SIDECAR = Path(__file__).resolve().parent
-ROOT = SIDECAR.parents[1]
 
 
-# The converter stays in lib/nam in a checkout and is staged in lib/nam beside the worker in a bundle.
-DEFAULT_CONVERTER = ROOT / 'lib' / 'nam' / 'nam2ir.py'
+# The vendored converter travels with the worker in both a checkout and a bundle.
+DEFAULT_CONVERTER = SIDECAR / 'vendor' / 'helix-lt-nam' / 'nam2ir.py'
 RENDERER = SIDECAR / 'nam_ab_render.py'
 PROTOCOL_VERSION = 1
 JOB_METHODS = ('convert', 'optimize', 'render', 'measure', 'tools_download', 'level_ready', 'level_record')

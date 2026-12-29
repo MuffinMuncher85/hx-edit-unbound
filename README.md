@@ -229,16 +229,16 @@ See [docs/FRONTEND.md](docs/FRONTEND.md) for checkout layout, build details and 
 | Path                                                                     | What it contains                                                                                                                                                                                                                |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`src/`](src/), [`resources/`](resources/), [`test/`](test/)             | The Electron app: main process, preload/IPC bridge, menus, the TypeScript demo/live hosts and USB worker, the React 19 renderer sources, app icons and Node/Vitest tests. The Vite config is [`vite.config.ts`](vite.config.ts) |
-| [`sidecar/nam/`](sidecar/nam/)                                           | The JSON-RPC sidecar for PyTorch/NumPy/SciPy NAM conversion, optimization, rendering and loudness measurement, with its pytest suite                                                                                            |
+| [`sidecar/nam/`](sidecar/nam/)                                           | The JSON-RPC sidecar for PyTorch/NumPy/SciPy NAM conversion, optimization, rendering and loudness measurement, its vendored converter and pytest suite                                                                          |
 | [`scripts/`](scripts/)                                                   | Root setup and build tooling: `setup-dependencies.mjs`, `bundle-backend.py`, macOS/Windows packagers, `after-pack.js`                                                                                                           |
 | [`package.json`](package.json), [`package-lock.json`](package-lock.json) | Root npm commands, dependencies and electron-builder build settings                                                                                                                                                             |
 | [`config/`](config/), [`tsconfig.base.json`](tsconfig.base.json)         | Per-process TypeScript configs, the Vitest config and the electron-builder wrapper; shared TypeScript compiler options stay at the root                                                                                         |
 | [`docs/`](docs/)                                                         | Player guides, manuals (HTML/PDF), live-Floor docs, change history, product notes and an archive of older screenshots                                                                                                           |
 | [`.github/workflows/`](.github/workflows/)                               | Reusable macOS and Windows build workflows, tests and tagged release publishing                                                                                                                                                 |
 
-`build/backend/` and `build/renderer/` are generated and gitignored. The NAM converter files are in `lib/nam/`; the HX Unbound
-Floor tool is the `lib/hx-unbound-floor/` git submodule (fetch it with `git submodule update --init --recursive`
-or `npm run setup`).
+`build/backend/` and `build/renderer/` are generated and gitignored. The NAM converter is vendored in
+`sidecar/nam/vendor/helix-lt-nam/`; the HX Unbound Floor tool is the `lib/hx-unbound-floor/` git submodule (fetch it with
+`git submodule update --init --recursive` or `npm run setup`).
 
 ## Documentation
 

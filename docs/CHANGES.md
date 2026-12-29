@@ -3,6 +3,16 @@
 This changelog describes the behaviour of the Electron desktop app in this repository. Earlier releases were
 script-based macOS/Windows launchers; those are retired and their old manuals are no longer shipped.
 
+## NAM converter consolidated with the sidecar
+
+- Moved the nine vendored helix-lt-nam converter files from `lib/nam/` to
+  `sidecar/nam/vendor/helix-lt-nam/`, keeping their LICENSE and the training-tools clone beside the converter.
+- The sidecar now finds its default converter relative to `server.py` in both the checkout and the packaged bundle.
+  The bundler copies one `sidecar/nam/` tree instead of staging `lib/nam` separately; `lib/` now holds only the
+  pinned Floor tools.
+- Updated path helpers, tests and documentation for the single NAM root. The conversion and optimization behaviour is
+  unchanged.
+
 ## Retired Python reference tree removed
 
 - Removed the retired Python reference tree: 43 retired Python session/HTTP source modules and two developer-only test
@@ -367,8 +377,8 @@ implementation lives under `src/domain/backend/live/`, `src/main/services/` and 
 - Root npm commands are the single entry point: `npm install` (both halves), `npm start`, `npm test`,
   `npm run dist:mac`, `npm run dist:win` and `npm run bundle:backend`.
 - Both desktop builds bundle a Python 3.13 runtime (`python-build-standalone` via `uv`), the slim NAM sidecar modules,
-  the converter files from `lib/nam/`, the HX Unbound Floor tools from their submodule, the audio packages needed
-  by Levels/A-B and `libusb-package` on both platforms. No Python session/HTTP tree is copied.
+  the converter files from `sidecar/nam/vendor/helix-lt-nam/`, the HX Unbound Floor tools from their submodule, the
+  audio packages needed by Levels/A-B and `libusb-package` on both platforms. No Python session/HTTP tree is copied.
 - The macOS build writes `dist/HX-Edit-Unbound-<version>-mac-<arch>.dmg`; the Windows build writes
   `dist/HX-Edit-Unbound-<version>-win-x64.exe` (NSIS). Both are produced by reusable GitHub workflows.
   Pushing a `v*` tag builds both and publishes the `.dmg` and `.exe` on the GitHub Release.

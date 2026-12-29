@@ -51,9 +51,9 @@ describe("createNamConverter", () => {
   it("uses the resolved sidecar and converter paths when both files exist", async () => {
     const root = await workspace();
     const sidecar = join(root, "sidecar", "nam", "server.py");
-    const converter = join(root, "lib", "nam", "nam2ir.py");
+    const converter = join(root, "sidecar", "nam", "vendor", "helix-lt-nam", "nam2ir.py");
     await mkdir(join(root, "sidecar", "nam"), { recursive: true });
-    await mkdir(join(root, "lib", "nam"), { recursive: true });
+    await mkdir(join(root, "sidecar", "nam", "vendor", "helix-lt-nam"), { recursive: true });
     await writeFile(sidecar, "");
     await writeFile(converter, "");
     expect(createNamConverter(options(true, root, sidecar, converter))).toBeDefined();
@@ -62,7 +62,7 @@ describe("createNamConverter", () => {
   it("returns undefined when either resource path is missing", async () => {
     const root = await workspace();
     const sidecar = join(root, "sidecar", "nam", "server.py");
-    const converter = join(root, "lib", "nam", "nam2ir.py");
+    const converter = join(root, "sidecar", "nam", "vendor", "helix-lt-nam", "nam2ir.py");
     await mkdir(join(root, "sidecar", "nam"), { recursive: true });
     await writeFile(sidecar, "");
     expect(createNamConverter(options(false, root, sidecar, converter))).toBeUndefined();

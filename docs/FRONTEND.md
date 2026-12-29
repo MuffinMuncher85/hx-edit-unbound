@@ -79,7 +79,7 @@ and `.prettierignore` lists the generated, tool-managed, retired and data-only e
 | Menus                          | `src/main/app/MenuBuilder.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | File (library files, preset JSON, Helix .hlx export, Reload From Helix Floor), Edit, Workbench (Tuner, TONE3000 key, demo preset), View, Window, Help                                                                                                                                                                                                      |
 | TONE3000 key window            | `src/renderer/key.html`, `src/preload/key-preload.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Save or remove the Publishable Key; a saved key is never shown again                                                                                                                                                                                                                                                                                       |
 | App resources                  | `resources/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | `icon.png` and `icon.ico`; electron-builder uses this as its build-resources folder and macOS generates `icon.icns` from the PNG                                                                                                                                                                                                                           |
-| Bundler                        | `../scripts/bundle-backend.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Builds `build/backend`: Python runtime, `lib/nam` converter files, the `sidecar/nam` worker modules and requirements, the pinned `lib/hx-unbound-floor` tools, `manifest.json`; no legacy `src` tree                                                                                                                                                       |
+| Bundler                        | `../scripts/bundle-backend.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Builds `build/backend`: Python runtime, the `sidecar/nam` worker modules, vendored converter and requirements, the pinned `lib/hx-unbound-floor` tools, `manifest.json`; no legacy `src` tree                                                                                                                                                              |
 | Packager                       | `../scripts/build-macos.sh`, `../scripts/build-windows.py`, `../scripts/after-pack.js`                                                                                                                                                                                                                                                                                                                                                                                                                 | electron-builder `.dmg` on macOS and the NSIS `.exe` on Windows (ad-hoc signed on macOS when no Developer ID is set)                                                                                                                                                                                                                                       |
 | Legacy HX Edit views           | `src/renderer/legacy/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Old injection-only pages kept as reference; never loaded by the app and excluded from Electron packaging. The retired Python library page is not part of the current renderer.                                                                                                                                                                             |
 
@@ -134,8 +134,8 @@ build/backend/
   runtime/           python-build-standalone 3.13.7 (installed with uv) + msgpack, Pillow, pyusb,
                      libusb-package, numpy, sounddevice and soundfile; bin/python3.13 on macOS,
                      python.exe on Windows
-  lib/nam/           the 9 bundled NAM converter files
-  sidecar/nam/       the self-contained NAM/audio stdio worker (server.py, its modules and requirements)
+  sidecar/nam/       the self-contained NAM/audio stdio worker (server.py, its modules, requirements and the
+                     vendored converter under vendor/helix-lt-nam/)
   lib/hx-unbound-floor/  the pinned HX Unbound Floor tools (helix-floor runtime, LICENSE, NOTICE)
   manifest.json      what the bundle holds
 ```
@@ -151,8 +151,8 @@ npm start
 
 In a checkout the app uses:
 
-- the sidecar sources in `../sidecar/nam/`, the converter in `../lib/nam/` and the Floor tools in
-  `../lib/hx-unbound-floor/`. The staged copy inside `build/backend` is for the packaged app; set
+- the sidecar sources and converter in `../sidecar/nam/` and the Floor tools in `../lib/hx-unbound-floor/`. The staged
+  copy inside `build/backend` is for the packaged app; set
   `HX_EDIT_UNBOUND_BACKEND="$PWD/build/backend"` to use that backend bundle root on purpose.
 - the built renderer in `build/renderer/` — `npm start` runs `npm run build` first; Electron serves it at
   `hxapp://app/`. In a packaged app the same Vite output is the `Resources/renderer` extra resource. The source
@@ -162,7 +162,7 @@ In a checkout the app uses:
   `HX_EDIT_NAM_PYTHON`/`HX_EDIT_UNBOUND_PYTHON` comes first and a `PATH` Python is never used.
 - the NAM sidecar in `sidecar/nam/server.py` (in a checkout) or `Resources/backend/sidecar/nam/server.py`
   (packaged), launched by Electron's main process with `HX_EDIT_NAM_PYTHON` (or `HX_EDIT_UNBOUND_PYTHON`) if set,
-  else the resolved bundled/checkout Python, and the `lib/nam/nam2ir.py` converter path.
+  else the resolved bundled/checkout Python, and the `vendor/helix-lt-nam/nam2ir.py` converter path.
 - HX Edit 3.82's `res` folder (usual locations, or a remembered choice); if it is not there the app asks for it once
   and remembers the answer in `~/Library/Application Support/HX Edit Unbound/desktop.json`.
 
@@ -179,7 +179,7 @@ HX_EDIT_UNBOUND_PYTHON=/path/to/python3 npm start
 | ---------------------------- | --------------------------------------------------------------------------------------------- |
 | `HX_EDIT_UNBOUND_PYTHON`     | Explicit Python interpreter for the NAM sidecar and Floor tools (tried first)                 |
 | `HX_EDIT_UNBOUND_RESOURCES`  | HX Edit 3.82's `res` folder (wins over the saved choice)                                      |
-| `HX_EDIT_UNBOUND_BACKEND`    | The backend bundle root (`sidecar/nam`, `lib/nam`, `lib/hx-unbound-floor`, `runtime`)         |
+| `HX_EDIT_UNBOUND_BACKEND`    | The backend bundle root (`sidecar/nam`, `lib/hx-unbound-floor`, `runtime`)                    |
 | `HX_EDIT_UNBOUND_RENDERER`   | Renderer asset root for pictures/metadata; not a runtime or Python path                       |
 | `HX_EDIT_NAM_PYTHON`         | Explicit Python for the NAM sidecar and Floor tools (alternative to `HX_EDIT_UNBOUND_PYTHON`) |
 | `HX_EDIT_NAM_TRAIN_PYTHON`   | A Python with the training packages for optimization and A/B                                  |
@@ -199,7 +199,7 @@ host (Resources, a display and a rendered `build/renderer` are required); CI doe
 smoke and the fixture-backed live smoke skip gracefully when a display or HX Edit resources are unavailable. The
 standard suites never start a Python session/HTTP backend; the only Python they exercise is the slim sidecar.
 
-At this checkout the suites report 68 Node tests passing with 3 skips, 629 Vitest tests passing and 35 sidecar pytest
+At this checkout the suites report 68 Node tests passing with 3 skips, 630 Vitest tests passing and 36 sidecar pytest
 tests passing. Refresh these counts after adding tests; the final verification record owns the exact numbers. Pushing a
 `v*` tag runs `.github/workflows/release.yml`, which calls the macOS and Windows build
 workflows and publishes the `.dmg` and `.exe` on the GitHub Release. The two build workflows can also be run by hand

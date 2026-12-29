@@ -2,8 +2,8 @@
 
 A minimal newline-delimited JSON-RPC worker over stdio for the NAM operations that still need
 Python. Its dependency closure lives beside `server.py`: conversion, loudness measurement, audio
-recording, optimization, A/B rendering, training-tools management and inventory. The converter stays
-in `lib/nam/`. The worker does not serve HTTP, edit USB presets, hold session state, parse the
+recording, optimization, A/B rendering, training-tools management and inventory. The converter is
+vendored under `vendor/helix-lt-nam/`. The worker does not serve HTTP, edit USB presets, hold session state, parse the
 catalog or manage the library.
 
 ## Launching
@@ -24,23 +24,23 @@ falls back to `python`/`python3` on `PATH`. The client has no Electron imports.
 
 ## Worker and bundle layout
 
-In a checkout the modules are in `sidecar/nam/`, the converter is in `lib/nam/` and the worker's
-requirements are beside it:
+In a checkout the modules, vendored converter and requirements are all under `sidecar/nam/`:
 
 ```text
 sidecar/nam/
   server.py, nam_convert.py, nam_level_measure.py, nam_light.py,
   nam_optimize.py, nam_ab_render.py, nam_tools.py, nam_inventory.py
+  vendor/helix-lt-nam/   the nine converter files and their LICENSE
   requirements-dev.txt, requirements-train.txt
 ```
 
-`scripts/bundle-backend.py` copies the worker (without tests or the dev requirements), the
-converter, `requirements-train.txt` and the pinned Floor tools into `build/backend/`, which Electron
+`scripts/bundle-backend.py` copies the worker and vendored converter (without tests or the dev requirements),
+`requirements-train.txt` and the pinned Floor tools into `build/backend/`, which Electron
 packages as `Resources/backend/` (macOS: `Contents/Resources/backend/`). In both layouts the server
-computes its root from its own file, finds its modules beside itself and uses `lib/nam/nam2ir.py` as
-the default converter.
+computes its root from its own file, finds its modules beside itself and uses
+`vendor/helix-lt-nam/nam2ir.py` as the default converter.
 
-`convert` needs only the standard library and `lib/nam/`. `measure` additionally needs `numpy`,
+`convert` needs only the standard library and the vendored converter. `measure` additionally needs `numpy`,
 `sounddevice` and `soundfile`, and a connected Floor for the reamp path. `optimize` and `render` find
 the training interpreter through `nam_light.training_python`, so they need a Python with torch and
 neural-amp-modeler (or the pinned helix-lt-nam tools) somewhere that search knows about.
@@ -107,8 +107,8 @@ npx vitest run test/unit/nam-sidecar-client.test.ts        # Node stub: framing,
 
 The Node test uses a standalone stub (`test/unit/fixtures/nam-sidecar-stub.mjs`) and needs no Python.
 The Python tests start the real server as a subprocess and convert a tiny A2 Lite `.nam` fixture with
-`lib/nam/nam2ir.py`. They also copy the worker and converter to an isolated folder with no legacy
-tree and prove startup/import behavior there.
+`vendor/helix-lt-nam/nam2ir.py`. They also copy the worker and converter to an isolated folder with no legacy tree and
+prove startup/import behavior there.
 
 `requirements-dev.txt` installs the worker's test and audio packages into the checkout `.venv`.
 `requirements-train.txt` pins the optional training tools; the worker does not require torch for

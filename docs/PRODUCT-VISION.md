@@ -86,7 +86,7 @@ evidence and polish:
   recognises a Helix LT; it is not part of the validated pairing.
 - Firmware is a separate community project and is not distributed here. Flashing modified firmware can void a
   warranty.
-- Offline tests (629 Vitest tests, 68 Node tests with 3 skips and 35 sidecar pytest tests at this checkout) and a fake
+- Offline tests (630 Vitest tests, 68 Node tests with 3 skips and 36 sidecar pytest tests at this checkout) and a fake
   USB editor are not a substitute for listening tests on a real unit. Hardware evidence should be recorded with the
   unit, firmware, app version and exact steps.
 - The product does not promise simultaneous HX Edit use: HX Edit holds the USB interface and the app intentionally

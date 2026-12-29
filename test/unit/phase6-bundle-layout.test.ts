@@ -47,7 +47,8 @@ describe("Phase 6 bundle layout", () => {
       expect(existsSync(join(output, "sidecar", "nam", "tests"))).toBe(false);
       expect(existsSync(join(output, "sidecar", "nam", "requirements-dev.txt"))).toBe(false);
       expect(existsSync(join(output, "sidecar", "nam", "requirements-train.txt"))).toBe(true);
-      expect(existsSync(join(output, "lib", "nam", "nam2ir.py"))).toBe(true);
+      expect(existsSync(join(output, "lib", "nam"))).toBe(false);
+      expect(existsSync(join(output, "sidecar", "nam", "vendor", "helix-lt-nam", "nam2ir.py"))).toBe(true);
       expect(existsSync(join(output, "lib", "hx-unbound-floor", "helix-floor", "floor", "auto", "floor_look.py"))).toBe(
         true,
       );

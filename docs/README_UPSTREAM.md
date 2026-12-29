@@ -10,13 +10,13 @@ current app relates to the projects around it.
 
 ## Projects this app builds on
 
-| Project                                                                | What it contributes                                                        | Current relationship                                                                                                                                                                                                   |
-| ---------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [HX Unbound Floor](https://github.com/Suddl3/hx-unbound-floor)         | Helix Floor firmware with NAM blocks, declared DSP costs, look/art tooling | The firmware is a separate project and is not distributed here. Its Floor look/Art packs tool is the pinned `lib/hx-unbound-floor` git submodule; the app also reads the unit's block declarations and identify reply. |
-| [HX Edit Unbound](https://github.com/Suddl3/hx-edit-unbound)           | Earlier editor/library workflows and project direction                     | Predecessor and design source. The Electron app replaces its launcher/injection delivery.                                                                                                                              |
-| [helix-lt-nam](https://github.com/andreidevs/helix-lt-nam)             | NAM-to-User-IR converter and Floor/LT tooling                              | The nine converter files are vendored in `lib/nam/`. The training-fit tools are downloaded separately by the NAM sidecar (`nam_tools.py`) when optimization or Hear asks for them; they are not in the repository.     |
-| [Neural Amp Modeler](https://github.com/sdatkinson/neural-amp-modeler) | The NAM model format and reference implementation                          | Used through the converter and, for optional training, the Python packages in `requirements-train.txt`.                                                                                                                |
-| [hx-stomp-nam-lite](https://github.com/nocaseguy/hx-stomp-nam-lite)    | An earlier NAM firmware/editor experiment                                  | Historical reference; the current Floor target uses HX Unbound Floor.                                                                                                                                                  |
+| Project                                                                | What it contributes                                                        | Current relationship                                                                                                                                                                                                                       |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [HX Unbound Floor](https://github.com/Suddl3/hx-unbound-floor)         | Helix Floor firmware with NAM blocks, declared DSP costs, look/art tooling | The firmware is a separate project and is not distributed here. Its Floor look/Art packs tool is the pinned `lib/hx-unbound-floor` git submodule; the app also reads the unit's block declarations and identify reply.                     |
+| [HX Edit Unbound](https://github.com/Suddl3/hx-edit-unbound)           | Earlier editor/library workflows and project direction                     | Predecessor and design source. The Electron app replaces its launcher/injection delivery.                                                                                                                                                  |
+| [helix-lt-nam](https://github.com/andreidevs/helix-lt-nam)             | NAM-to-User-IR converter and Floor/LT tooling                              | The nine converter files are vendored in `sidecar/nam/vendor/helix-lt-nam/`. The training-fit tools are downloaded separately by the NAM sidecar (`nam_tools.py`) when optimization or Hear asks for them; they are not in the repository. |
+| [Neural Amp Modeler](https://github.com/sdatkinson/neural-amp-modeler) | The NAM model format and reference implementation                          | Used through the converter and, for optional training, the Python packages in `requirements-train.txt`.                                                                                                                                    |
+| [hx-stomp-nam-lite](https://github.com/nocaseguy/hx-stomp-nam-lite)    | An earlier NAM firmware/editor experiment                                  | Historical reference; the current Floor target uses HX Unbound Floor.                                                                                                                                                                      |
 
 The live session's User IR operations (list, descriptor, samples, upload, clear, rename) and controller/footswitch
 assignment opcodes follow the community reverse-engineering notes in
@@ -27,10 +27,10 @@ this repository, not vendored code from that project.
 
 ## What is bundled
 
-- `lib/nam/nam2ir.py` packs an A2 Lite NAM model into the WAV payload that the Floor's NAM block reads from a
-  User IR slot. The other eight files are its helpers/data and licence.
-- `lib/nam/helix-lt-nam-fit/` is a runtime clone made by the optional training-tool download. It is gitignored
-  and is not part of a built app unless fetched.
+- `sidecar/nam/vendor/helix-lt-nam/nam2ir.py` packs an A2 Lite NAM model into the WAV payload that the Floor's NAM
+  block reads from a User IR slot. The other eight files are its helpers/data and licence.
+- `sidecar/nam/vendor/helix-lt-nam/helix-lt-nam-fit/` is a runtime clone made by the optional training-tool download.
+  It is gitignored and is not part of a built app unless fetched.
 - `src/renderer/images/` contains the model pictures, capture icon set and focus backgrounds the app uses.
 - Firmware is never bundled.
 

@@ -21,7 +21,7 @@ from nam_convert import is_nam_wav
 ROOT = Path(__file__).resolve().parents[3]
 WORKER = Path(__file__).resolve().parents[1]
 SERVER = WORKER / 'server.py'
-CONVERTER = ROOT / 'lib' / 'nam' / 'nam2ir.py'
+CONVERTER = WORKER / 'vendor' / 'helix-lt-nam' / 'nam2ir.py'
 
 
 def load_module(name, path):
@@ -136,7 +136,7 @@ class SidecarTests(unittest.TestCase):
         message = self.sidecar.wait('nope')
         self.assertEqual(message['error']['code'], 'method_not_found')
 
-    @unittest.skipUnless(CONVERTER.is_file(), 'requires the NAM converter (lib/nam/nam2ir.py)')
+    @unittest.skipUnless(CONVERTER.is_file(), 'requires the vendored NAM converter (nam2ir.py)')
     def test_convert_delegates_to_the_existing_converter(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -229,20 +229,16 @@ class SidecarTests(unittest.TestCase):
             server = backend / 'sidecar' / 'nam' / 'server.py'
             server.parent.mkdir(parents=True)
             shutil.copy2(SERVER, server)
-            (backend / 'lib' / 'nam').mkdir(parents=True)
             module = load_module('bundled_nam_sidecar', server)
         self.assertEqual(module.SIDECAR, server.parent)
-        self.assertEqual(module.ROOT, backend)
-        self.assertEqual(module.DEFAULT_CONVERTER, backend / 'lib' / 'nam' / 'nam2ir.py')
+        self.assertEqual(module.DEFAULT_CONVERTER, server.parent / 'vendor' / 'helix-lt-nam' / 'nam2ir.py')
 
     def test_worker_converts_without_a_legacy_src_tree(self):
         with tempfile.TemporaryDirectory() as folder:
             backend = Path(folder).resolve() / 'backend'
             worker = backend / 'sidecar' / 'nam'
             shutil.copytree(WORKER, worker, ignore=shutil.ignore_patterns(
-                'tests', '__pycache__', '*.pyc', 'requirements-dev.txt'))
-            shutil.copytree(CONVERTER.parent, backend / 'lib' / 'nam', ignore=shutil.ignore_patterns(
-                'helix-lt-nam-fit', '__pycache__', '*.pyc'))
+                'tests', '__pycache__', '*.pyc', 'requirements-dev.txt', 'helix-lt-nam-fit'))
             self.assertFalse((backend / 'src').exists())
             sidecar = Sidecar(root=backend, server=worker / 'server.py')
             self.addCleanup(sidecar.stop)
@@ -261,9 +257,10 @@ class SidecarTests(unittest.TestCase):
         bundle = load_module('bundle_backend_test', ROOT / 'scripts' / 'bundle-backend.py')
         with tempfile.TemporaryDirectory() as folder:
             output = Path(folder)
-            (output / 'lib' / 'nam').mkdir(parents=True)
+            self.assertEqual(bundle.check_converter(), list(bundle.CONVERTER_FILES))
             files = bundle.copy_sidecar(output)
             self.assertIn('sidecar/nam/server.py', files)
+            self.assertIn('sidecar/nam/vendor/helix-lt-nam/nam2ir.py', files)
             self.assertTrue((output / 'sidecar' / 'nam' / 'server.py').is_file())
             self.assertIn('sidecar/nam/nam_convert.py', files)
             self.assertFalse(any('tests/' in name for name in files))
@@ -271,6 +268,23 @@ class SidecarTests(unittest.TestCase):
             self.assertFalse(any(name.startswith('src/') for name in files))
             self.assertEqual(bundle.copy_requirements(output), 'sidecar/nam/requirements-train.txt')
             self.assertTrue((output / 'sidecar' / 'nam' / 'requirements-train.txt').is_file())
+
+    def test_bundle_script_omits_the_runtime_training_clone(self):
+        bundle = load_module('bundle_backend_clone_test', ROOT / 'scripts' / 'bundle-backend.py')
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / 'source'
+            worker = source / 'sidecar' / 'nam'
+            fit = worker / 'vendor' / 'helix-lt-nam' / 'helix-lt-nam-fit' / 'tools'
+            fit.mkdir(parents=True)
+            (worker / 'server.py').write_text('', encoding='utf-8')
+            (fit / 'nam_pedal.py').write_text('', encoding='utf-8')
+            saved = bundle.SIDECAR_DIR
+            bundle.SIDECAR_DIR = worker
+            try:
+                files = bundle.copy_sidecar(Path(folder) / 'out')
+            finally:
+                bundle.SIDECAR_DIR = saved
+            self.assertFalse(any('helix-lt-nam-fit' in name for name in files))
 
 
 if __name__ == '__main__':

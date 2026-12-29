@@ -70,7 +70,7 @@ test("the NAM sidecar and converter are in the repo in a checkout and under Reso
   );
   assert.equal(
     paths.namConverterScript({ packaged: false, root, env: {} }),
-    path.join(root, "lib", "nam", "nam2ir.py"),
+    path.join(root, "sidecar", "nam", "vendor", "helix-lt-nam", "nam2ir.py"),
   );
   assert.equal(
     paths.namSidecarScript({
@@ -88,7 +88,7 @@ test("the NAM sidecar and converter are in the repo in a checkout and under Reso
       root,
       env: {},
     }),
-    "/Applications/HX Edit Unbound.app/Contents/Resources/backend/lib/nam/nam2ir.py",
+    "/Applications/HX Edit Unbound.app/Contents/Resources/backend/sidecar/nam/vendor/helix-lt-nam/nam2ir.py",
   );
 });
 
@@ -100,7 +100,7 @@ test("the NAM sidecar and converter follow HX_EDIT_UNBOUND_BACKEND in a checkout
   );
   assert.equal(
     paths.namConverterScript({ packaged: false, env: { HX_EDIT_UNBOUND_BACKEND: backend } }),
-    path.join(backend, "lib", "nam", "nam2ir.py"),
+    path.join(backend, "sidecar", "nam", "vendor", "helix-lt-nam", "nam2ir.py"),
   );
 });
 
