@@ -63,6 +63,10 @@ describe("DemoSessionService boot and state", () => {
       look: { categories: unknown[] };
     };
     expect(look.look.categories.length).toBeGreaterThan(0);
+    const options = boot.find((message) => message.type === "options") as unknown as {
+      options: { layout: string };
+    };
+    expect(options.options.layout).toBe("workbench");
     expect(demo.dspState()).toEqual([
       { used: 43.5, budget: 75, level: "" },
       { used: 0, budget: 75, level: "" },

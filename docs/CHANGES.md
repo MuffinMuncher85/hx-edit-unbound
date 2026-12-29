@@ -3,6 +3,11 @@
 This changelog describes the behaviour of the Electron desktop app in this repository. Earlier releases were
 script-based macOS/Windows launchers; those are retired and their old manuals are no longer shipped.
 
+## Workbench is the startup layout
+
+- The app now opens in the **Workbench** layout instead of **Rig on stage**. Classic+ and Rig on stage remain available
+  from the layout chooser.
+
 ## NAM converter consolidated with the sidecar
 
 - Moved the nine vendored helix-lt-nam converter files from `lib/nam/` to

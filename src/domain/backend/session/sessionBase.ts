@@ -125,7 +125,7 @@ export abstract class SessionBase implements DemoContext {
       dspMessage(this.dspState()),
       lookMessage(clone(this.look)),
       ...this.libraryMessage(),
-      optionsMessage({ layout: "stage" }),
+      optionsMessage({ layout: "workbench" }),
       { type: "shown", shown: true },
     ] as ServerMessage[];
   }
