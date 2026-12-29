@@ -47,15 +47,33 @@ test('root setup script installs npm dependencies at the root and backend requir
   assert.match(setupScript, /VENV = path\.join\(ROOT, '\.venv'\)/);
 });
 
-test('the build scripts and build config live at the repository root', () => {
+test('the process TypeScript and Vitest configs live under config and are wired by npm scripts', () => {
+  const names = ['tsconfig.main.json', 'tsconfig.preload.json', 'tsconfig.renderer.json', 'tsconfig.test.json', 'vitest.config.ts'];
+  for (const name of names) {
+    assert.ok(fs.existsSync(path.join(ROOT, 'config', name)), name);
+  }
+  for (const name of names) {
+    assert.equal(fs.existsSync(path.join(ROOT, name)), false, name);
+  }
+  assert.ok(fs.existsSync(path.join(ROOT, 'tsconfig.base.json')));
+  assert.match(manifest.scripts['build:main'], /tsc -p config\/tsconfig\.main\.json/);
+  assert.match(manifest.scripts['build:preload'], /tsc -p config\/tsconfig\.preload\.json/);
+  assert.match(manifest.scripts.typecheck, /config\/tsconfig\.main\.json[\s\S]*config\/tsconfig\.test\.json/);
+  assert.match(manifest.scripts['test:unit'], /vitest run --config config\/vitest\.config\.ts/);
+});
+
+test('the build scripts, Vite config and electron-builder config are wired', () => {
   for (const name of ['after-pack.js', 'build-macos.sh', 'build-windows.py', 'bundle-backend.py']) {
     assert.ok(fs.existsSync(path.join(ROOT, 'scripts', name)), name);
   }
   assert.ok(fs.existsSync(path.join(ROOT, 'vite.config.ts')));
   assert.ok(fs.existsSync(path.join(ROOT, 'package-lock.json')));
   assert.equal(manifest.build.appId, 'com.hxeditunbound.desktop');
+  assert.equal(fs.existsSync(path.join(ROOT, 'electron-builder.config.cjs')), false);
+  assert.match(fs.readFileSync(path.join(ROOT, 'scripts', 'build-macos.sh'), 'utf8'), /--config "\$REPO\/config\/electron-builder\.config\.cjs"/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'scripts', 'build-windows.py'), 'utf8'), /REPO \/ "config" \/ "electron-builder\.config\.cjs"/);
 
-  const builderConfig = require(path.join(ROOT, 'electron-builder.config.cjs'));
+  const builderConfig = require(path.join(ROOT, 'config', 'electron-builder.config.cjs'));
   assert.equal(builderConfig.appId, 'com.hxeditunbound.desktop');
   assert.equal(typeof builderConfig.afterPack, 'function');
   assert.deepEqual(builderConfig.extraResources, [{ from: 'build/backend', to: 'backend' }, { from: 'build/renderer', to: 'renderer' }]);

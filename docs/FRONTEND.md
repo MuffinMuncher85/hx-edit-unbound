@@ -49,6 +49,10 @@ channel controllers in `ipc/`, process services in `services/`, and `workers/` r
 `src/shared/` for the IPC contract both sides import. `resources/` holds the app icons, `test/` the Node suite, and
 `package.json`'s `main` points at `build/main/main.js`.
 
+Shared TypeScript options are in the root `tsconfig.base.json`; the per-process TypeScript configs, the Vitest config
+and the electron-builder wrapper live under `config/`. `vite.config.ts` and `eslint.config.mjs` stay at the root so
+Vite and ESLint keep their normal discovery.
+
 | Part | Where | What it does |
 |---|---|---|
 | Electron main process | `src/main/main.ts` | App lifecycle, window, backend startup, menus and the TONE3000 key window |
@@ -75,7 +79,7 @@ channel controllers in `ipc/`, process services in `services/`, and `workers/` r
 | Legacy HX Edit views | `src/renderer/legacy/` | Old injection-only pages kept for guard tests; never loaded by the app and excluded from Electron packaging. `src/renderer/library_card.html` is still the Python library template. |
 
 The electron-builder settings live in the root `package.json` (`buildResources` is `resources`), with
-`../electron-builder.config.cjs` supplying the
+`../config/electron-builder.config.cjs` supplying the
 `afterPack` function. This folder's manifest keeps the app metadata, React/Vite dependencies and the local
 `build`/`start`/`devtools`/`test` scripts. Root commands are documented in [../README.md](../README.md).
 

@@ -1,5 +1,5 @@
 {
-  "extends": "./tsconfig.base.json",
+  "extends": "../tsconfig.base.json",
   "compilerOptions": {
     "module": "ESNext",
     "moduleResolution": "Bundler",
@@ -8,6 +8,6 @@
     "types": ["vite/client"],
     "noEmit": true
   },
-  "include": ["src/renderer/**/*", "src/shared/**/*", "src/domain/**/*"],
-  "exclude": ["src/renderer/legacy/**"]
+  "include": ["../src/renderer/**/*", "../src/shared/**/*", "../src/domain/**/*"],
+  "exclude": ["../src/renderer/legacy/**"]
 }

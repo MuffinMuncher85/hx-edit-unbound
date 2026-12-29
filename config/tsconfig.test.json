@@ -1,5 +1,5 @@
 {
-  "extends": "./tsconfig.base.json",
+  "extends": "../tsconfig.base.json",
   "compilerOptions": {
     "module": "ESNext",
     "moduleResolution": "Bundler",
@@ -7,5 +7,5 @@
     "types": ["node"],
     "noEmit": true
   },
-  "include": ["test/unit/**/*.ts", "src/domain/**/*.ts", "src/shared/**/*.ts"]
+  "include": ["../test/unit/**/*.ts", "../src/domain/**/*.ts", "../src/shared/**/*.ts"]
 }

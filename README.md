@@ -222,11 +222,12 @@ See [docs/FRONTEND.md](docs/FRONTEND.md) for checkout layout, build details and 
 
 | Path | What it contains |
 |---|---|
-| [`src/`](src/), [`resources/`](resources/), [`test/`](test/) | The Electron app: main process, preload/IPC bridge, menus, the TypeScript demo/live hosts and USB worker, the React 19 renderer sources, app icons and Node/Vitest tests. The Vite config is [`vite.config.mjs`](vite.config.mjs) |
+| [`src/`](src/), [`resources/`](resources/), [`test/`](test/) | The Electron app: main process, preload/IPC bridge, menus, the TypeScript demo/live hosts and USB worker, the React 19 renderer sources, app icons and Node/Vitest tests. The Vite config is [`vite.config.ts`](vite.config.ts) |
 | [`lib/legacy/`](lib/legacy/) | The Python oracle/reference backend: catalog, demo and live sessions, USB/editor protocol, HTTP API, NAM ML modules and the pytest suite |
 | [`sidecar/nam/`](sidecar/nam/) | The JSON-RPC sidecar for PyTorch/NumPy/SciPy NAM conversion, optimization, rendering and loudness measurement |
 | [`scripts/`](scripts/) | Root setup and build tooling: `setup-dependencies.mjs`, `bundle-backend.py`, macOS/Windows packagers, `after-pack.js` |
-| [`package.json`](package.json), [`electron-builder.config.cjs`](electron-builder.config.cjs) | Root npm commands, build metadata and electron-builder settings |
+| [`package.json`](package.json), [`package-lock.json`](package-lock.json) | Root npm commands, dependencies and electron-builder build settings |
+| [`config/`](config/), [`tsconfig.base.json`](tsconfig.base.json) | Per-process TypeScript configs, the Vitest config and the electron-builder wrapper; shared TypeScript compiler options stay at the root |
 | [`docs/`](docs/) | Player guides, manuals (HTML/PDF), live-Floor docs, change history, product notes and an archive of older screenshots |
 | [`.github/workflows/`](.github/workflows/) | Reusable macOS and Windows build workflows, tests and tagged release publishing |
 

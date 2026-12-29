@@ -155,16 +155,17 @@ src/
    - Add `typescript`, `@types/node`, `@types/react`, `@types/react-dom`, `esbuild` (or `tsup` for fast CJS/ESM bundling of `main` and `preload`), `eslint`, `@typescript-eslint/parser`, `@typescript-eslint/eslint-plugin`, and `vitest` (for fast TS unit testing of `src/domain/`, `src/main/`, and `src/renderer/`).
 2. **Create TypeScript Configurations:**
    - `tsconfig.base.json`: shared strict compiler options (`strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true`, `skipLibCheck: true`, `esModuleInterop: true`).
-   - `tsconfig.main.json`: compiles `src/main/**`, `src/shared/**`, `src/domain/**` → `build/main/` (Node target).
-   - `tsconfig.preload.json`: compiles `src/preload/**`, `src/shared/**` → `build/preload/` (CommonJS bundle for Electron preload sandbox compatibility).
-   - `tsconfig.renderer.json`: `noEmit: true` (type-checking only; Vite handles bundling `src/renderer/**` → `build/renderer/`).
+   - `config/tsconfig.main.json`: compiles `src/main/**`, `src/shared/**`, `src/domain/**` → `build/main/` (Node target).
+   - `config/tsconfig.preload.json`: compiles `src/preload/**`, `src/shared/**` → `build/preload/` (CommonJS bundle for Electron preload sandbox compatibility).
+   - `config/tsconfig.renderer.json`: `noEmit: true` (type-checking only; Vite handles bundling `src/renderer/**` → `build/renderer/`).
+   - `config/tsconfig.test.json`: unit-test type-checking (`noEmit: true`).
 3. **Update Build & Packaging Config:**
    - Update `package.json`:
      - Add scripts: `"typecheck"`, `"build:main"`, `"build:preload"`, `"build:renderer"`, `"build"` (runs all three), `"lint"`, `"test:unit"`.
      - During incremental migration, allow `allowJs: true` temporarily; flip to `allowJs: false` at the end of Phase 5.
      - Once `src/main/main.ts` is ready (Phase 2), point `"main": "build/main/main.js"`.
    - Update `vite.config.mjs` → `vite.config.ts` to support `.ts`/`.tsx` entries.
-   - Update `electron-builder.config.cjs` / `package.json#build.files` to include `build/main/**/*` and `build/preload/**/*` while preserving `asarUnpack` for `src/renderer/images/**` and `extraResources` for `build/renderer` and `build/backend`.
+   - Update `config/electron-builder.config.cjs` / `package.json#build.files` to include `build/main/**/*` and `build/preload/**/*` while preserving `asarUnpack` for `src/renderer/images/**` and `extraResources` for `build/renderer` and `build/backend`.
 4. **Acceptance Criteria:**
    - `npm run typecheck`, `npm run build`, and `npm test` all pass with zero errors.
 
@@ -232,7 +233,7 @@ src/
    - **Remove** `window.__demoState = data.state` mutation in `bridge.ts` (expose a read-only debug accessor only if tests require it).
 3. **Acceptance Criteria:**
    - Preload contains zero `document.getElementById` or `document.addEventListener('click')` calls.
-   - `src/preload/` compiles cleanly with `tsconfig.preload.json`.
+   - `src/preload/` compiles cleanly with `config/tsconfig.preload.json`.
 
 ---
 
@@ -283,7 +284,7 @@ src/
      - `OptimizeAbPanel.tsx` (A/B Hear & optimization controls)
    - Decompose `WorkbenchBoard.jsx` (225 LOC) and `LevelsView.jsx` (207 LOC) into focused sub-components.
 4. **Flip TypeScript to Strict-Only:**
-   - Set `"allowJs": false` across all `tsconfig.*.json` files.
+   - Set `"allowJs": false` across all `tsconfig.*.json` files (the root base and the process/test configs under `config/`).
    - Verify zero `.js`/`.jsx` files remain in `src/` (excluding `src/renderer/legacy/`).
 5. **Acceptance Criteria:**
    - `npm run typecheck`, `npm run build`, `npm test`, and Electron UI smoke tests all pass.
