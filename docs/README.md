@@ -60,9 +60,8 @@ setlists, preset JSON and `.hlx` files, controller/footswitch assignments, TONE3
 install/preview/clear, the persistent NAM library's view, metadata edits, imports, exports and pictures,
 optimizer/version training with the training-tools download, Levels (scan, apply, undo, guitar recording and cancel),
 A/B Hear on PC output, and Floor look/Art packs. The only Python runtime is the slim NAM/audio sidecar plus the pinned
-Floor tools; there is no Python session/HTTP backend mode. The retired Python backend in `lib/legacy/src` is unshipped
-developer reference only. The offline demo still keeps its own in-memory library and withholds Levels, A/B Hear and
-the optimizer/training jobs.
+Floor tools; there is no Python session/HTTP backend mode. The offline demo still keeps its own in-memory library and
+withholds Levels, A/B Hear and the optimizer/training jobs.
 
 ## Guides and generated files
 

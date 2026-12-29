@@ -130,7 +130,7 @@ export default function WorkbenchBoard({ data: given, actions, ask }: WorkbenchB
         onClick={() => {
           if (!justDragged.current) act.chainSelect?.(block.block);
         }}
-        onPointerDown={(event) => beginBlock(event, block.block)}
+        onPointerDown={(event) => beginBlock(event, block)}
       >
         <span className={"led" + (block.enabled ? "" : " off")} />
         <FallbackImage className="pic" urls={block.pictures} small={layout !== "stage"} loading="lazy" alt="" />

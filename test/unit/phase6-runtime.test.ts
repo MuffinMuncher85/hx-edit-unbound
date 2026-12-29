@@ -38,7 +38,6 @@ describe("Phase 6 runtime retirement", () => {
   it("points the standard setup and test gates at the slim sidecar", () => {
     const setup = source("scripts/setup-dependencies.mjs");
     expect(setup).toContain('"sidecar", "nam", "requirements-dev.txt"');
-    expect(setup).not.toContain("lib/legacy/requirements");
     expect(source("pyproject.toml")).toContain('testpaths = ["sidecar/nam/tests"]');
     const layout = source("test/layout.test.js");
     expect(layout).not.toContain("BackendBootstrap");

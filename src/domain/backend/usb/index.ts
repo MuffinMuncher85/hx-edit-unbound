@@ -1,4 +1,4 @@
-// The Helix USB MessagePort protocol and editor service, ported from lib/legacy/src/floor_usb.py.
+// The Helix USB MessagePort protocol and editor service, ported from the former Python backend.
 
 export * from "./binary";
 export * from "./channel";

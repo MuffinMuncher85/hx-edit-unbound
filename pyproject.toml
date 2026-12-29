@@ -1,4 +1,3 @@
-# The standard Python suite is the slim NAM worker under sidecar/nam/tests. The legacy oracle tests are
-# developer reference only and are not part of the standard gate.
+# The standard Python suite is the slim NAM worker under sidecar/nam/tests.
 [tool.pytest.ini_options]
 testpaths = ["sidecar/nam/tests"]

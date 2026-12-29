@@ -11,7 +11,7 @@ export interface ResourceCandidateOptions {
   homeDir: string;
   /** Repository checkout root, for <root>/build/HX Edit/res. */
   checkoutRoot?: string;
-  /** The legacy backend folder (lib/legacy), for <backend>/build/HX Edit/res. */
+  /** A backend root, for <backend>/build/HX Edit/res. */
   backendRoot?: string;
 }
 

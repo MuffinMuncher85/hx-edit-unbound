@@ -1,20 +1,12 @@
 # Python-oracle parity fixtures
 
 These fixtures preserve the Python reference output used to validate the TypeScript ports. They are
-developer evidence, not runtime inputs. The standard Node and Python gates do not run the legacy
-oracle.
+developer evidence, not runtime inputs. The standard Node and Python gates do not run the reference
+implementation that produced them.
 
 - Source revision: `3ac8fbf108f17fe77bcb9ac2ba69bd12681fe874` (branch `experiment`, 2026-12-28)
-- Regenerate with the local development environment:
-
-```bash
-.venv/bin/python test/fixtures/parity/generate.py
-```
-
-`generate.py` writes the IR/WAV bytes, library rules and TONE3000 rules from `lib/legacy/src`, and
-copies the already-frozen `.hlx`, session and Floor status fixtures. The `.hlx` and
-session fixtures retain their original generation note in `test/unit/fixtures/helix-synthetic.*` and
-`session-demo-oracle.json`; they were created with the same Python reference before this feature.
+- The generator and the retired Python reference tree have been removed. The checked-in files below
+  remain the frozen evidence; do not regenerate them from the current tree.
 
 The files are:
 

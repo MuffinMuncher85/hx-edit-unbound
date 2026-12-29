@@ -3,13 +3,20 @@
 This changelog describes the behaviour of the Electron desktop app in this repository. Earlier releases were
 script-based macOS/Windows launchers; those are retired and their old manuals are no longer shipped.
 
+## Retired Python reference tree removed
+
+- Removed the retired Python reference tree: 43 retired Python session/HTTP source modules and two developer-only test
+  files. The app, build, packaging and standard test gates never used it.
+- Removed the parity-fixture generator that imported that tree. The generated fixtures remain checked in as frozen
+  parity evidence; the sidecar, converter, pinned Floor tools and TypeScript runtime are unchanged.
+- Updated the documentation, source comments, test paths and bundle layout tests for the post-removal layout.
+
 ## Single runtime: Phase 6 completion
 
 - One Electron runtime on both platforms: TypeScript demo and live session hosts, with a slim Python NAM/audio
   sidecar (`sidecar/nam/`) and the pinned HX Unbound Floor tools. There is no Python session/HTTP backend, no
-  forced-Python host and no backend URL in the app, build or standard tests. The old Python backend in
-  `lib/legacy/src` is unshipped developer reference only. The only Python processes the product runs are the NAM
-  sidecar and the Floor tool.
+  forced-Python host and no backend URL in the app, build or standard tests. The old Python backend has been removed.
+  The only Python processes the product runs are the NAM sidecar and the Floor tool.
 - **A/B Hear** is live in the default session. It picks the last guitar recorded in Levels or NAM's input file, renders
   or reuses a loudness-matched original/optimized pair, plays the original and then the optimized version on PC
   output, refuses an output identified as the Floor, and cancels render and playback on Stop or session close. The
@@ -22,9 +29,9 @@ script-based macOS/Windows launchers; those are retired and their old manuals ar
   hardware lease for the tool and recreates it while the Electron app stays open. The separate send window, app
   quit/relaunch handover and `floor-send.json` handover are gone. The firmware builder's `.live.json` developer file is
   still required for a transfer and missing prerequisites are reported.
-- The standard Python suite is the self-contained sidecar suite under `sidecar/nam/tests`; the legacy oracle tests are
-  developer-only. `scripts/bundle-backend.py` stages the worker modules, converter, training requirements, pinned
-  Floor tool and Python runtime, with no legacy `src` tree.
+- The standard Python suite is the self-contained sidecar suite under `sidecar/nam/tests`; the retired Python oracle
+  tests have been removed. `scripts/bundle-backend.py` stages the worker modules, converter, training requirements,
+  pinned Floor tool and Python runtime, with no Python session source tree.
 - The `.hlx` converter is TypeScript. `.hls`/`.hlb` containers remain demo-only, the TONE3000 page remains the site's
   own browser page, and hardware-dependent checks remain explicit limitations.
 
@@ -90,11 +97,11 @@ script-based macOS/Windows launchers; those are retired and their old manuals ar
   needs no Rust/cargo toolchain; the converter reads HX Edit's `.models`, `HX_ModelCatalog.json` and `Helix.sym`
   directly.
 
-## Legacy Python reference under lib/legacy
+## Retired Python reference
 
-- The retired Python session/HTTP backend now lives under `lib/legacy/` as unshipped developer reference only. Its
-  modules are `lib/legacy/src/` and the remaining opt-in Floor capture contract test is under `lib/legacy/tests/`;
-  neither the runtime, the build nor the standard test gate reads the tree.
+- The retired Python session/HTTP backend was kept as an unshipped developer reference only. Its source modules and
+  opt-in Floor capture contract test were later removed; neither the runtime, the build nor the standard test gate had
+  read the tree.
 - The generated bundle remains `build/backend/` and is packaged as `Resources/backend/`, but it now contains only the
   slim NAM sidecar, its requirements, the converter, the pinned Floor tool and the Python runtime.
 
@@ -361,7 +368,7 @@ implementation lives under `src/domain/backend/live/`, `src/main/services/` and 
   `npm run dist:mac`, `npm run dist:win` and `npm run bundle:backend`.
 - Both desktop builds bundle a Python 3.13 runtime (`python-build-standalone` via `uv`), the slim NAM sidecar modules,
   the converter files from `lib/nam/`, the HX Unbound Floor tools from their submodule, the audio packages needed
-  by Levels/A-B and `libusb-package` on both platforms. No legacy Python session/HTTP tree is copied.
+  by Levels/A-B and `libusb-package` on both platforms. No Python session/HTTP tree is copied.
 - The macOS build writes `dist/HX-Edit-Unbound-<version>-mac-<arch>.dmg`; the Windows build writes
   `dist/HX-Edit-Unbound-<version>-win-x64.exe` (NSIS). Both are produced by reusable GitHub workflows.
   Pushing a `v*` tag builds both and publishes the `.dmg` and `.exe` on the GitHub Release.

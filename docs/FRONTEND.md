@@ -4,9 +4,8 @@ The desktop app: the Workbench editor in its own window, its own menus and file 
 The hosts are TypeScript: the offline demo when no editable Helix is on USB, and the live USB session in the USB worker
 when one is. The only Python runtime is the slim NAM/audio sidecar (`../sidecar/nam/`) plus the pinned HX Unbound Floor
 tools (`../lib/hx-unbound-floor/`); the packaged app carries its own Python runtime for those, so a player needs nothing
-but the app and Line 6 HX Edit 3.82's catalog files. The retired Python session/HTTP backend under `../lib/legacy/src`
-is unshipped developer reference only and is not loaded by the app, build or standard tests. The same Electron app runs
-on both platforms.
+but the app and Line 6 HX Edit 3.82's catalog files. The retired Python session/HTTP backend has been removed. The same
+Electron app runs on both platforms.
 
 With HX Edit closed and a Helix Floor on USB, the Workbench shows the unit's preset and writes edits to its edit
 buffer. With HX Edit running (it holds the same USB interface) or no unit answering, the app falls back to the offline
@@ -35,11 +34,11 @@ All the live features in the table are implemented by the default TypeScript ses
 save-after-confirm, snapshots, tempo, routing, undo/redo, setlists, preset JSON and `.hlx` import/export,
 controller/footswitch assignments, TONE3000 selection, User IR slot install/preview/clear, the persistent NAM library
 view/metadata/import/export/picture handling, optimizer/version training with the training-tools download, Levels,
-A/B Hear and Floor look/Art packs. The Python modules left in `lib/legacy/src` are reference material, not a second
-session host. The TypeScript demo has its in-memory library, sidecar conversion, native containers and TONE3000
-selection; it does not persist edits, run Levels/optimizer/training or offer A/B Hear. The page polls `{name: "poll"}`
-every 500 ms. See [../docs/FLOOR-WORKFLOW.md](../docs/FLOOR-WORKFLOW.md) and the [manual](../docs/guide/manual-en.html)
-for the current boundaries.
+A/B Hear and Floor look/Art packs. There is no second Python session host. The TypeScript demo has its in-memory
+library, sidecar conversion, native containers and TONE3000 selection; it does not persist edits, run
+Levels/optimizer/training or offer A/B Hear. The page polls `{name: "poll"}` every 500 ms. See
+[../docs/FLOOR-WORKFLOW.md](../docs/FLOOR-WORKFLOW.md) and the [manual](../docs/guide/manual-en.html) for the current
+boundaries.
 
 The top-bar Save button calls the typed export action (`actions.exportPreset`), which exports preset JSON; that is also what the File menu's Ctrl/⌘+S does. The session host's confirmed `save` ask (the live flash write) is reached from the **Save** control in the **Presets** view and from **Save, then load**; do not document the top-bar button as a flash save.
 

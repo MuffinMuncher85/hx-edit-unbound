@@ -20,6 +20,8 @@ interface DropSlot {
 interface DragPayload {
   block?: ChainBlock;
   tile?: HTMLElement | null;
+  pictures?: string[];
+  tint?: number[];
   which?: string;
   dsp?: number;
   id?: string;
@@ -30,6 +32,8 @@ interface DragPayload {
 interface BlockDrag {
   kind: "block";
   block: ChainBlock;
+  pictures: string[];
+  tint: number[];
   x: number;
   y: number;
   grabX: number;
@@ -89,6 +93,12 @@ function dropTargetAt(x: number, y: number): ChainDragTarget | null {
 export interface ChainDragOptions {
   onMove?: (block: ChainBlock, target: ChainDragTarget) => void;
   onMoveNode?: (dsp: number, id: string, gap: number) => void;
+}
+
+export interface BlockDragSource {
+  block: ChainBlock;
+  pictures: string[];
+  tint: number[];
 }
 
 function movedEnough(kind: "block" | "node", e: PointerEvent, startX: number, startY: number): boolean {
@@ -168,6 +178,8 @@ export function useChainDrag({ onMove, onMoveNode }: ChainDragOptions) {
           setDrag({
             kind: "block",
             block: s.payload.block,
+            pictures: s.payload.pictures || [],
+            tint: s.payload.tint || [],
             x: e.clientX,
             y: e.clientY,
             grabX: s.grabX,
@@ -204,8 +216,13 @@ export function useChainDrag({ onMove, onMoveNode }: ChainDragOptions) {
     addEventListener("pointercancel", up);
   };
 
-  const beginBlock = (event: ReactPointerEvent<HTMLElement>, block: ChainBlock): void => {
-    start(event, "block", { block, tile: event.currentTarget });
+  const beginBlock = (event: ReactPointerEvent<HTMLElement>, source: BlockDragSource): void => {
+    start(event, "block", {
+      block: source.block,
+      pictures: source.pictures,
+      tint: source.tint,
+      tile: event.currentTarget,
+    });
   };
   const beginNode = (
     event: ReactPointerEvent<HTMLElement>,

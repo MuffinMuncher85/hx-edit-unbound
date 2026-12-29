@@ -176,7 +176,7 @@ On Windows the interpreter is `.venv\Scripts\python.exe`.
 
 Both build commands bundle the NAM sidecar, the NAM converter, the pinned HX Unbound Floor tools, their dependencies
 and a standalone Python runtime. The result does not need Python or Node.js on the player's machine and contains no
-legacy Python session/HTTP tree. The `.hlx` converter is TypeScript, so building does not need Rust or cargo.
+Python session/HTTP tree. The `.hlx` converter is TypeScript, so building does not need Rust or cargo.
 
 ### macOS
 
@@ -229,7 +229,6 @@ See [docs/FRONTEND.md](docs/FRONTEND.md) for checkout layout, build details and 
 | Path                                                                     | What it contains                                                                                                                                                                                                                |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`src/`](src/), [`resources/`](resources/), [`test/`](test/)             | The Electron app: main process, preload/IPC bridge, menus, the TypeScript demo/live hosts and USB worker, the React 19 renderer sources, app icons and Node/Vitest tests. The Vite config is [`vite.config.ts`](vite.config.ts) |
-| [`lib/legacy/`](lib/legacy/)                                             | Unshipped developer reference for the retired Python session backend; not part of the runtime, build or standard test gate. Only the opt-in Floor capture contract test remains there.                                          |
 | [`sidecar/nam/`](sidecar/nam/)                                           | The JSON-RPC sidecar for PyTorch/NumPy/SciPy NAM conversion, optimization, rendering and loudness measurement, with its pytest suite                                                                                            |
 | [`scripts/`](scripts/)                                                   | Root setup and build tooling: `setup-dependencies.mjs`, `bundle-backend.py`, macOS/Windows packagers, `after-pack.js`                                                                                                           |
 | [`package.json`](package.json), [`package-lock.json`](package-lock.json) | Root npm commands, dependencies and electron-builder build settings                                                                                                                                                             |

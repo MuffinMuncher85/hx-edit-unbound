@@ -21,7 +21,7 @@ describe("HX Edit resource candidates", () => {
       },
       homeDir: "/home/player",
       checkoutRoot: "/repo",
-      backendRoot: "/repo/lib/legacy",
+      backendRoot: "/repo/lib/backend",
     });
     expect(candidates.slice(0, 8)).toEqual([
       "/explicit/res",
@@ -30,7 +30,7 @@ describe("HX Edit resource candidates", () => {
       "/env/source",
       "/env/source/res",
       "/repo/build/HX Edit/res",
-      "/repo/lib/legacy/build/HX Edit/res",
+      "/repo/lib/backend/build/HX Edit/res",
       "C:\\Program Files (x86)\\Line6\\HX Edit\\res",
     ]);
     expect(candidates[8]).toBe("C:\\Program Files\\Line6\\HX Edit\\res");
@@ -55,18 +55,18 @@ describe("HX Edit resource candidates", () => {
 describe("renderer asset candidates", () => {
   it("uses the configured renderer folder when the environment names one", () => {
     const candidates = uiAssetCandidates({
-      moduleDir: "/repo/lib/legacy/src",
+      moduleDir: "/repo/lib/backend/src",
       env: { [UI_ASSET_ENV]: "/packed/renderer" },
     });
     expect(candidates).toEqual(["/packed/renderer"]);
   });
 
   it("falls back to the checkout and packaged candidates in ui_assets order", () => {
-    const candidates = uiAssetCandidates({ moduleDir: "/repo/lib/legacy/src" });
+    const candidates = uiAssetCandidates({ moduleDir: "/repo/lib/backend/src" });
     expect(candidates).toEqual([
-      "/repo/lib/legacy/src/../../../src/renderer",
-      "/repo/lib/legacy/src/../../src/renderer",
-      "/repo/lib/legacy/src/../../app.asar.unpacked/src/renderer",
+      "/repo/lib/backend/src/../../../src/renderer",
+      "/repo/lib/backend/src/../../src/renderer",
+      "/repo/lib/backend/src/../../app.asar.unpacked/src/renderer",
     ]);
     expect(resolveUiAssetsDirectory(candidates, (folder) => folder === candidates[1])).toBe(candidates[1]);
     expect(resolveUiAssetsDirectory(candidates, () => false)).toBe(candidates[0]);

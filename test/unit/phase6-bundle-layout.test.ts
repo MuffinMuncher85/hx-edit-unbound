@@ -29,7 +29,7 @@ function python(): { command: string; args: string[] } | null {
 }
 
 describe("Phase 6 bundle layout", () => {
-  it("stages the slim worker and tools without the legacy tree", () => {
+  it("stages the slim worker and tools", () => {
     const interpreter = python();
     if (!interpreter) return;
     const output = mkdtempSync(join(tmpdir(), "hx-bundle-layout-"));

@@ -3,7 +3,7 @@
 
 The desktop app's runtime is TypeScript. Python is carried only for the NAM audio/ML worker, its
 converter/training requirements and the pinned Floor tools, so the packaged app is self-contained:
-no system Python, no pip, no browser and no legacy Python session backend.
+no system Python, no pip, no browser and no Python session backend.
 
 Layout (the TypeScript locator and services read the same paths under Contents/Resources/backend):
 

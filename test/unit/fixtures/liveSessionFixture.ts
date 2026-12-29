@@ -1,4 +1,4 @@
-// A synthetic unit and its catalog for LiveSessionService tests, mirroring lib/legacy/tests/test_floor_live.py.
+// A synthetic unit and its catalog for LiveSessionService tests.
 
 import {
   MAGIC,

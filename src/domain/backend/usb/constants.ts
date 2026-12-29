@@ -1,4 +1,4 @@
-// Line 6 Helix USB wire constants, ported from lib/legacy/src/floor_usb.py.
+// Line 6 Helix USB wire constants, ported from the former Python backend.
 
 export const VID_LINE6 = 0x0e41;
 export const PRODUCTS: Readonly<Record<number, string>> = {

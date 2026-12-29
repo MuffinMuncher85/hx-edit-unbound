@@ -5,7 +5,7 @@ export const UI_ASSET_ENV = "HX_EDIT_UNBOUND_RENDERER";
 
 export interface UiAssetCandidateOptions {
   env?: Readonly<Record<string, string | undefined>>;
-  /** The legacy backend's source folder (lib/legacy/src). */
+  /** The backend source folder used to derive the fallback candidates. */
   moduleDir: string;
 }
 

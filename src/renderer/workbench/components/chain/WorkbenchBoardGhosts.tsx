@@ -5,22 +5,20 @@ import type { CSSProperties } from "react";
 import FallbackImage from "../../../shared/components/FallbackImage";
 import type { ChainDragState } from "../../hooks/useChainDrag";
 import type { LibraryDragModel } from "../../models";
-import type { BoardTile } from "../../board-models";
 
 export function BlockDragGhost({ drag }: { drag: Extract<ChainDragState, { kind: "block" }> }) {
-  const dragTile = drag.block as unknown as BoardTile;
   return createPortal(
     <div
       className={"ghost" + (drag.target ? " aimed" : "")}
       style={
         {
-          "--c": (dragTile.tint || []).join(" "),
+          "--c": drag.tint.join(" "),
           left: drag.x - drag.grabX + "px",
           top: drag.y - drag.grabY + "px",
         } as CSSProperties
       }
     >
-      <FallbackImage urls={dragTile.pictures} alt="" />
+      <FallbackImage urls={drag.pictures} alt="" />
     </div>,
     document.body,
   );

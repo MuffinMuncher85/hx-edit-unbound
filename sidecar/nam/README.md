@@ -36,9 +36,9 @@ sidecar/nam/
 
 `scripts/bundle-backend.py` copies the worker (without tests or the dev requirements), the
 converter, `requirements-train.txt` and the pinned Floor tools into `build/backend/`, which Electron
-packages as `Resources/backend/` (macOS: `Contents/Resources/backend/`). The bundle has no
-`lib/legacy/src` copy. In both layouts the server computes its root from its own file, finds its
-modules beside itself and uses `lib/nam/nam2ir.py` as the default converter.
+packages as `Resources/backend/` (macOS: `Contents/Resources/backend/`). In both layouts the server
+computes its root from its own file, finds its modules beside itself and uses `lib/nam/nam2ir.py` as
+the default converter.
 
 `convert` needs only the standard library and `lib/nam/`. `measure` additionally needs `numpy`,
 `sounddevice` and `soundfile`, and a connected Floor for the reamp path. `optimize` and `render` find

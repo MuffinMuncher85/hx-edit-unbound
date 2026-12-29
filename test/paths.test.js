@@ -18,7 +18,7 @@ function makeResources(folder) {
   return folder;
 }
 
-test("backendRoot is the staged bundle or the checkout root, never the retired lib/legacy tree", () => {
+test("backendRoot is the staged bundle or the checkout root", () => {
   const root = tempDir();
   assert.equal(paths.backendRoot({ packaged: false, root, env: {} }), root);
   const bundle = path.join(root, "build", "backend");

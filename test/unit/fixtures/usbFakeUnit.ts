@@ -1,4 +1,4 @@
-// A unit's side of the Line 6 MessagePort streams, mirroring lib/legacy/tests/test_floor_usb.py's FakeUnit.
+// A unit's side of the Line 6 MessagePort streams.
 
 import {
   F_DATA,

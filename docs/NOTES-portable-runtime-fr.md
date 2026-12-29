@@ -14,8 +14,7 @@ L'application installée contient deux parties distinctes :
   outils HX Unbound Floor de `lib/hx-unbound-floor/` (sous-module git) et, dans un paquet normal, un interpréteur
   Python autonome.
 
-Il n'y a pas de backend Python de session ou HTTP. `lib/legacy/src/` n'est plus copié dans le paquet ni utilisé par
-l'application, la construction ou les tests standard ; il reste une référence de développement non livrée.
+Il n'y a pas de backend Python de session ou HTTP.
 
 `scripts/bundle-backend.py` prépare `build/backend/` :
 
@@ -98,9 +97,8 @@ bash scripts/build-macos.sh
 python scripts/build-windows.py
 ```
 
-La suite Python standard est `sidecar/nam/tests` ; `lib/legacy/tests/test_floor_capture_set_contract.py` est un
-contrôle développeur facultatif qui demande `HX_EDIT_RES`. Il n'y a pas de mode de session Python forcé ni de backend
-HTTP à démarrer.
+La suite Python standard est `sidecar/nam/tests`. Il n'y a pas de mode de session Python forcé ni de backend HTTP à
+démarrer.
 
 Un build sans runtime, utile pour un poste de développement sans `uv` ou sans réseau :
 
