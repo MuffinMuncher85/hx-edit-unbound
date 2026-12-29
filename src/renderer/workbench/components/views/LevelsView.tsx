@@ -1,69 +1,8 @@
 import { useEffect, useState } from "react";
 import { useOptionalWorkbench } from "../../WorkbenchContext";
 import type { WorkbenchActions } from "../../WorkbenchFacade";
-import type { LevelsOption, LevelsRow, LevelsViewModel } from "../../view-models";
-
-function Seg({
-  options,
-  value,
-  onChange,
-  disabled,
-  title,
-}: {
-  options: LevelsOption[];
-  value: string;
-  onChange: (value: string) => void;
-  disabled?: boolean;
-  title?: string;
-}) {
-  return (
-    <div className="seg2" title={title}>
-      {options.map((option) => (
-        <button
-          key={option.value}
-          className={option.value === value ? "on" : ""}
-          disabled={disabled}
-          onClick={() => onChange(option.value)}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function OffsetStepper({ row, act }: { row: LevelsRow; act: Partial<WorkbenchActions> }) {
-  const [text, setText] = useState(row.offsetText);
-  useEffect(() => setText(row.offsetText), [row.offsetText]);
-  return (
-    <span
-      className={"stepper" + (row.offset ? " set" : "")}
-      title="Offset: louder or quieter than the target on purpose (a lead: +3). Remembered for the next scans of this preset; Undo does not change it."
-    >
-      <button disabled={row.offsetDisabled} onClick={() => act.levelOffsetStep?.(row.key, -0.5)}>
-        −
-      </button>
-      <input
-        value={text}
-        placeholder="0"
-        maxLength={5}
-        aria-label="Offset in dB"
-        disabled={row.offsetDisabled}
-        onChange={(event) => setText(event.target.value)}
-        onBlur={() => {
-          const value = parseFloat(String(text).replace(",", ".").replace("−", "-"));
-          act.levelOffset?.(row.key, Number.isFinite(value) ? value : 0);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") event.currentTarget.blur();
-        }}
-      />
-      <button disabled={row.offsetDisabled} onClick={() => act.levelOffsetStep?.(row.key, 0.5)}>
-        +
-      </button>
-    </span>
-  );
-}
+import type { LevelsOption, LevelsViewModel } from "../../view-models";
+import { LevelsAxis, LevelsOffsetStepper, LevelsProgress, LevelsRowTrack, LevelsSeg } from "./LevelsControls";
 
 interface LevelsViewProps {
   data?: LevelsViewModel;
@@ -114,7 +53,7 @@ export default function LevelsView({ data, actions }: LevelsViewProps = {}) {
         <aside className="ls">
           <div className="sg">
             <h5>Presets to scan</h5>
-            <Seg
+            <LevelsSeg
               options={scopeOptions}
               value={currentScope}
               disabled={model.running}
@@ -147,7 +86,7 @@ export default function LevelsView({ data, actions }: LevelsViewProps = {}) {
           </div>
           <div className="sg">
             <h5>Snapshots</h5>
-            <Seg
+            <LevelsSeg
               options={snapshotOptions}
               value={model.snapshots}
               disabled={model.running}
@@ -224,7 +163,7 @@ export default function LevelsView({ data, actions }: LevelsViewProps = {}) {
                 }}
               />
             </div>
-            <Seg
+            <LevelsSeg
               options={metricOptions}
               value={model.metric}
               disabled={model.running}
@@ -284,7 +223,7 @@ export default function LevelsView({ data, actions }: LevelsViewProps = {}) {
                   if (event.key === "Enter") event.currentTarget.blur();
                 }}
               />
-              <Seg
+              <LevelsSeg
                 options={metricOptions}
                 value={model.metric}
                 disabled={model.running}
@@ -293,28 +232,9 @@ export default function LevelsView({ data, actions }: LevelsViewProps = {}) {
               />
             </>
           ) : null}
-          <span className="lvprog">
-            <span className={model.progress.hint ? "note2" : ""}>{model.progress.text}</span>
-            {model.progress.fraction !== null && model.progress.fraction !== undefined ? (
-              <u>
-                <i style={{ width: model.progress.fraction + "%" }} />
-              </u>
-            ) : null}
-          </span>
+          <LevelsProgress progress={model.progress} />
         </div>
-        <div className="lax">
-          <span>{model.axis.title}</span>
-          <div className="tr">
-            {model.axis.ticks.map((tick, index) => (
-              <span key={index} className={(tick.target ? "tgt " : "") + "num"} style={{ left: tick.left + "%" }}>
-                {tick.text}
-              </span>
-            ))}
-          </div>
-          <span style={{ textAlign: "right" }}>Measured</span>
-          <span>Change → output Level</span>
-          {!half ? <span>Offset</span> : null}
-        </div>
+        <LevelsAxis axis={model.axis} half={half} />
         <div className="rows2">
           {model.groups.map((group) => (
             <div key={group.number} style={{ display: "contents" }}>
@@ -354,19 +274,7 @@ export default function LevelsView({ data, actions }: LevelsViewProps = {}) {
                     {row.labelMain}
                     {row.labelSmall ? <small>{row.labelSmall}</small> : null}
                   </span>
-                  <div className="tr" title={row.trackTitle || undefined}>
-                    {[0, 25, 50, 75, 100].map((left) => (
-                      <i key={left} className="gl" style={{ left: left + "%" }} />
-                    ))}
-                    {model.axis.targetLeft !== null ? (
-                      <i className="tl" style={{ left: model.axis.targetLeft + "%" }} />
-                    ) : null}
-                    {row.bar ? (
-                      <i className="bar3" style={{ left: row.bar.left + "%", width: row.bar.width + "%" }} />
-                    ) : null}
-                    {row.nowLeft !== null ? <i className="d0" style={{ left: row.nowLeft + "%" }} /> : null}
-                    {row.afterLeft !== null ? <i className="d1" style={{ left: row.afterLeft + "%" }} /> : null}
-                  </div>
+                  <LevelsRowTrack row={row} axis={model.axis} />
                   <span className="m num">{row.measured}</span>
                   <span className="ch num" title={row.changeTitle || undefined}>
                     {row.changeText}
@@ -374,7 +282,7 @@ export default function LevelsView({ data, actions }: LevelsViewProps = {}) {
                   </span>
                   {!half ? (
                     <span>
-                      <OffsetStepper row={row} act={act} />
+                      <LevelsOffsetStepper row={row} act={act} />
                     </span>
                   ) : null}
                 </div>

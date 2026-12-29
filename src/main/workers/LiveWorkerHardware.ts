@@ -1,0 +1,104 @@
+// Opens the USB editor/session and its slot service over an already connected transfer bridge.
+
+import fs from "node:fs/promises";
+import path from "node:path";
+
+import { loadMessagePack } from "../../domain/backend/catalog";
+import {
+  createLiveNativePort,
+  liveHlxSources,
+  LiveSessionService,
+  modelDefaults,
+  symbolEntries,
+} from "../../domain/backend/live";
+import { Editor } from "../../domain/backend/usb/editor";
+import type { LiveFloorService } from "../services/floor/LiveFloorService";
+import type { LiveNamConverter } from "../services/LiveLibraryConverter";
+import type { LiveLibraryService } from "../services/LiveLibraryService";
+import type { LiveToneHost } from "../services/LiveToneHost";
+import { LiveSlotService } from "../services/LiveSlotService";
+import { resourceText } from "./LiveWorkerSupport";
+import { UsbTransferBridge } from "./UsbTransferBridge";
+
+export interface LiveHardwareBuildOptions {
+  bridge: UsbTransferBridge;
+  loaded: Awaited<ReturnType<typeof import("../services/DemoCatalogLoader").loadDemoCatalog>>;
+  resources: string;
+  library: LiveLibraryService;
+  tone: LiveToneHost;
+  floor: LiveFloorService;
+  converter: LiveNamConverter | undefined;
+  saveSettings: (settings: Record<string, unknown>) => void;
+}
+
+async function createEditorSession(options: LiveHardwareBuildOptions): Promise<LiveSessionService> {
+  const trace = (line: string): void => console.error(line);
+  const editor = new Editor({ link: options.bridge, trace });
+  const symbols = symbolEntries(JSON.parse(await fs.readFile(path.join(options.resources, "Helix.sym"), "utf8")));
+  const definitions = loadMessagePack(await fs.readFile(path.join(options.resources, "HelixModelDefs.bin")), {
+    cleanStrings: true,
+  });
+  const native = createLiveNativePort({
+    sources: liveHlxSources((name) => resourceText(options.resources, name)),
+  });
+  return new LiveSessionService(options.loaded.catalog, {
+    ...options.loaded.options,
+    editor,
+    symbolEntries: symbols,
+    defaults: modelDefaults(definitions),
+    trace,
+    ports: {
+      library: options.library,
+      native,
+      tone: options.tone.port,
+      floor: options.floor,
+      settings: { save: options.saveSettings },
+    },
+  });
+}
+
+function createSlots(
+  session: LiveSessionService,
+  library: LiveLibraryService,
+  converter: LiveNamConverter | undefined,
+): LiveSlotService {
+  return new LiveSlotService({
+    host: session,
+    library,
+    ...(converter
+      ? {
+          converter: converter.converter,
+          processor: converter.processor,
+          converterPath: converter.converterPath,
+          requirementsPath: converter.requirementsPath,
+          env: converter.env,
+        }
+      : {}),
+  });
+}
+
+export async function buildLiveHardware(
+  options: LiveHardwareBuildOptions,
+): Promise<{ session: LiveSessionService; slots: LiveSlotService }> {
+  const session = await createEditorSession(options);
+  return { session, slots: createSlots(session, options.library, options.converter) };
+}
+
+export async function startLiveHardware(
+  options: Omit<LiveHardwareBuildOptions, "bridge">,
+): Promise<{ bridge: UsbTransferBridge; session: LiveSessionService; slots: LiveSlotService }> {
+  const bridge = new UsbTransferBridge();
+  try {
+    bridge.connect();
+    bridge.purge(0.3);
+    const hardware = await buildLiveHardware({ ...options, bridge });
+    return { bridge, ...hardware };
+  } catch (error) {
+    try {
+      bridge.close();
+    } catch {
+      // The transfer worker may already be gone.
+    }
+    throw error;
+  }
+}

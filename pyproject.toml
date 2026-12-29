@@ -1,4 +1,4 @@
-# The Python side's project configuration. The suite is lib/legacy/tests; the other checkouts under lib/ keep their own
-# tests (and their own pyproject files) and must not be collected with it.
+# The standard Python suite is the slim NAM worker under sidecar/nam/tests. The legacy oracle tests are
+# developer reference only and are not part of the standard gate.
 [tool.pytest.ini_options]
-testpaths = ["lib/legacy/tests"]
+testpaths = ["sidecar/nam/tests"]

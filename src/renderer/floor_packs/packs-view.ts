@@ -1,8 +1,8 @@
 // Pure view model for the Art packs tab: the one sentence, the choice, the table and its asks.
 
-import { CHOICES, GEAR, GROUPS, PACKS, list, mb, plural, provenance, sendTime, slotWords } from "./words";
-import { floorCell, pcCell } from "./cells";
-import { sheetView } from "./connection";
+import { CHOICES, GEAR, list, mb, plural, provenance, sendTime, slotWords } from "./words";
+import { confirmationCard } from "./packs-confirm";
+import { packsResult } from "./packs-result";
 import type {
   ActionModel,
   ArtLocal,
@@ -16,7 +16,6 @@ import type {
   PackRow,
   PcPack,
   SendsState,
-  ViewRow,
 } from "./types";
 
 // The view of a state: every word, each button's ask. local: this page's own {confirm, sheet, changed, applyAsk}.
@@ -333,30 +332,8 @@ export function packsView(s?: FloorState | null, local?: ArtLocal | null): Packs
   if ((s.notes || []).includes("names"))
     card.note =
       "Your Floor was built with " + (f.names === "real" ? "real" : "Helix") + " names. It can’t switch them yet.";
-  if (local.applyAsk) {
-    card = {
-      title: "Apply now?",
-      confirm: true,
-      line: "HX Edit closes for a few seconds while your Floor takes the look, then opens again by itself.",
-      line2: "Save your preset first.",
-      primary: { do: "apply", label: "Close HX Edit and apply" },
-      quiet: { do: "cancel", label: "Not now" },
-    };
-  }
-  if (local.confirm) {
-    card = {
-      title: "Update your Floor?",
-      confirm: true,
-      line:
-        what() +
-        " go to the Floor. It takes " +
-        (sends.minutes ? "about " + sends.minutes + " minutes" : "a while") +
-        ", because the Floor’s USB link is slow. Until it finishes, the Floor shows no gear pictures. When it’s done, turn your Floor off and on to see them.",
-      line2: "HX Edit has to close while it runs, and opens again by itself. Save your preset first.",
-      primary: { do: "send", label: "Close HX Edit and send" },
-      quiet: { do: "cancel", label: "Not now" },
-    };
-  }
+  const confirmation = confirmationCard(local, what(), sends.minutes);
+  if (confirmation) card = confirmation;
 
   // Show gear as: four choices, one setting (the names and the pictures together)
   const picked = local.choice || choice; // (a click shows at once; the launcher's state follows)
@@ -367,37 +344,5 @@ export function packsView(s?: FloorState | null, local?: ArtLocal | null): Packs
       : "One choice for names and pictures, in HX Edit and on the Floor.",
   };
 
-  // The table
-  const floorHead = provenance(f);
-  const tableRows: ViewRow[] = rows.map((r) => {
-    const pack: readonly [string, string, string] = PACKS[r.id] || [r.id, "", "ap-r3d"];
-    const [title, words, thumb] = pack;
-    const blurb = r.id === "capture-set" ? (r.count || 108) + words : words;
-    const tag =
-      r.kind === "gear" && r.in_use
-        ? r.pc && r.pc.state === "not-downloaded"
-          ? "In use · not downloaded"
-          : "In use"
-        : "";
-    return {
-      id: r.id,
-      group: GROUPS[r.group || ""] || "",
-      title,
-      blurb,
-      thumb,
-      tag,
-      pc: pcCell(r),
-      floor: floorCell(r, f, { canSend, capReady }),
-    };
-  });
-  return {
-    card,
-    choice: choiceView,
-    rows: tableRows,
-    floorHead,
-    foot: "Real gear comes from HX Unbound Art, Gear art for captures from HX Edit Unbound. Nothing downloads until you ask.",
-    check: { do: "check", label: "Check the Floor again", disabled: !canRead },
-    sheet: local.sheet ? sheetView(s) : null,
-    busy: downloading,
-  };
+  return packsResult({ rows, f, canSend, capReady, canRead, local, state: s, card, choiceView, downloading });
 }

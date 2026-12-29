@@ -15,7 +15,7 @@ model pictures are now the app's own generated renders (see [Bundled model art](
 | Live USB editing                             | `Helix.sym`, plus `HelixModelDefs.bin` for parameter defaults                                        | Live editing                         |
 | macOS USB link                               | `HX Edit.app/Contents/MacOS/libusb-1.0.0.dylib`                                                      | Live editing on macOS                |
 | Windows USB link                             | The Line 6 USB driver installed by HX Edit                                                           | Live editing on Windows              |
-| `.hlx` import/export                         | `HX_ModelCatalog.json`, the 19 `.models` files and `Helix.sym` via the built-in Python converter     | Only when using `.hlx` import/export |
+| `.hlx` import/export                         | `HX_ModelCatalog.json`, the 19 `.models` files and `Helix.sym` via the built-in TypeScript converter | Only when using `.hlx` import/export |
 | Floor look / Art packs / Send / Apply        | `HX_ModelCatalog.json`, `Helix.sym`, and directory listings from `icons_models` and `icons_category` | Only for the Floor tools             |
 
 The app asks for HX Edit's `res` folder once and remembers it in its own `desktop.json`; it also accepts a copied
@@ -25,8 +25,7 @@ the macOS libusb is about 309 KiB, and the `.hlx` metadata adds about 2.3 MiB. T
 ## Required at startup
 
 The main process calls `paths.findResources()` and only continues when the folder contains these three files
-([main.js](../src/main/main.js), [hx_resources.py](../lib/legacy/src/hx_resources.py), and
-[paths.js](../src/main/services/paths.js)):
+([paths.ts](../src/main/services/paths.ts), [hxResources.ts](../src/domain/backend/catalog/hxResources.ts)):
 
 - `HelixModelDefs.bin` — model and parameter definitions, including defaults and DSP load figures.
 - `HX_ModelCatalog.bin` — the model/category tree HX Edit presents.
@@ -38,11 +37,11 @@ demo. The values are tied to HX Edit 3.82: in particular, model IDs are position
 ## Required for live USB
 
 - `Helix.sym` — the model symbol table. Its index is the model ID the Floor uses, and each entry supplies the
-  parameter names. [floor_live.py](../lib/legacy/src/floor_live.py) loads it for the live session. It is not part of the
+  parameter names. The TypeScript live session reads it under `src/domain/backend/live/`. It is not part of the
   three-file startup check; without it the live session fails and the app falls back to the demo.
 - `HelixModelDefs.bin` — already required at startup; the live session also reads its per-parameter defaults.
-- On macOS, `HX Edit.app/Contents/MacOS/libusb-1.0.0.dylib` — [floor_usb.py](../lib/legacy/src/floor_usb.py) looks for
-  it beside the selected resource folder's parent (`<res>/../MacOS/libusb-1.0.0.dylib`) and has no fallback.
+- On macOS, `HX Edit.app/Contents/MacOS/libusb-1.0.0.dylib` — the Node USB layer looks for it beside the selected
+  resource folder's parent (`<res>/../MacOS/libusb-1.0.0.dylib`) and has no fallback.
 - On Windows, the Line 6 USB driver installed by HX Edit. The app uses its bundled `libusb-package` DLL, but the
   system driver is still an HX Edit install requirement.
 
@@ -50,8 +49,8 @@ demo. The values are tied to HX Edit 3.82: in particular, model IDs are position
 
 ### `.hlx` import/export
 
-The built-in Python converter reads this JSON catalog from the HX Edit resource folder (the `.bin` files used by the
-Python startup path are not needed for conversion):
+The built-in TypeScript converter reads this JSON catalog from the HX Edit resource folder (the `.bin` startup files
+are not needed for conversion):
 
 - `HX_ModelCatalog.json`
 - the 19 `.models` files: `amp.models`, `cab.models`, `cabmicirs.models`, `cabmicirswithpan.models`,
@@ -64,17 +63,17 @@ Without them `.hlx` export/import fails; the rest of the Workbench is unaffected
 
 ### Floor look / Art packs / Send / Apply
 
-[floor_send.py](../lib/legacy/src/floor_send.py) requires a valid HX Edit `res` folder to enable the Floor tools. It
-passes `HX_EDIT_RES` to the bundled `hx-unbound-floor` tools. Their
+`src/main/services/floor/FloorReadiness.ts` requires a valid HX Edit `res` folder to enable the Floor tools. It
+passes `HX_EDIT_RES` to the pinned `hx-unbound-floor` tools. Their
 [art_map.py](../lib/hx-unbound-floor/helix-floor/floor/art_map.py) still reads:
 
 - `HX_ModelCatalog.json` and `Helix.sym` for model IDs and categories
 - directory listings from `icons_models` and `icons_category` for picture names
 
-For the normal model set, `floor_send.models_folder()` builds its folder from the app's own `hxedit` renders (or an
-optional real-gear/full-size pack) and passes it to the tools as `HX_ART_DIR`; it does not copy HX Edit's
+For the normal model set, `src/main/services/floor/FloorModelFolder.ts` builds the folder from the app's own
+`hxedit` renders (or an optional real-gear/full-size pack) and passes it to the tools; it does not copy HX Edit's
 `icons_models`. HX Edit's stock strips are still used for the six input/output strip files that have no `hxedit`
-replacement unless the optional full-size pack is present. The bundled tool also still enumerates the two HX Edit
+replacement unless the optional full-size pack is present. The pinned tool also still enumerates the two HX Edit
 icon folders to build its ID-to-picture map. Removing HX Edit for Floor Art requires precomputing that map (or
 teaching the tool to use the app's own filenames) first.
 
@@ -87,8 +86,8 @@ It contains 427 PNGs with the same filenames as HX Edit's non-input/output stock
 the [image-set README](../src/renderer/images/helix_model_icons/README.md). Optional larger renders still
 come from the same own art pack, not from HX Edit.
 
-[focus_view.py](../lib/legacy/src/focus_view.py) no longer takes an HX Edit resource path when choosing picture
-folders: its model folder is always the bundled set. HX Edit's `icons_models` and any prepared
+The TypeScript Focus view takes no HX Edit resource path when choosing picture folders: its model folder is always the
+bundled set. HX Edit's `icons_models` and any prepared
 `icons_models_3d` are not used for the normal Workbench or Focus pages. The app's capture icons, model-chain
 pictures and Floor backgrounds are likewise its own assets.
 
@@ -109,6 +108,6 @@ pictures and Floor backgrounds are likewise its own assets.
 3. For macOS live USB, use the bundled `libusb-package` on macOS too (the code currently uses it only on Windows), or
    bundle libusb separately. The Windows Line 6 driver needs its own distribution plan.
 4. For Floor Art, precompute the model-ID-to-picture map or teach the Floor tool to enumerate the app's own model-art
-   folder; remove the HX Edit check from `floor_send.readiness()` and the `HX_EDIT_RES` environment it sets.
+   folder; remove the HX Edit check from `FloorReadiness` and the `HX_EDIT_RES` environment it sets.
 
 [FLOOR-SETUP.md](FLOOR-SETUP.md) describes the current install requirement from a player's point of view.

@@ -3,12 +3,12 @@ import { describe, expect, it } from "vitest";
 import { chooseSessionMode } from "../../src/main/app/SessionMode";
 
 describe("session mode selection", () => {
-  it("honours explicit TypeScript demo and Python overrides", async () => {
+  it("honours the explicit TypeScript demo override and ignores the retired Python selectors", async () => {
     const detect = async (): Promise<null> => null;
     await expect(chooseSessionMode({ HX_UNBOUND_TS_DEMO: "1" }, detect)).resolves.toMatchObject({ mode: "ts-demo" });
-    await expect(chooseSessionMode({ HX_UNBOUND_TS_DEMO: "0" }, detect)).resolves.toMatchObject({ mode: "python" });
+    await expect(chooseSessionMode({ HX_UNBOUND_TS_DEMO: "0" }, detect)).resolves.toMatchObject({ mode: "ts-demo" });
     await expect(chooseSessionMode({ HX_UNBOUND_FORCE_PYTHON: "1" }, detect)).resolves.toMatchObject({
-      mode: "python",
+      mode: "ts-demo",
     });
   });
 

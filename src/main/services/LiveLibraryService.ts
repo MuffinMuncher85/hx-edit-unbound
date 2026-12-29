@@ -172,7 +172,7 @@ export class LiveLibraryService implements LiveLibraryPort {
   }
 
   async close(): Promise<void> {
-    this.slots?.close?.();
+    await this.slots?.close?.();
     this.slots = null;
     await this.closer?.();
   }

@@ -159,7 +159,7 @@ describe("helix catalog metadata", () => {
 
 describe("helix blob codec and snapshots", () => {
   const synthetic = new Uint8Array(fixture("helix-synthetic.bin"));
-  const real = new Uint8Array(readFileSync(resolve("lib/legacy/tests/fixtures/hx_proto_preset.bin")));
+  const real = new Uint8Array(readFileSync(resolve("test/fixtures/hx_proto_preset.bin")));
 
   it("decodes and re-encodes the synthetic blob byte for byte", () => {
     const decoded = decode(synthetic);

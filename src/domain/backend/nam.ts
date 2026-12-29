@@ -84,6 +84,32 @@ export interface NamMeasureOutput {
   [key: string]: unknown;
 }
 
+export interface NamLevelReadyInput {
+  [key: string]: unknown;
+}
+
+export interface NamLevelReadyOutput {
+  ok: boolean;
+  error?: string;
+  [key: string]: unknown;
+}
+
+export interface NamLevelRecordInput {
+  seconds?: number;
+  keepPath?: string;
+  [key: string]: unknown;
+}
+
+export interface NamLevelRecordOutput {
+  ok: boolean;
+  peak?: number;
+  playing?: number;
+  kept?: boolean;
+  path?: string;
+  error?: string;
+  [key: string]: unknown;
+}
+
 export interface NamJobProgress {
   jobId: string;
   stage?: string;
@@ -102,6 +128,8 @@ export interface INamProcessor {
   optimize(input: NamOptimizeInput, options?: NamJobOptions): Promise<NamOptimizeOutput>;
   render(input: NamRenderInput, options?: NamJobOptions): Promise<NamRenderOutput>;
   measure(input: NamMeasureInput, options?: NamJobOptions): Promise<NamMeasureOutput>;
+  levelReady(input?: NamLevelReadyInput, options?: NamJobOptions): Promise<NamLevelReadyOutput>;
+  levelRecord(input: NamLevelRecordInput, options?: NamJobOptions): Promise<NamLevelRecordOutput>;
   toolsDownload(input: NamToolsDownloadInput, options?: NamJobOptions): Promise<NamToolsOutput>;
   cancel(jobId: string): void;
   dispose(): Promise<void>;

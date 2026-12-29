@@ -57,7 +57,7 @@ blocks. This is why both are needed for the intended setup.
 2. Connect the Floor by USB and switch it on.
 3. Start **HX Edit Unbound**.
 
-The app always starts its backend in live mode. With the unit reachable it opens the preset that is on the Floor and
+The app starts its TypeScript live session when the unit answers on USB. With the unit reachable it opens the preset that is on the Floor and
 the banner at the top of the Workbench shows something like:
 
 ```
@@ -77,15 +77,18 @@ The top-bar Save button in this Electron build runs preset-JSON export instead.
 - **Save is a flash write.** The app asks before saving to the preset's stored slot. Undo in the Workbench does not
   undo a saved preset.
 - **The live session now manages the NAM/IR slots.** Library reads/verifies the 128 User IR slots and installs,
-  previews or clears captures; Bypass and controllers edits assignments; Levels and the version optimizer are wired.
-  The Pedal/Light blocks need firmware that declares them. A TONE3000 selection opens the site in your browser.
+  previews or clears captures; Bypass and controllers edits assignments; Levels, A/B Hear and the version optimizer
+  are wired. Floor look/Art packs use the pinned HX Unbound Floor tool under a hardware lease while the app stays
+  open; a transfer still needs the firmware builder's `.live.json` developer file. The Pedal/Light blocks need
+  firmware that declares them. A TONE3000 selection opens the site in your browser.
 - **The offline demo is still an in-memory sample.** Its preset, seeded capture library and edits are not the live
-  unit's data, and it does not run the live IR scan, Levels or the training jobs.
+  unit's data, and it does not run the live IR scan, Levels, A/B Hear or the training jobs.
 - **Close HX Edit before the app, not after.** Both programs use the same USB interface on interface 0.
 - **Logs and the remembered catalog folder** are under `~/Library/Application Support/HX Edit Unbound/` on macOS and
   `%APPDATA%\HX Edit Unbound\` on Windows.
-- **Developer builds** can override the catalog folder with `HX_EDIT_UNBOUND_RESOURCES` and the Python interpreter
-  with `HX_EDIT_UNBOUND_PYTHON`. The normal packaged app bundles its own Python.
+- **Developer builds** can override the catalog folder with `HX_EDIT_UNBOUND_RESOURCES` and the NAM sidecar/Floor-tool
+  Python interpreter with `HX_EDIT_NAM_PYTHON` or `HX_EDIT_UNBOUND_PYTHON`. The normal packaged app bundles its own
+  Python for the sidecar and Floor tool.
 
 ## 6. If the live session does not open
 

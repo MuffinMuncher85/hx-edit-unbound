@@ -13,12 +13,13 @@ import {
   NAM_TINT,
   NEUTRAL,
   pictureUrl,
-  quoteComponent,
   tint,
   type FocusAssignment,
   type FocusHost,
   type ModelParameter,
 } from "./focusParameters";
+import { addCaptureGallery, capturePicturesOf, type FocusPicture } from "./focusPictures";
+export type { FocusPicture } from "./focusPictures";
 import { modelRenderEntries } from "./namModelDefinitions";
 import { NAM_ENGINES, realGearPictureName } from "./namCatalog";
 
@@ -63,12 +64,6 @@ export interface FocusList {
   name: string;
   tint: number[];
   folders: FocusListShelf[];
-}
-
-export interface FocusPicture {
-  name: string;
-  group: string;
-  urls: string[];
 }
 
 export interface FocusCatalog {
@@ -297,28 +292,6 @@ function tileOf(
     return fromFolder || listed.get(entry.id)?.entry || {};
   }
   return entry;
-}
-
-function capturePicturesOf(folders: Partial<Record<FocusHost, string>>): string[] {
-  const pictures: string[] = [];
-  for (const host of ["capturesfull", "captures"] as const) {
-    if (!folders[host]) continue;
-    pictures.push(pictureUrl(host, "{icon}.png").replace("%7Bicon%7D", "{icon}"));
-  }
-  return pictures;
-}
-
-function addCaptureGallery(gallery: Record<string, FocusPicture>, pictures: string[], icons: readonly string[]): void {
-  if (pictures.length === 0) return;
-  for (const icon of icons) {
-    const words = icon.replaceAll("_", " ");
-    const name = `${words.charAt(0).toUpperCase()}${words.slice(1).toLowerCase()}`;
-    gallery[`capture:${icon}`] = {
-      name,
-      group: "NAM",
-      urls: pictures.map((url) => url.replace("{icon}", quoteComponent(icon))),
-    };
-  }
 }
 
 /** focus_view.catalog(): the model table, picker lists, controls, scenes, pictures and NAM kinds. */

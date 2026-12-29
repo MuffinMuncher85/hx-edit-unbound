@@ -1,4 +1,3 @@
-import { createPortal } from "react-dom";
 import type { CSSProperties, ReactNode } from "react";
 import FallbackImage from "../../../shared/components/FallbackImage";
 import { WORKBENCH_NOTE_GAP, workbenchNoteRoom } from "../../../../domain/workbench/index";
@@ -6,45 +5,12 @@ import { useChainDrag } from "../../hooks/useChainDrag";
 import { useOptionalWorkbench } from "../../WorkbenchContext";
 import type { LibraryDragModel } from "../../models";
 import type { WorkbenchActions } from "../../WorkbenchFacade";
-import type {
-  BoardEndpoint,
-  BoardMeter,
-  BoardModel,
-  BoardNode,
-  BoardPath,
-  BoardPreview,
-  BoardStage,
-  BoardTile,
-} from "../../board-models";
+import type { BoardEndpoint, BoardModel, BoardNode, BoardPath, BoardPreview, BoardTile } from "../../board-models";
+import { BOARD_JACK, BOARD_MIX, BOARD_SPLIT, boardGeometry } from "./WorkbenchBoardChrome";
+import { FlowHead, StageHead } from "./WorkbenchBoardHeads";
+import { BlockDragGhost, LibraryDragGhost } from "./WorkbenchBoardGhosts";
 
-const X0 = 74,
-  R = 14;
-const JACK =
-  '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16h8"/><rect x="12" y="12" width="10" height="8" rx="2"/><path d="M22 14.5h4.5M22 17.5h4.5"/><path d="M4 16c0-6 4-9 9-9"/></svg>';
-const SPLIT =
-  '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h4l4-4h4M6 8l4 4h4"/></svg>';
-const MIX =
-  '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 8h-4L6 4H2M10 8l-4 4H2"/></svg>';
-const FLOOR =
-  '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="2" y="6" width="16" height="9" rx="1.5"/><circle cx="6" cy="12" r="1"/><circle cx="10" cy="12" r="1"/><circle cx="14" cy="12" r="1"/><path d="M5 8.5h6"/></svg>';
-const PIN =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3-1-6z"/><path d="M12 15v5"/></svg>';
-
-interface Geometry {
-  width: number;
-  end: number;
-  step: number;
-  tile: number;
-  px(k: number): number;
-  gap(k: number): number;
-}
-
-function geometry(width: number): Geometry {
-  const end = Math.max(X0 + 8 * 90, width - 74),
-    step = (end - X0) / 8,
-    tile = Math.min(105, step - 18);
-  return { width, end, step, tile, px: (k) => X0 + step * k + (step - tile) / 2, gap: (k) => X0 + step * k };
-}
+const R = 14;
 
 function PreviewBanner({
   preview,
@@ -99,53 +65,6 @@ function PreviewBanner({
   );
 }
 
-function FlowHead({ dsp }: { dsp: Array<BoardMeter | null | undefined> }) {
-  return (
-    <div className="flowhead">
-      <span>Signal flow</span>
-      <span className="sp" />
-      {[0, 1].map((k) => (
-        <span key={k} className="dspm">
-          DSP {k + 1} <b className="num">{dsp[k] ? dsp[k].share + "%" : "—"}</b>
-          {dsp[k] ? (
-            <span className={"meter " + (dsp[k].level || "")}>
-              <i style={{ width: Math.min(100, dsp[k].share) + "%" }} />
-            </span>
-          ) : null}
-        </span>
-      ))}
-    </div>
-  );
-}
-
-function StageHead({ stage, actions }: { stage: BoardStage | null; actions: Partial<WorkbenchActions> }) {
-  if (!stage) return null;
-  return (
-    <div className="stagehead">
-      <button
-        className="glassbtn"
-        title="The scene behind the gear: Floor look (this preset’s own, else its kind’s default)"
-        onClick={() => actions.chainScene?.()}
-      >
-        <span style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: FLOOR }} />
-        Scene: {stage.name || "none"}
-      </button>
-      <button
-        className={"glassbtn scenepin" + (stage.pinned ? " on" : "")}
-        aria-pressed={stage.pinned}
-        aria-label="One scene for this preset"
-        title={
-          stage.pinned
-            ? "One scene for this preset. Click to let the scene follow the picked block."
-            : "The scene follows the picked block. Click to keep one scene for this preset."
-        }
-        onClick={() => actions.chainToggleScenePin?.()}
-        dangerouslySetInnerHTML={{ __html: PIN }}
-      />
-    </div>
-  );
-}
-
 interface WorkbenchBoardProps {
   data?: BoardModel;
   actions?: Partial<WorkbenchActions>;
@@ -165,7 +84,7 @@ export default function WorkbenchBoard({ data: given, actions, ask }: WorkbenchB
   if (!model) return <section className="board" id="board" aria-label="Signal chain" />;
   const data = model;
   const { layout, width, sizes } = data;
-  const g = geometry(width);
+  const g = boardGeometry(width);
   const branchY = sizes.YA + 44;
   const nowKey = data.nowKey;
   const dragging = !!drag || !!libraryDrag;
@@ -285,7 +204,7 @@ export default function WorkbenchBoard({ data: given, actions, ask }: WorkbenchB
       >
         <span
           style={{ display: "contents", transform: right ? "scaleX(-1)" : undefined }}
-          dangerouslySetInnerHTML={{ __html: JACK }}
+          dangerouslySetInnerHTML={{ __html: BOARD_JACK }}
         />
         <div className="strip">{end.name || "—"}</div>
       </button>
@@ -302,7 +221,7 @@ export default function WorkbenchBoard({ data: given, actions, ask }: WorkbenchB
         title={
           (which === "split" ? block.name : "Mixer") + ": click for its settings, drag it left or right along the path."
         }
-        dangerouslySetInnerHTML={{ __html: which === "split" ? SPLIT : MIX }}
+        dangerouslySetInnerHTML={{ __html: which === "split" ? BOARD_SPLIT : BOARD_MIX }}
         onPointerDown={(event) => beginNode(event, p, which)}
         onClick={() => {
           if (!justDragged.current) act.chainSelect?.({ dsp: p.dsp, id: which });
@@ -415,46 +334,8 @@ export default function WorkbenchBoard({ data: given, actions, ask }: WorkbenchB
       {layout === "stage" ? <StageHead stage={data.stage} actions={act} /> : null}
       {layout === "classicplus" ? <FlowHead dsp={data.dsp} /> : null}
       {paths}
-      {drag &&
-        drag.kind === "block" &&
-        (() => {
-          const dragTile = drag.block as unknown as BoardTile;
-          return createPortal(
-            <div
-              className={"ghost" + (drag.target ? " aimed" : "")}
-              style={
-                {
-                  "--c": (dragTile.tint || []).join(" "),
-                  left: drag.x - drag.grabX + "px",
-                  top: drag.y - drag.grabY + "px",
-                } as CSSProperties
-              }
-            >
-              <FallbackImage urls={dragTile.pictures} alt="" />
-            </div>,
-            document.body,
-          );
-        })()}
-      {libraryDrag &&
-        createPortal(
-          <div
-            className={"ghost" + (libraryDrag.target ? " aimed" : "")}
-            style={
-              {
-                "--c": (libraryDrag.tint || []).join(" "),
-                left: (libraryDrag.x ?? 0) - 46 + "px",
-                top: (libraryDrag.y ?? 0) - 46 + "px",
-              } as CSSProperties
-            }
-          >
-            {libraryDrag.which === "captures" ? (
-              <FallbackImage urls={libraryDrag.pictureUrls} alt="" />
-            ) : (
-              <span className="irwave" dangerouslySetInnerHTML={{ __html: libraryDrag.irIcon || "" }} />
-            )}
-          </div>,
-          document.body,
-        )}
+      {drag && drag.kind === "block" ? <BlockDragGhost drag={drag} /> : null}
+      {libraryDrag ? <LibraryDragGhost drag={libraryDrag} /> : null}
     </section>
   );
 }

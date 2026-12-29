@@ -1,207 +1,21 @@
 // The library view's Floor slots tab: slot filters, the 1-127 list, preview slot 128 and the selected slot detail.
 
-import type { ReactNode } from "react";
-import FallbackImage from "../../../../shared/components/FallbackImage";
-import { workbenchFreeRanges, workbenchSlotUsers, workbenchUnusedVersions } from "../../../../../domain/workbench";
 import type { WorkbenchActions } from "../../../WorkbenchFacade";
+import { workbenchSlotUsers, workbenchUnusedVersions } from "../../../../../domain/workbench";
 import type {
   LibraryDialogRow,
   LibraryDialogState,
   LibraryPreview,
   LibraryResolvedModel,
-  LibrarySlotFilter,
   LibrarySlotUser,
   LibrarySlotView,
 } from "./libraryTypes";
-import {
-  SEARCH,
-  TICK,
-  buildLibrarySlotRows,
-  dateOf,
-  loadedPresetOf,
-  number3,
-  slotCounting,
-  versionInfo,
-} from "./libraryModel";
+import { SEARCH, buildLibrarySlotRows, dateOf, loadedPresetOf, slotCounting } from "./libraryModel";
+import { FILTER_KEYS, FILTER_LABELS, SHOWS } from "./librarySlotFilters";
+import type { FilterKey } from "./librarySlotFilters";
 import LibraryMeter from "./LibraryMeter";
-
-const FILTER_KEYS = ["all", "captures", "irs", "free", "here", "none", "spare"] as const;
-type FilterKey = (typeof FILTER_KEYS)[number];
-const FILTER_LABELS: Record<FilterKey, string> = {
-  all: "In use",
-  captures: "Captures",
-  irs: "IRs",
-  free: "Free",
-  here: "This preset",
-  none: "None found",
-  spare: "Unused versions",
-};
-type SlotShow = (row: LibrarySlotView) => boolean;
-const SHOWS: Record<FilterKey, SlotShow> = {
-  all: () => true,
-  captures: (row) => row.kind === "capture",
-  irs: (row) => row.kind === "ir",
-  free: () => false,
-  here: (row) => row.here,
-  none: (row) => !row.here && !row.users.length,
-  spare: (row) => workbenchUnusedVersions([row]).length > 0,
-};
-const slotShow = (filter: string): SlotShow => SHOWS[filter as FilterKey] || SHOWS.all;
-
-function slotBadge(row: LibrarySlotView): [string, string] {
-  if (workbenchUnusedVersions([row]).length) return ["Unused version", "spare"];
-  if (row.here) return ["This preset" + (row.users.length ? " + " + row.users.length + " more" : ""), "now"];
-  return [row.users.length ? row.users.length + " preset" + (row.users.length === 1 ? "" : "s") : "None found", ""];
-}
-
-function FreeRangeRow({ from, to }: { from: number; to: number }) {
-  return (
-    <div className="free">
-      <span>{from === to ? "Slot " + from + " is free" : "Slots " + from + " to " + to + " are free"}</span>
-      <span>
-        {to - from + 1} slot{to === from ? "" : "s"}
-      </span>
-    </div>
-  );
-}
-
-function SlotRow({
-  row,
-  selected,
-  checked,
-  clearing,
-  act,
-  openDialog,
-}: {
-  row: LibrarySlotView;
-  selected: boolean;
-  checked: Set<number>;
-  clearing: Set<number>;
-  act: Partial<WorkbenchActions>;
-  openDialog: (dialog: LibraryDialogState) => void;
-}) {
-  const [words, cls] = slotBadge(row);
-  const version = versionInfo(row.version);
-  return (
-    <div className={"r" + (selected ? " on" : "")} onClick={() => act.libSet?.({ slotSelected: row.slot })}>
-      <span
-        className={"chk" + (checked.has(row.slot) ? " on" : "") + (row.here ? " off" : "")}
-        title={row.here ? "The loaded preset uses this slot" : "Select it to clear it with others"}
-        onClick={(event) => {
-          event.stopPropagation();
-          if (row.here) return;
-          act.libToggleCheck?.(row.slot);
-        }}
-      >
-        {checked.has(row.slot) ? (
-          <span style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: TICK }} />
-        ) : null}
-      </span>
-      <span className="no">{row.slot}</span>
-      <FallbackImage urls={row.pictureUrls} small loading="lazy" alt="" />
-      <b>{row.name}</b>
-      <span className="kind">
-        <i style={{ background: row.kind === "ir" ? "#f23091" : "#b070e0" }} />
-        {row.kind === "ir" ? "IR" : "Capture" + (version && row.version !== "original" ? " · " + version.name : "")}
-      </span>
-      <span
-        className={"use " + cls}
-        title={[row.here ? "The loaded preset" : "", ...row.users.map((user) => number3(user.preset) + " " + user.name)]
-          .filter(Boolean)
-          .join("\n")}
-      >
-        {words}
-      </span>
-      <button
-        className="btn sm"
-        disabled={row.here || clearing.size > 0}
-        title={
-          row.here
-            ? "The loaded preset uses this slot: load another preset to clear it (as HX Edit’s own Clear)"
-            : "Take it off the Floor (asks first)"
-        }
-        onClick={(event) => {
-          event.stopPropagation();
-          openDialog({ kind: "clear", rows: [row] });
-        }}
-      >
-        {clearing.has(row.slot) ? "Clearing…" : "Clear…"}
-      </button>
-    </div>
-  );
-}
-
-function buildSlotList(
-  slotRows: LibrarySlotView[],
-  slot: LibrarySlotFilter,
-  q: string,
-  match: (row: LibrarySlotView) => boolean,
-  checked: Set<number>,
-  clearing: Set<number>,
-  act: Partial<WorkbenchActions>,
-  openDialog: (dialog: LibraryDialogState) => void,
-): ReactNode[] {
-  const ranges = workbenchFreeRanges(slotRows.map((row) => row.slot));
-  const starts = new Map(ranges.map(([from, to]) => [from, to]));
-  const list: ReactNode[] = [];
-  const addFree = (number: number, to: number): void => {
-    if (!q && ["all", "free"].includes(slot.filter))
-      list.push(<FreeRangeRow key={"free" + number} from={number} to={to} />);
-  };
-  for (let number = 1; number <= 127; number++) {
-    const to = starts.get(number);
-    if (to !== undefined) {
-      addFree(number, to);
-      number = to;
-      continue;
-    }
-    const row = slotRows.find((item) => item.slot === number);
-    if (!row || slot.filter === "free" || !match(row)) continue;
-    list.push(
-      <SlotRow
-        key={row.slot}
-        row={row}
-        selected={row.slot === slot.selected}
-        checked={checked}
-        clearing={clearing}
-        act={act}
-        openDialog={openDialog}
-      />,
-    );
-  }
-  return list;
-}
-
-function SlotList({
-  model,
-  slotRows,
-  checked,
-  clearing,
-  act,
-  openDialog,
-}: {
-  model: LibraryResolvedModel;
-  slotRows: LibrarySlotView[];
-  checked: Set<number>;
-  clearing: Set<number>;
-  act: Partial<WorkbenchActions>;
-  openDialog: (dialog: LibraryDialogState) => void;
-}) {
-  const slot = model.slot;
-  const activeShow = slotShow(slot.filter === "free" ? "all" : slot.filter);
-  const q = slot.query || "";
-  const match = (row: LibrarySlotView): boolean =>
-    (!q || row.name.toLowerCase().includes(q) || String(row.slot) === q) && activeShow(row);
-  const list = buildSlotList(slotRows, slot, q, match, checked, clearing, act, openDialog);
-  return (
-    <>
-      {list}
-      {!list.length && slot.filter !== "free" && slot.filter !== "all" ? (
-        <p className="note2">No slot matches.</p>
-      ) : null}
-    </>
-  );
-}
+import SlotHero from "./LibrarySlotHero";
+import SlotList from "./LibrarySlotList";
 
 function SlotHead({
   model,
@@ -270,7 +84,6 @@ function SlotHead({
     </div>
   );
 }
-
 function SlotPreview({
   previewName,
   previewOurs,
@@ -340,119 +153,6 @@ function SlotPreview({
     </div>
   );
 }
-
-function SlotHeroBody({ slot }: { slot: LibrarySlotView }) {
-  return (
-    <div className="body">
-      <h3>
-        {slot.name}
-        <span>slot {slot.slot}</span>
-      </h3>
-      <div className="facts">
-        <span>Kind</span>
-        <b>
-          {slot.kind === "ir"
-            ? "Impulse response (IR)"
-            : "NAM capture" + (slot.libRow ? " · " + String(slot.libRow.gearLabel).toLowerCase() : "")}
-        </b>
-        <span>In your library</span>
-        <b>{slot.kind === "ir" ? "No (a plain IR)" : slot.libRow ? "Yes, on this PC" : "Not found on this PC"}</b>
-        <span>Used by</span>
-        <ul>
-          {slot.here ? <li>The loaded preset</li> : null}
-          {slot.users.map((user) => (
-            <li key={user.setlist + ":" + user.preset}>
-              {number3(user.preset)} {user.name}
-            </li>
-          ))}
-          {!slot.here && !slot.users.length ? <li>None found</li> : null}
-        </ul>
-        <span>Last checked</span>
-        <b>each preset when it was last opened here</b>
-      </div>
-      <div className="saywhat">
-        <b>Clear</b> empties the slot on the Floor.{" "}
-        {slot.libRow
-          ? "The capture stays in your library on this PC, so you can put it back. "
-          : slot.kind === "ir"
-            ? "HX Edit Unbound keeps no copy of a plain IR. "
-            : ""}
-        Presets that use slot {slot.slot} play nothing through that block until the slot is filled again.
-      </div>
-    </div>
-  );
-}
-
-function SlotHeroFoot({
-  slot,
-  act,
-  clearing,
-  openDialog,
-}: {
-  slot: LibrarySlotView;
-  act: Partial<WorkbenchActions>;
-  clearing: Set<number>;
-  openDialog: (dialog: LibraryDialogState) => void;
-}) {
-  return (
-    <div className="foot">
-      <button
-        className="btn"
-        disabled={!slot.libRow}
-        title={slot.libRow ? "The capture in the NAM library" : "Not a capture of the library on this PC"}
-        onClick={() => act.libShowCapture?.(slot.libRow && slot.libRow.id)}
-      >
-        Show in the library
-      </button>
-      <span className="sp" />
-      <button
-        className="btn danger"
-        disabled={slot.here || clearing.size > 0}
-        onClick={() => openDialog({ kind: "clear", rows: [slot] })}
-      >
-        🗑 Clear slot {slot.slot}…
-      </button>
-    </div>
-  );
-}
-
-function SlotHero({
-  selectedSlot,
-  catalog,
-  act,
-  clearing,
-  openDialog,
-}: {
-  selectedSlot: LibrarySlotView | null;
-  catalog: LibraryResolvedModel["catalog"];
-  act: Partial<WorkbenchActions>;
-  clearing: Set<number>;
-  openDialog: (dialog: LibraryDialogState) => void;
-}) {
-  if (!selectedSlot)
-    return (
-      <>
-        <div />
-        <div className="body">Nothing on the Floor yet.</div>
-      </>
-    );
-  return (
-    <>
-      <div
-        className="hero"
-        style={{
-          backgroundImage:
-            catalog.scenes && catalog.scenes.studio ? 'url("' + catalog.scenes.studio.small?.picture + '")' : "",
-        }}
-      >
-        <FallbackImage urls={selectedSlot.pictureUrls} alt="" />
-      </div>
-      <SlotHeroBody slot={selectedSlot} />
-      <SlotHeroFoot slot={selectedSlot} act={act} clearing={clearing} openDialog={openDialog} />
-    </>
-  );
-}
-
 function SlotFilters({
   model,
   counts,
@@ -492,7 +192,6 @@ function SlotFilters({
     </aside>
   );
 }
-
 export default function LibrarySlotsTab({
   model,
   act,

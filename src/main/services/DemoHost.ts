@@ -8,13 +8,19 @@ import { loadDemoCatalog, type DemoCatalogInput } from "./DemoCatalogLoader";
 import { createNativeContainerAdapter } from "./NativeContainerAdapter";
 
 export const TS_DEMO_BOOT = { demo: true, live: false } as const;
-/** The explicit gate that selects the TypeScript demo instead of the Python backend. */
+export const TS_LIVE_BOOT = { demo: false, live: true } as const;
+/** The explicit gate that selects the TypeScript demo instead of the live session. */
 export const TS_DEMO_ENV = "HX_UNBOUND_TS_DEMO";
 
 export interface DemoHostOptions extends DemoCatalogInput {
   liveError?: string;
   namConverter?: NamConverterPort;
   toneFactory?: (session: DemoSessionService) => TonePort;
+  bootConfig?: { demo: boolean; live: boolean };
+  liveStatus?: () => unknown | Promise<unknown>;
+  bootTransform?: (
+    messages: import("../../shared/protocol/messages").ServerMessage[],
+  ) => import("../../shared/protocol/messages").ServerMessage[];
 }
 
 export interface DemoHost {
@@ -35,6 +41,13 @@ export async function createDemoHost(options: DemoHostOptions): Promise<DemoHost
   for (const [host, folder] of Object.entries(loaded.folders)) {
     if (folder) folders[host] = folder;
   }
-  const api = new DemoApiService({ session, folders, liveError: options.liveError });
+  const api = new DemoApiService({
+    session,
+    folders,
+    ...(options.liveError ? { liveError: options.liveError } : {}),
+    ...(options.bootConfig ? { bootConfig: options.bootConfig } : {}),
+    ...(options.liveStatus ? { liveStatus: options.liveStatus } : {}),
+    ...(options.bootTransform ? { bootTransform: options.bootTransform } : {}),
+  });
   return { session, api, folders };
 }

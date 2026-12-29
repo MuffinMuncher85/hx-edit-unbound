@@ -1,0 +1,44 @@
+{
+  "ascii": [
+    "LA-2A Classic - Medium",
+    "Plexi ncode"
+  ],
+  "instruments": [
+    "guitar",
+    "bass",
+    "guitar",
+    "any"
+  ],
+  "keepEnd": [
+    "Marshall 195~UPER BOWL SETTINGS",
+    "A very long~ll the way through"
+  ],
+  "light": [
+    "Fuzz Factory V-4~10 D-5 S-0 PED.wav",
+    "Plexi A2.nam"
+  ],
+  "models": [
+    "T3K 7",
+    "_CON.txt 7",
+    "A very long _ name_ w 987654321"
+  ],
+  "picks": [
+    "diamond_plate_head",
+    "blackface_combo",
+    "vintage_grey_head",
+    "green_screamer",
+    "studio_mic",
+    "di_box",
+    "synth_module"
+  ],
+  "slotNames": {
+    "id1": "Plexi 2",
+    "id2": "Plexi",
+    "id3": "Long name keeping the end",
+    "id4": "Long name keeping the end 2"
+  },
+  "toneUrls": [
+    "https://www.tone3000.com/tones/42",
+    "https://www.tone3000.com/tones/42"
+  ]
+}

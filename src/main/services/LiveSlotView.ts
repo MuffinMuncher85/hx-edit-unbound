@@ -1,0 +1,101 @@
+// Status and state-message views for the live slot service.
+
+import type { ServerMessage } from "../../shared/protocol/messages";
+import { putCaptureAction } from "../../domain/backend/live/liveBlockActions";
+import { PREVIEW_SLOT, slotStateFields, type SlotStateFields } from "../../domain/backend/live/liveSlots";
+import { clone } from "../../domain/backend/session/bytes";
+import { sessionMessage, stateMessage } from "../../domain/backend/session/messages";
+import type { LiveSlotService } from "./LiveSlotService";
+import { errorText } from "./LiveSlotActionSupport";
+
+export function liveSlotStateFields(slots: LiveSlotService): Record<string, unknown> {
+  const entries = slots.library.repository.entries();
+  const icons = new Map<string, string>();
+  for (const row of slots.library.view().rows) icons.set(row.id, row.icon ?? "");
+  const fields: SlotStateFields = slotStateFields({
+    entries,
+    names: slots.device.names,
+    iconFor: (identity) => icons.get(identity) ?? "",
+    versionSlots: (identity, key) => slots.payloads.versionSlots(identity, key, slots.device.content),
+  });
+  return { ...fields };
+}
+
+export function liveSlotStatus(slots: LiveSlotService): Record<string, unknown> {
+  const block = slots.selectedBlock();
+  return {
+    navigation: true,
+    can_install: slots.canPut(),
+    can_audition: slots.canAudition(),
+    busy: slots.busy || slots.levels.isBusy(),
+    trial: slots.preview ? { name: slots.preview.name } : null,
+    replace: liveSlotReplaceList(slots),
+    ...slots.optimize.statusFields(),
+    level: slots.levels.view(),
+    levelPage: slots.page === "level",
+    text: slots.error || slots.device.error || "",
+    block_model: block && typeof block.model === "string" ? block.model : "",
+    block_slot: block && typeof block.slot === "number" ? block.slot : null,
+  };
+}
+
+export function liveSlotReplaceList(slots: LiveSlotService): unknown[] {
+  if (!slots.pending) return [];
+  if (slots.pending.kind === "preview" && slots.device.occupied(PREVIEW_SLOT)) {
+    return [[PREVIEW_SLOT, slots.device.nameOf(PREVIEW_SLOT) ?? ""]];
+  }
+  if (slots.freeSlots().length > 0) return [];
+  return slots.device
+    .slots()
+    .filter(([slot]) => slot < PREVIEW_SLOT)
+    .map(([slot, name]) => [slot, name, []]);
+}
+
+export function liveSlotEndPreview(slots: LiveSlotService): ServerMessage[] {
+  const preview = slots.preview;
+  slots.preview = null;
+  if (!preview) return [];
+  const messages: ServerMessage[] = [];
+  const block = slots.host.state.blocks.find((item) => item.dsp === preview.dsp && item.id === preview.id) ?? null;
+  if (block && typeof preview.slot === "number") {
+    try {
+      messages.push(...putCaptureAction(slots.host, block, preview.slot));
+    } catch (error) {
+      messages.push(...slots.notice(`Could not put the block back: ${errorText(error)}`));
+    }
+  }
+  try {
+    if (slots.device.nameOf(PREVIEW_SLOT) === preview.name) {
+      slots.device.clearSlot(PREVIEW_SLOT);
+    }
+  } catch (error) {
+    messages.push(...slots.notice(`Could not clear preview slot 128: ${errorText(error)}`));
+  }
+  slots.sync();
+  slots.applyState();
+  return messages;
+}
+
+export function liveSlotFailure(slots: LiveSlotService, error: unknown): ServerMessage[] {
+  const text = errorText(error);
+  slots.sync();
+  slots.applyState();
+  slots.error = text;
+  return slots.notice(text);
+}
+
+export function liveSlotStateMessage(slots: LiveSlotService): ServerMessage[] {
+  return [stateMessage(clone(slots.host.state))];
+}
+
+export function liveSlotSessionStatus(slots: LiveSlotService): ServerMessage[] {
+  return [sessionMessage("status", slots.status())];
+}
+
+export function liveSlotLibraryMessages(slots: LiveSlotService): ServerMessage[] {
+  return slots.library.messages();
+}
+
+export function liveSlotIsHardwareBusy(slots: LiveSlotService): boolean {
+  return slots.busy || slots.levels.isBusy() || slots.optimize.isBusy();
+}

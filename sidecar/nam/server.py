@@ -1,8 +1,8 @@
 """Line-delimited JSON-RPC over stdio for the NAM operations that still need Python.
 
-The server keeps the current behaviour by calling the modules under lib/legacy/src: convert and
-measure run in this process, optimize and render find the training Python exactly as those modules do.
-Only protocol messages go to stdout; everything else (including library print output) goes to stderr.
+The worker owns its dependency closure beside this file: convert and measure run in this process,
+optimize and render find the training Python exactly as those modules do. Only protocol messages
+go to stdout; everything else (including library print output) goes to stderr.
 """
 
 import json
@@ -12,22 +12,15 @@ import sys
 import tempfile
 import threading
 
-ROOT = Path(__file__).resolve().parents[2]
+SIDECAR = Path(__file__).resolve().parent
+ROOT = SIDECAR.parents[1]
 
 
-def _first_directory(*candidates):
-    return next((candidate for candidate in candidates if candidate.is_dir()), candidates[0])
-
-
-# A checkout keeps the modules under lib/legacy/src and the converter under lib/nam; the bundle keeps them
-# beside the sidecar folder as src/ and lib/nam.
-LEGACY = _first_directory(ROOT / 'lib' / 'legacy' / 'src', ROOT / 'src')
+# The converter stays in lib/nam in a checkout and is staged in lib/nam beside the worker in a bundle.
 DEFAULT_CONVERTER = ROOT / 'lib' / 'nam' / 'nam2ir.py'
-RENDERER = LEGACY / 'nam_ab_render.py'
+RENDERER = SIDECAR / 'nam_ab_render.py'
 PROTOCOL_VERSION = 1
-JOB_METHODS = ('convert', 'optimize', 'render', 'measure', 'tools_download')
-if str(LEGACY) not in sys.path:
-    sys.path.insert(0, str(LEGACY))
+JOB_METHODS = ('convert', 'optimize', 'render', 'measure', 'tools_download', 'level_ready', 'level_record')
 
 
 class RpcError(Exception):
@@ -182,6 +175,10 @@ class NamServer:
             return self.convert(params)
         if job.stage == 'measure':
             return self.measure(params)
+        if job.stage == 'level_ready':
+            return self.level_ready(params)
+        if job.stage == 'level_record':
+            return self.level_record(job, params)
         if job.stage == 'optimize':
             return self.optimize(job, params)
         if job.stage == 'tools_download':
@@ -201,6 +198,32 @@ class NamServer:
         peak = number(params, 'peak', -6.0)
         from nam_level_measure import checked, measure
         return checked(measure(di_path, start, seconds, peak))
+
+    def level_ready(self, params):
+        from nam_level_measure import ready
+        return ready()
+
+    def level_record(self, job, params):
+        seconds = number(params, 'seconds', 10.0)
+        if seconds is None or not 1.0 <= seconds <= 30.0:
+            raise RpcError('invalid_params', 'params.seconds must be between 1 and 30.')
+        keep = params.get('keepPath')
+        if keep is not None and (not isinstance(keep, str) or not keep or not Path(keep).is_absolute()):
+            raise RpcError('invalid_params', 'params.keepPath must be an absolute path.')
+        from nam_level_measure import guitar_level
+
+        def started():
+            self.emit(job, {'recording': True})
+
+        result = guitar_level(seconds, keep, started, lambda: job.cancelled)
+        if keep and Path(keep).exists():
+            if job.cancelled or result.get('error') == 'Cancelled.':
+                Path(keep).unlink(missing_ok=True)
+        if job.cancelled or result.get('error') == 'Cancelled.':
+            raise Cancelled('Cancelled.')
+        if keep and result.get('ok'):
+            result['path'] = str(Path(keep))
+        return result
 
     def render(self, job, params):
         fitter = text(params.get('fitter'), 'fitter')

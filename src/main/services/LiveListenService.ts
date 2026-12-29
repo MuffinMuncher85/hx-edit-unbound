@@ -1,18 +1,19 @@
 // The live session's A/B Hear flow (nam_ab.py, library_backend.start_listen): pick a guitar source,
 // reuse or render a matched pair through the NAM sidecar, play original then pedal on this PC.
 
-import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 
-import type { INamProcessor, NamJobProgress, NamRenderInput } from "../../domain/backend/nam";
+import type { INamProcessor } from "../../domain/backend/nam";
 import type { CatalogEntry } from "../../domain/backend/library";
 import { notice } from "../../domain/backend/session/messages";
 import type { ServerMessage } from "../../shared/protocol/messages";
 import type { LiveLibraryService } from "./LiveLibraryService";
-import { errorText, identityText, jobFields, type PendingJob } from "./LiveOptimizeShared";
+import { errorText, identityText, type PendingJob } from "./LiveOptimizeShared";
 import { DefaultListenPlayer, type ListenPlayer } from "./LiveListenPlayer";
+import { playListenPair } from "./LiveListenPlayback";
+import { cancelListenRender, startListenRender } from "./LiveListenRender";
 import {
-  LISTEN_SIDES,
   ListenRenders,
   listenCacheKey,
   pickListenSource,
@@ -36,60 +37,28 @@ export interface LiveListenServiceOptions {
   player?: ListenPlayer;
 }
 
-interface RenderArgs {
-  processor: INamProcessor;
-  fitter: string;
-  renders: ListenRenders;
-  cache: string;
-  source: ListenSource;
-  capture: string;
-  version: string;
-  identity: string;
-  key: string;
-  jobId: string;
-  token: number;
-}
-
 type Pair = { capture: string; version: string; key: string };
 type PairResult = Pair | { messages: ServerMessage[] };
 
-function listenFitterPath(converter: string): string {
-  const pinned = join(dirname(resolve(converter)), "helix-lt-nam-fit", "tools", "nam_pedal.py");
-  return existsSync(pinned) ? pinned : join(dirname(converter), "nam_pedal.py");
-}
-
-function renderInput(args: RenderArgs, work: string): NamRenderInput {
-  return {
-    fitter: args.fitter,
-    capture: args.capture,
-    version: args.version,
-    source: args.source.path,
-    out: join(work, "pair"),
-    start: args.source.start,
-    ...(args.source.seconds !== null ? { seconds: args.source.seconds } : {}),
-    ...(args.source.peak !== null ? { peak: args.source.peak } : {}),
-  };
-}
-
 export class LiveListenService {
-  private readonly library: LiveLibraryService;
-  private readonly processor?: INamProcessor;
+  readonly library: LiveLibraryService;
+  readonly processor?: INamProcessor;
   private readonly converterPath?: string;
   private readonly workspace: string;
   private readonly ready: () => boolean;
   private readonly needTools: (doing: "listen", pending: PendingJob) => ServerMessage[];
-  private readonly emit: (messages: ServerMessage[]) => void;
-  private readonly notify: () => void;
-  private readonly track: (task: Promise<void>) => void;
+  readonly emit: (messages: ServerMessage[]) => void;
+  readonly notify: () => void;
+  readonly track: (task: Promise<void>) => void;
   private readonly sourceOptions: ListenSourceOptions;
-  private readonly player: ListenPlayer;
-  private listening: Record<string, unknown> | null = null;
-  private listenSource: string | null = null;
-  private renderJobId = "";
-  private generation = 0;
-  private playToken = 0;
+  readonly player: ListenPlayer;
+  listening: Record<string, unknown> | null = null;
+  listenSource: string | null = null;
+  renderJobId = "";
+  generation = 0;
+  playToken = 0;
   private counter = 0;
-  private closed = false;
+  closed = false;
 
   constructor(options: LiveListenServiceOptions) {
     this.library = options.library;
@@ -118,6 +87,10 @@ export class LiveListenService {
     return { listen: this.listening, listen_source: this.listenSource };
   }
 
+  isBusy(): boolean {
+    return this.listening?.["running"] === true;
+  }
+
   listenAction(identityValue: unknown, keyValue: unknown): ServerMessage[] {
     const identity = identityText(identityValue);
     const entry = identity ? this.library.repository.entries()[identity] : undefined;
@@ -138,7 +111,7 @@ export class LiveListenService {
   }
 
   stop(): ServerMessage[] {
-    this.cancelRender();
+    cancelListenRender(this);
     this.playToken += 1;
     this.player.stop();
     this.listening = null;
@@ -148,7 +121,7 @@ export class LiveListenService {
 
   close(): void {
     this.closed = true;
-    this.cancelRender();
+    cancelListenRender(this);
     this.playToken += 1;
     this.player.stop();
     this.listening = null;
@@ -184,7 +157,7 @@ export class LiveListenService {
     version: string,
     source: ListenSource,
   ): ServerMessage[] {
-    this.cancelRender();
+    cancelListenRender(this);
     this.playToken += 1;
     this.player.stop();
     const processor = this.processor;
@@ -198,28 +171,10 @@ export class LiveListenService {
       return this.failStart(identity, key, error);
     }
     if (renders.lookup(cache)) {
-      this.playPair(identity, key, renders, cache);
+      playListenPair(this, identity, key, renders, cache);
       return [];
     }
-    const jobId = this.nextJobId("listen");
-    const token = this.generation;
-    this.renderJobId = jobId;
-    this.listening = { id: identity, key, running: true, source: source.name };
-    this.track(
-      this.runRender({
-        processor,
-        fitter: listenFitterPath(converter),
-        renders,
-        cache,
-        source,
-        capture,
-        version,
-        identity,
-        key,
-        jobId,
-        token,
-      }),
-    );
+    startListenRender(this, { processor, converter, renders, cache, source, capture, version, identity, key });
     return [];
   }
 
@@ -230,122 +185,7 @@ export class LiveListenService {
     return notice(text);
   }
 
-  private async runRender(args: RenderArgs): Promise<void> {
-    let work: string | null = null;
-    try {
-      if (!existsSync(args.fitter)) throw new Error("This build has no helix-lt-nam tools/nam_pedal.py.");
-      mkdirSync(args.renders.folder, { recursive: true });
-      work = mkdtempSync(join(args.renders.folder, ".render-"));
-      await args.processor.render(renderInput(args, work), {
-        jobId: args.jobId,
-        onProgress: (progress) => this.onRenderProgress(progress, args),
-      });
-      if (!this.current(args)) return;
-      this.keepPair(args, work);
-    } catch (error) {
-      if (this.current(args)) this.failRender(args, error);
-    } finally {
-      if (work) rmSync(work, { recursive: true, force: true });
-      if (this.renderJobId === args.jobId) this.renderJobId = "";
-    }
-  }
-
-  private keepPair(args: RenderArgs, work: string): void {
-    const target = join(args.renders.folder, args.cache);
-    rmSync(target, { recursive: true, force: true });
-    renameSync(join(work, "pair"), target);
-    args.renders.prune();
-    const match = args.renders.lookup(args.cache);
-    if (!match) throw new Error("The render was not kept.");
-    this.emit(notice("Hear: the matched original and version are ready."));
-    this.emit(this.library.messages());
-    this.playPair(args.identity, args.key, args.renders, args.cache);
-  }
-
-  private onRenderProgress(progress: NamJobProgress, args: RenderArgs): void {
-    if (!this.current(args)) return;
-    this.listening = {
-      ...(this.listening ?? {}),
-      ...jobFields(progress),
-      id: args.identity,
-      key: args.key,
-      running: true,
-      source: this.listenSource ?? args.source.name,
-    };
-    this.notify();
-  }
-
-  private failRender(args: RenderArgs, error: unknown): void {
-    this.listening = {
-      id: args.identity,
-      key: args.key,
-      running: false,
-      error: errorText(error),
-    };
-    this.notify();
-  }
-
-  private current(args: RenderArgs): boolean {
-    return !this.closed && this.generation === args.token;
-  }
-
-  private playPair(identity: string, key: string, renders: ListenRenders, cache: string): void {
-    this.player.stop();
-    const token = ++this.playToken;
-    this.track(this.runPlayback(token, identity, key, renders, cache));
-  }
-
-  private async runPlayback(
-    token: number,
-    identity: string,
-    key: string,
-    renders: ListenRenders,
-    cache: string,
-  ): Promise<void> {
-    try {
-      await this.playSides(token, identity, key, renders, cache);
-    } catch (error) {
-      if (token !== this.playToken) return;
-      this.listening = { id: identity, key, error: errorText(error), running: false };
-      this.notify();
-    } finally {
-      if (token === this.playToken) this.player.stop();
-    }
-  }
-
-  private async playSides(
-    token: number,
-    identity: string,
-    key: string,
-    renders: ListenRenders,
-    cache: string,
-  ): Promise<void> {
-    for (const which of LISTEN_SIDES) {
-      if (token !== this.playToken || this.closed) return;
-      this.listening = {
-        id: identity,
-        key,
-        running: false,
-        which,
-        playing: which,
-        source: this.listenSource ?? "",
-      };
-      this.notify();
-      await this.player.play(renders.path(cache, which));
-    }
-    if (token !== this.playToken) return;
-    this.listening = null;
-    this.notify();
-  }
-
-  private cancelRender(): void {
-    this.generation += 1;
-    const jobId = this.renderJobId;
-    this.renderJobId = "";
-    if (jobId) this.processor?.cancel(jobId);
-  }
-
-  private nextJobId(prefix: string): string {
+  nextJobId(prefix: string): string {
     this.counter += 1;
     return `${prefix}-${this.counter}`;
   }

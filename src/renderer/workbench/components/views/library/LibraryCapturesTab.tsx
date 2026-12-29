@@ -1,7 +1,5 @@
 // The library view's captures tab: filters, search/sort toolbar, capture cards or rows, and the capture detail.
 
-import type { CSSProperties } from "react";
-import FallbackImage from "../../../../shared/components/FallbackImage";
 import type { WorkbenchActions } from "../../../WorkbenchFacade";
 import type {
   LibraryAsk,
@@ -9,21 +7,11 @@ import type {
   LibraryConfirm,
   LibraryDialogState,
   LibraryResolvedModel,
-  LibraryVersionsData,
 } from "./libraryTypes";
-import {
-  SEARCH,
-  dateOf,
-  deleteCaptureMessage,
-  fromWords,
-  lightWords,
-  onFloor,
-  pictureUrls,
-  slotCounting,
-} from "./libraryModel";
-import LibraryFloorActions from "./LibraryFloorActions";
+import { SEARCH, onFloor, slotCounting } from "./libraryModel";
 import LibraryMeter from "./LibraryMeter";
-import LibraryVersions from "./LibraryVersions";
+import CaptureDetail from "./LibraryCaptureDetail";
+import { CaptureCard, CaptureListRow } from "./LibraryCaptureItems";
 
 interface GearOption {
   value: string;
@@ -188,73 +176,6 @@ function CaptureToolbar({
   );
 }
 
-function CaptureCard({
-  row,
-  selected,
-  demo,
-  library,
-  catalog,
-  act,
-}: {
-  row: LibraryCaptureRow;
-  selected: boolean;
-  demo: boolean;
-  library: LibraryResolvedModel["library"];
-  catalog: LibraryResolvedModel["catalog"];
-  act: Partial<WorkbenchActions>;
-}) {
-  const light = (row.versions || []).find((version) => version.key === row.defaultVersion);
-  const from = fromWords(row);
-  return (
-    <button
-      className={"cc" + (selected ? " on" : "")}
-      title={row.name}
-      onClick={() => act.libSet?.({ selected: row.id })}
-    >
-      <span className={"where" + ((row.irSlots || []).length ? " fl" : "")}>
-        {(row.irSlots || []).length
-          ? (demo ? "Demo · slot " : "Floor · slot ") + row.irSlots.join(", ")
-          : (row.pendingSlots || []).length
-            ? "Going to the Floor…"
-            : "On this PC"}
-      </span>
-      {light ? <span className="lt">{light.label}</span> : null}
-      <FallbackImage urls={pictureUrls(library, catalog, row.icon)} small loading="lazy" alt="" />
-      <b>{row.name}</b>
-      <small>
-        {(row.gearLabel || "Unsorted") +
-          (from === "tone3000" ? " · from TONE3000" : from === "file" ? " · from a file" : "")}
-      </small>
-    </button>
-  );
-}
-
-function CaptureListRow({
-  row,
-  selected,
-  library,
-  catalog,
-  act,
-}: {
-  row: LibraryCaptureRow;
-  selected: boolean;
-  library: LibraryResolvedModel["library"];
-  catalog: LibraryResolvedModel["catalog"];
-  act: Partial<WorkbenchActions>;
-}) {
-  const instrument = (library.instruments || {})[row.instrument] || row.instrument || "";
-  return (
-    <button className={"lr2" + (selected ? " on" : "")} onClick={() => act.libSet?.({ selected: row.id })}>
-      <FallbackImage urls={pictureUrls(library, catalog, row.icon)} small loading="lazy" alt="" />
-      <b>{row.name}</b>
-      <span>{row.gearLabel || "Unsorted"}</span>
-      <span>{instrument}</span>
-      <span className="num">{(row.irSlots || []).length ? "slot " + row.irSlots.join(", ") : "—"}</span>
-      <span>{row.added ? dateOf(row.added) : ""}</span>
-    </button>
-  );
-}
-
 function CaptureList({
   model,
   rows,
@@ -312,173 +233,6 @@ function CaptureList({
       {said.empty ? <p className="note2">{said.empty}</p> : null}
       {!rows.length && !said.empty && !said.trouble ? <p className="note2">{said.none}</p> : null}
     </div>
-  );
-}
-
-function CaptureKindSelects({
-  row,
-  library,
-  act,
-}: {
-  row: LibraryCaptureRow;
-  library: LibraryResolvedModel["library"];
-  act: Partial<WorkbenchActions>;
-}) {
-  return (
-    <>
-      <select
-        value={row.gear}
-        onChange={(event) => act.libAsk?.("library", { do: "gear", id: row.id, value: event.target.value })}
-      >
-        {!library.gears[row.gear] ? <option value="">Unsorted</option> : null}
-        {Object.entries(library.gears || {}).map(([value, label]) => (
-          <option key={value} value={value}>
-            {label}
-          </option>
-        ))}
-      </select>
-      <select
-        value={row.instrumentChosen ? row.instrument : ""}
-        onChange={(event) => act.libAsk?.("library", { do: "instrument", id: row.id, value: event.target.value })}
-      >
-        <option value="">Automatic ({(library.instruments || {})[row.instrument] || row.instrument})</option>
-        {Object.entries(library.instruments || {}).map(([value, label]) => (
-          <option key={value} value={value}>
-            {label}
-          </option>
-        ))}
-      </select>
-    </>
-  );
-}
-
-function CaptureFrom({ source, row, act }: { source: string; row: LibraryCaptureRow; act: Partial<WorkbenchActions> }) {
-  return (
-    <dd>
-      {source === "tone3000" ? (
-        <>
-          TONE3000 ·{" "}
-          <button className="linkish" onClick={() => act.libAsk?.("library", { do: "openSource", id: row.id })}>
-            open its page
-          </button>
-        </>
-      ) : source === "file" ? (
-        "A file on this PC"
-      ) : source ? (
-        row.source
-      ) : (
-        "—"
-      )}
-    </dd>
-  );
-}
-
-function CaptureFloorPlace({ row }: { row: LibraryCaptureRow }) {
-  return (
-    <dd>
-      {(row.irSlots || []).length ? (
-        <>
-          <b style={{ fontWeight: 600 }}>
-            {((row.irSlots || []).length > 1 ? "Slots " : "Slot ") + row.irSlots.join(", ")}
-          </b>
-          {row.slotState && row.slotState !== "verified" ? (
-            <span className="note2"> (being checked)</span>
-          ) : (row.rememberedSlots || []).length ? (
-            <span className="note2"> (remembered; read again before use)</span>
-          ) : null}
-        </>
-      ) : (
-        <span className="note2">
-          {(row.pendingSlots || []).length
-            ? "Going to slot " + row.pendingSlots.join(", ") + "…"
-            : "Not on the Floor yet"}
-        </span>
-      )}
-    </dd>
-  );
-}
-
-function CaptureDetail({
-  row,
-  model,
-  send,
-  askConfirm,
-  act,
-  openDialog,
-}: {
-  row: LibraryCaptureRow;
-  model: LibraryResolvedModel;
-  send: LibraryAsk;
-  askConfirm: LibraryConfirm;
-  act: Partial<WorkbenchActions>;
-  openDialog: (dialog: LibraryDialogState) => void;
-}) {
-  const { library, catalog, demo, floorStatus } = model;
-  const fs = floorStatus || {};
-  const source = fromWords(row);
-  const heroStyle: CSSProperties =
-    catalog.scenes && catalog.scenes.studio
-      ? { backgroundImage: 'url("' + (catalog.scenes.studio.small ? catalog.scenes.studio.small.picture : "") + '")' }
-      : {};
-  const versionsData: LibraryVersionsData = {
-    ...model,
-    toolsRunning: !!(fs.tools && fs.tools.running),
-    toolsText: fs.tools && fs.tools.text,
-    toolsError: fs.tools && fs.tools.error,
-    toolsCancelled: fs.tools && fs.tools.cancelled,
-    toolsBusy: !!(fs.tools && fs.tools.running),
-    optimize: fs.optimize,
-    optimizeRunning: !!(fs.optimize && fs.optimize.running),
-    lightRunning: !!(fs.light && fs.light.running),
-    lightText: lightWords(fs.light),
-  };
-  return (
-    <>
-      <div className="hero" style={heroStyle}>
-        <FallbackImage urls={pictureUrls(library, catalog, row.icon)} alt="" />
-        <button className="btn" onClick={() => act.libPicture?.(row)}>
-          Change picture…
-        </button>
-      </div>
-      <div className="body">
-        <h3>
-          {row.name}
-          <span>{row.added ? "added " + dateOf(row.added) : ""}</span>
-        </h3>
-        <dl className="kv2">
-          <dt>Kind</dt>
-          <dd style={{ display: "grid", gap: 6 }}>
-            <CaptureKindSelects row={row} library={library} act={act} />
-          </dd>
-          <dt>From</dt>
-          <CaptureFrom source={source} row={row} act={act} />
-          <dt>{demo ? "In this demo" : "On the Floor"}</dt>
-          <CaptureFloorPlace row={row} />
-        </dl>
-        <LibraryFloorActions row={row} data={model} act={act} openDialog={openDialog} />
-        <LibraryVersions row={row} data={versionsData} act={act} openDialog={openDialog} />
-      </div>
-      <div className="foot">
-        <span className="sp" />
-        <button
-          className="btn"
-          title="Copy the capture’s .nam file to a folder of your choice"
-          onClick={() => send("choose", { kind: "export", id: row.id })}
-        >
-          Export…
-        </button>
-        <button
-          className="btn danger"
-          title="Delete it from the library on this PC. The Floor keeps what it has: its slot is not cleared."
-          onClick={async () => {
-            if (await askConfirm(deleteCaptureMessage(row), "Delete"))
-              act.libAsk?.("library", { do: "remove", id: row.id });
-          }}
-        >
-          Delete from this PC…
-        </button>
-      </div>
-    </>
   );
 }
 

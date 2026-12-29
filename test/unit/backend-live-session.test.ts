@@ -653,7 +653,7 @@ describe("LiveSessionService presets, status and documents", () => {
   });
 
   it("reads a real unit fixture without failing to decode", () => {
-    const raw = new Uint8Array(readFileSync(resolve("lib/legacy/tests/fixtures/hx_proto_preset.bin")));
+    const raw = new Uint8Array(readFileSync(resolve("test/fixtures/hx_proto_preset.bin")));
     const { sections } = decode(raw);
     expect(snapshotNames(sections).length).toBeGreaterThan(0);
     expect(tempo(sections)).toBeGreaterThan(0);

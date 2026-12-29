@@ -1,0 +1,89 @@
+// Chooses and starts the session host (the TypeScript live USB session or the TypeScript demo) for the Application.
+
+import type { DemoApiService } from "../services/DemoApiService";
+import type { LiveSessionWorkerClient } from "../services/LiveSessionWorkerClient";
+import { UsbHardwareService } from "../services/UsbHardwareService";
+import type { ApplicationOptions } from "./ApplicationOptions";
+import { liveFixtureRequested } from "./LiveFixture";
+import { chooseSessionMode } from "./SessionMode";
+import { TsDemoBootstrap } from "./TsDemoBootstrap";
+import { TsLiveBootstrap } from "./TsLiveBootstrap";
+
+export interface StartedSession {
+  localApi: DemoApiService;
+  liveClient: LiveSessionWorkerClient | null;
+  bootConfig: unknown;
+}
+
+export type SessionInput = Pick<
+  ApplicationOptions,
+  "app" | "messageDialog" | "paths" | "configStore" | "logger" | "env" | "appName" | "toneKey" | "shell"
+>;
+
+function hostOptions(options: SessionInput) {
+  return {
+    app: options.app,
+    dialog: options.messageDialog,
+    paths: options.paths,
+    configStore: options.configStore,
+    logger: options.logger,
+    env: options.env,
+    platform: process.platform,
+    appName: options.appName,
+    toneKey: options.toneKey,
+    openBrowser: async (url: string): Promise<boolean> => {
+      try {
+        await options.shell.openExternal(url);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+  };
+}
+
+async function startTsDemo(options: SessionInput, liveError?: string, liveFixture = false): Promise<StartedSession> {
+  options.logger.log(liveFixture ? "ts live fixture: starting" : "ts demo: starting");
+  const bootstrap = new TsDemoBootstrap({
+    ...hostOptions(options),
+    ...(liveError ? { liveError } : {}),
+    ...(liveFixture ? { liveFixture: true } : {}),
+  });
+  const started = await bootstrap.start();
+  options.logger.log(`boot config: ${JSON.stringify(started.boot)}`);
+  return { localApi: started.api, liveClient: null, bootConfig: started.boot };
+}
+
+async function startTsLive(options: SessionInput): Promise<StartedSession> {
+  options.logger.log("ts live: starting");
+  const bootstrap = new TsLiveBootstrap(hostOptions(options));
+  const started = await bootstrap.start();
+  options.logger.log(`boot config: ${JSON.stringify(started.boot)}`);
+  return { localApi: started.api, liveClient: started.client, bootConfig: started.boot };
+}
+
+async function detectUsbHelix(): Promise<unknown | null> {
+  const service = new UsbHardwareService();
+  try {
+    return await service.detect();
+  } finally {
+    await service.dispose();
+  }
+}
+
+export async function startApplicationSession(options: SessionInput, liveFixture = false): Promise<StartedSession> {
+  if (liveFixture || liveFixtureRequested(options.app.isPackaged, options.env)) {
+    options.logger.log("live fixture: enabled in this unpackaged run");
+    return startTsDemo(options, undefined, true);
+  }
+  const choice = await chooseSessionMode(options.env, detectUsbHelix);
+  options.logger.log(`session mode: ${choice.mode} (${choice.reason})`);
+  if (choice.mode === "ts-demo") return startTsDemo(options);
+  try {
+    return await startTsLive(options);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    options.logger.log(`ts live unavailable: ${detail}`);
+    return startTsDemo(options, detail);
+  }
+}

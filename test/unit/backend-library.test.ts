@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 import {
   GEARS,
@@ -400,105 +398,56 @@ describe("capture icon rules", () => {
 
 describe("Python parity for pure library rules", () => {
   it("matches nam_library, nam_modes, tone_session and capture_icons", () => {
-    const python = resolve(".venv/bin/python");
-    try {
-      readFileSync(python);
-    } catch {
-      return;
-    }
-    const scratch = mkdtempSync(join(tmpdir(), "hx-library-parity-"));
-    try {
-      const script = `
-import json, sys
-from pathlib import Path
-sys.path.insert(0, 'lib/legacy/src')
-import nam_library, nam_modes, capture_icons, tone_session, tone3000
-entries = {
-  'id1': {'name':'Plexi','irName':'plexi','added':'2024-01-02'},
-  'id2': {'name':'Plexi','irName':'Plexi','added':'2024-01-01'},
-  'id3': {'name':'Long name keeping the end','irName':'Long name keeping the end','added':'2024-01-01'},
-  'id4': {'name':'Long name keeping the end','irName':'Long name keeping the end','added':'2024-01-03'},
-}
-icons = ['Mesa Boogie Dual Rectifier Rev F','Fender Super Reverb 1965','Allure_70s_WhoWatt_100',
-         'Tube Screamer Gain4-d597bcaa-Lite','KD-EV53-RH-D-75','Zzyzx','']
-out = {
-  'slotNames': nam_library.slot_names(entries),
-  'instruments': [nam_library.instrument_auto(e) for e in [
-    {'name':'Fender Bassman','gear':'amp'}, {'name':'SVT Bass','gear':'pedal'},
-    {'name':'Clean','gear':'cab'}, {'name':'Clean','gear':'pedal'}]],
-  'keepEnd': [nam_library.keep_end('Marshall 1959BJA SUPER BOWL SETTINGS'),
-              nam_library.keep_end('A very long capture name that is the same all the way through')],
-  'ascii': [nam_library.ascii_name('LA-2A Classic – Medium'), nam_library.ascii_name('Plexi ünïcode')],
-  'light': [nam_modes.light_name(Path('Fuzz Factory V-4~10 D-5 S-0.nam'), 0),
-            nam_modes.light_name(Path('Plexi.nam'), 23)],
-  'picks': [capture_icons.pick(name, None) for name in icons],
-  'models': [tone_session.model_name({'id':7,'name':''}),
-             tone_session.model_name({'id':7,'name':'CON.txt'}),
-             tone_session.model_name({'id':987654321,'name':'A very long / name: with ünïcode <chars> and a lot more to cut'})],
-  'toneUrls': [tone3000.tone_url({'id':42,'url':'https://www.tone3000.com/tones/42'}),
-               tone3000.tone_url({'id':42,'url':'https://evil.example/tones/42'})],
-}
-print(json.dumps(out))
-`;
-      const output = JSON.parse(
-        execFileSync(python, ["-c", script], {
-          cwd: resolve("."),
-          encoding: "utf8",
-          env: { ...process.env, LOCALAPPDATA: scratch },
-        }),
-      ) as {
-        slotNames: Record<string, string>;
-        instruments: string[];
-        keepEnd: string[];
-        ascii: string[];
-        light: string[];
-        picks: string[];
-        models: string[];
-        toneUrls: string[];
-      };
-      const entries = {
-        id1: { name: "Plexi", irName: "plexi", added: "2024-01-02" },
-        id2: { name: "Plexi", irName: "Plexi", added: "2024-01-01" },
-        id3: { name: "Long name keeping the end", irName: "Long name keeping the end", added: "2024-01-01" },
-        id4: { name: "Long name keeping the end", irName: "Long name keeping the end", added: "2024-01-03" },
-      };
-      expect(slotNames(entries)).toEqual(output.slotNames);
-      expect([
-        instrumentAuto({ name: "Fender Bassman", gear: "amp" }),
-        instrumentAuto({ name: "SVT Bass", gear: "pedal" }),
-        instrumentAuto({ name: "Clean", gear: "cab" }),
-        instrumentAuto({ name: "Clean", gear: "pedal" }),
-      ]).toEqual(output.instruments);
-      expect([
-        keepEnd("Marshall 1959BJA SUPER BOWL SETTINGS"),
-        keepEnd("A very long capture name that is the same all the way through"),
-      ]).toEqual(output.keepEnd);
-      expect([asciiName("LA-2A Classic – Medium"), asciiName("Plexi ünïcode")]).toEqual(output.ascii);
-      expect([lightName("Fuzz Factory V-4~10 D-5 S-0", 0), lightName("Plexi", 23)]).toEqual(output.light);
-      const icons = [
-        "Mesa Boogie Dual Rectifier Rev F",
-        "Fender Super Reverb 1965",
-        "Allure_70s_WhoWatt_100",
-        "Tube Screamer Gain4-d597bcaa-Lite",
-        "KD-EV53-RH-D-75",
-        "Zzyzx",
-        "",
-      ];
-      const rules = parseIconRules(
-        JSON.parse(readFileSync(resolve("src/renderer/images/nam_capture_icons/icons.json"), "utf8")),
-      );
-      expect(icons.map((name) => pickIcon(name, null, rules))).toEqual(output.picks);
-      expect([
-        modelName({ id: 7, name: "" }),
-        modelName({ id: 7, name: "CON.txt" }),
-        modelName({ id: 987654321, name: "A very long / name: with ünïcode <chars> and a lot more to cut" }),
-      ]).toEqual(output.models);
-      expect([
-        toneUrl({ id: 42, url: "https://www.tone3000.com/tones/42" }),
-        toneUrl({ id: 42, url: "https://evil.example/tones/42" }),
-      ]).toEqual(output.toneUrls);
-    } finally {
-      rmSync(scratch, { recursive: true, force: true });
-    }
+    const output = JSON.parse(readFileSync(resolve("test/fixtures/parity/library-rules.json"), "utf8")) as {
+      slotNames: Record<string, string>;
+      instruments: string[];
+      keepEnd: string[];
+      ascii: string[];
+      light: string[];
+      picks: string[];
+      models: string[];
+      toneUrls: string[];
+    };
+    const entries = {
+      id1: { name: "Plexi", irName: "plexi", added: "2024-01-02" },
+      id2: { name: "Plexi", irName: "Plexi", added: "2024-01-01" },
+      id3: { name: "Long name keeping the end", irName: "Long name keeping the end", added: "2024-01-01" },
+      id4: { name: "Long name keeping the end", irName: "Long name keeping the end", added: "2024-01-03" },
+    };
+    expect(slotNames(entries)).toEqual(output.slotNames);
+    expect([
+      instrumentAuto({ name: "Fender Bassman", gear: "amp" }),
+      instrumentAuto({ name: "SVT Bass", gear: "pedal" }),
+      instrumentAuto({ name: "Clean", gear: "cab" }),
+      instrumentAuto({ name: "Clean", gear: "pedal" }),
+    ]).toEqual(output.instruments);
+    expect([
+      keepEnd("Marshall 1959BJA SUPER BOWL SETTINGS"),
+      keepEnd("A very long capture name that is the same all the way through"),
+    ]).toEqual(output.keepEnd);
+    expect([asciiName("LA-2A Classic – Medium"), asciiName("Plexi ünïcode")]).toEqual(output.ascii);
+    expect([lightName("Fuzz Factory V-4~10 D-5 S-0", 0), lightName("Plexi", 23)]).toEqual(output.light);
+    const icons = [
+      "Mesa Boogie Dual Rectifier Rev F",
+      "Fender Super Reverb 1965",
+      "Allure_70s_WhoWatt_100",
+      "Tube Screamer Gain4-d597bcaa-Lite",
+      "KD-EV53-RH-D-75",
+      "Zzyzx",
+      "",
+    ];
+    const rules = parseIconRules(
+      JSON.parse(readFileSync(resolve("src/renderer/images/nam_capture_icons/icons.json"), "utf8")),
+    );
+    expect(icons.map((name) => pickIcon(name, null, rules))).toEqual(output.picks);
+    expect([
+      modelName({ id: 7, name: "" }),
+      modelName({ id: 7, name: "CON.txt" }),
+      modelName({ id: 987654321, name: "A very long / name: with ünïcode <chars> and a lot more to cut" }),
+    ]).toEqual(output.models);
+    expect([
+      toneUrl({ id: 42, url: "https://www.tone3000.com/tones/42" }),
+      toneUrl({ id: 42, url: "https://evil.example/tones/42" }),
+    ]).toEqual(output.toneUrls);
   });
 });

@@ -121,6 +121,14 @@ class FakeProcessor implements INamProcessor {
     return Promise.resolve({});
   }
 
+  levelReady(): Promise<{ ok: boolean }> {
+    return Promise.resolve({ ok: true });
+  }
+
+  levelRecord(): Promise<{ ok: boolean }> {
+    return Promise.resolve({ ok: true });
+  }
+
   optimize(input: NamOptimizeInput, options?: NamJobOptions): Promise<NamOptimizeOutput> {
     this.optimizeCalls.push({ input, ...(options ? { options } : {}) });
     return this.optimizeHandler(input, options);

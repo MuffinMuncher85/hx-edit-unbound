@@ -1,19 +1,10 @@
 // The live USB session hosted in the USB worker: it reads HX Edit's catalog, opens the editor over the
 // blocking transfer bridge and answers the typed live-worker requests from the main-process client.
 
-import fs from "node:fs/promises";
-import { readFileSync } from "node:fs";
-import { homedir } from "node:os";
 import path from "node:path";
 
-import { loadMessagePack } from "../../domain/backend/catalog";
-import {
-  createLiveNativePort,
-  liveHlxSources,
-  LiveSessionService,
-  modelDefaults,
-  symbolEntries,
-} from "../../domain/backend/live";
+import type { LiveSessionService } from "../../domain/backend/live";
+import type { FloorLookSettings } from "../../domain/backend/live/floor/types";
 import type {
   LiveWorkerOpenOptions,
   LiveWorkerOpenResult,
@@ -21,85 +12,51 @@ import type {
   LiveWorkerResponse,
 } from "../../domain/backend/live/liveWorkerProtocol";
 import { liveWorkerFailure, liveWorkerSuccess } from "../../domain/backend/live/liveWorkerProtocol";
-import { Editor } from "../../domain/backend/usb/editor";
+import { notice } from "../../domain/backend/session/messages";
+import type { ServerMessage } from "../../shared/protocol/messages";
 import { loadDemoCatalog } from "../services/DemoCatalogLoader";
-import { createLiveNamConverter } from "../services/LiveLibraryConverter";
 import { LiveLibraryService, liveLibraryFolder } from "../services/LiveLibraryService";
+import { LiveSettingsStore } from "../services/LiveSettingsStore";
 import { LiveSlotService } from "../services/LiveSlotService";
-import { createLiveToneHost, type LiveToneHost } from "../services/LiveToneHost";
-import { ToneKeyStore } from "../services/ToneKeyStore";
-import { UsbTransferBridge } from "./UsbTransferBridge";
+import type { LiveToneHost } from "../services/LiveToneHost";
+import { LiveFloorService } from "../services/floor/LiveFloorService";
+import {
+  createLiveConverter,
+  errorText,
+  floorFolders,
+  floorToolRoots,
+  foldersFrom,
+  isRecord,
+  liveLibrary,
+  liveToneHost,
+  runtimeOf,
+  settingsFile,
+  toEnv,
+  type LiveWorkerBrowser,
+} from "./LiveWorkerSupport";
+import { startLiveHardware } from "./LiveWorkerHardware";
+import type { UsbTransferBridge } from "./UsbTransferBridge";
 
-/** The browser capability the worker entry point bridges to the main process. */
-export interface LiveWorkerBrowser {
-  open(url: string): Promise<boolean>;
-  cancelPending(): void;
-}
-
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
-function foldersFrom(loaded: { folders: Partial<Record<string, string>> }): Record<string, string> {
-  const folders: Record<string, string> = {};
-  for (const [host, folder] of Object.entries(loaded.folders)) {
-    if (typeof folder === "string" && folder) folders[host] = folder;
-  }
-  return folders;
-}
-
-function toEnv(env: Record<string, string | undefined> | undefined): NodeJS.ProcessEnv {
-  if (env === undefined) return {};
-  return { ...env };
-}
-
-function resourceText(resources: string, name: string): string | undefined {
-  try {
-    return readFileSync(path.join(resources, name), "utf8");
-  } catch {
-    return undefined;
-  }
-}
-
-function liveLibrary(
-  loaded: Awaited<ReturnType<typeof loadDemoCatalog>>,
-  options: LiveWorkerOpenOptions,
-  converter: ReturnType<typeof createLiveNamConverter>,
-): LiveLibraryService {
-  const env = toEnv(options.env);
-  const rules = loaded.options.iconRules;
-  return new LiveLibraryService({
-    folder: liveLibraryFolder(env),
-    ...(rules ? { iconRules: rules, pickerGroups: loaded.options.pickerGroups, knownIcons: rules.iconIds } : {}),
-    ...(converter ? { converter: converter.converter, close: converter.close } : {}),
-  });
-}
-
-function liveToneHost(
-  library: LiveLibraryService,
-  options: LiveWorkerOpenOptions,
-  converter: ReturnType<typeof createLiveNamConverter>,
-  browser: LiveWorkerBrowser | undefined,
-): LiveToneHost {
-  const env = toEnv(options.env);
-  const keyStore = new ToneKeyStore({
-    env,
-    platform: process.platform,
-    home: env.HOME || env.USERPROFILE || homedir(),
-  });
-  return createLiveToneHost(library.repository, {
-    keyStore,
-    openBrowser: async (url) => (browser ? await browser.open(url) : false),
-    ...(converter ? { converter: converter.converter } : {}),
-  });
-}
+type LeaseState = "held" | "releasing" | "released" | "tool-running" | "resuming" | "failed";
 
 export class LiveSessionWorker {
   private session: LiveSessionService | null = null;
+  private slots: LiveSlotService | null = null;
   private library: LiveLibraryService | null = null;
   private tone: LiveToneHost | null = null;
+  private converter: ReturnType<typeof createLiveConverter> | undefined;
   private bridge: UsbTransferBridge | null = null;
+  private floor: LiveFloorService | null = null;
+  private loaded: Awaited<ReturnType<typeof loadDemoCatalog>> | null = null;
+  private settingsStore: LiveSettingsStore | null = null;
+  private settings: Record<string, unknown> | null = null;
+  private resources = "";
+  private folders: Record<string, string> = {};
   private boot: LiveWorkerOpenResult["boot"] = [];
+  private events: ServerMessage[] = [];
+  private floorLease = false;
+  private leaseState: LeaseState = "held";
+  private closing = false;
 
   constructor(private readonly browser?: LiveWorkerBrowser) {}
 
@@ -117,9 +74,9 @@ export class LiveSessionWorker {
       case "open":
         return this.open(request.options);
       case "ask":
-        return this.requireSession().handle(request.request);
+        return this.ask(request.request);
       case "poll":
-        return this.requireSession().pollMessages();
+        return this.pollEvents();
       case "preset":
         return this.requireSession().presetDocument();
       case "import-document":
@@ -127,16 +84,21 @@ export class LiveSessionWorker {
       case "import-native":
         return this.requireSession().importNativeData(request.data, request.filename);
       case "import-nam":
+        this.requireEditable();
         return this.requireLibrary().importNam(request.data, request.filename);
       case "import-capture":
+        this.requireEditable();
         return this.requireLibrary().importCapture(request.data, request.filename);
       case "import-ir":
+        this.requireEditable();
         return this.requireLibrary().importIr(request.data, request.filename);
       case "import-picture":
+        this.requireEditable();
         return this.requireLibrary().importPicture(request.value);
       case "export-native":
         return this.requireSession().exportNativeData(request.suffix);
       case "export-nam":
+        this.requireEditable();
         return this.requireLibrary().exportNam(request.identity);
       case "library-view":
         return this.requireLibrary().view();
@@ -149,9 +111,32 @@ export class LiveSessionWorker {
     }
   }
 
+  private ask(request: unknown): ServerMessage[] | Promise<ServerMessage[]> {
+    if (isRecord(request) && request["name"] === "poll") return this.pollEvents();
+    if (this.session === null) {
+      return notice("The live session is busy with the Floor. Try again when it finishes.");
+    }
+    return this.session.handle(request);
+  }
+
+  private pollEvents(): ServerMessage[] {
+    const messages = this.session !== null ? this.session.pollMessages() : [];
+    if (this.events.length > 0) messages.push(...this.events.splice(0, this.events.length));
+    if (this.leaseState === "failed" && !this.floorLease && !this.closing) void this.releaseFloor();
+    return messages;
+  }
+
+  private pushEvents(messages: ServerMessage[]): void {
+    this.events.push(...messages);
+  }
+
   private requireSession(): LiveSessionService {
     if (this.session === null) throw new Error("The live session is not open.");
     return this.session;
+  }
+
+  private requireEditable(): LiveSessionService {
+    return this.requireSession();
   }
 
   private requireLibrary(): LiveLibraryService {
@@ -161,89 +146,171 @@ export class LiveSessionWorker {
 
   private async open(options: LiveWorkerOpenOptions): Promise<LiveWorkerOpenResult> {
     await this.close();
+    this.closing = false;
+    this.leaseState = "held";
+    this.events = [];
+    this.resources = options.resources;
+    const env = toEnv(options.env);
+    const dataFolder = path.dirname(liveLibraryFolder(env));
+    this.settingsStore = new LiveSettingsStore(settingsFile(env));
+    const settings = this.settingsStore.load();
+    this.settings = settings;
     const loaded = await loadDemoCatalog({
       resources: options.resources,
       rendererRoot: options.rendererRoot,
       ...(options.backendRoot ? { backendRoot: options.backendRoot } : {}),
-      env: toEnv(options.env),
+      settings,
+      env,
     });
-    const converter = createLiveNamConverter({
-      env: toEnv(options.env),
-      ...(options.backendRoot ? { backendRoot: options.backendRoot } : {}),
-    });
+    this.loaded = loaded;
+    this.folders = foldersFrom(loaded);
+    const converter = createLiveConverter(options);
+    this.converter = converter;
     const library = liveLibrary(loaded, options, converter);
-    const tone = liveToneHost(library, options, converter, this.browser);
-    const bridge = new UsbTransferBridge();
     this.library = library;
+    const tone = liveToneHost(library, options, converter, this.browser);
     this.tone = tone;
     try {
-      return await this.openWithBridge(loaded, bridge, options.resources, library, tone, converter);
+      this.floor = this.createFloorService(options, loaded, settings, dataFolder);
+      return await this.startHardware();
     } catch (error) {
-      try {
-        bridge.close();
-      } catch {
-        // The transfer worker may already be gone.
-      }
       await this.close();
       throw error;
     }
   }
 
-  private async openWithBridge(
+  private createFloorService(
+    options: LiveWorkerOpenOptions,
     loaded: Awaited<ReturnType<typeof loadDemoCatalog>>,
-    bridge: UsbTransferBridge,
-    resources: string,
-    library: LiveLibraryService,
-    tone: LiveToneHost,
-    converter: ReturnType<typeof createLiveNamConverter>,
-  ): Promise<LiveWorkerOpenResult> {
-    bridge.connect();
-    bridge.purge(0.3);
-    const trace = (line: string): void => console.error(line);
-    const editor = new Editor({ link: bridge, trace });
-    const symbols = symbolEntries(JSON.parse(await fs.readFile(path.join(resources, "Helix.sym"), "utf8")));
-    const definitions = loadMessagePack(await fs.readFile(path.join(resources, "HelixModelDefs.bin")), {
-      cleanStrings: true,
+    settings: Record<string, unknown>,
+    dataFolder: string,
+  ): LiveFloorService {
+    const runtime = runtimeOf(options);
+    return new LiveFloorService({
+      library: this.requireLibrary(),
+      settings: settings as FloorLookSettings,
+      dataFolder,
+      rendererRoot: options.rendererRoot,
+      resources: options.resources,
+      env: toEnv(options.env),
+      folders: floorFolders(loaded),
+      toolRoots: floorToolRoots(options),
+      runtime,
+      currentHost: () => this.session,
+      currentSlots: () => this.slots,
+      lease: {
+        acquire: () => this.acquireFloor(),
+        started: () => this.markToolRunning(),
+        release: () => this.releaseFloor(),
+      },
+      emit: (messages) => this.pushEvents(messages),
+      saveSettings: () => this.settingsStore?.save(settings),
+      launchedAt: Date.now(),
     });
-    const native = createLiveNativePort({
-      sources: liveHlxSources((name) => resourceText(resources, name)),
-    });
-    const session = new LiveSessionService(loaded.catalog, {
-      ...loaded.options,
-      editor,
-      symbolEntries: symbols,
-      defaults: modelDefaults(definitions),
-      trace,
-      ports: { library, native, tone: tone.port },
-    });
-    const slots = new LiveSlotService({
-      host: session,
+  }
+
+  private async startHardware(): Promise<LiveWorkerOpenResult> {
+    const loaded = this.loaded;
+    const library = this.library;
+    const tone = this.tone;
+    const floor = this.floor;
+    if (!loaded || !library || !tone || !floor) throw new Error("The live session is not configured.");
+    const opened = await startLiveHardware({
+      loaded,
+      resources: this.resources,
       library,
-      ...(converter
-        ? {
-            converter: converter.converter,
-            processor: converter.processor,
-            converterPath: converter.converterPath,
-            requirementsPath: converter.requirementsPath,
-            env: converter.env,
-          }
-        : {}),
+      tone,
+      floor,
+      converter: this.converter,
+      saveSettings: (value) => this.settingsStore?.save(value),
     });
-    library.attachSlots(slots);
-    this.session = session;
-    this.bridge = bridge;
-    this.boot = session.bootMessages();
-    return { folders: foldersFrom(loaded), boot: this.boot };
+    this.session = opened.session;
+    this.slots = opened.slots;
+    this.bridge = opened.bridge;
+    library.attachSlots(opened.slots);
+    this.leaseState = "held";
+    this.boot = [...opened.session.bootMessages(), ...floor.messages(true)];
+    return { folders: this.folders, boot: this.boot };
+  }
+
+  private async stopHardware(): Promise<void> {
+    const session = this.session;
+    const slots = this.slots;
+    const bridge = this.bridge;
+    this.session = null;
+    this.slots = null;
+    this.bridge = null;
+    this.boot = [];
+    if (slots !== null) {
+      try {
+        await slots.close();
+      } catch {
+        // A background job may already be gone.
+      }
+    }
+    this.library?.attachSlots(null);
+    if (session !== null) {
+      try {
+        session.dispose();
+      } catch {
+        // The unit or the transfer worker may already be gone.
+      }
+    }
+    if (bridge !== null) {
+      try {
+        bridge.close();
+      } catch {
+        // The transfer worker may already be gone.
+      }
+    }
+  }
+
+  private markToolRunning(): void {
+    if (!this.closing) this.leaseState = "tool-running";
+  }
+
+  private async acquireFloor(): Promise<void> {
+    if (this.floorLease) throw new Error("The Floor is already using the USB link.");
+    if (this.slots?.isHardwareBusy()) throw new Error("A Level or optimizer job is still running.");
+    this.floorLease = true;
+    this.leaseState = "releasing";
+    try {
+      await this.stopHardware();
+      this.leaseState = "released";
+    } catch (error) {
+      this.leaseState = "failed";
+      throw error;
+    }
+  }
+
+  private async releaseFloor(): Promise<void> {
+    try {
+      if (this.closing || (!this.floorLease && this.leaseState !== "failed")) return;
+      this.leaseState = "resuming";
+      const result = await this.startHardware();
+      this.pushEvents(result.boot);
+    } catch (error) {
+      this.leaseState = "failed";
+      this.pushEvents(notice(`HX Edit could not reopen the live session: ${errorText(error)}`));
+    } finally {
+      this.floorLease = false;
+    }
   }
 
   private async close(): Promise<void> {
-    const session = this.session;
-    const library = this.library;
+    this.closing = true;
+    const floor = this.floor;
+    this.floor = null;
+    if (floor !== null) {
+      try {
+        await floor.close();
+      } catch {
+        // The Floor transfer may already be stopping.
+      }
+    }
+    await this.stopHardware();
     const tone = this.tone;
-    this.session = null;
-    this.library = null;
     this.tone = null;
-    this.boot = [];
     if (tone !== null) {
       this.browser?.cancelPending();
       try {
@@ -252,13 +319,8 @@ export class LiveSessionWorker {
         // The selection already ended or the worker is going away.
       }
     }
-    if (session !== null) {
-      try {
-        session.dispose();
-      } catch {
-        // The unit or the transfer worker may already be gone.
-      }
-    }
+    const library = this.library;
+    this.library = null;
     if (library !== null) {
       try {
         await library.close();
@@ -266,14 +328,15 @@ export class LiveSessionWorker {
         // The NAM sidecar may already be gone; closing is best effort.
       }
     }
-    const bridge = this.bridge;
-    this.bridge = null;
-    if (bridge !== null) {
-      try {
-        bridge.close();
-      } catch {
-        // The transfer worker may already be gone.
-      }
-    }
+    this.loaded = null;
+    this.converter = undefined;
+    this.settingsStore = null;
+    this.settings = null;
+    this.resources = "";
+    this.folders = {};
+    this.boot = [];
+    this.events = [];
+    this.floorLease = false;
+    this.leaseState = "held";
   }
 }

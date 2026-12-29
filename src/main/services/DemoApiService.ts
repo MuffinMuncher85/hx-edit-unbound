@@ -34,6 +34,7 @@ export interface DemoApiOptions {
   readFile?: (file: string) => Promise<Uint8Array>;
   bootConfig?: { demo: boolean; live: boolean };
   liveStatus?: () => unknown | Promise<unknown>;
+  bootTransform?: (messages: ServerMessage[]) => ServerMessage[];
 }
 
 class BodyError extends Error {}
@@ -108,6 +109,7 @@ export class DemoApiService {
   private readonly readFile: (file: string) => Promise<Uint8Array>;
   private readonly bootConfig: { demo: boolean; live: boolean };
   private readonly liveStatus: () => unknown | Promise<unknown>;
+  private readonly bootTransform?: (messages: ServerMessage[]) => ServerMessage[];
 
   constructor(options: DemoApiOptions) {
     this.session = options.session;
@@ -116,6 +118,7 @@ export class DemoApiService {
     this.readFile = options.readFile ?? ((file) => fs.readFile(file));
     this.bootConfig = options.bootConfig ?? { demo: true, live: false };
     this.liveStatus = options.liveStatus ?? (async () => ({ live: false, error: this.liveError }));
+    this.bootTransform = options.bootTransform;
   }
 
   async handle(request: Request): Promise<Response> {
@@ -133,7 +136,10 @@ export class DemoApiService {
   }
 
   private async getRoute(url: URL): Promise<Response> {
-    if (url.pathname === "/api/boot") return jsonResponse(await this.session.bootMessages());
+    if (url.pathname === "/api/boot") {
+      const messages = await this.session.bootMessages();
+      return jsonResponse(this.bootTransform ? this.bootTransform(messages) : messages);
+    }
     if (url.pathname === "/api/config") return jsonResponse(this.bootConfig);
     if (url.pathname === "/api/live") return jsonResponse(await this.liveStatus());
     if (url.pathname === "/api/preset") return jsonResponse(await this.session.presetDocument());

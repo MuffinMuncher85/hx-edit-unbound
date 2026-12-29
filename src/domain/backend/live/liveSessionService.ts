@@ -12,25 +12,15 @@ import type { DemoLibraryView, SessionBlock, SessionCatalog, SnapshotValueRecord
 import { sleepSeconds as waitSeconds } from "../usb/binary";
 import { PRODUCTS } from "../usb/constants";
 import type { CurrentPreset } from "../usb/editor";
-import {
-  addBlockAction,
-  modelBlockAction,
-  moveBlockAction,
-  removeBlockAction,
-  setBlockValueAction,
-} from "./liveBlockActions";
+import { liveAction } from "./liveActionDispatch";
 import { withAssignments } from "./liveAssignments";
 import { deviceBlocks as readDeviceBlocks, deviceSnapshots as readDeviceSnapshots, topologyWord } from "./liveBlobRead";
 import { importDocument, presetDocument, type LivePresetDocument } from "./liveDocuments";
+import { attachSlotState } from "./livePortActions";
 import { deviceStatus as readDeviceStatus } from "./liveDeviceStatus";
 import { liveNativeHost } from "./liveNativeWiring";
 import { buildModelContext } from "./liveModels";
-import { renameAction } from "./liveNameActions";
-import { attachSlotState, portAction } from "./livePortActions";
-import { historyStep, presetAction, saveAction, setlistAction } from "./livePresetActions";
 import { symbolTable, textKeys } from "./liveResources";
-import { endpointAction, moveSplitAction, routeAction, splitTypeAction } from "./liveRoutingActions";
-import { snapValueAction, snapshotAction, tempoAction } from "./liveSnapshotActions";
 import type {
   LiveClock,
   LiveDeferredPorts,
@@ -247,75 +237,8 @@ export class LiveSessionService extends SessionBase implements LiveHost {
 
   protected override handleRequest(request: unknown): ServerMessage[] | Promise<ServerMessage[]> {
     if (!isRecord(request) || typeof request.name !== "string") return this.notice("Invalid request.");
-    const answer = this.liveAction(request.name, request.value);
+    const answer = liveAction(this, request.name, request.value);
     return answer === undefined ? super.handleRequest(request) : answer;
-  }
-
-  private liveAction(name: string, value: unknown): ServerMessage[] | Promise<ServerMessage[]> | undefined {
-    return (
-      this.blockGroup(name, value) ??
-      this.routingGroup(name, value) ??
-      this.snapshotGroup(name, value) ??
-      this.presetGroup(name, value) ??
-      portAction(this, name, value)
-    );
-  }
-
-  private blockGroup(name: string, value: unknown): ServerMessage[] | undefined {
-    if (name === "add") return addBlockAction(this, value);
-    if (name === "move") return moveBlockAction(this, value);
-    if (name === "set") return this.setRequest(value);
-    if (name === "model") {
-      const block = this.findBlock(value);
-      return block ? modelBlockAction(this, block, value) : this.notice("The block is not in the unit’s preset.");
-    }
-    if (name === "remove") {
-      const block = this.findBlock(value);
-      return block ? removeBlockAction(this, block) : this.notice("The block is not in the unit’s preset.");
-    }
-    return undefined;
-  }
-
-  private setRequest(value: unknown): ServerMessage[] {
-    const block = this.findBlock(value);
-    if (!block) return this.notice("The block is not in the unit’s preset.");
-    const selected = this.state.selected;
-    if (!selected || selected.dsp !== block.dsp || selected.id !== block.id) {
-      return this.notice("Select the block before editing its parameters.");
-    }
-    return setBlockValueAction(this, block, value);
-  }
-
-  private routingGroup(name: string, value: unknown): ServerMessage[] | undefined {
-    if (name === "tempo") return tempoAction(this, value);
-    if (name === "endpoint") return endpointAction(this, value);
-    if (name === "route") return routeAction(this, value);
-    if (name === "splitType") return splitTypeAction(this, value);
-    if (name === "moveSplit") return moveSplitAction(this, value);
-    return undefined;
-  }
-
-  private snapshotGroup(name: string, value: unknown): ServerMessage[] | undefined {
-    if (name === "snapshot") return snapshotAction(this, value);
-    if (name === "rename") return renameAction(this, value);
-    if (name === "snapValue") {
-      const block = this.findBlock(value);
-      return block ? snapValueAction(this, block, value) : this.notice("The block is not in the unit’s preset.");
-    }
-    return undefined;
-  }
-
-  private presetGroup(name: string, value: unknown): ServerMessage[] | undefined {
-    if (name === "setlist") return setlistAction(this, value);
-    if (name === "preset") return presetAction(this, value);
-    if (name === "save") return saveAction(this, value);
-    if (name === "undo" || name === "redo") return historyStep(this, name === "undo");
-    if (name === "reload") {
-      this.undoBlobs.length = 0;
-      this.redoBlobs.length = 0;
-      return this.reload();
-    }
-    return undefined;
   }
 
   presetDocument(): LivePresetDocument {

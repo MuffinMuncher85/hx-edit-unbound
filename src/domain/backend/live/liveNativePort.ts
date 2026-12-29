@@ -1,6 +1,5 @@
 // The live .hlx port: apply HX Edit preset documents through the unit's edit commands and export the edit buffer.
 
-import { isRecord } from "../catalog/catalogRecord";
 import {
   GRID_SIZE,
   K_BODY,
@@ -17,17 +16,15 @@ import {
 } from "../helix/helixBlob";
 import { Catalog, CatalogError, type CatalogSources, type ParamKind } from "../helix/hlxModels";
 import { HlxConvertError, exportHlx, planHlx, type HlxPlan, type HlxPlanStep } from "../helix/hlxConvert";
+import { checkPlan } from "./liveNativePlan";
 import { asMap } from "../helix/wireMsgpack";
 import type { WireMap } from "../helix/wireTypes";
 import { notice } from "../session/messages";
 import type { ServerMessage } from "../../../shared/protocol/messages";
 import type { LiveNativeHost, LiveNativePort } from "./liveTypes";
 
-const SLOT_COUNT = SECTION_DSP.length * GRID_SIZE;
 const WAIT_SECONDS = 2.5;
 const POLL_SECONDS = 0.05;
-const MAX_WARNINGS = 4;
-const MAX_SKIPPED_TEXT = 500;
 const PARAM_EPSILON = 2e-5;
 const HLX_ONLY_NOTICE = "The live session imports .hlx presets; .hls and .hlb containers remain in the demo.";
 
@@ -40,11 +37,6 @@ export interface LiveNativePortOptions {
   readonly sources?: CatalogSources;
   readonly plan?: HlxPlanner;
   readonly exportDocument?: HlxExporter;
-}
-
-interface CheckedPlan {
-  steps: HlxPlanStep[];
-  warnings: string[];
 }
 
 interface AppliedParam {
@@ -102,71 +94,6 @@ function importNative(
   const checked = checkPlan(plan, host.symbols);
   if ("error" in checked) return notice(checked.error);
   return applyPlan(host, checked.steps, checked.warnings);
-}
-
-function checkPlan(plan: unknown, symbols: readonly { symbol: string }[]): CheckedPlan | { error: string } {
-  const shape = planShape(plan);
-  if (!shape) {
-    return { error: "The .hlx file could not be imported: its edit plan is incomplete." };
-  }
-  if (shape.skipped.length > 0) return { error: skippedError(shape.skipped) };
-  if (!shape.steps.every((step) => validStep(step, symbols))) {
-    return { error: "The .hlx file could not be imported: its edit plan has an invalid step." };
-  }
-  return {
-    steps: (shape.steps as HlxPlanStep[]).map((step) => ({
-      ...step,
-      paired: step.paired ?? null,
-    })),
-    warnings: warningList(shape.warnings),
-  };
-}
-
-function planShape(plan: unknown): {
-  steps: unknown[];
-  skipped: unknown[];
-  warnings: unknown;
-} | null {
-  if (!isRecord(plan)) return null;
-  const { steps, skipped, warnings } = plan;
-  if (!Array.isArray(steps) || !Array.isArray(skipped)) return null;
-  return { steps, skipped, warnings };
-}
-
-function skippedError(skipped: readonly unknown[]): string {
-  const text = skipped
-    .map((item) => String(item))
-    .join("; ")
-    .slice(0, MAX_SKIPPED_TEXT);
-  return `The .hlx file would lose content the converter could not place: ${text}`;
-}
-
-function warningList(raw: unknown): string[] {
-  if (!Array.isArray(raw)) return [];
-  return raw
-    .filter((item) => item)
-    .map((item) => String(item))
-    .slice(0, MAX_WARNINGS);
-}
-
-function validStep(step: unknown, symbols: readonly { symbol: string }[]): boolean {
-  if (!isRecord(step)) return false;
-  const block = step["block"];
-  const model = step["model"];
-  return (
-    Number.isInteger(block) &&
-    (block as number) >= 0 &&
-    (block as number) < SLOT_COUNT &&
-    Number.isInteger(model) &&
-    symbolAt(symbols, model as number) !== "" &&
-    typeof step["enabled"] === "boolean" &&
-    Array.isArray(step["params"])
-  );
-}
-
-function symbolAt(symbols: readonly { symbol: string }[], model: number): string {
-  if (model < 0 || model >= symbols.length) return "";
-  return symbols[model]?.symbol ?? "";
 }
 
 function applyPlan(host: LiveNativeHost, steps: HlxPlanStep[], warnings: string[]): ServerMessage[] {

@@ -3,6 +3,8 @@
 import type { PendingName } from "../../../domain/workbench/presets/names";
 import type { SavedMark } from "../../../domain/workbench/presets/save-state";
 import type { PresetNavigationDeps } from "./PresetNavigationTypes";
+import { presetGridInput, presetListState } from "./PresetNavigationListState";
+import type { ServerSnapshot } from "./ServerSnapshotStore";
 import {
   buildPresetBar,
   buildPresetDrawer,
@@ -15,18 +17,13 @@ import {
   changedHereOf,
   loadedPresetsOf,
   lookingAtOf,
-  namesInOf,
   pendingHereOf,
   pendingRowOf,
-  pinnedInOf,
-  presetListAtOf,
   presetShownNameOf,
   presetWordOf,
   setlistNameOf,
   setlistNamesOf,
   setlistOfState,
-  shownSetlistOf,
-  unsavedOf,
 } from "./PresetNavigationHelpers";
 
 export interface PresetViewDeps {
@@ -116,6 +113,10 @@ export class PresetNavigationViewService {
     });
     if (!listed) this.source.closePresets();
     else if (this.source.isPresetListOpen()) this.fillPresets();
+    this.dispatchTransport(state);
+  }
+
+  private dispatchTransport(state: NonNullable<ServerSnapshot["state"]>): void {
     const can = this.deps.historyService.offers(state as unknown as { undo?: unknown; redo?: unknown });
     this.deps.dispatch({
       type: "transport",
@@ -136,34 +137,26 @@ export class PresetNavigationViewService {
 
   fillPresets(): void {
     if (!this.source.isPresetListOpen()) return;
-    const state = this.deps.server.state;
-    const stateWord = presetWordOf(state);
-    const lookAt = this.source.getLookAt();
-    const lists = setlistNamesOf(state);
-    const shown = shownSetlistOf(lookAt, setlistOfState(state));
-    const read = namesInOf(state, this.source.getLoadedNames(), shown, setlistOfState(state));
-    const names = read.names;
-    const at = presetListAtOf(state, lookAt);
-    const top = pinnedInOf(names, shown, this.source.isPinned);
+    const list = presetListState(this.deps, this.source);
     const built = buildPresetList({
-      names,
-      lists,
-      shown,
-      setlistOf: setlistOfState(state),
-      at,
-      top,
-      read,
+      names: list.names,
+      lists: list.lists,
+      shown: list.shown,
+      setlistOf: list.setlistOf,
+      at: list.at,
+      top: list.top,
+      read: list.read,
       seenNames: this.source.getSeenNames(),
       left: this.deps.presetButtonLeft(),
-      pendingRow: (index, list) =>
+      pendingRow: (index, names) =>
         pendingRowOf(
           index,
-          list,
-          state,
-          lookingAtOf(lookAt, setlistOfState(state)),
-          pendingHereOf(this.source.getPendingName(), stateWord),
+          names,
+          list.state,
+          lookingAtOf(list.lookAt, list.setlistOf),
+          pendingHereOf(this.source.getPendingName(), list.word),
         ),
-      setlistName: (index) => setlistNameOf(state, index),
+      setlistName: (index) => setlistNameOf(list.state, index),
     });
     if (built.key === this.shownPresets) return;
     this.shownPresets = built.key;
@@ -171,39 +164,26 @@ export class PresetNavigationViewService {
   }
 
   drawPresetDrawer(): void {
-    const state = this.deps.server.state;
-    const lookAt = this.source.getLookAt();
-    const word = presetWordOf(state);
-    const lists = setlistNamesOf(state);
-    const shown = shownSetlistOf(lookAt, setlistOfState(state));
-    const read = namesInOf(state, this.source.getLoadedNames(), shown, setlistOfState(state));
-    const names = read.names;
-    const at = presetListAtOf(state, lookAt);
-    const top = pinnedInOf(names, shown, this.source.isPinned);
+    const list = presetListState(this.deps, this.source);
+    const lookAt = lookingAtOf(list.lookAt, list.setlistOf);
     const built = buildPresetDrawer({
-      names,
-      lists,
-      shown,
-      setlistOf: setlistOfState(state),
-      at,
-      top,
-      read,
+      names: list.names,
+      lists: list.lists,
+      shown: list.shown,
+      setlistOf: list.setlistOf,
+      at: list.at,
+      top: list.top,
+      read: list.read,
       seenNames: this.source.getSeenNames(),
       left: this.deps.presetButtonLeft(),
-      pendingRow: (index, list) =>
-        pendingRowOf(
-          index,
-          list,
-          state,
-          lookingAtOf(lookAt, setlistOfState(state)),
-          pendingHereOf(this.source.getPendingName(), word),
-        ),
-      setlistName: (index) => setlistNameOf(state, index),
+      pendingRow: (index, names) =>
+        pendingRowOf(index, names, list.state, lookAt, pendingHereOf(this.source.getPendingName(), list.word)),
+      setlistName: (index) => setlistNameOf(list.state, index),
       query: this.presetQuery,
       queryText: this.presetQueryText,
       pins: this.deps.server.pins,
-      preset: state?.preset,
-      lookingAt: lookingAtOf(lookAt, setlistOfState(state)),
+      preset: list.state?.preset,
+      lookingAt: lookAt,
       isPinned: (number, setlist) => this.source.isPinned(number, setlist),
       canExpandPresets: this.deps.canExpandPresets,
       expandIcon: this.deps.expandIcon,
@@ -217,40 +197,10 @@ export class PresetNavigationViewService {
     const state = this.deps.server.state;
     const view = this.deps.getView();
     if (view.full !== "presets" || !this.deps.server.catalog || !state) return;
-    const lookAt = this.source.getLookAt();
-    const word = presetWordOf(state);
-    const lists = setlistNamesOf(state);
-    const shown = shownSetlistOf(lookAt, setlistOfState(state));
-    const read = namesInOf(state, this.source.getLoadedNames(), shown, setlistOfState(state));
-    const setlist = setlistOfState(state);
-    const at = presetListAtOf(state, lookAt);
-    const rows = this.deps.miniRows();
-    const now = this.deps.blockFacts.current();
-    const pending = pendingHereOf(this.source.getPendingName(), word);
-    const built = buildPresetGrid(this.deps, {
-      state,
-      lists,
-      shown,
-      read,
-      setlist,
-      at,
-      rows,
-      now,
-      pins: this.deps.server.pins,
-      gridQuery: this.gridQuery,
-      gridQueryText: this.gridQueryText,
-      hideBlank: this.hideBlank,
-      unsaved: unsavedOf(state, word, this.source.getSavedMark()),
-      dsp: this.deps.server.dsp,
-      isPinned: (number, owner) => this.source.isPinned(number, owner),
-      setlistName: (index) => setlistNameOf(state, index),
-      lookingAt: lookingAtOf(lookAt, setlist),
-      pendingRow: (index, list) => pendingRowOf(index, list, state, lookingAtOf(lookAt, setlist), pending),
-      presetShownName: () => presetShownNameOf(state, pending),
-      pendingHere: () => !!pending,
-      changedHere: () => changedHereOf(state, word, this.source.getSavedMark(), this.source.getPendingName()),
-      toneTarget: () => this.deps.toneService.toneTarget(),
-    });
+    const list = presetListState(this.deps, this.source);
+    const pending = pendingHereOf(this.source.getPendingName(), list.word);
+    const query = { query: this.gridQuery, queryText: this.gridQueryText, hideBlank: this.hideBlank };
+    const built = buildPresetGrid(this.deps, presetGridInput(this.deps, this.source, list, state, pending, query));
     if (built.key === this.shownGrid) return;
     this.shownGrid = built.key;
     this.deps.dispatchViewHeader(

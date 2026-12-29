@@ -98,7 +98,7 @@ export interface LiveSlotsPort {
   importCapture(data: Uint8Array, filename: string): ServerMessage[] | Promise<ServerMessage[]>;
   importIr(data: Uint8Array, filename: string): ServerMessage[];
   bootMessages?(): ServerMessage[];
-  close?(): void;
+  close?(): void | Promise<void>;
 }
 
 export interface LiveAssignmentsPort {
@@ -109,7 +109,7 @@ export interface LiveAssignmentsPort {
 
 export interface LiveFloorPort {
   handle(value: unknown): ServerMessage[] | Promise<ServerMessage[]>;
-  saveLook(): ServerMessage[] | Promise<ServerMessage[]>;
+  saveLook(value?: unknown): ServerMessage[] | Promise<ServerMessage[]>;
   messages?(fresh?: boolean): ServerMessage[];
 }
 

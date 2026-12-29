@@ -13,13 +13,20 @@ export interface ListenPlayer {
 export interface DefaultListenPlayerOptions {
   platform?: NodeJS.Platform;
   outputName?: () => string | null;
+  spawnProcess?: ListenSpawn;
 }
 
-interface PlaybackCommand {
+export interface PlaybackCommand {
   file: string;
   args: string[];
   env?: NodeJS.ProcessEnv;
 }
+
+export type ListenSpawn = (
+  command: string,
+  args: string[],
+  options: { stdio: "ignore"; windowsHide: boolean; env?: NodeJS.ProcessEnv },
+) => ChildProcess;
 
 const FLOOR_WORDS = ["helix", "line 6"];
 const UNAVAILABLE = "Playback on this PC is not available.";
@@ -107,7 +114,7 @@ function linuxCommand(path: string): PlaybackCommand | null {
   return null;
 }
 
-function commandFor(platform: NodeJS.Platform, path: string): PlaybackCommand | null {
+export function playbackCommand(platform: NodeJS.Platform, path: string): PlaybackCommand | null {
   if (platform === "win32") {
     return {
       file: "powershell.exe",
@@ -123,12 +130,14 @@ function commandFor(platform: NodeJS.Platform, path: string): PlaybackCommand | 
 export class DefaultListenPlayer implements ListenPlayer {
   private readonly platform: NodeJS.Platform;
   private readonly outputName: () => string | null;
+  private readonly spawnProcess: ListenSpawn;
   private child: ChildProcess | null = null;
   private stopped = false;
 
   constructor(options: DefaultListenPlayerOptions = {}) {
     this.platform = options.platform ?? process.platform;
     this.outputName = options.outputName ?? (() => (this.platform === "win32" ? windowsDefaultOutput() : null));
+    this.spawnProcess = options.spawnProcess ?? ((command, args, settings) => spawn(command, args, settings));
   }
 
   play(path: string): Promise<void> {
@@ -142,7 +151,7 @@ export class DefaultListenPlayer implements ListenPlayer {
         ),
       );
     }
-    const command = commandFor(this.platform, path);
+    const command = playbackCommand(this.platform, path);
     if (!command) return Promise.reject(new Error(UNAVAILABLE));
     return this.spawnPlayback(command);
   }
@@ -157,7 +166,7 @@ export class DefaultListenPlayer implements ListenPlayer {
   private spawnPlayback(command: PlaybackCommand): Promise<void> {
     this.stopped = false;
     return new Promise((resolvePlay, rejectPlay) => {
-      const child = spawn(command.file, command.args, {
+      const child = this.spawnProcess(command.file, command.args, {
         stdio: "ignore",
         windowsHide: true,
         ...(command.env ? { env: command.env } : {}),

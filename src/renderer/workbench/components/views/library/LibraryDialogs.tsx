@@ -1,8 +1,6 @@
 // The library view's modal dialogs: clearing Floor slots, the preview slot, lighter versions and the training tools.
 
-import { useEffect, useState } from "react";
-import type { CSSProperties, ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { useState } from "react";
 import type {
   LibraryAsk,
   LibraryCaptureRow,
@@ -11,39 +9,9 @@ import type {
   LibraryFloorStatus,
   LibrarySlotUser,
 } from "./libraryTypes";
-import { DOWNLOAD, loadOr, number3, unitShare, versionInfo } from "./libraryModel";
-
-function Dialog({
-  children,
-  onClose,
-  className = "",
-}: {
-  children?: ReactNode;
-  onClose: () => void;
-  className?: string;
-}) {
-  useEffect(() => {
-    const key = (event: KeyboardEvent): void => {
-      if (event.key === "Escape") {
-        event.stopPropagation();
-        onClose();
-      }
-    };
-    addEventListener("keydown", key, true);
-    return () => removeEventListener("keydown", key, true);
-  }, [onClose]);
-  return createPortal(
-    <div
-      className="modal"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div className={className}>{children}</div>
-    </div>,
-    document.body,
-  );
-}
+import { number3, versionInfo } from "./libraryModel";
+import Dialog from "./LibraryDialogShell";
+import { LighterDialog, Replace128Dialog, ToolsDialog } from "./LibraryVersionDialogs";
 
 const userKey = (user: LibrarySlotUser): string => String(user.setlist) + ":" + String(user.preset);
 
@@ -189,138 +157,6 @@ function ClearUnusedDialog({
   );
 }
 
-function Replace128Dialog({ name, onClose, onGo }: { name: string; onClose: () => void; onGo: () => void }) {
-  return (
-    <Dialog onClose={onClose} className="ask3">
-      <h4>Slot 128 is in use. Replace it to preview?</h4>
-      <p>
-        Previews always play from slot 128. Right now it holds <b>{name}</b>. HX Edit Unbound has no record of putting
-        it there.
-      </p>
-      <p>
-        Replacing it takes it off the Floor for good. This is asked once for each thing found there, never for a preview
-        of our own.
-      </p>
-      <div className="btnrow">
-        <button className="btn" onClick={onClose}>
-          Don’t preview
-        </button>
-        <span className="sp" />
-        <button className="btn danger fill" onClick={onGo}>
-          Replace it and preview
-        </button>
-      </div>
-    </Dialog>
-  );
-}
-
-function LighterDialog({
-  row,
-  fs,
-  onClose,
-  onOptimize,
-  onRemoveTools,
-}: {
-  row: LibraryCaptureRow;
-  fs: LibraryFloorStatus;
-  onClose: () => void;
-  onOptimize: (key: string) => void;
-  onRemoveTools: () => void;
-}) {
-  const namLoad = loadOr(fs.nam_load, 36);
-  const pedalLoad = loadOr(fs.pedal_load, 7.5);
-  const lite16Load = loadOr(fs.lite16_load, 27.5);
-  const lite14Load = loadOr(fs.lite14_load, 25.5);
-  const pedalBlock = fs.pedal_block === true,
-    lite16Block = fs.lite16_block === true,
-    lite14Block = fs.lite14_block === true;
-  const full = unitShare(namLoad) + "%",
-    pedalSuits = row.gear === "pedal";
-  const share1 = (units: number): string => unitShare(units) + "% of a DSP";
-  const option = (key: string, title: string, words: string, enabled: boolean) => {
-    const made = (row.versions || []).find((version) => version.key === key);
-    return (
-      <button
-        className="btn"
-        disabled={!enabled}
-        style={{
-          height: "auto",
-          display: "grid",
-          justifyItems: "start",
-          gap: 3,
-          padding: "10px 12px",
-          textAlign: "left",
-          whiteSpace: "normal",
-        }}
-        onClick={() => onOptimize(key)}
-      >
-        <b>
-          {title}
-          {made ? " · made (making it again replaces it)" : ""}
-        </b>
-        <small className="note2">{words}</small>
-      </button>
-    );
-  };
-  return (
-    <Dialog onClose={onClose}>
-      <p>Make a lighter version of “{row.name}”. The original is kept.</p>
-      {option(
-        "pedal",
-        "Pedal version",
-        (pedalSuits ? "" : "Pedal captures only. ") +
-          "About 30 seconds. " +
-          share1(pedalLoad) +
-          " instead of " +
-          full +
-          ". Very close for boosts and overdrives, not for fuzz. " +
-          (pedalBlock ? "Plays in the NAM Pedal block on your Floor." : "Plays once the Floor has the pedal firmware."),
-        pedalSuits,
-      )}
-      {option(
-        "light16",
-        "Light version",
-        "About 10 minutes. Works for any capture. " +
-          (lite16Block
-            ? share1(lite16Load) + " instead of " + full + ". Plays in the NAM Lite 16 block on your Floor."
-            : "Saves nothing on the Floor until a firmware update; then about " +
-              share1((namLoad * 29) / 36) +
-              " instead of " +
-              full +
-              "."),
-        true,
-      )}
-      {lite14Block
-        ? option(
-            "light14",
-            "Lighter version",
-            "About 10 minutes, like Light, with 2 layers fewer. " +
-              share1(lite14Load) +
-              " instead of " +
-              full +
-              ". Plays in the NAM Lite 14 block on your Floor.",
-            true,
-          )
-        : null}
-      <div className="btnrow" style={{ justifyContent: "flex-end" }}>
-        {fs.tools && fs.tools.ready && fs.tools.removable ? (
-          <button
-            className="linkish"
-            style={{ marginRight: "auto" }}
-            onClick={onRemoveTools}
-            title="Frees the space. Making a lighter version or Hear downloads them again."
-          >
-            Remove the training tools (1.4 GB)
-          </button>
-        ) : null}
-        <button className="btn" onClick={onClose}>
-          Cancel
-        </button>
-      </div>
-    </Dialog>
-  );
-}
-
 function LayersDialog({
   row,
   onClose,
@@ -369,27 +205,6 @@ function LayersDialog({
         </button>
         <button className="btn pri" onClick={() => onLight(layers + ":" + quality)}>
           Train
-        </button>
-      </div>
-    </Dialog>
-  );
-}
-
-function ToolsDialog({ what, onGo, onDismiss }: { what?: string; onGo: () => void; onDismiss: () => void }) {
-  return (
-    <Dialog onClose={onDismiss}>
-      <p>
-        Making lighter versions and hearing them needs the training tools: a one-time download of {DOWNLOAD} (about 1.4
-        GB on this PC once installed). It takes a few minutes, then{" "}
-        {what === "listen" ? "Hear" : "the version you chose"} starts by itself. The tools are PyTorch and Neural Amp
-        Modeler, with helper scripts from helix-lt-nam, and they stay for every capture.
-      </p>
-      <div className="btnrow" style={{ justifyContent: "flex-end" }}>
-        <button className="btn" onClick={onDismiss}>
-          Not now
-        </button>
-        <button className="btn pri" style={{ "--c": "176 112 224" } as CSSProperties} onClick={onGo}>
-          Download
         </button>
       </div>
     </Dialog>

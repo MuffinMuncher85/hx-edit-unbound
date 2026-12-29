@@ -1,5 +1,4 @@
-// The page's session IPC: boot state, page asks and the Helix live status come from the local TypeScript API, or from
-// the Python backend's /api routes when the app runs with the explicit Python override.
+// The page's session IPC: boot state, page asks and the Helix live status come from the in-process TypeScript API.
 
 import { IPC_CHANNELS } from "../../shared/ipc/channels";
 import type { CommandRequest } from "../../shared/ipc/contracts";
@@ -16,16 +15,10 @@ export interface SessionRequestApi {
 
 export interface SessionIpcControllerOptions {
   getLocalApi: () => SessionRequestApi | null;
-  getBackendUrl: () => string | null;
-  fetchImpl?: (url: string, init?: RequestInit) => Promise<Response>;
 }
 
 export class SessionIpcController implements IIpcController {
-  private readonly fetchImpl: (url: string, init?: RequestInit) => Promise<Response>;
-
-  constructor(private readonly options: SessionIpcControllerOptions) {
-    this.fetchImpl = options.fetchImpl ?? ((url, init) => fetch(url, init));
-  }
+  constructor(private readonly options: SessionIpcControllerOptions) {}
 
   register(router: IpcRouter): void {
     router.handle(IPC_CHANNELS.boot, (event) => (router.isFromWorkbench(event) ? this.boot() : []));
@@ -71,10 +64,8 @@ export class SessionIpcController implements IIpcController {
 
   private async request(route: string, init?: RequestInit): Promise<Response> {
     const localApi = this.options.getLocalApi();
-    if (localApi) return localApi.handle(new Request(new URL(route, LOCAL_ORIGIN).href, init));
-    const backendUrl = this.options.getBackendUrl();
-    if (!backendUrl) throw new Error("The Workbench session is not ready.");
-    return this.fetchImpl(new URL(route, backendUrl).href, init);
+    if (!localApi) throw new Error("The Workbench session is not ready.");
+    return localApi.handle(new Request(new URL(route, LOCAL_ORIGIN).href, init));
   }
 
   private async readMessages(response: Response): Promise<ServerMessage[]> {

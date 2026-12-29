@@ -1,8 +1,6 @@
 """Send to Floor: every picture on the Floor once, then each look change in seconds (hx-unbound-floor auto/floor_look.py).
 
 The Floor and HX Edit share one USB link, and HX Edit holds it while it runs. So:
-  - Send to Floor (about 40 min for everything: send_minutes) runs in its own window (floor_send_window.pyw) after HX Edit closes, and opens HX Edit
-    Unbound again when it is done.
   - A look change (a background per kind of block, a preset's own background, set A/B) is kept here and reaches the
     Floor in a few seconds whenever the link is free: when HX Edit Unbound starts (before HX Edit takes the link), or
     at once with "Apply now", which closes HX Edit and opens it again.
@@ -61,8 +59,6 @@ CAPTURE_SET_ID, CAPTURE_VERSION = 'nam-gear-art', CAPTURE_TAG       # (packs.cap
 class SendError(Exception):
     pass
 
-
-HANDED_OVER = False     # Send to Floor / Apply now started the send window this run: it has the Floor's link now
 
 
 def _settings():
@@ -1354,79 +1350,7 @@ def packs_state(library, memory, settings=None, art=None, launched_at=None):
             'art': art}
 
 
-# ---- Send to Floor / Apply now: hand over to the window ------------------------------------------------------------------
-
-def start_window(kind, library, memory, relaunch, settings=None):
-    """kind "send": write the file (with the models folder) and start the send window; "apply": the look only; "check":
-    read the Floor again (Art packs' Check the Floor again). The window waits for HX Edit to close, does the work, and
-    opens HX Edit Unbound again with `relaunch` (the launcher's own command line). The window's process."""
-    settings = _settings() if settings is None else settings
-    ready, missing = readiness(settings)
-    if kind == 'check' and not can_read(settings):
-        raise SendError('Missing: ' + '; '.join(m for m in missing if 'Floor tools' in m or 'USB packages' in m) + '.')
-    if kind != 'check' and not ready and missing != [LIVE_MISSING]:    # (the window asks for that one)
-        raise SendError('Missing: ' + '; '.join(missing) + '.')
-    _, sent_path, _ = paths(getattr(library, 'folder', None))
-    if kind == 'apply' and not sent_path.is_file():
-        raise SendError('Nothing has been sent to the Floor from here yet: Send to Floor first.')
-    if kind == 'send' and capture_art(settings) is None and \
-            any(True for _, _, content in (memory.slots() if memory else []) if content):
-        raise SendError(NO_CAPTURE_ART)
-    store_path, _ = write_store(library, memory, settings, with_models=kind == 'send')
-    window = HERE / 'floor_send_window.pyw'
-    exe = Path(sys.executable)
-    windowed = exe.with_name('pythonw.exe') if exe.with_name('pythonw.exe').is_file() else exe
-    flags = getattr(subprocess, 'DETACHED_PROCESS', 0) | getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0)
-    return subprocess.Popen([str(windowed), str(window), '--store', str(store_path), '--record', str(sent_path),
-                             '--relaunch', json.dumps(relaunch or []), *({'apply': ['--apply'], 'check': ['--check']}.get(kind, []))],
-                            cwd=str(HERE), creationflags=flags, close_fds=True)
-
-
-HANDOVER_LINE = 'HX_EDIT_UNBOUND_FLOOR_HANDOVER'   # stdout line: Electron main quits so the send window owns USB
-
-
-def release_for_floor():
-    """Let the Floor send window have the USB link: tell the Electron main process to quit, or close HX Edit directly.
-
-    The backend runs as Electron's child. Appending one control line to its stdout (backend.js reads the ready line
-    there too) is the cross-platform way to ask the parent app for its own quit: app.quit() stops this backend and
-    releases the USB interface. Outside Electron (the launcher's old path), on Windows, close the HX Edit window."""
-    if os.environ.get('HX_EDIT_UNBOUND_RELAUNCH') is not None:
-        print(HANDOVER_LINE, flush=True)
-        return True
-    return close_hx_edit()
-
-
-def close_hx_edit():
-    """Ask HX Edit's main window to close, as its own close button does (it asks about unsaved changes itself)."""
-    if os.name != 'nt':
-        return False
-    import ctypes
-    from ctypes import wintypes
-    user32 = ctypes.windll.user32
-    buffer = ctypes.create_unicode_buffer(256)
-    found = []
-
-    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
-    def visit(hwnd, _):
-        if user32.IsWindowVisible(hwnd) and not user32.GetWindow(hwnd, 4):       # GW_OWNER: top level
-            user32.GetWindowTextW(hwnd, buffer, 256)
-            if buffer.value.startswith(('HX Edit - ', 'HX Edit Unbound - ', 'HX Edit Unbound — ')) or \
-                    buffer.value in ('HX Edit', 'HX Edit Unbound'):
-                found.append(hwnd)
-        return True
-    user32.EnumWindows(visit, 0)
-    for hwnd in found:
-        user32.PostMessageW(hwnd, 0x0010, 0, 0)                                    # WM_CLOSE
-    return bool(found)
-
-
 # ---- Art packs' actions (the classic Floor look page and the Workbench's Floor look) -----------------
-
-def relaunch_command():
-    """The launcher's own command line, to open HX Edit Unbound again after the send window's work."""
-    return [sys.executable, os.path.abspath(sys.argv[0]), *sys.argv[1:]] if sys.argv and sys.argv[0] else []
-
 
 class FloorActions:
     """What Art packs does, for either page: its state (floor_state plus the art download), Send to
@@ -1475,26 +1399,6 @@ class FloorActions:
             self.settings.update(showGearAs=choice, realNames=choice != 'helix-3d')
             return True
         return save_gear_choice(choice)
-
-    def hand_over(self, kind):
-        """Send to Floor ("send") or Apply now ("apply"): the send window starts and HX Edit closes a moment later (it
-        asks about unsaved changes itself). True when the window started."""
-        if kind not in ('send', 'apply', 'check'):
-            return False
-        try:
-            start_window(kind, self.library, self.memory_of(), relaunch_command() if self.relaunch is None else self.relaunch,
-                         self.settings)
-        except (SendError, OSError, ValueError) as error:
-            self.say(f'Floor: {error}')
-            return False
-        global HANDED_OVER
-        HANDED_OVER = True
-        self.say({'send': 'Sending to the Floor in its own window. HX Edit closes now and opens again when it is done.',
-                  'apply': 'Putting the look on the Floor. HX Edit closes now and opens again in a moment.',
-                  'check': 'Reading your Floor. HX Edit closes now and opens again in a moment.'}[kind])
-        if self.close_after is not None:
-            threading.Timer(self.close_after, release_for_floor).start()
-        return True
 
     def restarted(self):
         """Art packs' "Done" on its "Restart your Floor" note: the player turned the Floor off and on."""

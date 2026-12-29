@@ -38,7 +38,8 @@ export function portAction(
   }
   if (name === "lookSave") {
     return (
-      host.ports.floor?.saveLook() ?? host.notice("Saving the Floor look is not available in this live session yet.")
+      host.ports.floor?.saveLook(value) ??
+      host.notice("Saving the Floor look is not available in this live session yet.")
     );
   }
   return undefined;

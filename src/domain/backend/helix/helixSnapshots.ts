@@ -48,7 +48,7 @@ function snapshotEntries(sections: WireMap): unknown[] {
   return Array.isArray(entries) ? entries : [];
 }
 
-function snapshotEntry(sections: WireMap, index: number): WireMap | null {
+export function snapshotEntry(sections: WireMap, index: number): WireMap | null {
   if (!whole(index)) return null;
   const entries = snapshotEntries(sections);
   if (index < 0 || index >= entries.length) return null;

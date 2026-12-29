@@ -160,17 +160,13 @@ describe("the TypeScript demo API", () => {
     expect((await service.handle(request("/api/unknown"))).status).toBe(404);
   });
 
-  it("is used by the app protocol instead of the Python proxy", async () => {
+  it("is used by the app protocol for its API and asset routes", async () => {
     const service = api();
     const rendererRoot = workspace();
     const handle = createAppProtocol({
       rendererRoot,
-      backendUrl: "http://127.0.0.1:1/",
       bootConfig: { demo: true, live: false },
       localApi: service,
-      fetchImpl: () => {
-        throw new Error("the proxy must not be reached");
-      },
     });
     const boot = await handle(new Request(`${APP_ORIGIN}/api/boot`));
     expect(types(await boot.json())).toContain("catalog");

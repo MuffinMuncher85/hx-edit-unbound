@@ -24,8 +24,8 @@ function protocol(files, overrides = {}) {
     root,
     handle: createAppProtocol({
       rendererRoot: root,
-      backendUrl: "http://127.0.0.1:9999/",
       bootConfig: { demo: true, live: false },
+      localApi: { handle: async () => new Response("Not found", { status: 404 }) },
       ...overrides,
     }),
   };
@@ -50,17 +50,19 @@ test("the app protocol serves the renderer and its boot config", async () => {
   assert.match(boot.headers.get("content-type"), /javascript/);
 });
 
-test("the app protocol proxies the API and the asset routes to Python", async () => {
+test("the app protocol serves API and asset routes from the in-process host", async () => {
   const calls = [];
-  const { handle } = protocol(
-    {},
-    {
-      fetchImpl: async (url, init) => {
-        calls.push({ url, method: init.method, body: init.body && Buffer.from(init.body).toString("utf8") });
-        return new Response('{"ok":true}', { status: 200, headers: { "Content-Type": "application/json" } });
-      },
+  const localApi = {
+    handle: async (request) => {
+      calls.push({
+        url: new URL(request.url).pathname,
+        method: request.method,
+        body: request.method === "GET" ? "" : await request.text(),
+      });
+      return new Response('{"ok":true}', { status: 200, headers: { "Content-Type": "application/json" } });
     },
-  );
+  };
+  const { handle } = protocol({}, { localApi });
   await handle(new Request(`${APP_ORIGIN}/api/boot`));
   await handle(
     new Request(`${APP_ORIGIN}/api/action?x=1`, {
@@ -73,9 +75,9 @@ test("the app protocol proxies the API and the asset routes to Python", async ()
   assert.deepEqual(
     calls.map((call) => [call.url, call.method]),
     [
-      ["http://127.0.0.1:9999/api/boot", "GET"],
-      ["http://127.0.0.1:9999/api/action?x=1", "POST"],
-      ["http://127.0.0.1:9999/assets/models/a.png", "GET"],
+      ["/api/boot", "GET"],
+      ["/api/action", "POST"],
+      ["/assets/models/a.png", "GET"],
     ],
   );
   assert.equal(calls[1].body, '{"name":"tempo","value":120}');

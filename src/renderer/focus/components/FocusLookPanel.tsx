@@ -1,73 +1,11 @@
 import { useCallback, useEffect, useRef } from "react";
-import type { ComponentType } from "react";
 import FallbackImage from "../../shared/components/FallbackImage";
-import ArtPacksViewRaw from "../../shared/components/FloorPacks/ArtPacksView";
-import FloorChipRaw from "../../shared/components/FloorPacks/FloorChip";
-import type { FocusCatalog, FocusLook, FocusPicture } from "../models";
-
-const ArtPacksView = ArtPacksViewRaw as unknown as ComponentType<{
-  send: (doing: string, more?: Record<string, unknown>) => void;
-  state: unknown;
-}>;
-const FloorChip = FloorChipRaw as unknown as ComponentType<{
-  id?: string;
-  send: (doing: string, more?: Record<string, unknown>) => void;
-  state: unknown;
-  onOpenPacks?: () => void;
-}>;
-import { tabDot } from "../../floor_packs/index";
+import type { FocusPicture } from "../models";
 import { useFocus } from "../FocusContext";
 import { useFocusLook } from "../hooks/useFocusLook";
-
-function SceneGrid({
-  catalog,
-  view,
-  now,
-  pick,
-  marked = null,
-  mark = "Default",
-  none = null,
-}: {
-  catalog: FocusCatalog;
-  view: FocusLook;
-  now: string | null | undefined;
-  pick: (name: string | null) => void;
-  marked?: string | null;
-  mark?: string;
-  none?: string | null;
-}) {
-  return (
-    <div className="scenes">
-      {none ? (
-        <button className={now ? "" : "cur"} onClick={() => pick(null)}>
-          <div className="none">{none}</div>
-        </button>
-      ) : null}
-      {Object.entries(catalog.scenes || {}).map(([name, sc]) => (
-        <button
-          key={name}
-          className={(name === now ? "cur" : "") + (name === marked ? " start" : "")}
-          title={name === marked ? "Where these blocks start. Click to put it back." : undefined}
-          onClick={() => pick(name)}
-        >
-          <img alt="" loading="lazy" src={view.sceneThumb(name)} />
-          <span>{sc.name}</span>
-          {name === marked ? <i>{mark}</i> : null}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function Heading({ text, note, action }: { text: string; note?: string | null; action?: [string, () => void] | null }) {
-  return (
-    <h3>
-      {text}
-      {note ? <small>{note}</small> : null}
-      {action ? <button onClick={action[1]}>{action[0]}</button> : null}
-    </h3>
-  );
-}
+import { LookPanelFooter, LookPanelHeader, LookScopeTabs } from "./FocusLookChrome";
+import { FocusArtPacksView } from "./FocusLookPacks";
+import { LookHeading, PicturePartButton, SceneGrid, ScenePartButton } from "./FocusLookParts";
 
 export default function FocusLookPanel() {
   const focus = useFocus();
@@ -79,7 +17,6 @@ export default function FocusLookPanel() {
     (doing: string, more?: Record<string, unknown>) => ask("floor", { do: doing, ...(more || {}) }),
     [ask],
   );
-  const openPacks = useCallback(() => dispatch({ type: "look-tab", tab: "packs" }), [dispatch]);
   const presetKey = view.presetKey();
   const mine = view.presetLook();
   const note =
@@ -132,32 +69,12 @@ export default function FocusLookPanel() {
         </p>
         <p className="lead">Only this block, only in this preset. Everything else keeps its look.</p>
         <div className="parts">
-          <button
-            className={from.from === "own" ? "changed" : ""}
-            aria-selected={lookPart === "scene"}
-            onClick={() => dispatch({ type: "look-part", part: "scene" })}
-          >
-            <img className="bg" alt="" src={view.sceneThumb(from.name) || undefined} />
-            <span>
-              <b>Background</b>
-              <small>{from.name ? catalog.scenes?.[from.name]?.name || "" : ""}</small>
-            </span>
-          </button>
-          <button
-            className={given ? "changed" : ""}
-            aria-selected={lookPart === "picture"}
-            onClick={() => dispatch({ type: "look-part", part: "picture" })}
-          >
-            <FallbackImage urls={view.pictures(block)} small alt="" />
-            <span>
-              <b>Picture</b>
-              <small>{given ? pictureMap[given]?.name : taken ? taken.name : m.name}</small>
-            </span>
-          </button>
+          <ScenePartButton catalog={catalog} view={view} block={block} lookPart={lookPart} dispatch={dispatch} />
+          <PicturePartButton catalog={catalog} view={view} block={block} lookPart={lookPart} dispatch={dispatch} />
         </div>
         {lookPart === "scene" ? (
           <>
-            <Heading
+            <LookHeading
               text="Background"
               note={
                 from.from === "own"
@@ -183,7 +100,7 @@ export default function FocusLookPanel() {
           </>
         ) : (
           <>
-            <Heading
+            <LookHeading
               text="Picture"
               note={given ? "chosen for this block" : taken ? "the capture's own picture" : "the model's own picture"}
               action={given ? ["Use its own", () => change({ picture: null })] : null}
@@ -229,7 +146,7 @@ export default function FocusLookPanel() {
           </p>
         ) : null}
         <p className="lead">This preset only. A block with a look of its own keeps it.</p>
-        <Heading text="Background" />
+        <LookHeading text="Background" />
         <div className="cats">
           <button
             className={whole ? "changed" : ""}
@@ -254,7 +171,7 @@ export default function FocusLookPanel() {
             />
           ) : null}
         </div>
-        <Heading text="Blocks in this preset" />
+        <LookHeading text="Blocks in this preset" />
         <div className="blocks">
           {view
             .ordered()
@@ -372,7 +289,7 @@ export default function FocusLookPanel() {
             </span>
           ))}
         </div>
-        <Heading text="Capture pictures" />
+        <LookHeading text="Capture pictures" />
         <p className="lead">
           A NAM capture's picture is chosen on its row in the NAM library. It is the same in every preset unless a
           preset gives that capture another.
@@ -392,7 +309,7 @@ export default function FocusLookPanel() {
     ) : lookTab === "preset" ? (
       presetTab()
     ) : lookTab === "packs" ? (
-      <ArtPacksView send={floorAsk} state={floor} />
+      <FocusArtPacksView send={floorAsk} state={floor} />
     ) : (
       defaultsTab()
     );
@@ -404,49 +321,12 @@ export default function FocusLookPanel() {
       aria-label="Change look"
       inert={!lookOpen}
     >
-      <header>
-        <h2>Look</h2>
-        <FloorChip id="lookChip" send={floorAsk} state={floor} onOpenPacks={openPacks} />
-        <button id="lookClose" onClick={() => dispatch({ type: "close-look" })}>
-          Done
-        </button>
-      </header>
-      <div className="scope" role="tablist">
-        {[
-          ["block", "This block"],
-          ["preset", "This preset"],
-          ["defaults", "Defaults"],
-        ].map(([tab, label]) => (
-          <button
-            key={tab}
-            role="tab"
-            data-tab={tab}
-            aria-selected={lookTab === tab}
-            onClick={() => dispatch({ type: "look-tab", tab })}
-          >
-            {label}
-          </button>
-        ))}
-        <span className="div" />
-        <button
-          role="tab"
-          data-tab="packs"
-          aria-selected={lookTab === "packs"}
-          onClick={() => dispatch({ type: "look-tab", tab: "packs" })}
-        >
-          Art packs
-          <span className="ap-tabdot" hidden={!tabDot(floor)} />
-        </button>
-      </div>
+      <LookPanelHeader floor={floor} floorAsk={floorAsk} dispatch={dispatch} />
+      <LookScopeTabs lookTab={lookTab} floor={floor} dispatch={dispatch} />
       <div className="pane" id="lookPane" ref={pane}>
         {lookOpen ? tabBody : null}
       </div>
-      <footer>
-        <p id="lookNote">{note}</p>
-        <button className="save" id="lookSave" onClick={() => ask("lookSave")}>
-          Save for the Floor
-        </button>
-      </footer>
+      <LookPanelFooter note={note} ask={ask} />
     </aside>
   );
 }

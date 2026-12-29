@@ -1,10 +1,10 @@
 # NAM sidecar
 
-A minimal newline-delimited JSON-RPC server over stdio for the NAM operations that still need Python.
-It does not reimplement anything: `convert` and `measure` call `lib/legacy/src/nam_convert.py` and
-`nam_level_measure.py` in process, and `optimize` and `render` spawn the training Python exactly the
-way `nam_optimize.py`, `nam_light.py` and `nam_ab_render.py` already do. The rest of the Python backend
-is untouched and is still the runtime path while Phase 6 lands.
+A minimal newline-delimited JSON-RPC worker over stdio for the NAM operations that still need
+Python. Its dependency closure lives beside `server.py`: conversion, loudness measurement, audio
+recording, optimization, A/B rendering, training-tools management and inventory. The converter stays
+in `lib/nam/`. The worker does not serve HTTP, edit USB presets, hold session state, parse the
+catalog or manage the library.
 
 ## Launching
 
@@ -12,32 +12,38 @@ is untouched and is still the runtime path while Phase 6 lands.
 .venv/bin/python sidecar/nam/server.py
 ```
 
-The server speaks only on stdin/stdout. Any output from imported modules is redirected to stderr so
-stdout always contains JSON lines. Send one request per line; read zero or more progress notifications
-and exactly one response per request id. A closed stdin lets accepted jobs finish before the process
-exits. `dispose` cancels jobs and stops the process.
+The server speaks only on stdin/stdout. Imported modules' output goes to stderr so stdout always
+contains JSON lines. Send one request per line; read zero or more progress notifications and exactly
+one response per request id. A closed stdin lets accepted jobs finish before the process exits.
+`dispose` cancels jobs and stops the process.
 
-`src/main/services/NamSidecarClient.ts` launches the same script through Node's `spawn` with a
-configurable executable, arguments, script path, cwd and environment. Its defaults are
-`HX_EDIT_NAM_PYTHON` (or `HX_EDIT_UNBOUND_PYTHON`) or `python3`/`python`, and
-`sidecar/nam/server.py` relative to the application root. The client has no Electron imports.
+`src/main/services/NamSidecarClient.ts` launches the worker through Node's `spawn`. Main selects
+the interpreter and paths with `src/main/services/PythonRuntimeLocator.ts`: an explicit
+`HX_EDIT_NAM_PYTHON`/`HX_EDIT_UNBOUND_PYTHON`, the bundled runtime or the checkout `.venv`. It never
+falls back to `python`/`python3` on `PATH`. The client has no Electron imports.
 
-## Packaged layout
+## Worker and bundle layout
 
-`scripts/bundle-backend.py` copies this folder to `build/backend/sidecar/nam/`, which Electron packages
-as `Resources/backend/sidecar/nam/` (macOS: `Contents/Resources/backend/`). The server finds its modules
-under `lib/legacy/src` in a checkout and under `src` beside the sidecar folder in the bundle; the
-converter is `lib/nam/nam2ir.py` in both layouts, and the training pins are
-`lib/legacy/requirements-train.txt` in a checkout and `requirements-train.txt` beside `src/` in the bundle.
-The main process resolves those paths, launches the
-sidecar with `HX_EDIT_NAM_PYTHON` (or `HX_EDIT_UNBOUND_PYTHON`) if set, else the bundled Python
-runtime when one is present, else a resolved Python, and passes the converter path explicitly.
+In a checkout the modules are in `sidecar/nam/`, the converter is in `lib/nam/` and the worker's
+requirements are beside it:
 
-`convert` needs only the standard library and `lib/nam/` (the default converter is
-`lib/nam/nam2ir.py`). `measure` additionally needs `numpy`, `sounddevice` and `soundfile`, and a
-connected Floor for the reamp path. `optimize` and `render` find the training interpreter through
-`nam_light.training_python`, so they need a Python with torch and neural-amp-modeler (or the pinned
-helix-lt-nam tools) installed somewhere that search knows about.
+```text
+sidecar/nam/
+  server.py, nam_convert.py, nam_level_measure.py, nam_light.py,
+  nam_optimize.py, nam_ab_render.py, nam_tools.py, nam_inventory.py
+  requirements-dev.txt, requirements-train.txt
+```
+
+`scripts/bundle-backend.py` copies the worker (without tests or the dev requirements), the
+converter, `requirements-train.txt` and the pinned Floor tools into `build/backend/`, which Electron
+packages as `Resources/backend/` (macOS: `Contents/Resources/backend/`). The bundle has no
+`lib/legacy/src` copy. In both layouts the server computes its root from its own file, finds its
+modules beside itself and uses `lib/nam/nam2ir.py` as the default converter.
+
+`convert` needs only the standard library and `lib/nam/`. `measure` additionally needs `numpy`,
+`sounddevice` and `soundfile`, and a connected Floor for the reamp path. `optimize` and `render` find
+the training interpreter through `nam_light.training_python`, so they need a Python with torch and
+neural-amp-modeler (or the pinned helix-lt-nam tools) somewhere that search knows about.
 
 ## Protocol
 
@@ -71,8 +77,8 @@ Jobs may emit notifications before their response:
 
 `jobId` defaults to the request id; clients normally send `params.jobId` so progress and `cancel` use
 the same id. The stage is the method name. Job-specific fields (`step`, `steps`, `best`, `esr`,
-`waiting`, `done`, `error`, ...) are copied from the existing job events; `percent` is added when a
-step count is known.
+`waiting`, `done`, `error`, ...) are copied from the job events; `percent` is added when a step count
+is known.
 
 ### Methods
 
@@ -87,27 +93,23 @@ step count is known.
 | `cancel`         | `jobId`                                                                                                                                                | `{"jobId": ..., "cancelled": true}` or `false` when the job is not running                                                                                |
 | `dispose`        | `{}`                                                                                                                                                   | `{"disposed": true}`, then the server exits                                                                                                               |
 
-`convert` delegates only the conversion; slot validation (`firstSlot`, `namOnly`, occupied slots)
-stays with the session for now. `cancel` is cooperative: optimization and rendering interrupt their
-child tool, while a conversion or measurement already running is allowed to finish and is then
-reported as cancelled (the converter's own 30-second timeout still applies).
+`convert` delegates only the conversion; slot validation stays with the session. `cancel` is
+cooperative: optimization and rendering interrupt their child tool, while a conversion or
+measurement already running is allowed to finish and is then reported as cancelled (the converter's
+own 30-second timeout still applies).
 
 ## Tests
 
 ```bash
 npx vitest run test/unit/nam-sidecar-client.test.ts        # Node stub: framing, correlation, progress, cancel, dispose
-.venv/bin/python -m pytest -q lib/legacy/tests/test_nam_sidecar.py
+.venv/bin/python -m pytest sidecar/nam/tests -q             # worker closure, payloads and job orchestration
 ```
 
 The Node test uses a standalone stub (`test/unit/fixtures/nam-sidecar-stub.mjs`) and needs no Python.
-The Python test starts the real server as a subprocess and converts a tiny A2 Lite `.nam` fixture with
-`lib/nam/nam2ir.py`.
+The Python tests start the real server as a subprocess and convert a tiny A2 Lite `.nam` fixture with
+`lib/nam/nam2ir.py`. They also copy the worker and converter to an isolated folder with no legacy
+tree and prove startup/import behavior there.
 
-## What is still missing
-
-The NAM modules still live in `lib/legacy/src`; only the sidecar itself is copied under `sidecar/nam/`.
-The bundled Python runtime carries numpy, sounddevice and soundfile (so conversion and measurement work)
-but not torch, scipy or neural-amp-modeler, so optimization and rendering still need a training Python
-(`HX_EDIT_NAM_TRAIN_PYTHON`, or one `nam_light.training_python` finds). Moving the NAM modules under
-`sidecar/nam/` and adding a protocol version/handshake when the sidecar becomes the runtime path remain
-follow-up work.
+`requirements-dev.txt` installs the worker's test and audio packages into the checkout `.venv`.
+`requirements-train.txt` pins the optional training tools; the worker does not require torch for
+conversion, measurement, readiness or cancellation.

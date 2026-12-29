@@ -1,13 +1,6 @@
 // The Workbench chain: its pending optimistic changes, layout sizes, drag-fit checks and the board view model.
 
-import {
-  workbenchAddFollow,
-  workbenchMixNote,
-  workbenchNodeGaps,
-  workbenchPaths,
-  workbenchPending,
-  workbenchSplitNote,
-} from "../../../domain/workbench";
+import { workbenchAddFollow, workbenchPaths, workbenchPending } from "../../../domain/workbench";
 import type { AddFollow, AddRequest } from "../../../domain/workbench/chain/selection";
 import type { ChainBlock, ChainPath } from "../../../domain/workbench/chain/chain";
 import type { PendingChange } from "../../../domain/workbench/history/pending";
@@ -15,6 +8,7 @@ import type { Block } from "../../../shared/types/preset";
 import type { BlockFactsService } from "./BlockFactsService";
 import type { ServerSnapshot } from "./ServerSnapshotStore";
 import type { Tone3000Service } from "./Tone3000Service";
+import { buildChainModel, chainSplitFormat } from "./ChainViewModel";
 
 export interface ChainSizes {
   YA: number;
@@ -170,7 +164,10 @@ export class ChainService {
     ]);
     if (!force && key === this.shownChain) return;
     this.shownChain = key;
-    this.deps.dispatch({ type: "ui", patch: { board: this.buildChainModel(paths, width, now) } });
+    this.deps.dispatch({
+      type: "ui",
+      patch: { board: buildChainModel({ deps: this.deps, sizes, paths, width, now }) },
+    });
   }
 
   fitsOn(block: Block, path: number): boolean {
@@ -184,12 +181,7 @@ export class ChainService {
   }
 
   splitFormat(split: Block): (key: string, value: unknown) => string {
-    const model = this.deps.blockFacts.model(split);
-    const params = (Array.isArray(model.params) ? model.params : []) as Array<{ id?: string }>;
-    return (key, value) => {
-      const param = params.find((item) => item.id === key);
-      return param ? this.deps.getShown(param, value) : String(value);
-    };
+    return chainSplitFormat(this.deps, split);
   }
 
   private chainSizes(paths: ChainPath[]): ChainSizes {
@@ -199,92 +191,5 @@ export class ChainService {
         : ((CHAIN_SIZES[this.deps.getLayout()] || CHAIN_SIZES["workbench"]) as ChainSizes);
     this.sizes = { ...s, TAG: s.TAG || 0 };
     return this.sizes;
-  }
-
-  private chainTileView(block: Block): Record<string, unknown> {
-    const view = this.deps.getBlockView(block) || {};
-    const stage = this.deps.getLayout() === "stage";
-    return {
-      ...view,
-      pictures: stage ? this.deps.stage.pictures(block) : this.deps.blockFacts.pictures(block),
-      gear: stage ? this.deps.stage.gearClass(block) : null,
-    };
-  }
-
-  private buildChainModel(
-    paths: ChainPath[],
-    width: number,
-    now: Block | { dsp: number; id: string } | null,
-  ): Record<string, unknown> {
-    const layout = this.deps.getLayout();
-    const nowKey = now ? now.dsp + "|" + now.id : null;
-    const preview = this.deps.tone3000.previewNow();
-    const previewKeyValue = preview && preview.block ? preview.block.dsp + "|" + preview.block.id : null;
-    const tile = (block: Block | null): Record<string, unknown> | null => (block ? this.chainTileView(block) : null);
-    const io = (end: { block: Block; name: string } | null): Record<string, unknown> | null =>
-      end ? { name: end.name, view: this.chainTileView(end.block) } : null;
-    const picking = this.deps.getPicking();
-    return {
-      layout,
-      width,
-      sizes: {
-        YA: this.sizes.YA,
-        YB: this.sizes.YB,
-        TILE_H: this.sizes.TILE_H,
-        TILE_TOP: this.sizes.TILE_TOP,
-        TILE_W: this.sizes.TILE_W,
-        TAG: this.sizes.TAG,
-      },
-      nowKey,
-      preview: preview
-        ? {
-            tone: preview.tone,
-            blockKey: previewKeyValue,
-            kept: preview.kept,
-            trial: preview.trial,
-            free: preview.free,
-            blockName: preview.block ? this.deps.blockFacts.title(preview.block) : "",
-            blockDsp: preview.block ? preview.block.dsp : null,
-          }
-        : null,
-      stage:
-        layout === "stage"
-          ? { name: this.deps.server.state ? this.deps.stage.sceneName() : "", pinned: this.deps.stage.pinned() }
-          : null,
-      dsp: [this.dspShare(0), this.dspShare(1)],
-      pickingPlace: picking && picking.empty ? { dsp: picking.dsp, lane: picking.lane, place: picking.place } : null,
-      paths: paths.map((path) => ({
-        ...path,
-        a: path.a.map(tile),
-        b: path.b ? path.b.map(tile) : null,
-        input: io(path.input),
-        output: io(path.output),
-        inputB: io(path.inputB),
-        outputB: io(path.outputB),
-        split: path.split
-          ? {
-              ...this.chainTileView(path.split),
-              note: workbenchSplitNote(path.split, this.splitFormat(path.split)),
-              gaps: workbenchNodeGaps(path, "split"),
-            }
-          : null,
-        join: path.join
-          ? {
-              ...this.chainTileView(path.join),
-              note: workbenchMixNote(path.join),
-              gaps: workbenchNodeGaps(path, "join"),
-            }
-          : null,
-      })),
-    };
-  }
-
-  private dspShare(index: number): { share: number; level: string } | null {
-    const view =
-      this.deps.server.dsp &&
-      (this.deps.server.dsp[index] as { used?: number; budget?: number; level?: string } | undefined);
-    return view && typeof view.used === "number" && view.budget
-      ? { share: Math.round((100 * view.used) / view.budget), level: view.level || "" }
-      : null;
   }
 }

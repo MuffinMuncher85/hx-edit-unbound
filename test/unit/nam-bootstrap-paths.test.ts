@@ -24,13 +24,26 @@ function options(packaged: boolean, root: string, sidecar: string, converter: st
     backendRoot: () => join(root, "backend"),
     namSidecarScript: () => sidecar,
     namConverterScript: () => converter,
-    resolvePython: () => ({ command: "/usr/bin/python3", label: "test", tried: [] }),
   } as unknown as IPathResolver;
   return {
     app: { isPackaged: packaged },
     paths,
     env: {},
     platform: "darwin",
+    pythonRuntime: {
+      resolve: () => ({
+        runtime: {
+          command: "/usr/bin/python3",
+          script: sidecar,
+          cwd: root,
+          converter,
+          requirements: join(root, "requirements-train.txt"),
+          source: "explicit",
+        },
+        error: null,
+        tried: [],
+      }),
+    },
   } as unknown as TsDemoBootstrapOptions;
 }
 

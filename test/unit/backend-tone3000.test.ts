@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -310,110 +309,49 @@ describe("ToneLinkStore persistence", () => {
 
 describe("Python parity for TONE3000 rules", () => {
   it("matches tone3000 and tone_session", () => {
-    const python = resolve(".venv/bin/python");
-    try {
-      readFileSync(python);
-    } catch {
-      return;
-    }
-    const scratch = mkdtempSync(join(tmpdir(), "hx-tone-parity-"));
-    try {
-      const script = `
-import json, sys
-from urllib.parse import urlencode
-sys.path.insert(0, 'lib/legacy/src')
-import tone3000, tone_session
-paths = [
-  ('/callback?code=abc&state=xyz&tone_id=42', 'xyz'),
-  ('/callback?state=xyz&code=abc&tone_id=0', 'xyz'),
-  ('/callback?state=xyz&canceled=true', 'xyz'),
-  ('/callback?state=xyz&error=access_denied', 'xyz'),
-  ('/callback?state=xyz&error=x', 'xyz'),
-  ('/callback?state=wrong&code=a&tone_id=1', 'xyz'),
-  ('/callback?state=xyz&code=a&code=b&tone_id=1', 'xyz'),
-  ('/callback?state=xyz&code=a&tone_id=1', 'xyz'),
-  ('/other?state=xyz', 'xyz'),
-]
-callbacks = []
-for path, state in paths:
-    accepted, result = tone3000.callback_result(path, state)
-    if not accepted:
-        callbacks.append({'accepted': False, 'result': None})
-    elif result is None:
-        callbacks.append({'accepted': True, 'result': None})
-    elif isinstance(result, tone3000.ToneError):
-        callbacks.append({'accepted': True, 'result': {'error': str(result)}})
-    else:
-        callbacks.append({'accepted': True, 'result': {'code': result[0], 'toneId': result[1]}})
-params = dict(client_id='t3k_pub_x', redirect_uri='http://127.0.0.1:1234/callback', response_type='code',
-              code_challenge='abc', code_challenge_method='S256', state='xyz', prompt='select_tone',
-              gears='amp_amp-cab_pedal', format='nam', architecture='2', menubar='true')
-token = dict(grant_type='authorization_code', code='abc', code_verifier='ver',
-             redirect_uri='http://127.0.0.1:1234/callback', client_id='t3k_pub_x')
-models = urlencode(dict(tone_id=42, architecture=2, page=1, page_size=100))
-print(json.dumps({
-  'callbacks': callbacks,
-  'authorize': f'{tone3000.API}/oauth/authorize?{urlencode(params)}',
-  'token': urlencode(token),
-  'models': models,
-  'urls': [tone3000.tone_url({'id':42,'url':'https://www.tone3000.com/tones/42'}),
-           tone3000.tone_url({'id':42,'url':'https://evil.example/tones/42'})],
-  'names': [tone_session.model_name({'id':7,'name':''}), tone_session.model_name({'id':7,'name':'CON.txt'}),
-            tone_session.model_name({'id':987654321,'name':'A very long / name: with ünïcode <chars> and a lot more to cut'})],
-}))
-`;
-      const output = JSON.parse(
-        execFileSync(python, ["-c", script], {
-          cwd: resolve("."),
-          encoding: "utf8",
-          env: { ...process.env, LOCALAPPDATA: scratch },
-        }),
-      ) as {
-        callbacks: unknown[];
-        authorize: string;
-        token: string;
-        models: string;
-        urls: string[];
-        names: string[];
-      };
-      const paths: Array<[string, string]> = [
-        ["/callback?code=abc&state=xyz&tone_id=42", "xyz"],
-        ["/callback?state=xyz&code=abc&tone_id=0", "xyz"],
-        ["/callback?state=xyz&canceled=true", "xyz"],
-        ["/callback?state=xyz&error=access_denied", "xyz"],
-        ["/callback?state=xyz&error=x", "xyz"],
-        ["/callback?state=wrong&code=a&tone_id=1", "xyz"],
-        ["/callback?state=xyz&code=a&code=b&tone_id=1", "xyz"],
-        ["/callback?state=xyz&code=a&tone_id=1", "xyz"],
-        ["/other?state=xyz", "xyz"],
-      ];
-      expect(paths.map(([path, state]) => callbackJson(callbackResult(path, state)))).toEqual(output.callbacks);
-      expect(
-        authorizeUrl({
-          clientId: "t3k_pub_x",
-          redirectUri: "http://127.0.0.1:1234/callback",
-          challenge: "abc",
-          state: "xyz",
-        }),
-      ).toBe(output.authorize);
-      expect(
-        tokenFormBody({
-          code: "abc",
-          verifier: "ver",
-          redirectUri: "http://127.0.0.1:1234/callback",
-          clientId: "t3k_pub_x",
-        }).toString(),
-      ).toBe(output.token);
-      expect(modelsQuery(42, 1)).toBe(output.models);
-      expect(toneUrl({ id: 42, url: "https://www.tone3000.com/tones/42" })).toBe(output.urls[0]);
-      expect(toneUrl({ id: 42, url: "https://evil.example/tones/42" })).toBe(output.urls[1]);
-      expect([
-        modelName({ id: 7, name: "" }),
-        modelName({ id: 7, name: "CON.txt" }),
-        modelName({ id: 987654321, name: "A very long / name: with ünïcode <chars> and a lot more to cut" }),
-      ]).toEqual(output.names);
-    } finally {
-      rmSync(scratch, { recursive: true, force: true });
-    }
+    const output = JSON.parse(readFileSync(resolve("test/fixtures/parity/tone3000-rules.json"), "utf8")) as {
+      callbacks: unknown[];
+      authorize: string;
+      token: string;
+      models: string;
+      urls: string[];
+      names: string[];
+    };
+    const paths: Array<[string, string]> = [
+      ["/callback?code=abc&state=xyz&tone_id=42", "xyz"],
+      ["/callback?state=xyz&code=abc&tone_id=0", "xyz"],
+      ["/callback?state=xyz&canceled=true", "xyz"],
+      ["/callback?state=xyz&error=access_denied", "xyz"],
+      ["/callback?state=xyz&error=x", "xyz"],
+      ["/callback?state=wrong&code=a&tone_id=1", "xyz"],
+      ["/callback?state=xyz&code=a&code=b&tone_id=1", "xyz"],
+      ["/callback?state=xyz&code=a&tone_id=1", "xyz"],
+      ["/other?state=xyz", "xyz"],
+    ];
+    expect(paths.map(([path, state]) => callbackJson(callbackResult(path, state)))).toEqual(output.callbacks);
+    expect(
+      authorizeUrl({
+        clientId: "t3k_pub_x",
+        redirectUri: "http://127.0.0.1:1234/callback",
+        challenge: "abc",
+        state: "xyz",
+      }),
+    ).toBe(output.authorize);
+    expect(
+      tokenFormBody({
+        code: "abc",
+        verifier: "ver",
+        redirectUri: "http://127.0.0.1:1234/callback",
+        clientId: "t3k_pub_x",
+      }).toString(),
+    ).toBe(output.token);
+    expect(modelsQuery(42, 1)).toBe(output.models);
+    expect(toneUrl({ id: 42, url: "https://www.tone3000.com/tones/42" })).toBe(output.urls[0]);
+    expect(toneUrl({ id: 42, url: "https://evil.example/tones/42" })).toBe(output.urls[1]);
+    expect([
+      modelName({ id: 7, name: "" }),
+      modelName({ id: 7, name: "CON.txt" }),
+      modelName({ id: 987654321, name: "A very long / name: with ünïcode <chars> and a lot more to cut" }),
+    ]).toEqual(output.names);
   });
 });

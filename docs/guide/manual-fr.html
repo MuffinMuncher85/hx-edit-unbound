@@ -57,7 +57,8 @@
 
       <p>
         Le projet est désormais une seule application Electron pour Windows et macOS, avec des hôtes de session
-        TypeScript et un sidecar/oracle Python. Au lancement, elle lit le catalogue de modèles de Line 6 dans une
+        TypeScript (démo/direct) et un petit sidecar Python NAM/audio plus les outils HX Unbound Floor épinglés. Il n'y
+        a pas de backend Python de session ni HTTP. Au lancement, elle lit le catalogue de modèles de Line 6 dans une
         installation de <strong>HX Edit 3.82</strong>. Elle ne lance pas HX Edit, ne le copie pas et n'injecte pas de
         page dedans. HX Edit est une source de données, pas l'éditeur que vous utilisez.
       </p>
@@ -112,9 +113,9 @@
 
       <p>
         Une application empaquetée n'a besoin ni de Python, ni de Node.js, ni d'un terminal ; la sélection TONE3000
-        facultative utilise le navigateur du système. L'installeur contient son propre runtime Python 3.13 et le
-        backend. Le matériel est facultatif pour le développement et pour la démo ; les suites de tests n'ont besoin
-        d'aucun appareil.
+        facultative utilise le navigateur du système. L'installeur contient son propre runtime Python 3.13 pour le petit
+        sidecar NAM/audio et les outils Floor épinglés. Le matériel est facultatif pour le développement et pour la démo
+        ; les suites de tests n'ont besoin d'aucun appareil.
       </p>
 
       <p>
@@ -229,9 +230,8 @@
         La session directe TypeScript par défaut fournit l'édition en direct, l'enregistrement, les snapshots, le
         routage, les setlists, le JSON de preset et les fichiers Helix, la bibliothèque NAM persistante et les
         emplacements User IR, les affectations de contrôleurs/pédales et la sélection TONE3000, ainsi que
-        l'optimisation/entraînement des versions avec le téléchargement des outils. Levels, l'A/B Hear et les Art
-        packs/Floor look restent dans l'oracle Python hérité (<code>HX_UNBOUND_TS_DEMO=0</code>) et ne sont pas encore
-        câblés dans la session TypeScript par défaut.
+        l'optimisation/entraînement des versions avec le téléchargement des outils, Levels, l'A/B Hear et les Art
+        packs/Floor look. La démo hors ligne ne propose ni Levels ni l'A/B Hear et garde sa bibliothèque en mémoire.
       </p>
     </section>
 
@@ -420,10 +420,11 @@
       <p>
         La vue Focus possède aussi une zone d'apparence/fond et un panneau d'aperçu du Floor. Les choix de scène pris en
         charge par la session peuvent y être prévisualisés et sont conservés dans les réglages d'apparence.
-        <strong>Save for the Floor</strong> écrit le fichier d'apparence. L'onglet Art packs de Floor look télécharge,
-        vérifie et envoie avec les outils HX Unbound Floor inclus ; le fichier développeur du firmware reste nécessaire
-        pour un envoi et, sans lui, la page dit ce qui manque. L'aperçu du Floor affiche l'état courant ; ce n'est pas
-        un second éditeur.
+        <strong>Save for the Floor</strong> et l'onglet Art packs de Floor look téléchargent, vérifient et envoient avec
+        les outils HX Unbound Floor épinglés pendant que l'application reste ouverte : la session directe prête
+        brièvement la liaison USB à l'outil puis recrée sa session d'édition. Le fichier développeur du firmware reste
+        nécessaire pour un transfert et, sans lui, la page dit ce qui manque. L'aperçu du Floor affiche l'état courant ;
+        ce n'est pas un second éditeur.
       </p>
 
       <h2 id="tuner">11. Accordeur et affichage DSP</h2>
@@ -706,11 +707,22 @@
         </tr>
         <tr>
           <td><code>HX_EDIT_UNBOUND_PYTHON</code></td>
-          <td>Interpréteur Python du backend ; essayé en premier</td>
+          <td>Interpréteur Python explicite du sidecar NAM et des outils Floor ; essayé en premier</td>
         </tr>
         <tr>
           <td><code>HX_EDIT_UNBOUND_BACKEND</code></td>
-          <td>Dossier du backend à utiliser à la place de celui du dépôt ou du paquet</td>
+          <td>
+            Racine du paquet backend (<code>sidecar/nam</code>, <code>lib/nam</code>, <code>lib/hx-unbound-floor</code>,
+            <code>runtime</code>)
+          </td>
+        </tr>
+        <tr>
+          <td><code>HX_EDIT_UNBOUND_RENDERER</code></td>
+          <td>Racine d'assets du renderer pour les images et métadonnées ; pas un chemin de runtime ni de Python</td>
+        </tr>
+        <tr>
+          <td><code>HX_EDIT_NAM_PYTHON</code></td>
+          <td>Interpréteur Python explicite du sidecar NAM et des outils Floor</td>
         </tr>
         <tr>
           <td><code>HX_EDIT_UNBOUND_DEVTOOLS=1</code></td>
@@ -799,16 +811,17 @@
           <code>.wav</code> ; un fichier <code>.hir</code> est refusé.
         </li>
         <li>
-          Le scan des IR, Levels et les tâches d'optimisation/entraînement dans la démo hors ligne. Ses emplacements
-          sont simulés et sa bibliothèque est en mémoire.
+          Le scan des IR, Levels, l'A/B Hear et les tâches d'optimisation/entraînement dans la démo hors ligne. Ses
+          emplacements sont simulés et sa bibliothèque est en mémoire.
         </li>
         <li>
           Conserver entre deux lancements les modifications de la bibliothèque de démo, le choix de disposition ou un
           dossier de réglages.
         </li>
         <li>
-          Levels, l'A/B Hear et les Art packs/Floor look dans la session directe TypeScript par défaut ; ils restent
-          disponibles via l'oracle Python explicite.
+          Levels et l'A/B Hear ne fonctionnent qu'en direct ; la démo hors ligne refuse les deux avec une explication.
+          Les Art packs/Floor look fonctionnent aussi en direct et un transfert nécessite toujours le fichier
+          développeur du firmware.
         </li>
         <li>
           Un bouton Enregistrer de la barre supérieure qui effectue l'enregistrement flash : dans cette version il
@@ -836,12 +849,12 @@ npm test
 bash scripts/build-macos.sh          # sous macOS
 python scripts/build-windows.py      # sous Windows x64</pre>
       <p>
-        La compilation embarque le runtime Python, le sidecar NAM et le backend oracle hérité, puis electron-builder
-        écrit l'installeur. Pousser un tag <code>v*</code> lance les workflows macOS et Windows et publie le
+        La compilation embarque le runtime Python, le petit sidecar NAM/audio, le convertisseur NAM et les outils HX
+        Unbound Floor épinglés ; il n'y a pas d'arborescence Python de session/HTTP héritée. electron-builder écrit
+        ensuite l'installeur. Pousser un tag <code>v*</code> lance les workflows macOS et Windows et publie le
         <code>.dmg</code> et le <code>.exe</code> dans la GitHub Release. La suite Python est configurée pour
-        <code>lib/legacy/tests</code> ; le frontend utilise <code>node --test</code>. Sur ce dépôt, les suites annoncent
-        536 réussites / 17 ignorés (Python), 78 réussites / 2 ignorés (Node) et 342 tests Vitest réussis sur le Mac de
-        développement.
+        <code>sidecar/nam/tests</code> ; le frontend utilise <code>node --test</code> et Vitest. Sur ce dépôt, les
+        suites annoncent 35 réussites (Python), 68 réussites / 3 ignorés (Node) et 629 tests Vitest réussis.
       </p>
 
       <h2 id="credits">22. Crédits et mentions légales</h2>

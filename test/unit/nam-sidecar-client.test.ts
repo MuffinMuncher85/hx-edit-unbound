@@ -7,7 +7,7 @@ import { NamSidecarClient, NamSidecarError, type NamSidecarOptions } from "../..
 const STUB = resolve(process.cwd(), "test/unit/fixtures/nam-sidecar-stub.mjs");
 const clients: NamSidecarClient[] = [];
 
-function createClient(options: NamSidecarOptions = {}): NamSidecarClient {
+function createClient(options: Partial<NamSidecarOptions> = {}): NamSidecarClient {
   const client = new NamSidecarClient({ command: process.execPath, script: STUB, ...options });
   clients.push(client);
   return client;
@@ -50,6 +50,21 @@ describe("NamSidecarClient", () => {
     expect(await client.measure({ diPath: "/di.wav", tag: "measure" })).toMatchObject({
       method: "measure",
       echoed: "measure",
+    });
+    expect(await client.levelReady({ tag: "level-ready" }, { jobId: "ready-job" })).toMatchObject({
+      method: "level_ready",
+      echoed: "level-ready",
+      jobId: "ready-job",
+    });
+    expect(
+      await client.levelRecord(
+        { seconds: 10, keepPath: "/tmp/take.wav", tag: "level-record" },
+        { jobId: "record-job" },
+      ),
+    ).toMatchObject({
+      method: "level_record",
+      echoed: "level-record",
+      jobId: "record-job",
     });
     expect(await client.toolsDownload({ converter: "/nam2ir.py", tag: "tools" })).toMatchObject({
       method: "tools_download",

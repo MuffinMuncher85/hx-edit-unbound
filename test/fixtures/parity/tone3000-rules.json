@@ -1,0 +1,60 @@
+{
+  "authorize": "https://www.tone3000.com/api/v1/oauth/authorize?client_id=t3k_pub_x&redirect_uri=http%3A%2F%2F127.0.0.1%3A1234%2Fcallback&response_type=code&code_challenge=abc&code_challenge_method=S256&state=xyz&prompt=select_tone&gears=amp_amp-cab_pedal&format=nam&architecture=2&menubar=true",
+  "callbacks": [
+    {
+      "accepted": true,
+      "result": {
+        "code": "abc",
+        "toneId": 42
+      }
+    },
+    {
+      "accepted": false,
+      "result": null
+    },
+    {
+      "accepted": true,
+      "result": null
+    },
+    {
+      "accepted": true,
+      "result": null
+    },
+    {
+      "accepted": true,
+      "result": {
+        "error": "TONE3000 could not complete sign-in."
+      }
+    },
+    {
+      "accepted": false,
+      "result": null
+    },
+    {
+      "accepted": false,
+      "result": null
+    },
+    {
+      "accepted": true,
+      "result": {
+        "code": "a",
+        "toneId": 1
+      }
+    },
+    {
+      "accepted": false,
+      "result": null
+    }
+  ],
+  "models": "tone_id=42&architecture=2&page=1&page_size=100",
+  "names": [
+    "T3K 7",
+    "_CON.txt 7",
+    "A very long _ name_ w 987654321"
+  ],
+  "token": "grant_type=authorization_code&code=abc&code_verifier=ver&redirect_uri=http%3A%2F%2F127.0.0.1%3A1234%2Fcallback&client_id=t3k_pub_x",
+  "urls": [
+    "https://www.tone3000.com/tones/42",
+    "https://www.tone3000.com/tones/42"
+  ]
+}

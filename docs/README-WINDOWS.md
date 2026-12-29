@@ -1,9 +1,10 @@
 # HX Edit Unbound on Windows
 
 HX Edit Unbound is the same standalone Electron desktop app as on macOS. It carries TypeScript session hosts and its
-own Windows Python runtime for the NAM sidecar and legacy oracle backend, so a player needs no Python, Node.js or terminal; the optional TONE3000 selection uses the
-system browser. Line 6 HX Edit 3.82 is needed as a **data source** for its local model catalog and (for live USB) its
-driver; HX Edit is never started or patched.
+own Windows Python runtime for the slim NAM/audio sidecar and the pinned HX Unbound Floor tools, so a player needs no
+Python, Node.js or terminal; the optional TONE3000 selection uses the system browser. There is no Python session/HTTP
+backend. Line 6 HX Edit 3.82 is needed as a **data source** for its local model catalog and (for live USB) its driver;
+HX Edit is never started or patched.
 
 ## Requirements
 
@@ -51,12 +52,13 @@ you to select the folder (you may select `HX Edit`, its folder, or `res`). The a
   and read again. The top-bar Save shortcut exports the live preset as preset JSON, and a JSON exported live can be
   imported back. Demo-format preset JSON also imports live for the model kinds the session can place. **File → Export
   Helix File…** writes an HX Edit `.hlx` preset and **Open Helix File (.hlx)…** applies its chain as edits with the built-in
-  Python converter; `.hls`/`.hlb` containers remain a demo command. The Presets view can look at another setlist's
+  TypeScript converter; `.hls`/`.hlb` containers remain a demo command. The Presets view can look at another setlist's
   names and load a preset there.
-- **Floor look → Save for the Floor** keeps your look choices and writes `floor-send.json`. **Art packs** downloads
-  and Send/Apply use the bundled HX Unbound Floor tools (the `lib/hx-unbound-floor` submodule; set
-  `HX_UNBOUND_FLOOR` to use another checkout) and the firmware builder's `.live.json` developer file; the page says
-  what is missing.
+- **Floor look → Save for the Floor** keeps your look choices in local settings. **Art packs** downloads/cancel/dismiss
+  and Check/Save/Send/Apply use the pinned HX Unbound Floor tools (the `lib/hx-unbound-floor` submodule; set
+  `HX_UNBOUND_FLOOR` to use another checkout) under a hardware lease while the app stays open. The firmware builder's
+  `.live.json` developer file is still required for a transfer; the page says what is missing. No separate send window
+  or app relaunch is involved.
 
 The full controls, current limitations and data locations are in the [English manual](guide/manual-en.html) or
 [French manual](guide/manual-fr.html). The live-session boundary is in [FLOOR-WORKFLOW.md](FLOOR-WORKFLOW.md).
@@ -69,7 +71,7 @@ the offline demo but cannot edit a connected Floor.
 Requirements on the build machine: Windows x64, Node.js 22 or newer, npm, `uv`, and Python 3.10+ to run the bundler.
 
 ```powershell
-npm install                 # npm packages + backend dev requirements into .venv
+npm install                 # npm packages + sidecar dev requirements into .venv
 npm start                   # run the Electron app
 npm test                    # Node test suite
 .venv\Scripts\python.exe -m pytest -q
@@ -77,8 +79,8 @@ npm run dist:win            # bundle Windows runtime + build the NSIS installer
 ```
 
 The result is `dist\HX-Edit-Unbound-<version>-win-x64.exe`. `python scripts\build-windows.py` runs the same
-steps with extra arguments passed to the backend bundler. `--skip-runtime` keeps a smaller bundle that uses a Python
-already on the machine; rebuilding the bundle first deletes managed files in `build\backend`, so
+steps with extra arguments passed to the bundler. `--skip-runtime` keeps a smaller bundle that uses the project `.venv`
+or an explicit `HX_EDIT_NAM_PYTHON`/`HX_EDIT_UNBOUND_PYTHON` (never `PATH`); rebuilding the bundle first deletes managed files in `build\backend`, so
 `--skip-runtime` also removes a runtime from an earlier build.
 
 Developer-only environment variables:
@@ -86,8 +88,9 @@ Developer-only environment variables:
 | Variable                     | Effect                                                                                 |
 | ---------------------------- | -------------------------------------------------------------------------------------- |
 | `HX_EDIT_UNBOUND_RESOURCES`  | The HX Edit 3.82 `res` folder; wins over the saved choice                              |
-| `HX_EDIT_UNBOUND_PYTHON`     | Python interpreter used for the backend, tried first                                   |
-| `HX_EDIT_UNBOUND_BACKEND`    | Backend folder to run instead of the checkout or packaged backend                      |
+| `HX_EDIT_UNBOUND_PYTHON`     | Explicit Python interpreter for the NAM sidecar and Floor tools, tried first           |
+| `HX_EDIT_UNBOUND_BACKEND`    | Backend bundle root (`sidecar/nam`, `lib/nam`, `lib/hx-unbound-floor`, `runtime`)      |
+| `HX_EDIT_UNBOUND_RENDERER`   | Renderer asset root for pictures/metadata; not a runtime or Python path                |
 | `HX_EDIT_UNBOUND_DEVTOOLS=1` | View → Developer Tools and Reload in a packaged build                                  |
 | `HX_EDIT_NAM_TRAIN_PYTHON`   | A Python with the training packages (`torch`, Neural Amp Modeler) for optimization/A-B |
 
@@ -96,7 +99,7 @@ Developer-only environment variables:
 | Path                                                  | Contents                                                                         |
 | ----------------------------------------------------- | -------------------------------------------------------------------------------- |
 | `%APPDATA%\HX Edit Unbound\desktop.json`              | The remembered HX Edit `res` folder                                              |
-| `%APPDATA%\HX Edit Unbound\logs\desktop.log`          | Startup, backend and fatal-error output                                          |
+| `%APPDATA%\HX Edit Unbound\logs\desktop.log`          | Startup, sidecar/tool and fatal-error output                                     |
 | `%LOCALAPPDATA%\HX Edit NAM\tone3000-publishable-key` | The saved TONE3000 Publishable Key, when you save one                            |
 | `%LOCALAPPDATA%\HX Edit NAM\NAM Library\`             | The live session's persistent NAM library (`catalog.json` and the capture files) |
 | `%LOCALAPPDATA%\HX Edit NAM\train-venv\`              | The optional Python environment for optimization and A/B                         |
@@ -115,7 +118,7 @@ demo's in-memory copy.
 | The app asks for HX Edit every launch                            | Confirm the selected folder contains `HelixModelDefs.bin`, `HX_ModelCatalog.bin` and `HelixControls.json`; or set `HX_EDIT_UNBOUND_RESOURCES`      |
 | Banner says the demo is active although a Floor is connected     | Quit HX Edit completely; check the Line 6 USB driver under Device Manager                                                                          |
 | No live session and the banner names `pyusb`/`libusb`            | Use the bundled build (it includes `libusb-package`), or rerun `npm install` for a development checkout                                            |
-| The app cannot start: no Python runtime                          | Rebuild with the bundled runtime, or point `HX_EDIT_UNBOUND_PYTHON` at a Python with `msgpack` and `Pillow`                                        |
+| The app cannot start: no Python runtime                          | Rebuild with the bundled runtime, or point `HX_EDIT_NAM_PYTHON` at a Python with the sidecar/Floor-tool packages                                   |
 | Save does not appear to work                                     | The top-bar **Save** and Ctrl+S export preset JSON. Use the **Save** control in the **Presets** view in a live session and confirm the flash write |
 | A NAM slot shows the wrong name or "IR"                          | Let Library read the slots again. Matching is by content id; a capture that is not in the library remains a plain IR                               |
 | Optimization or Hear reports that the training tools are missing | Accept the one-time download, or set `HX_EDIT_NAM_TRAIN_PYTHON` to a Python that imports `torch` and has `nam` installed                           |

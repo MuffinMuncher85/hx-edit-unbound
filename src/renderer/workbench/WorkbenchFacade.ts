@@ -1,8 +1,7 @@
 // The Workbench facade: wires the pure domain logic and OOP services into the React page. It is the only place in
 // the renderer that talks to the preload host's actions and turns the server's messages into service calls.
 
-import { WORKBENCH_PICK_HOLD_MS, sameBlock, workbenchPick, workbenchSetlistName } from "../../domain/workbench";
-import type { Block } from "../../shared/types/preset";
+import { workbenchSetlistName } from "../../domain/workbench";
 import type { ServerMessage } from "../../shared/protocol/messages";
 import { createParamTools } from "../shared/controls/useParamDrag";
 import type { ParamShape } from "../shared/controls/useParamDrag";
@@ -21,6 +20,12 @@ import { PresetNavigationService } from "./services/PresetNavigationService";
 import type { ServerSnapshot } from "./services/ServerSnapshotStore";
 import { Tone3000Service } from "./services/Tone3000Service";
 import { bindWorkbenchActions } from "./WorkbenchActionBindings";
+import { createWorkbenchAskTracker } from "./WorkbenchAsks";
+import { bindBoardResize, bindWorkbenchEvents, startWorkbenchTimers } from "./WorkbenchFacadeEvents";
+import type { WorkbenchEventDeps } from "./WorkbenchFacadeEvents";
+import { createBlockPicker } from "./WorkbenchFacadePicker";
+import { renderWorkbench } from "./WorkbenchFacadeRender";
+import type { WorkbenchRenderDeps } from "./WorkbenchFacadeRender";
 import { createWorkbenchReceiver } from "./WorkbenchMessages";
 import { liftLibrary as liftLibraryHelper } from "./WorkbenchLibraryDrag";
 import { createNoticeSenders } from "./WorkbenchNotices";
@@ -31,7 +36,6 @@ import type {
   WorkbenchActions,
   WorkbenchEngineBridge,
   WorkbenchFacadeOptions,
-  WorkbenchPickState,
 } from "./WorkbenchFacadeTypes";
 
 export type {
@@ -130,6 +134,7 @@ export function startWorkbenchEngine(
       key: () => layoutService.stageKey(),
     },
   });
+  const { ask, editAskedAt } = createWorkbenchAskTracker(bridge, chainService);
   const historyService: HistoryService = new HistoryService({
     server,
     ask: (name, value) => ask(name, value),
@@ -198,7 +203,7 @@ export function startWorkbenchEngine(
     syncTool: () => layoutService.syncTool(),
     closeMenu: () => layoutService.closeMenu(),
     render: () => render(),
-    getEditAskedAt: () => editAskedAt,
+    getEditAskedAt: editAskedAt,
     presetButtonLeft: () => $("presetButton")?.offsetLeft ?? 0,
     canExpandPresets: () => layoutService.canExpand("presets"),
     expandIcon: () => layoutService.icon("expand"),
@@ -237,6 +242,27 @@ export function startWorkbenchEngine(
     },
     pixelRatio: () => window.devicePixelRatio || 1,
   });
+  const renderDeps: WorkbenchRenderDeps = {
+    server,
+    chainService,
+    historyService,
+    inspectorService,
+    presetService,
+    layoutService,
+    lookService,
+    levelsService,
+    libraryService,
+    toneService,
+  };
+  const render = (): void => renderWorkbench(renderDeps);
+  const { pick, pickBlock } = createBlockPicker({
+    server,
+    inspectorService,
+    chainService,
+    layoutService,
+    ask,
+    render,
+  });
   if (actions) {
     bindWorkbenchActions({
       actions,
@@ -268,81 +294,8 @@ export function startWorkbenchEngine(
   });
   const { setValue } = tools;
   const shown = (param: unknown, value: unknown): string => tools.shown(param as ParamShape, value);
-  // (the page's own changes to the loaded preset, for the unsaved mark: what HX Edit does by itself right after a load
-  // is not one of them; see receive)
-  const EDIT_ASKS = new Set([
-    "set",
-    "model",
-    "capture",
-    "add",
-    "remove",
-    "move",
-    "moveSplit",
-    "route",
-    "endpoint",
-    "assign",
-    "snapValue",
-    "splitType",
-    "ir",
-    "rename",
-    "undo",
-    "redo",
-    "snapshot",
-  ]);
-  let editAskedAt = 0;
-  const ask = (name: string, value?: unknown): void => {
-    if (EDIT_ASKS.has(name)) editAskedAt = Date.now();
-    if (name === "undo" || name === "redo") chainService.addFollow = null; // (an add undone before it showed: nothing to pick)
-    bridge.ask(name, value);
-  };
   const { stickyNote, toast } = createNoticeSenders(dispatch);
 
-  // A block picked in the chain: HX Edit selects it (its own click on the chain); Levels in the lower half gives way to
-  // the block's panel, Floor look stays. A "+" open for a new block ends, as its Cancel would (Nick, 2026-11-25: a
-  // click on another block did nothing useful until Cancel), in every layout; another "+" moves the add there instead
-  // (openPlacePicker).
-  // The block is the picked one here at once (localPick, workbenchPicked): lit in the chain, its panel drawn from its
-  // model, its controls dimmed until HX Edit's reading brings their values; HX Edit's own selection follows.
-  const pick: WorkbenchPickState = { localPick: null, hxSelected: null, hxShown: null };
-  let pickTimer: ReturnType<typeof setTimeout> | null = null;
-  function pickBlock(block: Block, added?: boolean): void {
-    // (added: the block just added, picked once HX Edit has it: its "Adding ..." card stays until it shows; settleAdding)
-    const ipick = inspectorService.picking;
-    if (ipick && ipick.empty && added && ipick.adding) inspectorService.noteAddedPick(block);
-    else if (ipick && ipick.empty) inspectorService.clearEmptyPicker();
-    if (
-      server.state &&
-      server.state.blocks.some((b) => sameBlock(b, block)) &&
-      !sameBlock(server.state.selected, block)
-    ) {
-      if (!pick.localPick)
-        pick.hxShown = { selected: server.state.selected, values: server.state.values, assign: server.state.assign };
-      pick.localPick = workbenchPick(block, pick.localPick, pick.hxSelected, Date.now());
-      server.state.selected = { dsp: block.dsp, id: block.id };
-      server.state.values = {};
-      server.state.assign = null;
-      // (HX Edit never followed, and no reading came to say so: its own selection again, as it last read it)
-      if (pickTimer) clearTimeout(pickTimer);
-      pickTimer = setTimeout(() => {
-        if (!pick.localPick || Date.now() <= pick.localPick.until || !server.state) return;
-        pick.localPick = null;
-        if (pick.hxShown) Object.assign(server.state, pick.hxShown);
-        render();
-      }, WORKBENCH_PICK_HOLD_MS + 100);
-    }
-    ask("select", { dsp: block.dsp, id: block.id });
-    inspectorService.settleAdding();
-    if (layoutService.view.half === "level" && !layoutService.view.full) layoutService.setView("select");
-    else if (server.catalog && server.state && !layoutService.view.full) {
-      if (layoutService.layout === "stage") {
-        inspectorService.publish();
-        chainService.publish();
-      } else {
-        chainService.publish();
-        inspectorService.publish();
-      }
-    } else if (server.catalog && server.state && layoutService.view.full) layoutService.publishMini();
-  }
   // ---- a question before something is done --------------------------------------------------------------------------
   // (resolves true, the typed text with withInput, or false)
   function confirmBox(words: string, ok?: string, withInput?: boolean | string): Promise<unknown> {
@@ -354,47 +307,18 @@ export function startWorkbenchEngine(
     liftLibraryHelper(event, which, kind, capture, { libraryService, chainService, dispatch });
   }
 
-  setInterval(() => {
-    if (server.visible && server.state) presetService.tick();
-  }, 1000);
-  setInterval(() => {
-    if (server.visible && host) ask("poll");
-  }, 500);
-  setInterval(() => presetService.holdSave(), 250);
-
-  // ---- everything together -----------------------------------------------------------------------------------------
-  // The steps made on this preset as the Workbench saw them (workbenchOwnSteps, workbenchRedo; a redo asked for here is
-  // one): Undo and Redo's fallback where HX Edit's own answer cannot be read (workbenchUndoRedo).
-  function render() {
-    if (!server.catalog || !server.state) return;
-    inspectorService.settleAdding(); // (an add's "Adding ..." card: ended once it is picked)
-    historyService.update(server.state);
-    presetService.drawBar();
-    layoutService.drawRail();
-    layoutService.drawDrawer();
-    layoutService.syncStage();
-    // (the stage's chain is sized to the room its dock leaves: the dock first)
-    if (!layoutService.view.full) {
-      if (layoutService.layout === "stage") {
-        inspectorService.publish();
-        chainService.publish();
-      } else {
-        chainService.publish();
-        inspectorService.publish();
-      }
-    } else {
-      layoutService.publishMini();
-      if (layoutService.view.full === "presets") presetService.drawPresetGrid();
-    }
-    lookService.publish();
-    levelsService.publish();
-    libraryService.publish();
-    toneService.refresh();
-    // (Batch 3: nothing shows another setlist any more, the list under the name, the drawer and the view all closed or
-    // back: HX Edit's list goes back to the loaded preset's setlist)
-    presetService.letLookGo();
-    presetService.settleLook(false);
-  }
+  const eventDeps: WorkbenchEventDeps = {
+    host,
+    server,
+    dispatch,
+    ask,
+    presetService,
+    layoutService,
+    inspectorService,
+    chainService,
+    blockFacts,
+  };
+  startWorkbenchTimers(eventDeps);
   const receive = createWorkbenchReceiver({
     server,
     onMessage,
@@ -415,92 +339,8 @@ export function startWorkbenchEngine(
     render,
   });
   bridge.setReceiver(receive);
-  if (host && typeof host.onMenuAction === "function") {
-    host.onMenuAction((action) => {
-      if (action === "tuner") dispatch?.({ type: "tuner-toggle" });
-      else if (action === "nextPreset") {
-        presetService.closePresets();
-        presetService.loadPreset("next");
-      } else if (action === "reloadFloor") ask("reload");
-    });
-  }
-
-  addEventListener("pointerdown", (e: PointerEvent) => {
-    const target = e.target as Element | null;
-    if (presetService.presetListOpen && !target?.closest("#presetList, #presetButton")) presetService.closePresets();
-    if (layoutService.isMenuOpen && !target?.closest("#menu, #menuButton")) layoutService.closeMenu();
-  });
-  addEventListener("keydown", (e: KeyboardEvent) => {
-    const target = e.target as Element | null;
-    if ((e.key === "Delete" || e.key === "Backspace") && server.visible && !target?.closest("input")) {
-      const block = blockFacts.current();
-      if (block && blockFacts.isChain(block)) {
-        e.preventDefault();
-        inspectorService.removeBlock(block);
-      }
-      return;
-    }
-    if (e.key === "F2" && server.visible && !target?.closest("input, textarea")) {
-      e.preventDefault();
-      presetService.startRename("preset");
-      return;
-    }
-    // (the click rule: Enter replaces with what is lined up)
-    if (
-      e.key === "Enter" &&
-      server.visible &&
-      inspectorService.hasLined() &&
-      !presetService.isPresetRenaming() &&
-      !target?.closest("input, textarea, select")
-    ) {
-      e.preventDefault();
-      inspectorService.replaceLined();
-      return;
-    }
-    // Ctrl+S in the pane: the Workbench's own Save (HX Edit's Save, then a pending preset name; the pane's browser keys are
-    // off, so nothing else takes it). HX Edit's own Ctrl+S and File > Save Preset do not rename a pending name.
-    if (
-      (e.ctrlKey || e.metaKey) &&
-      !e.shiftKey &&
-      !e.altKey &&
-      String(e.key).toLowerCase() === "s" &&
-      server.visible &&
-      !presetService.isPresetRenaming() &&
-      !presetService.isLeaving()
-    ) {
-      e.preventDefault();
-      presetService.confirmSavePreset();
-      return;
-    }
-    if (e.key !== "Escape" || !server.visible) return;
-    if (presetService.presetListOpen) presetService.closePresets();
-    else if (layoutService.isMenuOpen) layoutService.closeMenu();
-    else if (inspectorService.picking && !layoutService.view.full) inspectorService.closePicker();
-    else if (layoutService.view.full || layoutService.view.half) layoutService.setView("escape");
-  });
+  bindWorkbenchEvents(eventDeps);
   layoutService.drawRail();
   layoutService.drawDrawer();
-  let resizing = 0;
-  if (window.ResizeObserver) {
-    let boardHeight = 0;
-    new ResizeObserver((entries) => {
-      const h = Math.round(entries[0]?.contentRect.height ?? 0);
-      if (layoutService.layout !== "stage" || h === boardHeight) {
-        boardHeight = h;
-        return;
-      }
-      boardHeight = h;
-      cancelAnimationFrame(resizing);
-      resizing = requestAnimationFrame(() => {
-        if (server.catalog && server.state && !layoutService.view.full) chainService.publish();
-      });
-    }).observe($("board") as HTMLElement);
-  }
-  addEventListener("resize", () => {
-    cancelAnimationFrame(resizing);
-    resizing = requestAnimationFrame(() => {
-      if (server.catalog && server.state && !layoutService.view.full) chainService.publish();
-      layoutService.syncTool();
-    });
-  });
+  bindBoardResize(eventDeps);
 }

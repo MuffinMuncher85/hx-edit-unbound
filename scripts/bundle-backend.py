@@ -1,21 +1,19 @@
 #!/usr/bin/env python3
-"""Bundle the Workbench backend and its own Python runtime into build/backend.
+"""Bundle the slim NAM worker, Floor tools and their own Python runtime into build/backend.
 
-The desktop app runs the same Python backend the macOS scripts run (lib/legacy/src: workbench_demo.py, focus_view.py, ...)
-with a Python runtime of its own, so the packaged app is self-contained: no system Python, no pip, no browser.
+The desktop app's runtime is TypeScript. Python is carried only for the NAM audio/ML worker, its
+converter/training requirements and the pinned Floor tools, so the packaged app is self-contained:
+no system Python, no pip, no browser and no legacy Python session backend.
 
-Layout (src/main/services/paths.js and src/main/services/backend.js read the same paths under Contents/Resources/backend):
+Layout (the TypeScript locator and services read the same paths under Contents/Resources/backend):
 
     build/backend/
       runtime/                 python-build-standalone (installed with uv): bin/python3.13 on macOS, python.exe on
                                Windows, and its lib/ or Lib/
-      src/                     lib/legacy/src: the Python modules
       lib/nam/                 the 9 NAM converter files (nam2ir.py, its helpers and recips_table.json): the backend
-                               looks in root lib/nam in a checkout and in lib/nam beside src/ in the bundle
-      sidecar/nam/             the NAM stdio sidecar (server.py); it finds the backend modules in src/ and the
-                               converter in lib/nam beside it in the bundle
+                               looks in root lib/nam in a checkout and in lib/nam beside the worker in the bundle
+      sidecar/nam/             the NAM stdio worker (server.py), its modules and requirements; tests are excluded
       lib/hx-unbound-floor/    the HX Unbound Floor tool checkout (the helix-floor runtime, its LICENSE and NOTICE)
-      art/                     the optional picture pack (lib/legacy/art), with --with-art
       manifest.json            what this bundle holds
 
 The renderer (src/renderer) is packaged by Electron in the app asar, not with this Python bundle. Python
@@ -39,13 +37,12 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
-BACKEND = REPO / "lib" / "legacy"
 LIB = REPO / "lib"
 BUNDLE_OUTPUT = REPO / "build" / "backend"
 
 # The Python runtime the app carries (python-build-standalone, installed with uv).
 PYTHON_VERSION = "3.13.7"
-# What workbench_demo.py imports beyond the standard library. pyusb drives the live Workbench over USB.
+# What the audio worker and the pinned Floor tools import beyond the standard library.
 RUNTIME_PACKAGES = ("msgpack==1.2.4", "pillow", "pyusb==1.3.1", "numpy", "sounddevice==0.5.6", "soundfile==0.14.0",
                     "libusb-package==1.0.30.1")
 # The Windows bundle needs the same packages as macOS (the list is kept separately for its installer check).
@@ -62,6 +59,9 @@ FLOOR_TOOLS = LIB / "hx-unbound-floor"      # the git submodule; the bundle stag
 FLOOR_TOOL_FILES = ("LICENSE", "NOTICE")
 MANAGED = ("src", "ui", "platform", "lib", "sidecar", "runtime", "art", "bin")   # ui: clean an older bundle's page copy
 IGNORE = shutil.ignore_patterns("build", "legacy", "__pycache__", "*.pyc", "*.pyo", "*.exe", "*.dll", "*.pdb", ".DS_Store")
+SIDECAR_IGNORE = shutil.ignore_patterns(
+    "tests", "requirements-dev.txt", "__pycache__", ".pytest_cache", "*.pyc", "*.pyo", ".DS_Store"
+)
 
 
 def default_arch() -> str:
@@ -90,25 +90,16 @@ def clean(output: Path) -> None:
             target.unlink()
 
 
-def copy_app(output: Path) -> Path:
-    source = BACKEND / "src"
-    if not (source / "workbench_demo.py").is_file():
-        raise SystemExit(f"lib/legacy/src was not found under {REPO}.")
-    target = output / "src"
-    shutil.copytree(source, target, ignore=IGNORE)
-    say(f"app: {target}")
-    return target
-
-
 def copy_requirements(output: Path) -> str:
-    """The training tools' pins: nam_tools reads requirements-train.txt beside src/ in the bundle."""
-    source = BACKEND / "requirements-train.txt"
+    """The training tools' pins: nam_tools reads requirements-train.txt beside its worker modules."""
+    source = SIDECAR_DIR / "requirements-train.txt"
     if not source.is_file():
-        raise SystemExit(f"lib/legacy/requirements-train.txt was not found under {REPO}.")
-    target = output / "requirements-train.txt"
+        raise SystemExit(f"sidecar/nam/requirements-train.txt was not found under {REPO}.")
+    target = output / "sidecar" / "nam" / "requirements-train.txt"
+    target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(source, target)
     say(f"requirements: {target}")
-    return "requirements-train.txt"
+    return "sidecar/nam/requirements-train.txt"
 
 
 def copy_converter(output: Path) -> list[str]:
@@ -125,11 +116,11 @@ def copy_converter(output: Path) -> list[str]:
 
 
 def copy_sidecar(output: Path) -> list[str]:
-    """Copy the NAM sidecar beside src/ and lib/nam, where its bundled path lookup expects it."""
+    """Copy the NAM worker beside lib/nam, without its developer tests or development requirements."""
     if not (SIDECAR_DIR / "server.py").is_file():
         raise SystemExit(f"the NAM sidecar is missing from {SIDECAR_DIR}: server.py was not found.")
     target = output / "sidecar" / "nam"
-    shutil.copytree(SIDECAR_DIR, target, ignore=IGNORE)
+    shutil.copytree(SIDECAR_DIR, target, ignore=SIDECAR_IGNORE)
     files = sorted(path.relative_to(output).as_posix() for path in target.rglob("*") if path.is_file())
     say(f"sidecar: {target}")
     return files
@@ -158,7 +149,7 @@ def install_runtime(output: Path, arch: str) -> Path:
     if not uv:
         raise SystemExit("uv was not found: it installs the self-contained Python runtime.\n"
                          "Install it (curl -LsSf https://astral.sh/uv/install.sh | sh) or pass --skip-runtime to bundle\n"
-                         "the app files only (the app then runs on a Python already in the checkout or on PATH).")
+                         "the worker and Floor tools only (the checkout must then provide HX_EDIT_NAM_PYTHON or .venv).")
     if sys.platform not in ("darwin", "win32"):
         raise SystemExit("bundle-backend.py builds a macOS or Windows runtime; use --skip-runtime on other systems.")
     host = "arm64" if default_arch() == "arm64" else "x64"
@@ -188,7 +179,7 @@ def install_runtime(output: Path, arch: str) -> Path:
         except subprocess.CalledProcessError:
             if package.startswith(("msgpack", "pillow")):
                 raise
-            warn(f"{package} could not be installed; the live Workbench over USB may not start.")
+                warn(f"{package} could not be installed; the NAM worker or the Floor tool may not start.")
     run(python, "-c", "import msgpack, PIL")
     say(f"runtime: {python} (Python {PYTHON_VERSION}, {arch})")
     return python
@@ -215,19 +206,24 @@ def _install_windows_runtime(output: Path, cache: Path) -> Path:
         except subprocess.CalledProcessError:
             if package.startswith(("msgpack", "pillow")):
                 raise
-            warn(f"{package} could not be installed; the live Workbench over USB may not start.")
+                warn(f"{package} could not be installed; the NAM worker or the Floor tool may not start.")
     run(python, "-c", "import msgpack, PIL, usb, libusb_package")
     say(f"runtime: {python} (Python {PYTHON_VERSION}, x64)")
     return python
 
 
-def copy_art(output: Path) -> bool:
-    art = BACKEND / "art"
-    if not art.is_dir():
-        warn(f"no picture pack at {art}; --with-art skipped.")
-        return False
-    shutil.copytree(art, output / "art", ignore=IGNORE)
-    return True
+def git_revision(folder: Path) -> str | None:
+    """The source revision recorded in the bundle manifest, when the folder is a git checkout."""
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(folder), "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError:
+        return None
+    return result.stdout.strip() if result.returncode == 0 and result.stdout.strip() else None
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -236,20 +232,17 @@ def main(argv: list[str] | None = None) -> int:
                         help="bundle folder (default: build/backend)")
     parser.add_argument("--arch", choices=("arm64", "x64"), default=default_arch(), help="architecture of the app")
     parser.add_argument("--skip-runtime", action="store_true",
-                        help="do not bundle a Python runtime (the app then uses a Python already present)")
-    parser.add_argument("--with-art", action="store_true", help="also copy the optional picture pack (lib/legacy/art)")
+                        help="do not bundle a Python runtime (the checkout must then provide HX_EDIT_NAM_PYTHON or .venv)")
     args = parser.parse_args(argv)
 
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
     clean(output)
-    copy_app(output)
+    sidecar = copy_sidecar(output)
     requirements = copy_requirements(output)
     converter = copy_converter(output)
-    sidecar = copy_sidecar(output)
     floor_tools = copy_floor_tools(output)
     runtime = None if args.skip_runtime else install_runtime(output, args.arch)
-    art = copy_art(output) if args.with_art else False
     manifest = {
         "app": json.loads((REPO / "package.json").read_text(encoding="utf-8"))["version"],
         "builtAt": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
@@ -261,13 +254,17 @@ def main(argv: list[str] | None = None) -> int:
         "converter": converter,
         "sidecar": sidecar,
         "floorTools": floor_tools,
-        "art": art,
+        "sourceRevisions": {
+            "sidecar": git_revision(REPO),
+            "converter": git_revision(REPO),
+            "floorTools": git_revision(FLOOR_TOOLS),
+        },
     }
     (output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     say(f"bundle: {output}")
-    say(f"manifest: runtime={manifest['runtime']} art={art}")
+    say(f"manifest: runtime={manifest['runtime']}")
     if not runtime:
-        print("No Python runtime was bundled (--skip-runtime): the app will use a Python already on this system.",
+        print("No Python runtime was bundled (--skip-runtime): the NAM worker and Floor tool need HX_EDIT_NAM_PYTHON or .venv.",
               flush=True)
     return 0
 

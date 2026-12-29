@@ -1,6 +1,6 @@
 # HX Edit Unbound
 
-**A standalone Workbench editor for the Line 6 Helix Floor, built with Electron and a local Python backend.**
+**A standalone Workbench editor for the Line 6 Helix Floor, built with Electron and a small Python NAM sidecar.**
 
 <p align="center">
   <img src="docs/screenshots/hx-edit-unbound-icon.png" alt="HX Edit Unbound icon" width="96">
@@ -11,10 +11,11 @@ Line 6 HX Edit. It provides a signal-chain editor, block picker, parameter contr
 undo/redo, Focus view, a DSP display and a built-in tuner. With no unit available it opens a clearly labelled,
 in-memory demo.
 
-The app is one Electron frontend with TypeScript session hosts on both Windows and macOS. Packaged builds carry their
-own Python runtime for the NAM sidecar and the legacy oracle backend, so installing the app does not require Python or
-Node.js. The optional TONE3000 selection opens its page in the system browser. HX Edit 3.82 is still needed as the
-source of Line 6's local model catalog.
+The app is one Electron frontend with TypeScript demo/live session hosts on both Windows and macOS. Packaged builds
+carry their own Python runtime for the NAM sidecar and the pinned HX Unbound Floor tools, so installing the app does
+not require Python or Node.js. The optional TONE3000 selection opens its page in the system browser. HX Edit 3.82 is
+still needed as the source of Line 6's local model catalog. The old Python session/HTTP backend is not part of the
+supported runtime; its source remains as an unshipped developer reference only.
 
 > **Unofficial and experimental.** HX Edit Unbound is not affiliated with, endorsed by, or supported by Line 6 or
 > Yamaha Guitar Group. Installing modified firmware is at your own risk and may void your warranty. No firmware,
@@ -50,11 +51,13 @@ source of Line 6's local model catalog.
   refused. A paired cab starts from its default settings, and parameter values the catalog cannot name stay at the
   unit's defaults; the import notice reports both limits. The live preset's snapshot values, endpoints and
   assignments are kept, so old snapshot and controller recordings can still affect the new blocks; review them
-  before saving. This uses the built-in Python converter and HX Edit's `.models` / `HX_ModelCatalog.json`
-  metadata. `.hls` and `.hlb` containers remain offline-demo commands.
-- **Floor look and Art packs** — look choices persist on this PC and Save for the Floor writes `floor-send.json`.
-  Art-pack downloads and Send/Apply use the bundled HX Unbound Floor tools (the `lib/hx-unbound-floor`
-  submodule) and the firmware's developer file; when either is missing the page reports exactly what is missing.
+  before saving. The converter is TypeScript and uses HX Edit's `.models` / `HX_ModelCatalog.json` metadata.
+  `.hls` and `.hlb` containers remain offline-demo commands.
+- **Floor look and Art packs** — look choices persist on this PC. Save for the Floor, Send to Floor and Apply now run
+  through the pinned HX Unbound Floor tools (the `lib/hx-unbound-floor` submodule) while the app stays open; the live
+  hardware session is leased, released to the tool and recreated afterwards. Art-pack downloads and the Floor's
+  readiness use the bundled tools and the firmware developer file; when either is missing the page reports exactly
+  what is missing.
 - **Workbench editing** — three layouts (**Workbench**, **Classic+**, **Rig on stage**), the block picker, block
   controls, snapshots, tempo, routing, undo/redo and a DSP display.
 - **Focus view** — a larger view of the selected block in the same session, with an **Editor** button back.
@@ -64,14 +67,14 @@ source of Line 6's local model catalog.
 
 ### Current limits
 
-Still not wired into the live session: importing or exporting Helix `.hls`/`.hlb` containers. Live JSON
-export/import (both live and demo formats), `.hlx` export/import, preset rename and setlist browsing/loading work.
-Floor Art packs use the bundled HX Unbound Floor tools and still need the firmware developer file. The TONE3000 flow uses
-TONE3000's page in the system browser rather than an embedded catalogue or audition. The offline demo keeps its
-in-memory library and preset; it does not run the live IR slot scan, Levels or the optimizer/training jobs (a
-TONE3000 selection is mirrored into the demo library). Live optimizer/version training and the training-tools download
-work over the NAM sidecar; A/B Hear is not yet wired. The live session's add/replace supports amp, preamp, delay and
-reverb model kinds; other block kinds already in the preset can still be edited, moved or removed.
+Live Helix `.hls`/`.hlb` containers remain demo-only; live JSON export/import (both live and demo formats), `.hlx`
+export/import, preset rename and setlist browsing/loading work. Floor Art packs still need the firmware developer file.
+The TONE3000 flow uses TONE3000's page in the system browser rather than an embedded catalogue or audition. The offline
+demo keeps its in-memory library and preset; it does not run the live IR slot scan, Levels or the optimizer/training
+jobs (a TONE3000 selection is mirrored into the demo library), and it withholds A/B Hear with an explanation. Live
+optimizer/version training, the training-tools download, A/B Hear and Levels work over the NAM sidecar and USB; A/B
+Hear plays on PC output and refuses a known Floor output. The live session's add/replace supports amp, preamp, delay
+and reverb model kinds; other block kinds already in the preset can still be edited, moved or removed.
 
 See the [user manual](docs/guide/manual-en.html#limitations) for the full list and the
 [live workflow](docs/FLOOR-WORKFLOW.md#what-the-live-session-still-does-not-do) for exactly what the USB session does.
@@ -82,7 +85,7 @@ These limits are documented as current behaviour, not planned features.
 | Requirement                                    | Needed for                                                             |
 | ---------------------------------------------- | ---------------------------------------------------------------------- |
 | **Node.js 22 or newer** and **npm**            | Installing dependencies and running/building the app                   |
-| **Python 3.10 or newer**                       | The development backend; not needed by a packaged app                  |
+| **Python 3.10 or newer**                       | Development setup for the NAM sidecar; not needed by a packaged app    |
 | **HX Edit 3.82**                               | Its local model catalog and (for live USB) its platform library/driver |
 | **uv**                                         | Building the packaged app and its bundled Python runtime               |
 | **Xcode command line tools**                   | Building on macOS (for ad-hoc signing)                                 |
@@ -105,7 +108,7 @@ npm install
 This installs both halves:
 
 - the Electron app's npm dependencies into `node_modules/`;
-- the backend's development dependencies from `lib/legacy/requirements-dev.txt` into the project `.venv/`.
+- the NAM sidecar's development dependencies from `sidecar/nam/requirements-dev.txt` into the project `.venv/`.
 
 The root `postinstall` runs [`scripts/setup-dependencies.mjs`](scripts/setup-dependencies.mjs) and creates `.venv`
 with the available `python3`/`python`. To rerun it explicitly:
@@ -131,12 +134,13 @@ npm start
 ```
 
 The default session hosts are TypeScript: the offline demo when no editable Helix is on USB, and the live USB session
-in a worker when one is. The renderer is React 19: its source is in `src/renderer/` and Vite builds it into
-`build/renderer/`; `npm start` and the desktop build scripts build it first. Electron serves that built renderer on its
-`hxapp://app/` protocol; session boot, page asks and live status use typed IPC, while file routes and assets stay on the
-protocol. The Python backend in `lib/legacy/src` remains the oracle/reference implementation, and the NAM sidecar runs
-conversion, optimization, rendering and loudness measurement in Python. The NAM sidecar's Python is resolved from
-`HX_EDIT_NAM_PYTHON`/`HX_EDIT_UNBOUND_PYTHON`, a bundled runtime, or a Python with `msgpack`/`Pillow`.
+in a worker when one is. `HX_UNBOUND_TS_DEMO=1` forces the demo; there is no forced-Python host. The renderer is React
+19: its source is in `src/renderer/` and Vite builds it into `build/renderer/`; `npm start` and the desktop build
+scripts build it first. Electron serves that built renderer on its `hxapp://app/` protocol; session boot, page asks and
+live status use typed IPC, while file routes and assets stay on the protocol. The NAM sidecar runs conversion,
+optimization, rendering and loudness measurement in Python; the pinned Floor tools run the actual Floor picture
+transfers. The bundled Python runtime is resolved by `PythonRuntimeLocator` from `HX_EDIT_NAM_PYTHON`/
+`HX_EDIT_UNBOUND_PYTHON`, the bundled runtime or the checkout `.venv`; it never searches `PATH`.
 
 Electron's own code is split by process: `src/main/` (main process entry, with IPC handlers in `ipc/` and
 services in `services/`), `src/preload/` (preloads and
@@ -152,26 +156,27 @@ both sides import). The app icons live in `resources/`; `package.json` starts
 - If the HX Edit 3.82 catalog is not found automatically, point the app at its `res` folder when prompted. You can
   also set `HX_EDIT_UNBOUND_RESOURCES` to that folder.
 
-The default live link uses Node `usb` (libusb) in a worker; the Python oracle uses HX Edit's own `libusb-1.0.0.dylib`
-on macOS and the bundled `pyusb`/`libusb-package` DLL on Windows. HX Edit Unbound recognises Helix Floor and Helix LT
-USB product IDs, but the validated pairing is a Floor with HX Unbound Floor firmware.
+The default live link uses Node `usb` (libusb) in a worker. HX Edit Unbound recognises Helix Floor and Helix LT USB
+product IDs, but the validated pairing is a Floor with HX Unbound Floor firmware.
 
 Tests:
 
 ```bash
-npm test                                # Node tests: 79 pass, 2 skipped with HX Edit resources
-npm run test:unit                       # Vitest: 342 tests
+npm test                                # Node tests (Electron smokes skip without display/resources)
+npm run test:unit                       # Vitest unit tests
+npm run test:coverage                   # V8 coverage for the workbench domain and renderer services
+npm run audit:shape                     # 350/250-line, 35-line method and nesting audit
 npm run format:check                    # Prettier code-style check
-.venv/bin/python -m pytest -q           # backend pytest: 536 passed, 17 skipped at this checkout
+.venv/bin/python -m pytest -q           # slim NAM sidecar pytest
 ```
 
 On Windows the interpreter is `.venv\Scripts\python.exe`.
 
 ## Build the desktop app with npm
 
-Both build commands bundle the Python backend, its dependencies and a standalone Python runtime. The result does not
-need Python or Node.js on the player's machine. The `.hlx` converter is pure Python in the backend, so building
-does not need Rust or cargo.
+Both build commands bundle the NAM sidecar, the NAM converter, the pinned HX Unbound Floor tools, their dependencies
+and a standalone Python runtime. The result does not need Python or Node.js on the player's machine and contains no
+legacy Python session/HTTP tree. The `.hlx` converter is TypeScript, so building does not need Rust or cargo.
 
 ### macOS
 
@@ -224,8 +229,8 @@ See [docs/FRONTEND.md](docs/FRONTEND.md) for checkout layout, build details and 
 | Path                                                                     | What it contains                                                                                                                                                                                                                |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`src/`](src/), [`resources/`](resources/), [`test/`](test/)             | The Electron app: main process, preload/IPC bridge, menus, the TypeScript demo/live hosts and USB worker, the React 19 renderer sources, app icons and Node/Vitest tests. The Vite config is [`vite.config.ts`](vite.config.ts) |
-| [`lib/legacy/`](lib/legacy/)                                             | The Python oracle/reference backend: catalog, demo and live sessions, USB/editor protocol, HTTP API, NAM ML modules and the pytest suite                                                                                        |
-| [`sidecar/nam/`](sidecar/nam/)                                           | The JSON-RPC sidecar for PyTorch/NumPy/SciPy NAM conversion, optimization, rendering and loudness measurement                                                                                                                   |
+| [`lib/legacy/`](lib/legacy/)                                             | Unshipped developer reference for the retired Python session backend; not part of the runtime, build or standard test gate. Only the opt-in Floor capture contract test remains there.                                          |
+| [`sidecar/nam/`](sidecar/nam/)                                           | The JSON-RPC sidecar for PyTorch/NumPy/SciPy NAM conversion, optimization, rendering and loudness measurement, with its pytest suite                                                                                            |
 | [`scripts/`](scripts/)                                                   | Root setup and build tooling: `setup-dependencies.mjs`, `bundle-backend.py`, macOS/Windows packagers, `after-pack.js`                                                                                                           |
 | [`package.json`](package.json), [`package-lock.json`](package-lock.json) | Root npm commands, dependencies and electron-builder build settings                                                                                                                                                             |
 | [`config/`](config/), [`tsconfig.base.json`](tsconfig.base.json)         | Per-process TypeScript configs, the Vitest config and the electron-builder wrapper; shared TypeScript compiler options stay at the root                                                                                         |

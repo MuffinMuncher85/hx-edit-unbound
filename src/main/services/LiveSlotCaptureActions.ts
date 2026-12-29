@@ -1,0 +1,126 @@
+// The Library page's capture actions: load, use, audition (pick) and replace a pending placement.
+
+import type { ServerMessage } from "../../shared/protocol/messages";
+import { PREVIEW_PREFIX, PREVIEW_SLOT, previewName } from "../../domain/backend/live/liveSlots";
+import type { SessionBlock } from "../../domain/backend/session/types";
+import type { LiveSlotService } from "./LiveSlotService";
+import { captureIdentity, errorText, numberSlots, wholeSlot } from "./LiveSlotActionSupport";
+import { useVersionAction } from "./LiveSlotVersionActions";
+
+export function loadAction(slots: LiveSlotService, arg: unknown): ServerMessage[] | Promise<ServerMessage[]> {
+  const block = slots.selectedBlock();
+  if (!block) return slots.notice("Select a NAM block in the chain first.");
+  const identity = captureIdentity(slots, arg);
+  if (!identity) return slots.notice("That capture is not in the NAM library.");
+  return loadIntoSlot(slots, identity, undefined, block);
+}
+
+async function loadIntoSlot(
+  slots: LiveSlotService,
+  identity: string,
+  wanted: number | undefined,
+  block: SessionBlock,
+): Promise<ServerMessage[]> {
+  const target = wanted ?? slots.freeSlots()[0];
+  if (target === undefined) {
+    slots.pending = { kind: "load", identity };
+    return slots.sessionStatus();
+  }
+  const place = target;
+  slots.busy = true;
+  let result: ServerMessage[];
+  try {
+    const payload = await slots.payloads.payloadFor(identity);
+    result = await slots.installPut(place, payload, () => slots.putCapture(block, place, "HD2_AmpNAMLite"));
+  } catch (error) {
+    return slots.failure(errorText(error));
+  } finally {
+    slots.busy = false;
+  }
+  slots.pending = null;
+  slots.sync();
+  slots.applyState();
+  return [...result, ...slots.stateMessage(), ...slots.libraryMessages(), ...slots.sessionStatus()];
+}
+
+export function useAction(slots: LiveSlotService, arg: unknown): ServerMessage[] {
+  const block = slots.selectedBlock();
+  if (!block) return slots.notice("Select a NAM block in the chain first.");
+  const identity = captureIdentity(slots, arg);
+  if (!identity) return slots.notice("That capture is not in the NAM library.");
+  const slotsOnFloor = numberSlots(slots.entry(identity)?.irSlots);
+  if (!slotsOnFloor.length) return slots.notice("That capture is not on the Floor yet; put it there first.");
+  const result = slots.putCapture(block, slotsOnFloor[0]!, "HD2_AmpNAMLite");
+  slots.applyState();
+  return [...result, ...slots.stateMessage(), ...slots.sessionStatus()];
+}
+
+export function pickAction(slots: LiveSlotService, arg: unknown): ServerMessage[] | Promise<ServerMessage[]> {
+  const block = slots.selectedBlock();
+  if (!block || !slots.canAudition()) return slots.notice("Select a NAM block in the chain first.");
+  const identity = captureIdentity(slots, arg);
+  if (!identity) return slots.notice("That capture is not in the NAM library.");
+  const held = slots.device.nameOf(PREVIEW_SLOT);
+  if (held !== undefined && !held.startsWith(PREVIEW_PREFIX)) {
+    slots.pending = { kind: "preview", identity };
+    return slots.sessionStatus();
+  }
+  return doPick(slots, block, identity, false);
+}
+
+async function doPick(
+  slots: LiveSlotService,
+  block: SessionBlock,
+  identity: string,
+  replacing: boolean,
+): Promise<ServerMessage[]> {
+  slots.busy = true;
+  let result: ServerMessage[] = [];
+  let installed = false;
+  try {
+    if (slots.preview) slots.endPreview();
+    if (!replacing && slots.device.occupied(PREVIEW_SLOT)) slots.device.clearSlot(PREVIEW_SLOT);
+    const original = typeof block.slot === "number" ? block.slot : null;
+    const name = previewName(slots.captureName(identity));
+    const payload = await slots.payloads.payloadFor(identity);
+    const preview = { name, samples: payload.samples, contentId: payload.contentId };
+    result = await slots.installPut(PREVIEW_SLOT, preview, () => slots.putCapture(block, PREVIEW_SLOT));
+    installed = result[0]?.type !== "notice";
+    if (installed) slots.preview = { dsp: block.dsp, id: String(block.id), slot: original, name };
+  } catch (error) {
+    return slots.failure(errorText(error));
+  } finally {
+    slots.busy = false;
+  }
+  slots.pending = null;
+  slots.sync();
+  slots.applyState();
+  if (!installed) return result;
+  return [...result, ...slots.stateMessage(), ...slots.sessionStatus()];
+}
+
+export function replaceAction(slots: LiveSlotService, arg: unknown): ServerMessage[] | Promise<ServerMessage[]> {
+  if (!wholeSlot(arg)) return slots.notice("Unknown slot.");
+  const pending = slots.pending;
+  slots.pending = null;
+  if (!pending) return slots.sessionStatus();
+  if (pending.kind === "preview") return replacePreview(slots, pending.identity);
+  if (pending.kind === "load") return replaceLoad(slots, pending.identity, arg);
+  return useVersionAction(slots, pending.identity, pending.key, arg);
+}
+
+function replacePreview(slots: LiveSlotService, identity: string): ServerMessage[] | Promise<ServerMessage[]> {
+  const block = slots.selectedBlock();
+  if (!block || !slots.canAudition()) return slots.notice("Select a NAM block in the chain first.");
+  return doPick(slots, block, identity, true);
+}
+
+function replaceLoad(
+  slots: LiveSlotService,
+  identity: string,
+  slot: number,
+): ServerMessage[] | Promise<ServerMessage[]> {
+  const block = slots.selectedBlock();
+  if (!block) return slots.notice("Select a NAM block in the chain first.");
+  return loadIntoSlot(slots, identity, slot, block);
+}

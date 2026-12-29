@@ -1,7 +1,7 @@
 // The main-process composition root: build every concrete Electron adapter once and hand it to the Application.
 
 import path from "node:path";
-import { app, BrowserWindow, Menu, dialog, ipcMain, nativeImage, net, protocol, shell } from "electron";
+import { app, BrowserWindow, Menu, dialog, ipcMain, nativeImage, protocol, shell } from "electron";
 import type { MessageBoxOptions, OpenDialogOptions, SaveDialogOptions } from "electron";
 
 import { Application } from "./app/Application";
@@ -10,7 +10,7 @@ import { DesktopLogger } from "./services/DesktopLogger";
 import { PathResolver } from "./services/PathResolver";
 import { ToneKeyStore } from "./services/ToneKeyStore";
 import type { DialogAdapter, NativeImageAdapter, NativeImageLike } from "./services/LibraryDialogService";
-import type { DialogLike, MessageDialogOptions } from "./app/BackendBootstrap";
+import type { DialogLike, MessageDialogOptions } from "./app/DialogLike";
 
 const APP_NAME = "HX Edit Unbound - Electron";
 const WINDOW_TITLE = "HX Edit Unbound — Workbench";
@@ -69,7 +69,6 @@ export function createApplication(): Application {
     ipcMain,
     protocol,
     shell,
-    netFetch: (url, init) => net.fetch(url, init),
     paths: new PathResolver(),
     configStore,
     toneKey: new ToneKeyStore(),

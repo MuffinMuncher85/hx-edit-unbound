@@ -1,26 +1,37 @@
 // The live session's User-IR slots and capture installs (live_slots.py): sync the unit's slot memory with
 // the persistent library, answer the Library page's Floor actions and import dropped captures and IR WAVs.
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 import type { ServerMessage } from "../../shared/protocol/messages";
-import { isRecord } from "../../domain/backend/catalog/catalogRecord";
 import { putCaptureAction } from "../../domain/backend/live/liveBlockActions";
-import { PREVIEW_SLOT, slotStateFields, type SlotStateFields } from "../../domain/backend/live/liveSlots";
+import { PREVIEW_SLOT } from "../../domain/backend/live/liveSlots";
 import type { LiveHost, LiveLibraryAction, LiveSlotsPort } from "../../domain/backend/live/liveTypes";
 import type { CatalogEntry } from "../../domain/backend/library";
 import type { INamProcessor } from "../../domain/backend/nam";
-import { clone } from "../../domain/backend/session/bytes";
-import { prefsMessage, sessionMessage, stateMessage } from "../../domain/backend/session/messages";
+import { prefsMessage } from "../../domain/backend/session/messages";
 import type { NamConverterPort, SessionBlock } from "../../domain/backend/session/types";
 import type { ListenPlayer } from "./LiveListenPlayer";
+import type { LiveLevelsService } from "./LiveLevelsService";
 import type { LiveLibraryService } from "./LiveLibraryService";
 import { LiveOptimizeService } from "./LiveOptimizeService";
 import { clearAction, libraryAction, levelsAction } from "./LiveSlotActions";
-import { LiveSlotDevice, type SlotPayload, type SlotSnapshot } from "./LiveSlotDevice";
+import { LiveSlotDevice, type SlotPayload } from "./LiveSlotDevice";
 import { importCaptureAction, importIrAction } from "./LiveSlotImports";
+import { installPut as installSlotPut, installSlot as installSlotPayload } from "./LiveSlotInstall";
+import { createSlotLevels } from "./LiveSlotLevels";
 import { LiveSlotPayloads } from "./LiveSlotPayloads";
+import { loadSlotPrefs, slotPrefsPath, updateSlotPrefs, type SlotPrefs } from "./LiveSlotPrefs";
+import {
+  liveSlotEndPreview,
+  liveSlotFailure,
+  liveSlotIsHardwareBusy,
+  liveSlotLibraryMessages,
+  liveSlotSessionStatus,
+  liveSlotStateFields,
+  liveSlotStateMessage,
+  liveSlotStatus,
+} from "./LiveSlotView";
 
 export type SlotPending =
   | { kind: "load"; identity: string }
@@ -49,10 +60,6 @@ export interface LiveSlotServiceOptions {
   player?: ListenPlayer;
 }
 
-interface SlotPrefs {
-  levels: Record<string, unknown>;
-}
-
 const AUDITION_MODELS: ReadonlySet<string> = new Set([
   "HD2_AmpNAMLite",
   "HD2_AmpNAMPedal",
@@ -60,26 +67,13 @@ const AUDITION_MODELS: ReadonlySet<string> = new Set([
   "HD2_AmpNAMLite14",
 ]);
 
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
-function loadPrefs(path: string): SlotPrefs {
-  try {
-    const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
-    if (isRecord(parsed) && isRecord(parsed.levels)) return { levels: { ...parsed.levels } };
-  } catch {
-    // No saved preferences yet, or the file is not ours to read.
-  }
-  return { levels: {} };
-}
-
 export class LiveSlotService implements LiveSlotsPort {
   readonly host: LiveHost;
   readonly library: LiveLibraryService;
   readonly device: LiveSlotDevice;
   readonly payloads: LiveSlotPayloads;
   readonly optimize: LiveOptimizeService;
+  readonly levels: LiveLevelsService;
   pending: SlotPending | null = null;
   preview: SlotPreview | null = null;
   busy = false;
@@ -115,15 +109,12 @@ export class LiveSlotService implements LiveSlotsPort {
       status: () => this.status(),
       emit: (messages) => this.host.push(...messages),
     });
-    this.prefs = loadPrefs(this.prefsPath());
+    this.levels = createSlotLevels(options, this);
+    this.prefs = loadSlotPrefs(slotPrefsPath(this));
   }
 
   get synced(): boolean {
     return this.device.synced;
-  }
-
-  private prefsPath(): string {
-    return join(dirname(this.library.repository.folder), "workbench-prefs.json");
   }
 
   sync(): boolean {
@@ -134,16 +125,7 @@ export class LiveSlotService implements LiveSlotsPort {
   }
 
   stateFields(): Record<string, unknown> {
-    const entries = this.library.repository.entries();
-    const icons = new Map<string, string>();
-    for (const row of this.library.view().rows) icons.set(row.id, row.icon ?? "");
-    const fields: SlotStateFields = slotStateFields({
-      entries,
-      names: this.device.names,
-      iconFor: (identity) => icons.get(identity) ?? "",
-      versionSlots: (identity, key) => this.payloads.versionSlots(identity, key, this.device.content),
-    });
-    return { ...fields };
+    return liveSlotStateFields(this);
   }
 
   applyState(): void {
@@ -189,41 +171,15 @@ export class LiveSlotService implements LiveSlotsPort {
   }
 
   installPut(slot: number, payload: SlotPayload, put: () => ServerMessage[]): ServerMessage[] {
-    const previous = this.device.slotSnapshot(slot);
-    try {
-      if (previous) this.device.clearSlot(slot);
-      this.device.writeSlot(slot, payload);
-      const result = put();
-      if (result[0]?.type === "notice") this.restoreSlot(slot, previous);
-      return result;
-    } catch (error) {
-      this.restoreSlot(slot, previous);
-      throw error;
-    }
+    return installSlotPut(this, slot, payload, put);
   }
 
   installSlot(slot: number, payload: SlotPayload): void {
-    const previous = this.device.slotSnapshot(slot);
-    try {
-      if (previous) this.device.clearSlot(slot);
-      this.device.writeSlot(slot, payload);
-    } catch (error) {
-      this.restoreSlot(slot, previous);
-      throw error;
-    }
-  }
-
-  private restoreSlot(slot: number, previous: SlotSnapshot | null): void {
-    this.device.restoreSlot(slot, previous);
-    this.device.syncQuietly();
+    installSlotPayload(this, slot, payload);
   }
 
   failure(error: unknown): ServerMessage[] {
-    const text = errorText(error);
-    this.sync();
-    this.applyState();
-    this.error = text;
-    return this.notice(text);
+    return liveSlotFailure(this, error);
   }
 
   notice(text: string): ServerMessage[] {
@@ -231,77 +187,34 @@ export class LiveSlotService implements LiveSlotsPort {
   }
 
   stateMessage(): ServerMessage[] {
-    return [stateMessage(clone(this.host.state))];
+    return liveSlotStateMessage(this);
   }
 
   sessionStatus(): ServerMessage[] {
-    return [sessionMessage("status", this.status())];
+    return liveSlotSessionStatus(this);
   }
 
   libraryMessages(): ServerMessage[] {
-    return this.library.messages();
+    return liveSlotLibraryMessages(this);
+  }
+
+  isHardwareBusy(): boolean {
+    return liveSlotIsHardwareBusy(this);
   }
 
   status(): Record<string, unknown> {
-    const block = this.selectedBlock();
-    return {
-      navigation: true,
-      can_install: this.canPut(),
-      can_audition: this.canAudition(),
-      busy: this.busy,
-      trial: this.preview ? { name: this.preview.name } : null,
-      replace: this.replaceList(),
-      ...this.optimize.statusFields(),
-      levelPage: this.page === "level",
-      text: this.error || this.device.error || "",
-      block_model: block && typeof block.model === "string" ? block.model : "",
-      block_slot: block && typeof block.slot === "number" ? block.slot : null,
-      level: null,
-    };
-  }
-
-  private replaceList(): unknown[] {
-    if (!this.pending) return [];
-    if (this.pending.kind === "preview" && this.device.occupied(PREVIEW_SLOT)) {
-      return [[PREVIEW_SLOT, this.device.nameOf(PREVIEW_SLOT) ?? ""]];
-    }
-    if (this.freeSlots().length > 0) return [];
-    return this.device
-      .slots()
-      .filter(([slot]) => slot < PREVIEW_SLOT)
-      .map(([slot, name]) => [slot, name, []]);
+    return liveSlotStatus(this);
   }
 
   endPreview(): ServerMessage[] {
-    const preview = this.preview;
-    this.preview = null;
-    if (!preview) return [];
-    const messages: ServerMessage[] = [];
-    const block = this.host.state.blocks.find((item) => item.dsp === preview.dsp && item.id === preview.id) ?? null;
-    if (block && typeof preview.slot === "number") {
-      try {
-        messages.push(...putCaptureAction(this.host, block, preview.slot));
-      } catch (error) {
-        messages.push(...this.notice(`Could not put the block back: ${errorText(error)}`));
-      }
-    }
-    try {
-      if (this.device.nameOf(PREVIEW_SLOT) === preview.name) {
-        this.device.clearSlot(PREVIEW_SLOT);
-      }
-    } catch (error) {
-      messages.push(...this.notice(`Could not clear preview slot 128: ${errorText(error)}`));
-    }
-    this.sync();
-    this.applyState();
-    return messages;
+    return liveSlotEndPreview(this);
   }
 
   handle(action: LiveLibraryAction, value: unknown): ServerMessage[] | Promise<ServerMessage[]> {
     if (action === "levels") return levelsAction(this, value);
     if (action === "library") return libraryAction(this, value);
     if (action === "clear") return clearAction(this, value);
-    if (action === "prefs") return this.handlePrefs(value);
+    if (action === "prefs") return updateSlotPrefs(this, value);
     return this.notice("That library action is not available.");
   }
 
@@ -317,23 +230,11 @@ export class LiveSlotService implements LiveSlotsPort {
     return [prefsMessage({ ...this.prefs })];
   }
 
-  private handlePrefs(value: unknown): ServerMessage[] {
-    if (!isRecord(value) || !isRecord(value.levels)) return [];
-    this.prefs = { levels: clone(value.levels) as Record<string, unknown> };
-    try {
-      const target = this.prefsPath();
-      mkdirSync(dirname(target), { recursive: true });
-      writeFileSync(target, JSON.stringify(this.prefs), "utf8");
-    } catch {
-      // The preferences are a convenience; the Floor does not depend on them.
-    }
-    return [];
-  }
-
-  close(): void {
+  async close(): Promise<void> {
     this.pending = null;
     this.preview = null;
     this.busy = false;
     this.optimize.close();
+    await this.levels.close();
   }
 }

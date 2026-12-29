@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { execFileSync } from "node:child_process";
 
 import { MAX_SAMPLES, SAMPLE_RATE, WavError, samplesFromWav, wavFromSamples } from "../../src/domain/backend/ir";
 
@@ -81,17 +80,8 @@ describe("IR WAV conversion", () => {
     expect(new WavError("x")).toBeInstanceOf(Error);
   });
 
-  // Optional parity check against the Python reference when the local environment is available.
-  it("matches the Python reference for the canonical bytes", () => {
-    const python = resolve(".venv/bin/python");
-    try {
-      readFileSync(python);
-    } catch {
-      return;
-    }
-    const script =
-      'import sys; sys.path.insert(0,"lib/legacy/src"); import ir_wav; print(ir_wav.wav_from_samples([0.25,-0.5,1.0]).hex())';
-    const output = execFileSync(python, ["-c", script], { cwd: resolve("."), encoding: "utf8" }).trim();
+  it("matches the checked-in Python reference for the canonical bytes", () => {
+    const output = readFileSync(resolve("test/fixtures/parity/ir-wav-canonical.hex"), "utf8").trim();
     expect(toHex(wavFromSamples([0.25, -0.5, 1.0]))).toBe(output);
   });
 });

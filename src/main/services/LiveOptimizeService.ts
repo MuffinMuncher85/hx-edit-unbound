@@ -1,14 +1,14 @@
-// The live session's training tools and optimization hub: readiness on this PC (nam_tools.view), the
-// one-time download job over the NAM sidecar and the page's job status (library_backend.py).
+// The live session's training tools and optimization hub: readiness on this PC (nam_tools.view),
+// the page's job status (library_backend.py) and the operation listeners.
 
-import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-import type { INamProcessor, NamJobProgress } from "../../domain/backend/nam";
+import type { INamProcessor } from "../../domain/backend/nam";
 import { notice, sessionMessage } from "../../domain/backend/session/messages";
 import type { ServerMessage } from "../../shared/protocol/messages";
 import type { LiveLibraryService } from "./LiveLibraryService";
-import { cancelledError, errorText, jobFields, type PendingJob } from "./LiveOptimizeShared";
+import type { PendingJob } from "./LiveOptimizeShared";
+import { cancelTools, dismissTools, downloadTools, removeTools } from "./LiveOptimizeTools";
 import { LiveListenService } from "./LiveListenService";
 import type { ListenPlayer } from "./LiveListenPlayer";
 import { NamToolsProbe } from "./NamToolsProbe";
@@ -30,23 +30,23 @@ export interface LiveOptimizeServiceOptions {
 }
 
 export class LiveOptimizeService {
-  private readonly library: LiveLibraryService;
-  private readonly processor?: INamProcessor;
-  private readonly converterPath?: string;
-  private readonly probe: NamToolsProbe;
-  private readonly versions: LiveVersionJobs;
-  private readonly listen: LiveListenService;
+  readonly library: LiveLibraryService;
+  readonly processor?: INamProcessor;
+  readonly converterPath?: string;
+  readonly probe: NamToolsProbe;
+  readonly versions: LiveVersionJobs;
+  readonly listen: LiveListenService;
   private readonly statusProvider?: () => Record<string, unknown>;
-  private readonly emitMessages?: (messages: ServerMessage[]) => void;
+  readonly emitMessages?: (messages: ServerMessage[]) => void;
   private readonly now: () => number;
   private readonly jobs = new Set<Promise<void>>();
-  private toolsJob: Record<string, unknown> | null = null;
-  private toolsJobId = "";
-  private toolsAsk: { n: number; do: string } | null = null;
-  private pending: PendingJob | null = null;
+  toolsJob: Record<string, unknown> | null = null;
+  toolsJobId = "";
+  toolsAsk: { n: number; do: string } | null = null;
+  pending: PendingJob | null = null;
   private counter = 0;
   private lastAsk = 0;
-  private closed = false;
+  closed = false;
 
   constructor(options: LiveOptimizeServiceOptions) {
     this.library = options.library;
@@ -120,11 +120,15 @@ export class LiveOptimizeService {
       this.versions.cancel(doing === "optimizeCancel" ? "optimize" : "light");
       return [];
     }
-    if (doing === "toolsDownload") return this.toolsDownload();
-    if (doing === "toolsCancel") return this.toolsCancel();
-    if (doing === "toolsRemove") return this.toolsRemove();
-    if (doing === "toolsDismiss") return this.toolsDismiss();
+    if (doing === "toolsDownload") return downloadTools(this);
+    if (doing === "toolsCancel") return cancelTools(this);
+    if (doing === "toolsRemove") return removeTools(this);
+    if (doing === "toolsDismiss") return dismissTools(this);
     return notice("That library action is not available.");
+  }
+
+  isBusy(): boolean {
+    return this.jobs.size > 0 || this.toolsJob !== null || this.versions.isBusy() || this.listen.isBusy();
   }
 
   async settled(): Promise<void> {
@@ -152,121 +156,19 @@ export class LiveOptimizeService {
     return notice(text);
   }
 
-  private toolsDownload(): ServerMessage[] {
-    if (this.toolsJob && this.toolsJob["running"] === true) return [];
-    const processor = this.processor;
-    const converter = this.converterPath;
-    if (!processor || !converter) return notice("Training tools are not available in this live session yet.");
-    if (!existsSync(converter)) {
-      return notice("The bundled NAM converter is missing; the training tools cannot be installed.");
-    }
-    this.toolsAsk = null;
-    this.toolsJob = { running: true, step: 0, steps: 0, text: "Starting the download" };
-    const jobId = this.nextJobId("tools");
-    this.toolsJobId = jobId;
-    this.track(this.runTools(processor, converter, jobId));
-    return [];
-  }
-
-  private async runTools(processor: INamProcessor, converter: string, jobId: string): Promise<void> {
-    try {
-      const result = await processor.toolsDownload(
-        { converter },
-        { jobId, onProgress: (progress) => this.onToolsProgress(progress) },
-      );
-      const failed = Boolean(result["error"] || result["cancelled"]);
-      this.finishTools(result);
-      if (failed) this.pending = null;
-      else this.startPending();
-    } catch (error) {
-      this.pending = null;
-      this.failTools(error);
-    } finally {
-      if (this.toolsJobId === jobId) this.toolsJobId = "";
-    }
-  }
-
-  private onToolsProgress(progress: NamJobProgress): void {
-    if (this.closed) return;
-    const fields = jobFields(progress);
-    const previous = this.toolsJob ?? {};
-    const running =
-      typeof fields["running"] === "boolean"
-        ? fields["running"]
-        : fields["done"] || fields["error"]
-          ? false
-          : previous["running"] !== false;
-    this.toolsJob = { ...previous, ...fields, running };
-    this.notifyStatus();
-  }
-
-  private finishTools(result: Record<string, unknown>): void {
-    this.toolsJob = { ...(this.toolsJob ?? {}), ...result, running: false };
-    this.notifyStatus();
-    this.emitMessages?.(this.library.messages());
-  }
-
-  private failTools(error: unknown): void {
-    const cancelled = cancelledError(error);
-    const text = cancelled ? "Download cancelled." : errorText(error);
-    this.toolsJob = {
-      ...(this.toolsJob ?? {}),
-      running: false,
-      error: text,
-      ...(cancelled ? { cancelled: true } : {}),
-    };
-    this.notifyStatus();
-    this.emitMessages?.(this.library.messages());
-  }
-
-  private startPending(): void {
-    const pending = this.pending;
-    this.pending = null;
-    if (!pending) return;
-    const messages =
-      pending.kind === "listen"
-        ? this.listen.listenAction(pending.identity, pending.key)
-        : pending.kind === "optimize"
-          ? this.versions.optimizeAction(pending.identity, pending.key)
-          : this.versions.lightAction(pending.identity, pending.spec);
-    if (messages.length) this.emitMessages?.(messages);
-  }
-
-  private toolsCancel(): ServerMessage[] {
-    if (this.toolsJobId) this.processor?.cancel(this.toolsJobId);
-    return [];
-  }
-
-  private toolsRemove(): ServerMessage[] {
-    try {
-      this.probe.remove();
-    } catch (error) {
-      return notice(errorText(error));
-    }
-    this.toolsJob = null;
-    this.toolsJobId = "";
-    this.toolsAsk = null;
-    return this.library.messages();
-  }
-
-  private toolsDismiss(): ServerMessage[] {
-    this.toolsAsk = null;
-    return [];
-  }
-
-  private nextJobId(prefix: string): string {
+  nextJobId(prefix: string): string {
     this.counter += 1;
     return `${prefix}-${this.counter}`;
   }
 
-  private track(task: Promise<void>): void {
+  track(task: Promise<void>): void {
     this.jobs.add(task);
     void task.finally(() => {
       this.jobs.delete(task);
     });
   }
 
-  private notifyStatus(): void {
+  notifyStatus(): void {
     if (this.closed || !this.statusProvider || !this.emitMessages) return;
     this.emitMessages([sessionMessage("status", this.statusProvider())]);
   }

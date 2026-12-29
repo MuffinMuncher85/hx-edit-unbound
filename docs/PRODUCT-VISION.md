@@ -18,8 +18,9 @@ of HX Edit and all injection/native-platform code are retired. HX Edit 3.82 supp
    clearly labelled in-memory demo instead of pretending to edit hardware.
 3. **An edit is not a save.** Parameter and chain edits, recall and undo are separate from the flash write. Save
    remains a deliberate, confirming action.
-4. **One codebase on both desktops.** Electron supplies the window and menus; Python supplies the catalog, session and
-   protocol work. The packaged app carries its own Python runtime and needs no Python, Node or browser.
+4. **One runtime on both desktops.** Electron and TypeScript own the window, menus, catalog, session, USB protocol and
+   UI. Python is limited to the slim NAM/audio sidecar and the pinned Floor tool. The packaged app carries its own
+   Python runtime for those and needs no Python, Node or browser of its own.
 5. **Offline unless you ask.** The Workbench, catalog loading, demo and tests work without a network. TONE3000
    selection, the optional training-tools download and build tooling are the explicit network paths.
 6. **Keep the familiar editor.** A Helix user should recognise the signal chain, the model list, blocks, snapshots,
@@ -38,28 +39,28 @@ of HX Edit and all injection/native-platform code are retired. HX Edit 3.82 supp
 | Levels                        | Recorded-guitar or NAM-input scan through USB audio, per-snapshot output-level trims, Apply and Undo                                                                                                                       |
 | Optimization and A/B          | Pedal/Light 16/Light 14 jobs after an optional training-tools download; loudness-matched Hear on the PC                                                                                                                    |
 | TONE3000                      | Choose-tone page in the system browser; the first compatible A2 model is added to the library                                                                                                                              |
-| Preset name and files         | Stored-preset rename after Save; live preset-JSON export/re-import, demo-format live import and `.hlx` export/import via the built-in Python converter; `.hls`/`.hlb` containers stay demo-only                            |
-| Floor look and Art packs      | Persistent look settings and `floor-send.json`; Art packs/actions use the bundled HX Unbound Floor tools submodule, firmware developer file and send window                                                                |
+| Preset name and files         | Stored-preset rename after Save; live preset-JSON export/re-import, demo-format live import and `.hlx` export/import via the built-in TypeScript converter; `.hls`/`.hlb` containers stay demo-only                        |
+| Floor look and Art packs      | Persistent look settings; Art-pack downloads/readiness and Check/Save/Send/Apply use the pinned HX Unbound Floor tools under a hardware lease while the app stays open; a transfer still needs the firmware developer file |
 | Focus view                    | A second page for the selected block; same session, selection and undo as the Workbench; Editor returns                                                                                                                    |
 | Tuner                         | Microphone or a PC-visible Helix USB audio input; note/cents display                                                                                                                                                       |
 | Data                          | Electron `desktop.json` for the catalog folder, logs, the persistent NAM library, Floor look settings, Levels preferences and the saved TONE3000 Publishable Key                                                           |
-| Packaging                     | Bundled Python runtime; macOS `.dmg`; Windows NSIS `.exe`; tag-triggered GitHub Release                                                                                                                                    |
+| Packaging                     | Bundled Python runtime for the NAM/audio sidecar and pinned Floor tools (no legacy session/HTTP tree); macOS `.dmg`; Windows NSIS `.exe`; tag-triggered GitHub Release                                                     |
 
 The source of truth for behaviour is the code and its tests. The user-facing summary is in the
 [manual](guide/manual-en.html); the live boundary is in [FLOOR-WORKFLOW.md](FLOOR-WORKFLOW.md).
 
-## What is still not wired
+## What is intentionally limited
 
 - **Helix `.hls`/`.hlb` containers in the live session.** A single `.hlx` preset imports as a verified edit plan
   (its chain, typed values and bypasses; a paired cab's settings and unnamed trailing values stay at defaults), but
   setlist/bundle containers remain offline-demo commands.
-- **A physical Art packs send in this validation pass.** The HX Unbound Floor tools are bundled as the
-  `lib/hx-unbound-floor` submodule and their stand-in-Floor contract runs in the suite; a real Send/Apply
-  still needs the firmware builder's `.live.json` developer file, which is not in the repository.
+- **A physical Art packs transfer without the firmware developer file.** The HX Unbound Floor tools are bundled as
+  the `lib/hx-unbound-floor` submodule and their stand-in-Floor contract runs in the developer suite; a real
+  Send/Apply still needs the firmware builder's `.live.json` developer file, which is not in the repository.
 - **An embedded TONE3000 catalogue/audio preview.** Selection uses TONE3000's own page in the system browser, then
   downloads the first compatible A2 model. There is no in-app tone browser or audition.
 - **The full live-session feature set in the offline demo.** The demo still simulates captures/IR slots in memory
-  and does not run the live IR scan, Levels or the optimizer/training jobs.
+  and does not run the live IR scan, Levels, A/B Hear or the optimizer/training jobs.
 
 The remaining boundary is intentional documentation, not a suggestion that those pieces are finished.
 
@@ -85,8 +86,8 @@ evidence and polish:
   recognises a Helix LT; it is not part of the validated pairing.
 - Firmware is a separate community project and is not distributed here. Flashing modified firmware can void a
   warranty.
-- Offline tests (522 passed, 23 skipped on the development Mac at this checkout; 66 Node tests) and a fake USB
-  editor are not a substitute for listening tests on a real unit. Hardware evidence should be recorded with the unit,
-  firmware, app version and exact steps.
+- Offline tests (629 Vitest tests, 68 Node tests with 3 skips and 35 sidecar pytest tests at this checkout) and a fake
+  USB editor are not a substitute for listening tests on a real unit. Hardware evidence should be recorded with the
+  unit, firmware, app version and exact steps.
 - The product does not promise simultaneous HX Edit use: HX Edit holds the USB interface and the app intentionally
   falls back to the demo while it does.

@@ -5,8 +5,8 @@
 //   npm run setup        (same thing, explicitly)
 //   npm run install:frontend / npm run install:backend   (one half)
 //
-// The Electron app's npm packages install at the repository root. The backend's development requirements go into a
-// root .venv, which is the first project virtual environment src/main/services/paths.js looks for.
+// The Electron app's npm packages install at the repository root. The NAM worker's development requirements go into
+// a root .venv, which is the checkout interpreter the PythonRuntimeLocator looks for.
 
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -14,7 +14,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const REQUIREMENTS = path.join(ROOT, "lib", "legacy", "requirements-dev.txt");
+const REQUIREMENTS = path.join(ROOT, "sidecar", "nam", "requirements-dev.txt");
 const VENV = path.join(ROOT, ".venv");
 const USAGE = "Usage: node scripts/setup-dependencies.mjs [--frontend-only | --backend-only]";
 

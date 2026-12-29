@@ -44,7 +44,7 @@ test("main IPC controllers accept only their window and use the current library 
   });
   router.register(new LibraryIpcController(() => library));
   router.register(new PresetIpcController(() => library));
-  router.register(new SessionIpcController({ getLocalApi: () => null, getBackendUrl: () => null }));
+  router.register(new SessionIpcController({ getLocalApi: () => null }));
   router.register(new ToneKeyIpcController(live));
 
   assert.deepEqual(

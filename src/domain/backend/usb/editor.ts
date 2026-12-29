@@ -39,6 +39,7 @@ import {
 } from "./constants";
 import { Channel } from "./channel";
 import { FloorUsbError, ProtocolError } from "./errors";
+import { presetNamesFromReply, setlistNamesFromReply } from "./editorPresets";
 import { asciiField, decodeName } from "./names";
 import { Port } from "./stream";
 import { IrOperations, type UploadIrOptions } from "./irOps";
@@ -283,11 +284,7 @@ export class Editor {
       }),
       "the preset list reply",
     );
-    const numbered = new Map<number, string>();
-    if (Array.isArray(reply)) collectPresetNames(reply, numbered);
-    return Array.from(numbered.keys())
-      .sort((a, b) => a - b)
-      .map((number) => numbered.get(number) ?? "");
+    return Array.isArray(reply) ? presetNamesFromReply(reply) : [];
   }
 
   setlistNames(): string[] {
@@ -295,19 +292,7 @@ export class Editor {
       this.librarian.request(OP_LIST_SETLISTS, null, { timeout: Math.max(this.timeout, 5) }),
       "the setlist reply",
     );
-    if (!Array.isArray(reply)) return [];
-    const names: string[] = [];
-    for (const entry of reply) {
-      if (isUsbMap(entry)) {
-        const first = entry.values().next();
-        names.push(decodeName(first.done ? "" : first.value));
-      } else if (entry instanceof Uint8Array) {
-        names.push(decodeName(entry));
-      } else if (typeof entry === "string") {
-        names.push(decodeName(entry));
-      }
-    }
-    return names;
+    return Array.isArray(reply) ? setlistNamesFromReply(reply) : [];
   }
 
   irSlots(): [number, string][] {
@@ -356,17 +341,5 @@ export class Editor {
     } catch (error) {
       this.trace("floor usb: could not close the USB link (" + String(error) + ")");
     }
-  }
-}
-
-function collectPresetNames(entries: UsbValue[], numbered: Map<number, string>): void {
-  for (const entry of entries) {
-    if (isUsbMap(entry)) addPresetEntry(entry, numbered);
-  }
-}
-
-function addPresetEntry(entry: UsbMap, numbered: Map<number, string>): void {
-  for (const [number, name] of entry) {
-    if (typeof number === "number" && Number.isInteger(number)) numbered.set(number, decodeName(name));
   }
 }

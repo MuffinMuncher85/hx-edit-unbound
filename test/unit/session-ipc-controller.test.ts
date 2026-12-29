@@ -17,8 +17,6 @@ interface Harness {
 
 function harness(options: {
   getLocalApi: () => { handle(request: Request): Promise<Response> | Response } | null;
-  getBackendUrl: () => string | null;
-  fetchImpl?: (url: string, init?: RequestInit) => Promise<Response>;
 }): Harness {
   const handlers = new Map<string, Handler>();
   const mainWindow = { isDestroyed: () => false, webContents: { send: () => {} } };
@@ -64,7 +62,6 @@ describe("session IPC controller", () => {
           return jsonResponse([]);
         },
       }),
-      getBackendUrl: () => "http://127.0.0.1:9999",
     });
     const boot = test.handlers.get(IPC_CHANNELS.boot);
     const command = test.handlers.get(IPC_CHANNELS.command);
@@ -90,13 +87,7 @@ describe("session IPC controller", () => {
         return jsonResponse([], 404);
       },
     };
-    const test = harness({
-      getLocalApi: () => localApi,
-      getBackendUrl: () => null,
-      fetchImpl: () => {
-        throw new Error("the Python fallback must not be reached");
-      },
-    });
+    const test = harness({ getLocalApi: () => localApi });
     expect(await test.invoke(IPC_CHANNELS.boot)).toEqual(boot);
     expect(await test.invoke(IPC_CHANNELS.command, { name: "tempo", value: 130 })).toEqual(acted);
     expect(await test.invoke(IPC_CHANNELS.liveStatus)).toEqual(status);
@@ -114,36 +105,8 @@ describe("session IPC controller", () => {
     expect(await test.invoke(IPC_CHANNELS.boot)).toEqual([{ type: "notice", text: "second session" }]);
   });
 
-  it("falls back to the Python backend /api routes when there is no local API", async () => {
-    const calls: Array<{ url: string; method: string; body: string }> = [];
-    const fetchImpl = async (url: string, init?: RequestInit): Promise<Response> => {
-      const body = typeof init?.body === "string" ? init.body : "";
-      calls.push({ url, method: init?.method ?? "GET", body });
-      if (url.endsWith("/api/boot")) return jsonResponse([{ type: "catalog", catalog: {} }]);
-      if (url.endsWith("/api/action")) return jsonResponse([{ type: "state" }]);
-      if (url.endsWith("/api/live")) return jsonResponse({ live: true, changed: false });
-      return jsonResponse([], 404);
-    };
-    const test = harness({
-      getLocalApi: () => null,
-      getBackendUrl: () => "http://127.0.0.1:9999/",
-      fetchImpl,
-    });
-    expect(await test.invoke(IPC_CHANNELS.boot)).toEqual([{ type: "catalog", catalog: {} }]);
-    expect(await test.invoke(IPC_CHANNELS.command, { name: "undo" })).toEqual([{ type: "state" }]);
-    expect(await test.invoke(IPC_CHANNELS.liveStatus)).toEqual({ live: true, changed: false });
-    expect(calls).toEqual([
-      { url: "http://127.0.0.1:9999/api/boot", method: "GET", body: "" },
-      { url: "http://127.0.0.1:9999/api/action", method: "POST", body: '{"name":"undo"}' },
-      { url: "http://127.0.0.1:9999/api/live", method: "GET", body: "" },
-    ]);
-  });
-
   it("turns a failing session into notices and an offline live status", async () => {
-    const test = harness({
-      getLocalApi: () => null,
-      getBackendUrl: () => null,
-    });
+    const test = harness({ getLocalApi: () => null });
     const boot = await test.invoke(IPC_CHANNELS.boot);
     expect(boot).toEqual([
       { type: "notice", text: "The Workbench session is not responding: The Workbench session is not ready." },
@@ -152,18 +115,6 @@ describe("session IPC controller", () => {
     expect(await test.invoke(IPC_CHANNELS.liveStatus)).toEqual({
       live: false,
       error: "The Workbench session is not ready.",
-    });
-
-    const offline = harness({
-      getLocalApi: () => null,
-      getBackendUrl: () => "http://127.0.0.1:9999",
-      fetchImpl: async () => jsonResponse([], 502),
-    });
-    const bootFailure = await offline.invoke(IPC_CHANNELS.boot);
-    expect(bootFailure).toEqual([{ type: "notice", text: "The Workbench session returned HTTP 502." }]);
-    expect(await offline.invoke(IPC_CHANNELS.liveStatus)).toEqual({
-      live: false,
-      error: "the live status route returned HTTP 502",
     });
   });
 });

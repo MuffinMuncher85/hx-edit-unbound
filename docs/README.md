@@ -39,14 +39,14 @@ HX Edit injection tools are retired.
   A2 model and adds it to the NAM library. It is not a built-in TONE3000 catalogue or preview.
 - Renames a saved live preset from the top bar and exports the live preset as preset JSON (with its edit-buffer blob,
   which can be imported back live). Demo-format preset JSON also imports live for the model kinds it can place;
-  `.hlx` export/import uses the built-in Python converter and HX Edit's `.models` catalog; an import applies the
+  `.hlx` export/import uses the built-in TypeScript converter and HX Edit's `.models` catalog; an import applies the
   file as model, parameter and bypass edits, verifies the read-back and rolls back if a step fails. Paired-cab
   settings and unnamed trailing values stay at the unit's defaults and are reported. `.hls`/`.hlb` containers
   remain an offline-demo command.
 - Browses the unit's setlists (`state.setlists` / `looking`) and loads a preset from another setlist.
-- Keeps Floor look choices and saves `floor-send.json` for the Floor. The Art packs downloader and Send/Apply paths
-  use the bundled HX Unbound Floor tools (the `lib/hx-unbound-floor` submodule) and the firmware developer
-  file, and report what is missing when it is not available.
+- Keeps Floor look choices in its local settings. Art packs, readiness and Save/Send/Apply run the bundled HX Unbound
+  Floor tools (the `lib/hx-unbound-floor` submodule) under a hardware lease while the app stays open; the firmware
+  developer file is still required for a transfer, and the page reports what is missing.
 - Stores the TONE3000 Publishable Key and exposes it from the Workbench menu.
 
 The offline demo session keeps its in-memory sample preset/library, controller assignments, and Helix/preset-JSON
@@ -55,12 +55,14 @@ is still mirrored into the demo library. The
 [manual](guide/manual-en.html#limitations) and [live workflow](FLOOR-WORKFLOW.md#what-the-live-session-still-does-not-do)
 spell these out.
 
-The default TypeScript live host currently exposes the edit buffer, save-after-confirm, snapshots, tempo, routing,
-undo/redo, setlists, preset JSON and `.hlx` files, controller/footswitch assignments, TONE3000 selection, User IR slot
-install/preview/clear, the persistent NAM library's view, metadata edits, imports, exports and pictures, and
-optimizer/version training with the training-tools download. Levels, A/B Hear and Floor look/Art packs are not yet
-wired there; those parts of the lists above describe the full Python oracle session and are selected only with
-`HX_UNBOUND_TS_DEMO=0` (or `HX_UNBOUND_FORCE_PYTHON=1`).
+The default TypeScript live host exposes the edit buffer, save-after-confirm, snapshots, tempo, routing, undo/redo,
+setlists, preset JSON and `.hlx` files, controller/footswitch assignments, TONE3000 selection, User IR slot
+install/preview/clear, the persistent NAM library's view, metadata edits, imports, exports and pictures,
+optimizer/version training with the training-tools download, Levels (scan, apply, undo, guitar recording and cancel),
+A/B Hear on PC output, and Floor look/Art packs. The only Python runtime is the slim NAM/audio sidecar plus the pinned
+Floor tools; there is no Python session/HTTP backend mode. The retired Python backend in `lib/legacy/src` is unshipped
+developer reference only. The offline demo still keeps its own in-memory library and withholds Levels, A/B Hear and
+the optimizer/training jobs.
 
 ## Guides and generated files
 

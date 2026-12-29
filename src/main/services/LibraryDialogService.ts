@@ -5,8 +5,7 @@
 import fsp from "node:fs/promises";
 import path from "node:path";
 
-import type { LibraryChoice } from "../../shared/ipc/contracts";
-import type { DropRequest } from "../../shared/ipc/contracts";
+import type { DropRequest, LibraryChoice } from "../../shared/ipc/contracts";
 import type { ServerMessage } from "../../shared/protocol/messages";
 import {
   attachmentName,
@@ -14,74 +13,38 @@ import {
   DROPPED_FILES,
   MAX_DROP_FILES,
   MAX_HELIX_BYTES,
-  MAX_IMPORT_BYTES,
   MAX_NAM_FOLDER_FILES,
   messagesFrom,
   notice,
   PICTURE_SIZE,
 } from "./libraryFiles";
+import type {
+  DialogAdapter,
+  ILibraryDialogService,
+  LibraryOptions,
+  NativeImageAdapter,
+  NativeImageLike,
+  OpenDialogOptions,
+  SaveDialogOptions,
+} from "./LibraryDialogTypes";
+import { LibraryTransport } from "./LibraryDialogTransport";
 
-export interface FileFilter {
-  name: string;
-  extensions: string[];
-}
-export interface OpenDialogOptions {
-  title?: string;
-  properties?: string[];
-  filters?: FileFilter[];
-}
-export interface SaveDialogOptions {
-  title?: string;
-  defaultPath?: string;
-  filters?: FileFilter[];
-}
-export interface DialogAdapter {
-  showOpenDialog(window: unknown, options: OpenDialogOptions): Promise<{ canceled: boolean; filePaths: string[] }>;
-  showSaveDialog(window: unknown, options: SaveDialogOptions): Promise<{ canceled: boolean; filePath?: string }>;
-}
-export interface NativeImageLike {
-  isEmpty(): boolean;
-  getSize(): { width: number; height: number };
-  resize(options: { width: number; height: number; quality?: string }): NativeImageLike;
-  toPNG(): Buffer;
-}
-export interface NativeImageAdapter {
-  createFromPath(file: string): NativeImageLike;
-}
-export interface LibraryOptions {
-  dialog: DialogAdapter;
-  nativeImage: NativeImageAdapter;
-  baseUrl: string;
-  window?: unknown;
-  fetchImpl?: typeof fetch;
-}
-export interface ILibraryDialogService {
-  choose(choice: LibraryChoice): Promise<ServerMessage[]>;
-  importDropped(request: DropRequest): Promise<ServerMessage[]>;
-  exportPreset(): Promise<ServerMessage[]>;
-  importJson(): Promise<ServerMessage[]>;
-  openNative(): Promise<ServerMessage[]>;
-  exportHls(): Promise<ServerMessage[]>;
-  collectNam(folder: string, found?: string[], limit?: number): Promise<string[]>;
-  uploadNamFiles(filePaths: string[]): Promise<ServerMessage[]>;
-  importNamFolder(): Promise<ServerMessage[]>;
-  exportCapture(id: string): Promise<ServerMessage[]>;
-}
-
-interface Reply {
-  ok: boolean;
-  status: number;
-  headers: { get(name: string): string | null };
-  json(): Promise<unknown>;
-  arrayBuffer(): Promise<ArrayBuffer>;
-}
+export type {
+  DialogAdapter,
+  FileFilter,
+  ILibraryDialogService,
+  LibraryOptions,
+  NativeImageAdapter,
+  NativeImageLike,
+  OpenDialogOptions,
+  SaveDialogOptions,
+} from "./LibraryDialogTypes";
 
 export class LibraryDialogService implements ILibraryDialogService {
   private readonly dialog: DialogAdapter;
   private readonly nativeImage: NativeImageAdapter;
-  private readonly baseUrl: string;
   private readonly window: unknown;
-  private readonly fetchImpl: typeof fetch;
+  private readonly transport: LibraryTransport;
 
   constructor({
     dialog,
@@ -92,9 +55,8 @@ export class LibraryDialogService implements ILibraryDialogService {
   }: LibraryOptions) {
     this.dialog = dialog;
     this.nativeImage = nativeImage;
-    this.baseUrl = baseUrl;
     this.window = window;
-    this.fetchImpl = fetchImpl;
+    this.transport = new LibraryTransport(fetchImpl, baseUrl);
   }
 
   async choose(choice: LibraryChoice): Promise<ServerMessage[]> {
@@ -120,7 +82,7 @@ export class LibraryDialogService implements ILibraryDialogService {
     if (!files.length) return notice("No files were dropped.");
     if (files.length > MAX_DROP_FILES)
       return notice(`Too many files were dropped; add at most ${MAX_DROP_FILES} at a time.`);
-    return this.uploadFiles(files, drop.route, drop.extension, drop.label);
+    return this.transport.uploadFiles(files, drop.route, drop.extension, drop.label);
   }
 
   async collectNam(folder: string, found: string[] = [], limit: number = MAX_NAM_FOLDER_FILES): Promise<string[]> {
@@ -128,7 +90,7 @@ export class LibraryDialogService implements ILibraryDialogService {
   }
 
   async uploadNamFiles(filePaths: string[]): Promise<ServerMessage[]> {
-    return this.uploadFiles(filePaths, "/api/library/import", ".nam", ".nam captures");
+    return this.transport.uploadFiles(filePaths, "/api/library/import", ".nam", ".nam captures");
   }
 
   async importNam(): Promise<ServerMessage[]> {
@@ -160,12 +122,12 @@ export class LibraryDialogService implements ILibraryDialogService {
     const image = this.nativeImage.createFromPath(files[0] as string);
     if (image.isEmpty()) return notice("That image could not be read.");
     const small = this.shrink(image);
-    return this.postJson("/api/library/picture", { id, data: small.toPNG().toString("base64") });
+    return this.transport.postJson("/api/library/picture", { id, data: small.toPNG().toString("base64") });
   }
 
   async exportCapture(id: string): Promise<ServerMessage[]> {
     if (!/^[0-9a-f]{64}$/.test(String(id || ""))) return notice("That capture cannot be exported.");
-    const response = (await this.fetchImpl(this.url(`/api/library/${id}.nam`))) as unknown as Reply;
+    const response = await this.transport.get(`/api/library/${id}.nam`);
     if (!response.ok) return notice("The capture could not be exported.");
     const data = Buffer.from(await response.arrayBuffer());
     const target = await this.save({
@@ -187,7 +149,10 @@ export class LibraryDialogService implements ILibraryDialogService {
     if (!files) return [];
     const data = await fsp.readFile(files[0] as string);
     if (!data.length || data.length > MAX_HELIX_BYTES) return notice("Invalid or oversized Helix container.");
-    return this.postBytes(`/api/native/import?name=${encodeURIComponent(path.basename(files[0] as string))}`, data);
+    return this.transport.postBytes(
+      `/api/native/import?name=${encodeURIComponent(path.basename(files[0] as string))}`,
+      data,
+    );
   }
 
   async importJson(): Promise<ServerMessage[]> {
@@ -203,13 +168,13 @@ export class LibraryDialogService implements ILibraryDialogService {
     } catch {
       return notice("Import refused: the JSON file is not valid.");
     }
-    const messages = await this.postJson("/api/preset", document);
+    const messages = await this.transport.postJson("/api/preset", document);
     if (messages.some((message) => message && message.type === "notice")) return messages;
     return [...messages, ...notice("Preset JSON loaded into the current preset.")];
   }
 
   async exportPreset(): Promise<ServerMessage[]> {
-    const response = (await this.fetchImpl(this.url("/api/preset.json"))) as unknown as Reply;
+    const response = await this.transport.get("/api/preset.json");
     if (!response.ok) return notice("The preset could not be exported.");
     const data = Buffer.from(await response.arrayBuffer());
     const target = await this.save({
@@ -223,7 +188,7 @@ export class LibraryDialogService implements ILibraryDialogService {
   }
 
   async exportHls(): Promise<ServerMessage[]> {
-    const response = (await this.fetchImpl(this.url("/api/native/export.hls"))) as unknown as Reply;
+    const response = await this.transport.get("/api/native/export.hls");
     if (!response.ok) return messagesFrom(await response.json().catch(() => null));
     const data = Buffer.from(await response.arrayBuffer());
     const suggested = attachmentName(response.headers.get("content-disposition")) || "hx-edit-unbound-demo.hlx";
@@ -238,61 +203,6 @@ export class LibraryDialogService implements ILibraryDialogService {
   ): { route: string; extension: string; label: string } | string {
     if (!request || typeof request !== "object" || !(request.kind in DROPPED_FILES)) return "Invalid drop request.";
     return DROPPED_FILES[request.kind];
-  }
-
-  private async uploadFiles(
-    filePaths: string[],
-    route: string,
-    extension: string,
-    label: string,
-  ): Promise<ServerMessage[]> {
-    const messages: ServerMessage[] = [];
-    for (const file of filePaths) messages.push(...(await this.uploadFile(file, route, extension, label)));
-    return messages;
-  }
-
-  private async uploadFile(file: string, route: string, extension: string, label: string): Promise<ServerMessage[]> {
-    const name = path.basename(file);
-    if (path.extname(name).toLowerCase() !== extension) return notice(`${name}: only ${label} can be imported here.`);
-    try {
-      const stat = await fsp.stat(file);
-      if (!stat.isFile() || stat.size === 0) return notice(`${name}: the file is empty or unreadable.`);
-      if (stat.size > MAX_IMPORT_BYTES) return notice(`${name}: the file is too large to import.`);
-      return await this.postBytes(`${route}?name=${encodeURIComponent(name)}`, await fsp.readFile(file));
-    } catch (error) {
-      return notice(`${name} : ${(error as Error).message}`);
-    }
-  }
-
-  private async postJson(route: string, body: unknown): Promise<ServerMessage[]> {
-    const response = (await this.fetchImpl(this.url(route), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    })) as unknown as Reply;
-    return this.readReply(response);
-  }
-
-  private async postBytes(route: string, data: Buffer): Promise<ServerMessage[]> {
-    const response = (await this.fetchImpl(this.url(route), {
-      method: "POST",
-      headers: { "Content-Type": "application/octet-stream" },
-      body: data as unknown as BodyInit,
-    })) as unknown as Reply;
-    return this.readReply(response);
-  }
-
-  private async readReply(response: Reply): Promise<ServerMessage[]> {
-    if (!response.ok) return this.responseError(response);
-    return messagesFrom(await response.json().catch(() => null));
-  }
-
-  private responseError(response: Reply): ServerMessage[] {
-    return notice(
-      response.status
-        ? `The local Workbench server returned HTTP ${response.status}.`
-        : "The local Workbench server refused the request.",
-    );
   }
 
   private async open(options: OpenDialogOptions): Promise<string[] | null> {
@@ -326,10 +236,6 @@ export class LibraryDialogService implements ILibraryDialogService {
         ? [{ name: kind, extensions: [extension.slice(1)] }]
         : [{ name: "Helix files", extensions: ["hlx", "hls", "hlb"] }],
     };
-  }
-
-  private url(route: string): string {
-    return new URL(route, this.baseUrl).href;
   }
 }
 

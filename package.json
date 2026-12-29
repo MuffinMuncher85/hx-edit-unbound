@@ -24,6 +24,8 @@
     "pretest": "npm run build:main && npm run build:preload",
     "test": "node --test test/*.test.js",
     "test:unit": "vitest run --config config/vitest.config.ts",
+    "test:coverage": "vitest run --config config/vitest.config.ts --coverage",
+    "audit:shape": "node scripts/audit-shape.mjs",
     "bundle:backend": "python3 scripts/bundle-backend.py",
     "dist:mac": "bash scripts/build-macos.sh",
     "dist:win": "python scripts/build-windows.py"
@@ -36,15 +38,18 @@
     "@msgpack/msgpack": "^3.1.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "usb": "^2.19.2"
+    "usb": "^2.19.2",
+    "yauzl": "^3.4.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/yauzl": "^3.4.0",
     "@typescript-eslint/eslint-plugin": "^8.77.0",
     "@typescript-eslint/parser": "^8.77.0",
     "@vitejs/plugin-react": "6.4.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
     "eslint": "^10.17.0",

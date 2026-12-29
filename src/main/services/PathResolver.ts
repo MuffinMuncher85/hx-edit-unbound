@@ -3,13 +3,11 @@
 
 import * as paths from "./paths";
 
-export type PythonResolution = paths.PythonResolution;
 export type PathOptions = paths.PathOptions;
 
 export interface IPathResolver {
   repoRoot(): string;
   backendRoot(options?: paths.PathOptions): string;
-  backendScript(options?: paths.PathOptions): string;
   namSidecarScript(options?: paths.PathOptions): string;
   namConverterScript(options?: paths.PathOptions): string;
   rendererRoot(options?: paths.PathOptions): string;
@@ -17,7 +15,6 @@ export interface IPathResolver {
   dataFolder(options?: paths.PlatformOptions): string;
   findResources(options?: paths.PathOptions & paths.PlatformOptions & { override?: string | null }): string | null;
   normalizeResources(picked: string | null | undefined): string | null;
-  resolvePython(options?: paths.ResolvePythonOptions): paths.PythonResolution;
 }
 
 export class PathResolver implements IPathResolver {
@@ -26,9 +23,6 @@ export class PathResolver implements IPathResolver {
   }
   backendRoot(options?: paths.PathOptions): string {
     return paths.backendRoot(options);
-  }
-  backendScript(options?: paths.PathOptions): string {
-    return paths.backendScript(options);
   }
   namSidecarScript(options?: paths.PathOptions): string {
     return paths.namSidecarScript(options);
@@ -50,8 +44,5 @@ export class PathResolver implements IPathResolver {
   }
   normalizeResources(picked: string | null | undefined): string | null {
     return paths.normalizeResources(picked);
-  }
-  resolvePython(options?: paths.ResolvePythonOptions): paths.PythonResolution {
-    return paths.resolvePython(options);
   }
 }

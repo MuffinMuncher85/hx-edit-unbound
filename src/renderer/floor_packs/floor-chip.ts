@@ -42,6 +42,8 @@ export function FloorChip(send: FloorSend, options?: FloorChipOptions): FloorChi
         if (a.do === "apply") {
           local.applyAsk = false;
           draw();
+          send(a.do, { discard: true });
+          return;
         }
         send(a.do);
       };

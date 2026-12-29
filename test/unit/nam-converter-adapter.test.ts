@@ -28,6 +28,8 @@ function fakeClient(
     optimize: () => Promise.resolve({}),
     render: () => Promise.resolve({}),
     measure: () => Promise.resolve({}),
+    levelReady: () => Promise.resolve({ ok: true }),
+    levelRecord: () => Promise.resolve({ ok: true }),
     toolsDownload: () => Promise.resolve({}),
     cancel: () => {},
     dispose: () => Promise.resolve(),

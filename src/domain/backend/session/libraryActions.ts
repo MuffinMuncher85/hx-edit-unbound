@@ -170,6 +170,12 @@ export function libraryFloorAction(ctx: DemoContext, value: unknown): ServerMess
   if (doing === "floorRemove" && typeof identity === "string" && identity in ctx.libraryEntries) {
     return floorRemove(ctx, identity);
   }
+  if (typeof doing === "string" && doing.startsWith("level")) {
+    return ctx.notice("Levels needs a connected Floor. The offline demo has no audio or Floor.");
+  }
+  if (doing === "listen" || doing === "listenStop") {
+    return ctx.notice("Hear needs a live Floor session; the offline demo has no PC audio playback or training jobs.");
+  }
   return ctx.notice("That action needs the Floor or the audio engine.");
 }
 

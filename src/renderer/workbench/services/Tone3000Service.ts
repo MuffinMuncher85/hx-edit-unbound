@@ -4,47 +4,12 @@
 import type { Block } from "../../../shared/types/preset";
 import type { WorkbenchViewState } from "../../../domain/workbench/chain/layout";
 import { workbenchSlotCount } from "../../../domain/workbench";
-import type { LibraryState } from "../../../shared/types/library";
 import type { ServerSnapshot } from "./ServerSnapshotStore";
 import type { BlockFactsService } from "./BlockFactsService";
+import { choiceView, itemView, ownBlockOf, same, trayEmptyText } from "./Tone3000ViewModels";
+import type { ToneChoice, ToneTray } from "./Tone3000ViewModels";
 
-interface ToneItem {
-  state?: string;
-  trial?: unknown;
-  name?: string;
-  icon?: string;
-  kept?: boolean;
-  slot?: number;
-  gear?: string;
-  text?: string;
-}
-
-interface ToneChoice {
-  dsp: number;
-  id: string;
-  name?: string;
-  enabled?: boolean;
-  pedal?: boolean;
-  own?: number;
-}
-
-interface ToneTray {
-  tray?: ToneItem[];
-  free_slots?: number[];
-  choices?: ToneChoice[];
-  tone?: { title?: string; profiles?: Array<{ id?: unknown; name?: string }>; profile?: number } | null;
-  target?: { dsp: number; id: string } | null;
-  trial?: unknown;
-  none?: boolean;
-  ask?: boolean;
-  said?: string;
-  busy?: boolean;
-  replace?: unknown[];
-  can_retry?: boolean;
-  bound?: boolean;
-  text?: string;
-  [key: string]: unknown;
-}
+export type { ToneChoice, ToneItem } from "./Tone3000ViewModels";
 
 export interface Tone3000Deps {
   server: ServerSnapshot;
@@ -115,10 +80,7 @@ export class Tone3000Service {
   }
 
   ownBlock(block: Block | null, choice: ToneChoice | null | undefined): Block | null {
-    if (!block || block.slot !== 128) return block;
-    const tray = this.deps.server.toneTray as ToneTray | null;
-    const c = ((tray && tray.choices) || []).find((entry) => same(entry, block)) || choice;
-    return c && Number.isInteger(c.own) && c.own !== 128 ? { ...block, slot: c.own } : block;
+    return ownBlockOf(this.deps, block, choice);
   }
 
   floorUsed(): number {
@@ -144,8 +106,8 @@ export class Tone3000Service {
     const choices = t.choices || [];
     const tone = t.tone || null;
     const profiles = tone && Array.isArray(tone.profiles) ? tone.profiles : [];
-    const choiceViews = choices.map((choice) => this.choiceView(choice, aim, t));
-    const itemViews = items.map((item) => this.itemView(item));
+    const choiceViews = choices.map((choice) => choiceView(this.deps, choice, t));
+    const itemViews = items.map((item) => itemView(item, this.deps));
     const groups = [
       ["Getting ready", (v: { state?: string }) => v.state === "getting" || v.state === "failed"],
       ["Heard this session", (v: { state?: string }) => v.state === "ready"],
@@ -158,7 +120,7 @@ export class Tone3000Service {
       : !choices.length
         ? "Looking at the preset’s NAM blocks…"
         : "";
-    const emptyText = !all.length ? this.emptyText(t, aim) : "";
+    const emptyText = !all.length ? trayEmptyText(t, aim, this.deps) : "";
     return {
       playing: playing
         ? {
@@ -210,95 +172,4 @@ export class Tone3000Service {
   refresh(): void {
     if (this.deps.view().full === "tone") this.publish();
   }
-
-  private choiceView(choice: ToneChoice, aim: Block | null, tray: ToneTray): Record<string, unknown> {
-    const block = this.ownBlock(
-      (this.deps.server.state?.blocks || []).find((entry) => same(entry, choice)) || null,
-      choice,
-    );
-    const on = !!tray.target && same(choice, tray.target);
-    const name = block ? this.deps.blockFacts.title(block) : choice.name || "NAM";
-    return {
-      dsp: choice.dsp,
-      id: choice.id,
-      on,
-      enabled: choice.enabled !== false,
-      pedal: !!choice.pedal,
-      name,
-      pictures: block ? this.deps.blockFacts.pictures(block) : this.deps.blockFacts.captureUrls({}),
-      path: "Path " + (choice.dsp + 1),
-      title: choice.pedal
-        ? "NAM Pedal block: plays pedal versions only"
-        : on
-          ? "The preview plays on this block"
-          : "Play the preview on " +
-            name +
-            ", Path " +
-            (choice.dsp + 1) +
-            (choice.enabled === false ? " (this block is off: switch it on to hear it)" : ""),
-    };
-  }
-
-  private itemView(item: ToneItem): {
-    name?: string;
-    iconUrls: string[];
-    state?: string;
-    sub: string;
-    tag: string;
-    tagClass: string;
-  } {
-    let sub: string;
-    let tag = "";
-    let tagClass = "";
-    if (item.state === "getting") {
-      sub = "downloading and fitting it to the Floor";
-      tag = "Getting ready";
-      tagClass = "wait";
-    } else if (item.state === "failed") {
-      sub = "did not get ready";
-      tag = item.text || "Something went wrong. Pick it again on the site.";
-      tagClass = "bad";
-    } else if (item.state === "floor") {
-      sub = "in your library";
-      tag = "✓ Slot " + String(item.slot) + " · in the Captures drawer";
-      tagClass = "ok";
-    } else {
-      sub = item.kept ? "in your library" : "heard, not kept";
-    }
-    if (item.gear) {
-      const library = this.deps.server.library as (LibraryState & { gears?: Record<string, string> }) | null;
-      const gearName = library && library.gears && library.gears[item.gear] ? library.gears[item.gear] : item.gear;
-      sub = String(gearName) + " · " + sub;
-    }
-    return {
-      name: item.name,
-      iconUrls: this.deps.blockFacts.captureUrls({ icon: item.icon }),
-      state: item.state,
-      sub,
-      tag,
-      tagClass,
-    };
-  }
-
-  private emptyText(t: ToneTray, aim: Block | null): string {
-    return (
-      "Pick a tone on the site. It shows here while it gets ready; then you can load it on the Floor. " +
-      (t.ask || t.none
-        ? ""
-        : aim && !t.bound
-          ? "It plays on " + this.deps.blockFacts.title(aim) + ", Path " + (aim.dsp + 1) + "."
-          : t.bound === false
-            ? "Select a NAM block in the chain first: the preview plays on it."
-            : "")
-    );
-  }
 }
-
-function same(
-  a: { dsp?: number; id?: string } | null | undefined,
-  b: { dsp?: number; id?: string } | null | undefined,
-): boolean {
-  return !!a && !!b && a.dsp === b.dsp && a.id === b.id;
-}
-
-export type { ToneItem, ToneChoice };

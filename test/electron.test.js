@@ -77,7 +77,6 @@ test("Electron boots the Workbench and Focus pages without console errors", { sk
     LOCALAPPDATA: local,
     HX_EDIT_UNBOUND_RESOURCES: RES,
     HX_EDIT_RES: RES,
-    HX_UNBOUND_TS_DEMO: "0",
   };
   const args = [".", `--remote-debugging-port=${port}`];
   if (process.platform === "linux") args.push("--no-sandbox");

@@ -18,9 +18,13 @@ function makeResources(folder) {
   return folder;
 }
 
-test("backendRoot is lib/legacy/ in a checkout and Resources/backend in the packaged app", () => {
+test("backendRoot is the staged bundle or the checkout root, never the retired lib/legacy tree", () => {
   const root = tempDir();
-  assert.equal(paths.backendRoot({ packaged: false, root, env: {} }), path.join(root, "lib", "legacy"));
+  assert.equal(paths.backendRoot({ packaged: false, root, env: {} }), root);
+  const bundle = path.join(root, "build", "backend");
+  fs.mkdirSync(path.join(bundle, "sidecar", "nam"), { recursive: true });
+  fs.writeFileSync(path.join(bundle, "sidecar", "nam", "server.py"), "");
+  assert.equal(paths.backendRoot({ packaged: false, root, env: {} }), bundle);
   assert.equal(
     paths.backendRoot({
       packaged: true,
@@ -100,21 +104,6 @@ test("the NAM sidecar and converter follow HX_EDIT_UNBOUND_BACKEND in a checkout
   );
 });
 
-test("a checkout runs the lib/legacy/ sources even when a build bundle exists, unless HX_EDIT_UNBOUND_BACKEND says otherwise", () => {
-  const root = tempDir();
-  const src = path.join(root, "build", "backend", "src");
-  fs.mkdirSync(src, { recursive: true });
-  fs.writeFileSync(path.join(src, "workbench_demo.py"), "");
-  assert.equal(paths.bundledBackend(root), path.join(root, "build", "backend"));
-  assert.equal(paths.backendRoot({ packaged: false, root, env: {} }), path.join(root, "lib", "legacy"));
-  assert.equal(
-    paths.backendScript({ packaged: false, root, env: {} }),
-    path.join(root, "lib", "legacy", "src", "workbench_demo.py"),
-  );
-  const explicit = { HX_EDIT_UNBOUND_BACKEND: path.join(root, "build", "backend") };
-  assert.equal(paths.backendRoot({ packaged: false, root, env: explicit }), path.join(root, "build", "backend"));
-});
-
 test("resourceCandidates looks where HX Edit 3.82 installs on macOS", () => {
   const candidates = paths.resourceCandidates({ platform: "darwin", home: "/Users/player", env: {} });
   assert.ok(candidates.includes("/Applications/Line6/HX Edit.app/Contents/Resources"));
@@ -129,7 +118,6 @@ test("findResources picks a res folder holding the catalog files, and the overri
   const res = makeResources(path.join(app, "Contents", "Resources"));
   fs.writeFileSync(path.join(app, "Contents", "Info.plist"), "");
   assert.equal(paths.findResources({ platform: "darwin", home, env: {}, override: app }), res);
-  // A stale saved override falls through to the usual places (this Mac's own HX Edit, or the temp home's).
   const fallback = paths.findResources({ platform: "darwin", home, env: {}, override: path.join(root, "nowhere") });
   assert.ok(fallback === res || paths.isResources(fallback));
   const found = paths.findResources({ platform: "darwin", home: path.join(root, "empty"), env: {} });
@@ -146,65 +134,7 @@ test("normalizeResources accepts the app, its Contents, its Resources or res its
   assert.equal(paths.normalizeResources(path.join(root, "nowhere")), null);
 });
 
-test("pythonCandidates prefers a bundled runtime, then environments, then PATH", () => {
-  const root = tempDir();
-  const candidates = paths.pythonCandidates({
-    root,
-    platform: "darwin",
-    home: "/Users/player",
-    env: { HX_EDIT_UNBOUND_PYTHON: "/opt/python3" },
-    resourcesPath: "/res",
-    packaged: false,
-  });
-  assert.equal(candidates[0].command, path.resolve("/opt/python3"));
-  assert.equal(candidates[1].command, path.join(root, "build", "backend", "runtime", "bin", "python3.13"));
-  assert.ok(candidates.some((item) => item.command === path.join(root, "lib", "legacy", ".venv", "bin", "python3")));
-  assert.ok(candidates.some((item) => item.command === "python3" && item.label === "python3 on PATH"));
-});
-
-test("resolvePython skips runtimes without msgpack and Pillow and says what it tried", () => {
-  const root = tempDir();
-  const bin = path.join(root, "build", "backend", "runtime", "bin");
-  fs.mkdirSync(bin, { recursive: true });
-  const first = path.join(bin, "python3.13");
-  const second = path.join(bin, "python3");
-  fs.writeFileSync(first, "");
-  fs.writeFileSync(second, "");
-  const seen = [];
-  const found = paths.resolvePython({
-    packaged: false,
-    resourcesPath: "/res",
-    root,
-    platform: "darwin",
-    home: "/Users/player",
-    env: {},
-    locateImpl: (command) => (fs.existsSync(command) ? command : null),
-    run: (command, args) => {
-      seen.push([command, args]);
-      return { status: command === second ? 0 : 1 };
-    },
-  });
-  assert.equal(found.command, second);
-  assert.equal(seen.length, 2);
-  assert.ok(seen[0][1].includes("-c"));
-  assert.ok(found.tried[0].includes("needs msgpack and Pillow"));
-});
-
-test("resolvePython finds nothing gracefully", () => {
-  const found = paths.resolvePython({
-    packaged: false,
-    resourcesPath: "/res",
-    root: tempDir(),
-    platform: "darwin",
-    home: "/none",
-    env: {},
-    locateImpl: () => null,
-  });
-  assert.equal(found.command, null);
-  assert.ok(found.tried.length > 0);
-});
-
-test("dataFolder is the folder the Python side uses", () => {
+test("dataFolder is the folder the app and sidecar share", () => {
   assert.equal(
     paths.dataFolder({ platform: "darwin", home: "/Users/player", env: {} }),
     path.join("/Users/player", "Library", "Application Support", "HX Edit NAM"),

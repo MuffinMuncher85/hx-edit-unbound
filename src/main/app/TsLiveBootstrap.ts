@@ -4,15 +4,16 @@
 import type { App } from "electron";
 
 import { DemoApiService } from "../services/DemoApiService";
+import { TS_LIVE_BOOT } from "../services/DemoHost";
 import { LiveSessionWorkerClient } from "../services/LiveSessionWorkerClient";
 import type { IConfigStore } from "../services/ConfigStore";
 import type { ILogger } from "../services/DesktopLogger";
 import type { IPathResolver } from "../services/PathResolver";
 import type { ToneBrowserOpener } from "../../domain/backend/tone3000";
-import type { DialogLike } from "./BackendBootstrap";
+import type { DialogLike } from "./DialogLike";
 import { ResourceSetup } from "./ResourceSetup";
 
-export const TS_LIVE_BOOT = { demo: false, live: true } as const;
+export { TS_LIVE_BOOT };
 
 export interface TsLiveBootstrapOptions {
   app: Pick<App, "isPackaged">;

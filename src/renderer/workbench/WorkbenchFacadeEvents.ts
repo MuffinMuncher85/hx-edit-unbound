@@ -1,0 +1,166 @@
+// The Workbench's DOM-level activity: menu actions, dismiss clicks, editing keys, polling timers and board resizing.
+
+import type { WorkbenchApi } from "../../shared/ipc/preload-api";
+import type { BlockFactsService } from "./services/BlockFactsService";
+import type { ChainService } from "./services/ChainService";
+import type { InspectorService } from "./services/InspectorService";
+import type { LayoutViewService } from "./services/LayoutViewService";
+import type { PresetNavigationService } from "./services/PresetNavigationService";
+import type { ServerSnapshot } from "./services/ServerSnapshotStore";
+import type { DispatchFn } from "./WorkbenchFacadeTypes";
+
+export interface WorkbenchEventDeps {
+  host: WorkbenchApi | undefined;
+  server: ServerSnapshot;
+  dispatch: DispatchFn | null;
+  ask: (name: string, value?: unknown) => void;
+  presetService: PresetNavigationService;
+  layoutService: LayoutViewService;
+  inspectorService: InspectorService;
+  chainService: ChainService;
+  blockFacts: BlockFactsService;
+}
+
+export function startWorkbenchTimers(deps: WorkbenchEventDeps): void {
+  const { server, host, ask, presetService } = deps;
+  setInterval(() => {
+    if (server.visible && server.state) presetService.tick();
+  }, 1000);
+  setInterval(() => {
+    if (server.visible && host) ask("poll");
+  }, 500);
+  setInterval(() => presetService.holdSave(), 250);
+}
+
+function bindMenuActions(deps: WorkbenchEventDeps): void {
+  const { host, dispatch, ask, presetService } = deps;
+  if (!host || typeof host.onMenuAction !== "function") return;
+  host.onMenuAction((action) => {
+    if (action === "tuner") dispatch?.({ type: "tuner-toggle" });
+    else if (action === "nextPreset") {
+      presetService.closePresets();
+      presetService.loadPreset("next");
+    } else if (action === "reloadFloor") ask("reload");
+  });
+}
+
+function bindPointerDismiss(deps: WorkbenchEventDeps): void {
+  const { presetService, layoutService } = deps;
+  addEventListener("pointerdown", (e: PointerEvent) => {
+    const target = e.target as Element | null;
+    if (presetService.presetListOpen && !target?.closest("#presetList, #presetButton")) presetService.closePresets();
+    if (layoutService.isMenuOpen && !target?.closest("#menu, #menuButton")) layoutService.closeMenu();
+  });
+}
+
+function handleRemoveKey(e: KeyboardEvent, deps: WorkbenchEventDeps): boolean {
+  const { server, inspectorService, blockFacts } = deps;
+  const target = e.target as Element | null;
+  if (e.key !== "Delete" && e.key !== "Backspace") return false;
+  if (!server.visible || target?.closest("input")) return false;
+  const block = blockFacts.current();
+  if (block && blockFacts.isChain(block)) {
+    e.preventDefault();
+    inspectorService.removeBlock(block);
+  }
+  return true;
+}
+
+function handleRenameKey(e: KeyboardEvent, deps: WorkbenchEventDeps): boolean {
+  const target = e.target as Element | null;
+  if (e.key !== "F2" || !deps.server.visible || target?.closest("input, textarea")) return false;
+  e.preventDefault();
+  deps.presetService.startRename("preset");
+  return true;
+}
+
+// (the click rule: Enter replaces with what is lined up)
+function handleEnterKey(e: KeyboardEvent, deps: WorkbenchEventDeps): boolean {
+  const target = e.target as Element | null;
+  if (
+    e.key !== "Enter" ||
+    !deps.server.visible ||
+    !deps.inspectorService.hasLined() ||
+    deps.presetService.isPresetRenaming() ||
+    target?.closest("input, textarea, select")
+  )
+    return false;
+  e.preventDefault();
+  deps.inspectorService.replaceLined();
+  return true;
+}
+
+// Ctrl+S in the pane: the Workbench's own Save (HX Edit's Save, then a pending preset name; the pane's browser keys are
+// off, so nothing else takes it). HX Edit's own Ctrl+S and File > Save Preset do not rename a pending name.
+function handleSaveKey(e: KeyboardEvent, deps: WorkbenchEventDeps): boolean {
+  if (
+    !(e.ctrlKey || e.metaKey) ||
+    e.shiftKey ||
+    e.altKey ||
+    String(e.key).toLowerCase() !== "s" ||
+    !deps.server.visible ||
+    deps.presetService.isPresetRenaming() ||
+    deps.presetService.isLeaving()
+  )
+    return false;
+  e.preventDefault();
+  deps.presetService.confirmSavePreset();
+  return true;
+}
+
+function handleEscapeKey(e: KeyboardEvent, deps: WorkbenchEventDeps): void {
+  if (e.key !== "Escape" || !deps.server.visible) return;
+  const { presetService, layoutService, inspectorService } = deps;
+  if (presetService.presetListOpen) {
+    presetService.closePresets();
+    return;
+  }
+  if (layoutService.isMenuOpen) {
+    layoutService.closeMenu();
+    return;
+  }
+  if (inspectorService.picking && !layoutService.view.full) {
+    inspectorService.closePicker();
+    return;
+  }
+  if (layoutService.view.full || layoutService.view.half) layoutService.setView("escape");
+}
+
+export function bindWorkbenchEvents(deps: WorkbenchEventDeps): void {
+  bindMenuActions(deps);
+  bindPointerDismiss(deps);
+  addEventListener("keydown", (e: KeyboardEvent) => {
+    if (handleRemoveKey(e, deps)) return;
+    if (handleRenameKey(e, deps)) return;
+    if (handleEnterKey(e, deps)) return;
+    if (handleSaveKey(e, deps)) return;
+    handleEscapeKey(e, deps);
+  });
+}
+
+export function bindBoardResize(deps: WorkbenchEventDeps): void {
+  const { server, chainService, layoutService } = deps;
+  let resizing = 0;
+  if (window.ResizeObserver) {
+    let boardHeight = 0;
+    new ResizeObserver((entries) => {
+      const h = Math.round(entries[0]?.contentRect.height ?? 0);
+      if (layoutService.layout !== "stage" || h === boardHeight) {
+        boardHeight = h;
+        return;
+      }
+      boardHeight = h;
+      cancelAnimationFrame(resizing);
+      resizing = requestAnimationFrame(() => {
+        if (server.catalog && server.state && !layoutService.view.full) chainService.publish();
+      });
+    }).observe(document.getElementById("board") as HTMLElement);
+  }
+  addEventListener("resize", () => {
+    cancelAnimationFrame(resizing);
+    resizing = requestAnimationFrame(() => {
+      if (server.catalog && server.state && !layoutService.view.full) chainService.publish();
+      layoutService.syncTool();
+    });
+  });
+}

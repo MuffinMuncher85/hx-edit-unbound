@@ -49,7 +49,7 @@ export function ArtPacks(send: FloorSend, options?: ArtPacksOptions): ArtPacksAp
     if (a.do === "apply") {
       local.applyAsk = false;
       draw();
-      send("apply");
+      send("apply", { discard: true });
       return;
     }
     if (a.do === "sheet") {
@@ -60,7 +60,7 @@ export function ArtPacks(send: FloorSend, options?: ArtPacksOptions): ArtPacksAp
     if (a.do === "send") {
       local.confirm = false;
       draw();
-      send("send");
+      send("send", { discard: true });
       return;
     }
     if (a.do === "use") {
@@ -72,6 +72,10 @@ export function ArtPacks(send: FloorSend, options?: ArtPacksOptions): ArtPacksAp
     }
     if (a.do === "artGet") {
       send("artGet", { variant: a.variant });
+      return;
+    }
+    if (a.do === "check") {
+      send("check", { discard: true });
       return;
     }
     send(a.do);

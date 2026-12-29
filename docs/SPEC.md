@@ -1,6 +1,6 @@
 # HX Edit Unbound — TypeScript & Clean Electron Architecture Specification
 
-> **Document Purpose:** Actionable, step-by-step architectural specification for refactoring `src/` from JavaScript/JSX to strict, SOLID, object-oriented TypeScript/TSX, enforcing Electron process boundaries, and establishing the migration path from `lib/legacy/` (Python) to pure TypeScript with a minimal PyTorch-only Python sidecar.
+> **Document Purpose:** Records the architecture and migration plan that produced the current TypeScript runtime. The product is now one Electron app with strict TypeScript demo/live session hosts, a slim NAM/audio sidecar (`sidecar/nam/`) and the pinned HX Unbound Floor tools (`lib/hx-unbound-floor/`). The retired Python session/HTTP backend in `lib/legacy/src` is unshipped developer reference only; references to it in the plan below are historical.
 >
 > **Audience:** Worker agents executing individual phases/tickets. Every phase is scoped to be independently implementable, testable, and reviewable.
 
@@ -37,14 +37,28 @@ All new and refactored TypeScript code must follow these rules:
 
 ---
 
-## 2. Current Codebase Audit & Pain Points
+### 1.3 Current runtime status
 
-Baseline metrics (excluding `src/renderer/legacy/`):
+Phase 6 is implemented. The default app starts only the TypeScript demo or live session; there is no forced-Python
+mode, no Python session/HTTP backend, no backend URL and no proxy to one. The only Python processes are the slim
+NAM/audio sidecar (conversion, loudness/audio, optimization, A/B rendering and training-tools management) and the
+pinned Floor tool, launched on demand by the live worker under a hardware lease. A/B Hear, Levels and Floor
+look/Art packs are live features; the offline demo withholds Levels and A/B Hear and keeps its in-memory library.
+Helix `.hls`/`.hlb` containers remain demo-only. The standard suites are Vitest, Node and `sidecar/nam/tests`;
+`lib/legacy/tests` holds only the opt-in Floor capture contract. The target size, split, coverage and verification
+work is tracked in `specs/001-phase-6-completion/tasks.md`.
+
+---
+
+## 2. Historical codebase audit and pain points (migration start)
+
+These were the baseline metrics and pain points at the start of the migration (excluding `src/renderer/legacy/`).
+They are historical; the current tree is TypeScript with the slim sidecar:
 
 - **`src/` total:** ~11,727 LOC across JS/JSX files.
 - **`lib/legacy/src/` total:** ~19,502 LOC across 50 Python modules.
 
-### Key Architectural Smells to Eliminate
+### Key Architectural Smells (addressed during the migration)
 
 1. **Monolithic Renderer Engine (`src/renderer/workbench/engine.js` — 2,801 LOC):**
    - A single giant closure (`startWorkbenchEngine`) mixing DOM queries (`document.getElementById`), view-model building, undo/redo, rename state machines, unsaved-preset confirmation flows, layout switching, Floor Look, Levels, NAM Library, TONE3000 tray, and drag-and-drop.
@@ -59,7 +73,8 @@ Baseline metrics (excluding `src/renderer/legacy/`):
 4. **Main Process Global State (`src/main/main.js` — 419 LOC):**
    - Uses 9 module-level `let` singletons (`mainWindow`, `keyWindow`, `backend`, `backendUrl`, `bootConfig`, `library`, `quitting`, `stopping`, `devTools`) wired via getter closures into `registerIpc`.
 5. **Packaging & Asset Constraints (Must Preserve):**
-   - `src/renderer/images/**`, `real_names.csv`, and `library_card.html` remain unpacked (`asarUnpack`) while Python still reads `HX_EDIT_UNBOUND_RENDERER`.
+   - `src/renderer/images/**`, `real_names.csv`, and `library_card.html` remain unpacked (`asarUnpack`) as the tool
+     asset root (`HX_EDIT_UNBOUND_RENDERER`); it is not a Python runtime path.
    - Vite builds the renderer to `build/renderer/` (packaged as `Resources/renderer`).
    - `src/renderer/legacy/` is excluded from packaging and can be ignored/left untouched during the `src/` refactor.
 
@@ -113,7 +128,8 @@ src/
 │   │   └── ToneKeyIpcController.ts
 │   ├── services/
 │   │   ├── AppProtocolService.ts
-│   │   ├── BackendProcessManager.ts  # Supervises Python backend (and later NAM sidecar)
+│   │   ├── PythonRuntimeLocator.ts   # Finds the NAM sidecar/Floor-tool interpreter
+│   │   ├── NamSidecarClient.ts       # Talks to the slim NAM/audio sidecar over stdio
 │   │   ├── ConfigStore.ts
 │   │   ├── DesktopLogger.ts
 │   │   ├── LibraryDialogService.ts
@@ -201,13 +217,14 @@ src/
    - `ConfigStore` (`IConfigStore`) ← config read/atomic-write extracted from `main.js`
    - `PathResolver` (`IPathResolver`) ← `paths.js`
    - `AppProtocolService` ← `app-protocol.js`
-   - `BackendProcessManager` (`IBackendProcess`) ← `backend.js`
+   - `NamSidecarClient` + `PythonRuntimeLocator` for the slim NAM/audio sidecar; the retired
+     `BackendProcessManager` was removed in Phase 6F and must not be restored.
    - `LibraryDialogService` (`ILibraryDialogService`) ← `library.js`
    - `ToneKeyStore` (`IToneKeyStore`) ← `live.js`
 2. **Extract Window & Menu Management (`src/main/app/`):**
    - `WindowManager`: encapsulates `BrowserWindow` creation, lifecycle, icon loading, and `sendMessages`/`sendPageAction` methods.
    - `MenuBuilder`: converts `menu.js` into a typed class taking an `IMenuActions` interface.
-   - `Application`: orchestrates startup (`ensureResources`, backend boot, protocol registration, window creation) and graceful shutdown.
+   - `Application`: orchestrates startup (`ensureResources`, session host startup, protocol registration, window creation) and graceful shutdown.
 3. **Modularize IPC (`src/main/ipc/`):**
    - `IpcRouter`: validates sender (`event.sender === targetWindow.webContents`) and binds typed `IpcInvokeMap` handlers.
    - Split handlers into `LibraryIpcController`, `PresetIpcController`, and `ToneKeyIpcController`.
@@ -294,11 +311,13 @@ src/
 
 ### Phase 6: Migrating `lib/legacy/` to Pure TypeScript + PyTorch Sidecar
 
-**Goal:** Incrementally replace the 19,502-line Python backend with pure TypeScript services in Main/Worker threads, leaving **only** PyTorch/ML NAM processing in a slim Python sidecar.
+**Goal (completed):** Replace the 19,502-line Python backend with pure TypeScript services in Main/Worker threads,
+leaving only the slim NAM/audio sidecar plus the pinned Floor tool. The default app now runs TypeScript demo/live
+hosts; `lib/legacy/src` is unshipped developer reference only.
 
 #### 6.1 Module Classification Matrix
 
-| Python Modules (`lib/legacy/src/`)                                                                                                                                                                                                 | Target                                                                           | Strategy / Notes                                                                                                                                                                                           |
+| Python Modules at migration start (`lib/legacy/src/`)                                                                                                                                                                              | Target                                                                           | Strategy / Notes                                                                                                                                                                                           |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `helix_catalog.py`, `hx_resources.py`, `nam_catalog.py`, `dsp_costs.py`, `ui_assets.py`                                                                                                                                            | **Pure TypeScript** (`src/domain/backend/catalog/`)                              | Parse `HelixModelDefs.bin`, `HX_ModelCatalog.bin` (msgpack w/ NUL-terminated keys) and `HelixControls.json` using `@msgpack/msgpack`.                                                                      |
 | `helix_blob.py`, `hlx_convert.py`, `hlx_models.py`, `helix_assign.py`                                                                                                                                                              | **Pure TypeScript** (`src/domain/backend/helix/`)                                | Pure binary/JSON transformations; ideal for port + golden-file parity tests against Python outputs.                                                                                                        |
@@ -316,7 +335,8 @@ src/
 3. **6C — Port `DemoSessionService` + `LibraryRepository` + `Tone3000Client`** to TypeScript; switch Demo mode to run 100% in TypeScript (no Python process spawned in Demo mode).
 4. **6D — Extract `sidecar/nam/`** JSON-RPC stdio worker for PyTorch NAM conversion/optimization/rendering; wire `NamSidecarClient` in Main.
 5. **6E — Port USB Hardware (`floor_usb` + `LiveSessionService`)** into `src/main/workers/usb-hardware.worker.ts`; validate against hardware/mock USB transport.
-6. **6F — Retire `http_server.py`** and switch `src/preload/bridge.ts` from localhost HTTP `fetch` to pure Electron IPC.
+6. **6F — Retire `http_server.py`** and switch `src/preload/bridge.ts` from localhost HTTP `fetch` to pure Electron
+   IPC. Done: there is no Python session/HTTP backend or backend URL in the current runtime.
 
 ---
 

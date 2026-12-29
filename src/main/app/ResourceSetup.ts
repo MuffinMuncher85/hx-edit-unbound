@@ -1,7 +1,6 @@
-// Finds HX Edit 3.82's catalog folder and remembers the player's choice; shared by the Python and TypeScript
-// startup paths.
+// Finds HX Edit 3.82's catalog folder and remembers the player's choice for the TypeScript startup paths.
 
-import type { DialogLike } from "./BackendBootstrap";
+import type { DialogLike } from "./DialogLike";
 import type { IConfigStore } from "../services/ConfigStore";
 import type { IPathResolver } from "../services/PathResolver";
 

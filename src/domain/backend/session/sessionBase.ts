@@ -2,13 +2,13 @@
 // synchronization, look changes, library view and the poll queue.
 
 import type { ServerMessage } from "../../../shared/protocol/messages";
-import { NAM_TINT } from "../catalog/focusParameters";
 import { isRecord } from "../catalog/catalogRecord";
 import type { CatalogEntry, UnknownRecord } from "../library/types";
 import { clone } from "./bytes";
 import { defaultValues } from "./demoState";
 import { buildLibraryView, type LibraryViewOptions } from "./libraryView";
 import { lookChange, lookView } from "./look";
+import { ensureNamModels } from "./namModels";
 import {
   catalogMessage,
   dspMessage,
@@ -42,20 +42,6 @@ import type {
   SnapshotValueRecord,
   TonePort,
 } from "./types";
-
-const NAM_NAMES: Readonly<Record<string, string>> = {
-  HD2_AmpNAMLite: "NAM A2 Lite",
-  HD2_AmpNAMPedal: "NAM Pedal",
-  HD2_AmpNAMLite16: "NAM Lite 16",
-  HD2_AmpNAMLite14: "NAM Lite 14",
-};
-
-const NAM_COSTS: Readonly<Record<string, number>> = {
-  HD2_AmpNAMLite: 36.0,
-  HD2_AmpNAMPedal: 7.5,
-  HD2_AmpNAMLite16: 28.0,
-  HD2_AmpNAMLite14: 25.75,
-};
 
 export abstract class SessionBase implements DemoContext {
   readonly catalog: SessionCatalog;
@@ -92,28 +78,8 @@ export abstract class SessionBase implements DemoContext {
       pickerGroups: options.pickerGroups,
       uploadedIcons: options.uploadedIcons,
     };
-    this.ensureNamModels();
+    ensureNamModels(this.catalog);
     this.look = lookView(this.settings);
-  }
-
-  private ensureNamModels(): void {
-    const models = this.catalog.models ?? (this.catalog.models = {});
-    const loads = this.catalog.loads ?? (this.catalog.loads = {});
-    const amp = Object.values(models).find((model) => model.key === "amp");
-    for (const symbol of this.catalog.nam ?? []) {
-      if (!(symbol in models) && amp) {
-        const model = clone(amp);
-        Object.assign(model, {
-          name: NAM_NAMES[symbol] ?? "NAM capture",
-          category: "NAM",
-          key: "amp",
-          tint: [...NAM_TINT],
-          bypass: true,
-        });
-        models[symbol] = model;
-      }
-      if (!(symbol in loads) && symbol in NAM_COSTS) loads[symbol] = NAM_COSTS[symbol] ?? 0;
-    }
   }
 
   handle(request: unknown): ServerMessage[] | Promise<ServerMessage[]> {

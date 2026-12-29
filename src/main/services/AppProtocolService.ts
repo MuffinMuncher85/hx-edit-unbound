@@ -1,5 +1,5 @@
-// The Workbench renderer served inside the Electron window at hxapp://app/. The local backend supplies the JSON API
-// and its HX Edit/art assets; the renderer HTML, scripts, styles and pictures come from the app's own build.
+// The Workbench renderer served inside the Electron window at hxapp://app/. The in-process TypeScript host supplies
+// the JSON API and its HX Edit/art assets; the renderer HTML, scripts, styles and pictures come from the app's build.
 
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -31,11 +31,8 @@ const TYPES = new Map<string, string>([
 
 export interface AppProtocolOptions {
   rendererRoot: string;
-  backendUrl: string;
   bootConfig: unknown;
-  /** When present, /api/* and /assets/* are answered here instead of proxied to the local Python server. */
-  localApi?: { handle(request: Request): Promise<Response> | Response };
-  fetchImpl?: (url: string, init?: RequestInit) => Promise<Response>;
+  localApi: { handle(request: Request): Promise<Response> | Response };
   readFileImpl?: (file: string) => Promise<Buffer>;
 }
 
@@ -64,27 +61,14 @@ const notFound = (): Response =>
     headers: { "Content-Type": "text/plain; charset=utf-8" },
   });
 
-/** Build the hxapp handler: local renderer files, the boot-config script and a narrow proxy to the local API. */
+/** Build the hxapp handler: local renderer files, the boot-config script and the in-process API. */
 export function createAppProtocol({
   rendererRoot,
-  backendUrl,
   bootConfig,
   localApi,
-  fetchImpl = (url, init) => fetch(url, init),
   readFileImpl = fs.readFile,
 }: AppProtocolOptions): (request: Request) => Promise<Response> {
   const root = path.resolve(rendererRoot);
-  const backend = backendUrl ? new URL(backendUrl) : null;
-
-  const proxy = async (request: Request): Promise<Response> => {
-    if (!backend) return notFound();
-    const incoming = new URL(request.url);
-    const headers = new Headers(request.headers);
-    headers.delete("host");
-    const init: RequestInit = { method: request.method, headers };
-    if (!["GET", "HEAD"].includes(request.method)) init.body = await request.arrayBuffer();
-    return fetchImpl(new URL(incoming.pathname + incoming.search, backend).href, init);
-  };
 
   return async (request) => {
     try {
@@ -92,7 +76,7 @@ export function createAppProtocol({
       if (incoming.protocol !== `${APP_SCHEME}:` || incoming.hostname !== APP_HOST) return notFound();
       if (incoming.pathname === "/api/boot.js") return bootScript(bootConfig);
       if (incoming.pathname.startsWith("/api/") || incoming.pathname.startsWith("/assets/")) {
-        return localApi ? localApi.handle(request) : proxy(request);
+        return localApi.handle(request);
       }
       if (request.method !== "GET" && request.method !== "HEAD") {
         return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });

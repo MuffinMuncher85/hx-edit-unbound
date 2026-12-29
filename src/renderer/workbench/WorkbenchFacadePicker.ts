@@ -1,0 +1,95 @@
+// The Workbench's local block pick: the block lights up in the chain at once while HX Edit's own selection follows.
+
+import { WORKBENCH_PICK_HOLD_MS, sameBlock, workbenchPick } from "../../domain/workbench";
+import type { Block } from "../../shared/types/preset";
+import type { ChainService } from "./services/ChainService";
+import type { InspectorService } from "./services/InspectorService";
+import type { LayoutViewService } from "./services/LayoutViewService";
+import type { ServerSnapshot } from "./services/ServerSnapshotStore";
+import type { WorkbenchPickState } from "./WorkbenchFacadeTypes";
+
+export interface BlockPickerDeps {
+  server: ServerSnapshot;
+  inspectorService: InspectorService;
+  chainService: ChainService;
+  layoutService: LayoutViewService;
+  ask: (name: string, value?: unknown) => void;
+  render: () => void;
+}
+
+export interface BlockPicker {
+  pick: WorkbenchPickState;
+  pickBlock: (block: Block, added?: boolean) => void;
+}
+
+function settlePicker(block: Block, added: boolean | undefined, inspectorService: InspectorService): void {
+  const ipick = inspectorService.picking;
+  if (ipick && ipick.empty && added && ipick.adding) inspectorService.noteAddedPick(block);
+  else if (ipick && ipick.empty) inspectorService.clearEmptyPicker();
+}
+
+function markLocalPick(
+  pick: WorkbenchPickState,
+  server: ServerSnapshot,
+  block: Block,
+  armTimer: (ms: number) => void,
+): void {
+  if (!server.state) return;
+  if (!server.state.blocks.some((b) => sameBlock(b, block)) || sameBlock(server.state.selected, block)) return;
+  if (!pick.localPick)
+    pick.hxShown = { selected: server.state.selected, values: server.state.values, assign: server.state.assign };
+  pick.localPick = workbenchPick(block, pick.localPick, pick.hxSelected, Date.now());
+  server.state.selected = { dsp: block.dsp, id: block.id };
+  server.state.values = {};
+  server.state.assign = null;
+  armTimer(WORKBENCH_PICK_HOLD_MS + 100);
+}
+
+function publishPick(deps: BlockPickerDeps): void {
+  const { server, inspectorService, chainService, layoutService } = deps;
+  if (layoutService.view.half === "level" && !layoutService.view.full) {
+    layoutService.setView("select");
+    return;
+  }
+  if (server.catalog && server.state && !layoutService.view.full) {
+    if (layoutService.layout === "stage") {
+      inspectorService.publish();
+      chainService.publish();
+    } else {
+      chainService.publish();
+      inspectorService.publish();
+    }
+    return;
+  }
+  if (server.catalog && server.state && layoutService.view.full) layoutService.publishMini();
+}
+
+// A block picked in the chain: HX Edit selects it (its own click on the chain); Levels in the lower half gives way to
+// the block's panel, Floor look stays. A "+" open for a new block ends, as its Cancel would (Nick, 2026-11-25: a
+// click on another block did nothing useful until Cancel), in every layout; another "+" moves the add there instead
+// (openPlacePicker).
+// The block is the picked one here at once (localPick, workbenchPicked): lit in the chain, its panel drawn from its
+// model, its controls dimmed until HX Edit's reading brings their values; HX Edit's own selection follows.
+export function createBlockPicker(deps: BlockPickerDeps): BlockPicker {
+  const { server, inspectorService, ask, render } = deps;
+  const pick: WorkbenchPickState = { localPick: null, hxSelected: null, hxShown: null };
+  let pickTimer: ReturnType<typeof setTimeout> | null = null;
+  const armTimer = (ms: number): void => {
+    if (pickTimer) clearTimeout(pickTimer);
+    pickTimer = setTimeout(() => {
+      if (!pick.localPick || Date.now() <= pick.localPick.until || !server.state) return;
+      pick.localPick = null;
+      if (pick.hxShown) Object.assign(server.state, pick.hxShown);
+      render();
+    }, ms);
+  };
+  const pickBlock = (block: Block, added?: boolean): void => {
+    // (added: the block just added, picked once HX Edit has it: its "Adding ..." card stays until it shows; settleAdding)
+    settlePicker(block, added, inspectorService);
+    markLocalPick(pick, server, block, armTimer);
+    ask("select", { dsp: block.dsp, id: block.id });
+    inspectorService.settleAdding();
+    publishPick(deps);
+  };
+  return { pick, pickBlock };
+}

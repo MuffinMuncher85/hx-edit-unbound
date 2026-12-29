@@ -15,3 +15,4 @@ src/renderer/legacy/
 # Data assets and test fixtures rather than source code.
 src/renderer/images/
 test/unit/fixtures/
+test/fixtures/

@@ -1,0 +1,55 @@
+// Constructors for the layout sub-services that depend on the layout service's live view and layout.
+
+import type { WorkbenchViewState } from "../../../domain/workbench/chain/layout";
+import { LayoutDrawerService } from "./LayoutDrawerService";
+import { LayoutRailService } from "./LayoutRailService";
+import { LayoutStageService } from "./LayoutStageService";
+import type { DrawerKind, LayoutViewDeps } from "./LayoutViewTypes";
+
+export function createLayoutStage(deps: LayoutViewDeps, getLayout: () => string): LayoutStageService {
+  return new LayoutStageService({
+    server: deps.server,
+    dispatch: deps.dispatch,
+    ask: deps.ask,
+    blockFacts: deps.blockFacts,
+    chainService: deps.chainService,
+    lookService: deps.lookService,
+    getLayout,
+  });
+}
+
+export function createLayoutDrawer(
+  deps: LayoutViewDeps,
+  drawers: Record<string, DrawerKind>,
+  getView: () => WorkbenchViewState,
+  getLayout: () => string,
+): LayoutDrawerService {
+  return new LayoutDrawerService({
+    server: deps.server,
+    dispatch: deps.dispatch,
+    blockFacts: deps.blockFacts,
+    presetService: deps.presetService,
+    drawers,
+    getView,
+    getLayout,
+    viewDeps: deps,
+  });
+}
+
+export function createLayoutRail(
+  deps: LayoutViewDeps,
+  drawers: Record<string, DrawerKind>,
+  getView: () => WorkbenchViewState,
+  getLayout: () => string,
+  getToolPopped: () => boolean,
+): LayoutRailService {
+  return new LayoutRailService({
+    server: deps.server,
+    dispatch: deps.dispatch,
+    drawers,
+    viewDeps: deps,
+    getView,
+    getLayout,
+    getToolPopped,
+  });
+}

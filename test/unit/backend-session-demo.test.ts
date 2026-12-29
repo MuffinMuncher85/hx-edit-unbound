@@ -91,6 +91,31 @@ describe("DemoSessionService boot and state", () => {
       noticeText((await demo.handle({ name: "select", value: { dsp: 0, id: "block99" } })) as ServerMessage[]),
     ).toBe("The block is not in the demo preset.");
   });
+
+  it("withholds all Levels actions in the offline demo with a Floor explanation", async () => {
+    const demo = session();
+    for (const doing of ["levelScan", "levelApply", "levelUndo", "levelGuitar", "levelGuitarRemove", "levelCancel"]) {
+      const messages = (await demo.handle({ name: "levels", value: { do: doing } })) as ServerMessage[];
+      expect(noticeText(messages)).toBe("Levels needs a connected Floor. The offline demo has no audio or Floor.");
+    }
+  });
+
+  it("does not expose A/B Hear in the offline demo", async () => {
+    const demo = session();
+    for (const doing of ["listen", "listenStop"]) {
+      const messages = (await demo.handle({
+        name: "levels",
+        value: { do: doing, arg: "cap1", key: "pedal" },
+      })) as ServerMessage[];
+      expect(noticeText(messages)).toContain("Hear needs a live Floor session");
+    }
+    const status = await demo.handle({ name: "levels", value: { do: "open", page: "library" } });
+    const opened = status.find((message) => message.type === "session" && message.kind === "status");
+    const data = dataOf(opened);
+    expect(data["can_train"]).toBe(false);
+    expect(data["can_optimize"]).toBe(false);
+    expect(data).not.toHaveProperty("listen_source");
+  });
 });
 
 describe("DemoSessionService in-memory editing", () => {
