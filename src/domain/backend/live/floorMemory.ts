@@ -28,22 +28,27 @@ export interface FloorSlotEntry {
   contentId: string | null;
 }
 
+/** Returns the text name. */
 function textName(value: unknown): value is string {
   return typeof value === "string" && value.length > 0 && value.length <= NAME_LIMIT && !value.includes("\0");
 }
 
+/** Returns the slot value. */
 function slotValue(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 127;
 }
 
+/** Returns the favorite name. */
 function favoriteName(value: unknown): value is string {
   return typeof value === "string" && value.length > 0 && value.length <= 64 && !value.includes("\0");
 }
 
+/** Implements the `favoriteSlot` helper in the floor memory module. */
 function favoriteSlot(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 128;
 }
 
+/** Returns the side value. */
 function sideValue(category: unknown, value: unknown): boolean {
   return (
     typeof category === "string" &&
@@ -57,6 +62,7 @@ function sideValue(category: unknown, value: unknown): boolean {
   );
 }
 
+/** Implements the `validLook` helper in the floor memory module. */
 export function validLook(value: unknown): value is { slot: number; group: number; icon: string } {
   return (
     isRecord(value) &&
@@ -70,6 +76,7 @@ export function validLook(value: unknown): value is { slot: number; group: numbe
   );
 }
 
+/** Implements the `presetUsage` helper in the floor memory module. */
 export function presetUsage(value: unknown): FloorPresetUsage | null {
   if (!isRecord(value)) return null;
   const { setlist, preset, name, slots } = value;
@@ -85,6 +92,7 @@ export function presetUsage(value: unknown): FloorPresetUsage | null {
   };
 }
 
+/** Implements the `previewRecord` helper in the floor memory module. */
 export function previewRecord(value: unknown): FloorPreview | null {
   if (!isRecord(value)) return null;
   const { dsp, block, originalSlot, name } = value;
@@ -94,6 +102,7 @@ export function previewRecord(value: unknown): FloorPreview | null {
   return { dsp, block, originalSlot, name };
 }
 
+/** Implements the `validSlotEntry` helper in the floor memory module. */
 function validSlotEntry(slot: unknown, entry: unknown): entry is FloorSlotEntry {
   if (!slotValue(slot) || !isRecord(entry) || !textName(entry.name)) return false;
   return (
@@ -103,6 +112,7 @@ function validSlotEntry(slot: unknown, entry: unknown): entry is FloorSlotEntry 
   );
 }
 
+/** Implements the `previewEqual` helper in the floor memory module. */
 function previewEqual(left: FloorPreview | null, right: FloorPreview | null): boolean {
   if (left === null || right === null) return left === right;
   return (
@@ -113,6 +123,7 @@ function previewEqual(left: FloorPreview | null, right: FloorPreview | null): bo
   );
 }
 
+/** Implements the `today` helper in the floor memory module. */
 function today(): string {
   return new Date().toISOString().slice(0, 10);
 }
@@ -126,6 +137,7 @@ export class FloorMemoryModel {
   private readonly lookValues = new Map<string, { slot: number; group: number; icon: string }>();
   private readonly previewNames = new Map<string, string>();
 
+  /** Initializes the FloorMemoryModel instance and its dependencies. */
   constructor(data?: unknown) {
     if (!isRecord(data)) return;
     this.previewValue = previewRecord(data.preview);
@@ -136,6 +148,7 @@ export class FloorMemoryModel {
     this.loadPreviewNames(data.previewNames);
   }
 
+  /** Loads the picker sides. */
   private loadPickerSides(raw: unknown): void {
     if (!isRecord(raw)) return;
     for (const [key, value] of Object.entries(raw)) {
@@ -143,6 +156,7 @@ export class FloorMemoryModel {
     }
   }
 
+  /** Loads the favorites. */
   private loadFavorites(slots: unknown, looks: unknown): void {
     this.loadFavoriteSlots(slots);
     if (!isRecord(looks)) return;
@@ -151,6 +165,7 @@ export class FloorMemoryModel {
     }
   }
 
+  /** Loads the favorite slots. */
   private loadFavoriteSlots(raw: unknown): void {
     if (!isRecord(raw)) return;
     for (const [name, slot] of Object.entries(raw)) {
@@ -158,6 +173,7 @@ export class FloorMemoryModel {
     }
   }
 
+  /** Loads the preview names. */
   private loadPreviewNames(raw: unknown): void {
     if (!isRecord(raw)) return;
     for (const [name, when] of Object.entries(raw).slice(-PREVIEWS)) {
@@ -167,6 +183,7 @@ export class FloorMemoryModel {
     }
   }
 
+  /** Loads the slots. */
   private loadSlots(raw: unknown): void {
     if (!isRecord(raw)) return;
     for (const [key, entry] of Object.entries(raw)) {
@@ -176,6 +193,7 @@ export class FloorMemoryModel {
     }
   }
 
+  /** Loads the presets. */
   private loadPresets(raw: unknown): void {
     if (!isRecord(raw)) return;
     for (const entry of Object.values(raw)) {
@@ -186,38 +204,46 @@ export class FloorMemoryModel {
     }
   }
 
+  /** Implements the `preview` helper in the floor memory module. */
   preview(): FloorPreview | null {
     return this.previewValue ? { ...this.previewValue } : null;
   }
 
+  /** Implements the `slots` helper in the floor memory module. */
   slots(): [number, string, string | null][] {
     return [...this.slotValues.entries()]
       .sort(([left], [right]) => left - right)
       .map(([slot, entry]) => [slot, entry.name, entry.contentId]);
   }
 
+  /** Implements the `sides` helper in the floor memory module. */
   sides(): Record<string, number> {
     return Object.fromEntries(this.sideValues);
   }
 
+  /** Implements the `favorites` helper in the floor memory module. */
   favorites(): Record<string, number> {
     return Object.fromEntries(this.favoriteValues);
   }
 
+  /** Implements the `looks` helper in the floor memory module. */
   looks(): Record<string, { slot: number; group: number; icon: string }> {
     return Object.fromEntries(this.lookValues);
   }
 
+  /** Implements the `previews` helper in the floor memory module. */
   previews(): Record<string, string> {
     return Object.fromEntries(this.previewNames);
   }
 
+  /** Implements the `presets` helper in the floor memory module. */
   presets(): [number, number, string, number[] | null][] {
     return [...this.presetValues.values()]
       .sort((left, right) => left.setlist - right.setlist || left.preset - right.preset)
       .map((entry) => [entry.setlist, entry.preset, entry.name, entry.slots]);
   }
 
+  /** Implements the `ownPreview` helper in the floor memory module. */
   private ownPreview(name: unknown): boolean {
     if (!textName(name) || name.length > 64 || this.previewNames.has(name)) return false;
     this.previewNames.set(name, today());
@@ -229,6 +255,7 @@ export class FloorMemoryModel {
     return true;
   }
 
+  /** Implements the `receive` helper in the floor memory module. */
   receive(payload: unknown): boolean {
     if (!isRecord(payload)) return false;
     switch (payload.type) {
@@ -252,6 +279,7 @@ export class FloorMemoryModel {
     }
   }
 
+  /** Implements the `receivePickerSide` helper in the floor memory module. */
   private receivePickerSide(payload: Record<string, unknown>): boolean {
     if (sideValue(payload.category, payload.value)) {
       this.sideValues.set(payload.category as string, payload.value as number);
@@ -259,6 +287,7 @@ export class FloorMemoryModel {
     return true;
   }
 
+  /** Implements the `receiveFavoriteSlot` helper in the floor memory module. */
   private receiveFavoriteSlot(payload: Record<string, unknown>): boolean {
     const { name, slot } = payload;
     if (favoriteName(name) && (slot === null || favoriteSlot(slot))) {
@@ -272,6 +301,7 @@ export class FloorMemoryModel {
     return true;
   }
 
+  /** Implements the `receiveFavoriteLook` helper in the floor memory module. */
   private receiveFavoriteLook(payload: Record<string, unknown>): boolean {
     const { name, look } = payload;
     if (favoriteName(name) && validLook(look) && this.favoriteValues.has(name)) {
@@ -280,6 +310,7 @@ export class FloorMemoryModel {
     return true;
   }
 
+  /** Implements the `receivePresetUsage` helper in the floor memory module. */
   private receivePresetUsage(payload: Record<string, unknown>): boolean {
     const record = presetUsage(payload);
     if (record) {
@@ -289,6 +320,7 @@ export class FloorMemoryModel {
     return true;
   }
 
+  /** Implements the `receivePreview` helper in the floor memory module. */
   private receivePreview(payload: Record<string, unknown>): boolean {
     const record = previewRecord(payload.state);
     const owned = record !== null && this.ownPreview(record.name);
@@ -297,6 +329,7 @@ export class FloorMemoryModel {
     return true;
   }
 
+  /** Implements the `receiveSlotMemory` helper in the floor memory module. */
   private receiveSlotMemory(payload: Record<string, unknown>): boolean {
     if (!slotValue(payload.slot)) return true;
     if (payload.forget === true) {

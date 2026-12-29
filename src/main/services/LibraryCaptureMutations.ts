@@ -46,6 +46,7 @@ export class LibraryCaptureMutations {
   private readonly isKnownIcon: (identity: string) => boolean;
   private readonly now: () => Date;
 
+  /** Initializes the LibraryCaptureMutations instance and its dependencies. */
   constructor(options: LibraryCaptureMutationOptions) {
     this.files = options.files;
     this.pictures = options.pictures;
@@ -56,10 +57,12 @@ export class LibraryCaptureMutations {
     this.now = options.now;
   }
 
+  /** Implements the `add` operation. */
   add(capturePath: string, options: AddCaptureOptions = {}): { identity: string; isNew: boolean } {
     return this.addData(readFileSync(capturePath), basename(capturePath), options);
   }
 
+  /** Adds the data. */
   addData(data: Uint8Array, fileName: string, options: AddCaptureOptions = {}): { identity: string; isNew: boolean } {
     const identity = sha256(data);
     const entries = this.readCatalog(true);
@@ -80,6 +83,7 @@ export class LibraryCaptureMutations {
     return { identity, isNew };
   }
 
+  /** Implements the `update` operation. */
   update(identity: string, change: { gear?: string | null; name?: string | null }): void {
     const entries = this.readCatalog(true);
     updateCaptureEntry(entries, identity, change);
@@ -87,6 +91,7 @@ export class LibraryCaptureMutations {
     this.changed();
   }
 
+  /** Resets the gear. */
   resetGear(identity: string): void {
     const entries = this.readCatalog(true);
     resetGearEntry(entries, identity);
@@ -94,6 +99,7 @@ export class LibraryCaptureMutations {
     this.changed();
   }
 
+  /** Sets the instrument. */
   setInstrument(identity: string, instrument: string | null | undefined): void {
     const entries = this.readCatalog(true);
     setInstrumentEntry(entries, identity, instrument);
@@ -101,6 +107,7 @@ export class LibraryCaptureMutations {
     this.changed();
   }
 
+  /** Sets the icon. */
   setIcon(identity: string, icon: string | null | undefined): void {
     if (icon && !this.isKnownIcon(icon) && !this.pictures.has(icon)) throw new Error(`Unknown icon: ${icon}`);
     const entries = this.readCatalog(true);
@@ -109,10 +116,12 @@ export class LibraryCaptureMutations {
     this.changed();
   }
 
+  /** Adds the picture. */
   addPicture(data: Uint8Array): string {
     return this.pictures.add(data);
   }
 
+  /** Removes the picture. */
   removePicture(identity: string): number {
     if (!UPLOADED_PATTERN.test(identity)) throw new Error("Only uploaded icons can be deleted.");
     const entries = this.readCatalog(true);
@@ -128,10 +137,12 @@ export class LibraryCaptureMutations {
     return users;
   }
 
+  /** Implements the `uploadedPictures` helper in the library capture mutations module. */
   uploadedPictures(): string[] {
     return this.pictures.list();
   }
 
+  /** Removes the version files. */
   private removeVersionFiles(identity: string, entry: CatalogEntry): void {
     if (!isRecord(entry.versions)) return;
     for (const key of Object.keys(entry.versions)) {

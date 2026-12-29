@@ -11,6 +11,7 @@ import type { ServerMessage } from "../../shared/protocol/messages";
 import { LIGHT_STEPS, STANDARD_STEPS, cancelledError, errorText, jobFields, unlinkQuiet } from "./LiveOptimizeShared";
 import type { LiveVersionJobs } from "./LiveVersionJobs";
 
+/** Implements the `launchLightJob` helper in the live light job module. */
 export function launchLightJob(
   jobs: LiveVersionJobs,
   identity: string,
@@ -46,6 +47,7 @@ export function launchLightJob(
   return [];
 }
 
+/** Runs the light job. */
 async function runLightJob(
   jobs: LiveVersionJobs,
   processor: INamProcessor,
@@ -71,6 +73,7 @@ async function runLightJob(
         layers: Number(layers),
         steps,
       },
+      // Reports light-model optimization progress to the job tracker.
       { jobId, onProgress: (progress) => onLightProgress(jobs, progress, identity, key) },
     );
     keepLight(jobs, identity, layers, key, output, result);
@@ -81,6 +84,7 @@ async function runLightJob(
   }
 }
 
+/** Handles the light progress event. */
 function onLightProgress(jobs: LiveVersionJobs, progress: NamJobProgress, identity: string, key: string): void {
   if (jobs.closed) return;
   const state: Record<string, unknown> = {
@@ -94,6 +98,7 @@ function onLightProgress(jobs: LiveVersionJobs, progress: NamJobProgress, identi
   jobs.notify();
 }
 
+/** Implements the `failLight` helper in the live light job module. */
 function failLight(
   jobs: LiveVersionJobs,
   identity: string,
@@ -115,6 +120,7 @@ function failLight(
   jobs.notify();
 }
 
+/** Implements the `keepLight` helper in the live light job module. */
 function keepLight(
   jobs: LiveVersionJobs,
   identity: string,
@@ -143,6 +149,7 @@ function keepLight(
   commitLight(jobs, identity, versionKey, output, result, state);
 }
 
+/** Commits the light. */
 function commitLight(
   jobs: LiveVersionJobs,
   identity: string,

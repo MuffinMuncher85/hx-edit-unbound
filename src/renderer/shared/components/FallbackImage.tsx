@@ -1,3 +1,5 @@
+// Image component that tries fallback URLs in order and hides itself when no source loads.
+
 import { useEffect, useState } from "react";
 import type { ImgHTMLAttributes } from "react";
 
@@ -8,6 +10,7 @@ export interface FallbackImageProps extends Omit<ImgHTMLAttributes<HTMLImageElem
   small?: boolean;
 }
 
+/** Implements the `FallbackImage` helper in the fallback image module. */
 export default function FallbackImage({ urls = [], small = false, alt = "", ...props }: FallbackImageProps) {
   const key = (urls || []).join("|");
   const list = small ? [...(urls || [])].reverse() : urls || [];

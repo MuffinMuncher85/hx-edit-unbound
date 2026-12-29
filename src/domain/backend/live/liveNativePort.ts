@@ -50,10 +50,12 @@ interface HlxRead {
   sections: WireMap;
 }
 
+/** Returns the error text. */
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** Implements the `catalogFor` helper in the live native port module. */
 function catalogFor(options: LiveNativePortOptions): Catalog {
   if (options.catalog) return options.catalog;
   try {
@@ -72,11 +74,14 @@ export function createLiveNativePort(options: LiveNativePortOptions): LiveNative
   const planner = options.plan ?? planHlx;
   const exporter = options.exportDocument ?? exportHlx;
   return {
+    /** Imports the native. */
     importNative: (data, filename, host) => importNative(options, planner, data, filename, host),
+    /** Exports the native. */
     exportNative: (_suffix, host) => exportNative(options, exporter, host),
   };
 }
 
+/** Imports the native. */
 function importNative(
   options: LiveNativePortOptions,
   planner: HlxPlanner,
@@ -96,6 +101,7 @@ function importNative(
   return applyPlan(host, checked.steps, checked.warnings);
 }
 
+/** Applies the plan. */
 function applyPlan(host: LiveNativeHost, steps: HlxPlanStep[], warnings: string[]): ServerMessage[] {
   const original = host.blob;
   const expected = new Map<number, AppliedParam[]>();
@@ -113,6 +119,7 @@ function applyPlan(host: LiveNativeHost, steps: HlxPlanStep[], warnings: string[
   }
 }
 
+/** Clears the blocks. */
 function clearBlocks(host: LiveNativeHost, original: Uint8Array): void {
   const { sections } = decode(original);
   for (const dsp of SECTION_DSP) {
@@ -122,6 +129,7 @@ function clearBlocks(host: LiveNativeHost, original: Uint8Array): void {
   }
 }
 
+/** Applies the steps. */
 function applySteps(
   host: LiveNativeHost,
   steps: HlxPlanStep[],
@@ -132,6 +140,7 @@ function applySteps(
   for (const step of steps) applyStep(host, step, sections, expected, warnings);
 }
 
+/** Applies the step. */
 function applyStep(
   host: LiveNativeHost,
   step: HlxPlanStep,
@@ -155,6 +164,7 @@ function applyStep(
   expected.set(step.block, applied);
 }
 
+/** Waits the for HLX. */
 function waitForHlx(host: LiveNativeHost, steps: HlxPlanStep[], ready: (sections: WireMap) => boolean): HlxRead {
   const deadline = host.clock.nowSeconds() + WAIT_SECONDS;
   for (;;) {
@@ -168,6 +178,7 @@ function waitForHlx(host: LiveNativeHost, steps: HlxPlanStep[], ready: (sections
   }
 }
 
+/** Implements the `matchingRead` helper in the live native port module. */
 function matchingRead(blob: Uint8Array, steps: HlxPlanStep[], ready: (sections: WireMap) => boolean): HlxRead | null {
   try {
     const { sections } = decode(blob);
@@ -178,6 +189,7 @@ function matchingRead(blob: Uint8Array, steps: HlxPlanStep[], ready: (sections: 
   }
 }
 
+/** Checks whether two values refer to the same model. */
 function sameModel(sections: WireMap, step: HlxPlanStep): boolean {
   const entry = slotEntry(sections, step.block);
   if (!isBlock(entry) || blockModel(entry) !== step.model) return false;
@@ -188,11 +200,13 @@ function sameModel(sections: WireMap, step: HlxPlanStep): boolean {
   return ref.get(K_MODEL_CAB) === (step.paired === null ? -1 : step.paired);
 }
 
+/** Implements the `slotEntry` helper in the live native port module. */
 function slotEntry(sections: WireMap, block: number): WireMap {
   const dsp = Math.floor(block / GRID_SIZE);
   return grid(sections, dsp)[block % GRID_SIZE] as WireMap;
 }
 
+/** Implements the `valuesMatch` helper in the live native port module. */
 function valuesMatch(sections: WireMap, steps: HlxPlanStep[], expected: Map<number, AppliedParam[]>): boolean {
   for (const step of steps) {
     const entry = slotEntry(sections, step.block);
@@ -204,6 +218,7 @@ function valuesMatch(sections: WireMap, steps: HlxPlanStep[], expected: Map<numb
   return true;
 }
 
+/** Implements the `valueMatches` helper in the live native port module. */
 function valueMatches(found: unknown, applied: AppliedParam): boolean {
   if (applied.kind === "bool") return Boolean(found) === applied.value;
   if (applied.kind === "int") return toInt(found) === applied.value;
@@ -211,18 +226,21 @@ function valueMatches(found: unknown, applied: AppliedParam): boolean {
   return Math.abs(toNumber(found) - wanted) <= PARAM_EPSILON;
 }
 
+/** Converts the value to int. */
 function toInt(found: unknown): number {
   if (typeof found === "boolean") return found ? 1 : 0;
   if (typeof found === "number") return Math.trunc(found);
   throw new Error("the unit returned a non-numeric .hlx parameter value");
 }
 
+/** Converts the value to number. */
 function toNumber(found: unknown): number {
   if (typeof found === "number") return found;
   if (typeof found === "boolean") return found ? 1 : 0;
   throw new Error("the unit returned a non-numeric .hlx parameter value");
 }
 
+/** Returns the HLX param value. */
 function hlxParamValue(value: unknown, kind: ParamKind): boolean | number {
   if (typeof value === "boolean" || typeof value !== "number" || !Number.isFinite(value)) {
     throw new Error("the .hlx plan has a non-numeric parameter value");
@@ -232,6 +250,7 @@ function hlxParamValue(value: unknown, kind: ParamKind): boolean | number {
   return value;
 }
 
+/** Implements the `pythonRound` helper in the live native port module. */
 function pythonRound(value: number): number {
   const lower = Math.floor(value);
   const fraction = value - lower;
@@ -240,6 +259,7 @@ function pythonRound(value: number): number {
   return lower % 2 === 0 ? lower : lower + 1;
 }
 
+/** Implements the `finishImport` helper in the live native port module. */
 function finishImport(host: LiveNativeHost, blob: Uint8Array, warnings: string[]): ServerMessage[] {
   const messages = host.adoptNativeResult(blob);
   let note = "The .hlx chain was applied as edit steps.";
@@ -250,6 +270,7 @@ function finishImport(host: LiveNativeHost, blob: Uint8Array, warnings: string[]
   return [...messages, ...notice(note)];
 }
 
+/** Restores the after failure. */
 function restoreAfterFailure(host: LiveNativeHost, original: Uint8Array, error: unknown): ServerMessage[] {
   try {
     host.editor.setEditBuffer(original, 0.5);
@@ -263,6 +284,7 @@ function restoreAfterFailure(host: LiveNativeHost, original: Uint8Array, error: 
   return notice(`The unit did not take the .hlx edit; the previous edit buffer was restored: ${errorText(error)}`);
 }
 
+/** Exports the native. */
 function exportNative(
   options: LiveNativePortOptions,
   exporter: HlxExporter,

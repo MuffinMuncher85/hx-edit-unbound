@@ -14,6 +14,7 @@ import {
 export class UsbHardwareError extends Error {
   readonly code: string;
 
+  /** Initializes the UsbHardwareError instance and its dependencies. */
   constructor(code: string, message: string) {
     super(message);
     this.name = "UsbHardwareError";
@@ -26,6 +27,7 @@ interface PendingRequest {
   reject: (error: Error) => void;
 }
 
+/** Returns the default worker path. */
 function defaultWorkerPath(): string {
   return join(__dirname, "..", "workers", "usb-hardware.worker.js");
 }
@@ -35,8 +37,10 @@ export class UsbHardwareService {
   private readonly pending = new Map<number, PendingRequest>();
   private nextId = 1;
 
+  /** Initializes the UsbHardwareService instance and its dependencies. */
   constructor(private readonly workerPath = defaultWorkerPath()) {}
 
+  /** Ensures the worker. */
   private ensureWorker(): Worker {
     if (this.worker !== null) return this.worker;
     const worker = new Worker(this.workerPath);
@@ -50,6 +54,7 @@ export class UsbHardwareService {
     return worker;
   }
 
+  /** Handles the message event. */
   private onMessage(raw: unknown): void {
     if (!isUsbWorkerResponse(raw)) return;
     const pending = this.pending.get(raw.id);
@@ -58,11 +63,13 @@ export class UsbHardwareService {
     pending.resolve(raw);
   }
 
+  /** Implements the `failAll` helper in the USB hardware service module. */
   private failAll(error: Error): void {
     for (const pending of this.pending.values()) pending.reject(error);
     this.pending.clear();
   }
 
+  /** Implements the `request` helper in the USB hardware service module. */
   private request(method: "devices" | "detect"): Promise<UsbWorkerResponse> {
     const id = this.nextId++;
     const request: UsbWorkerRequest = method === "devices" ? { id, method } : { id, method };
@@ -77,6 +84,7 @@ export class UsbHardwareService {
     });
   }
 
+  /** Implements the `devices` helper in the USB hardware service module. */
   async devices(): Promise<UsbDeviceInfo[]> {
     const response = await this.request("devices");
     if (!response.ok) throw new UsbHardwareError(response.error.code, response.error.message);
@@ -85,6 +93,7 @@ export class UsbHardwareService {
     return response.devices;
   }
 
+  /** Implements the `detect` operation. */
   async detect(): Promise<UsbDeviceInfo | null> {
     const response = await this.request("detect");
     if (!response.ok) throw new UsbHardwareError(response.error.code, response.error.message);
@@ -93,6 +102,7 @@ export class UsbHardwareService {
     return response.device;
   }
 
+  /** Implements the `dispose` helper in the USB hardware service module. */
   async dispose(): Promise<void> {
     const worker = this.worker;
     this.worker = null;

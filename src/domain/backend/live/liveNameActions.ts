@@ -5,10 +5,12 @@ import { isRecord } from "../catalog/catalogRecord";
 import { setSnapshotName } from "../helix/helixSnapshots";
 import type { LiveHost, LivePresetRename } from "./liveTypes";
 
+/** Returns the error text. */
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** Implements the `printable` helper in the live name actions module. */
 function printable(name: string): boolean {
   for (let index = 0; index < name.length; index++) {
     const code = name.charCodeAt(index);
@@ -17,6 +19,7 @@ function printable(name: string): boolean {
   return true;
 }
 
+/** Implements the `renameAction` helper in the live name actions module. */
 export function renameAction(host: LiveHost, value: unknown): ServerMessage[] {
   if (!isRecord(value)) return host.notice("Invalid rename.");
   if (value.what === "preset") return renameStoredPreset(host, value);
@@ -24,6 +27,7 @@ export function renameAction(host: LiveHost, value: unknown): ServerMessage[] {
   return renameSnapshot(host, value);
 }
 
+/** Implements the `renameSnapshot` helper in the live name actions module. */
 function renameSnapshot(host: LiveHost, value: Record<string, unknown>): ServerMessage[] {
   const index = value.index;
   const name = value.name;
@@ -54,6 +58,7 @@ function renameSnapshot(host: LiveHost, value: Record<string, unknown>): ServerM
   return host.messages();
 }
 
+/** Implements the `validPresetRename` helper in the live name actions module. */
 function validPresetRename(value: Record<string, unknown>): boolean {
   const setlist = value.setlist;
   const number = value.number;
@@ -75,6 +80,7 @@ function validPresetRename(value: Record<string, unknown>): boolean {
   );
 }
 
+/** Implements the `renameStoredPreset` helper in the live name actions module. */
 function renameStoredPreset(host: LiveHost, value: Record<string, unknown>): ServerMessage[] {
   if (!validPresetRename(value)) return host.notice("Invalid preset name.");
   const setlist = value.setlist as number;
@@ -94,12 +100,14 @@ function renameStoredPreset(host: LiveHost, value: Record<string, unknown>): Ser
   return host.messages();
 }
 
+/** Implements the `failAttempt` helper in the live name actions module. */
 function failAttempt(host: LiveHost, attempt: LivePresetRename, error: string): void {
   attempt.state = "failed";
   attempt.error = error;
   host.state.presetRename = { ...attempt };
 }
 
+/** Implements the `confirmRename` helper in the live name actions module. */
 function confirmRename(host: LiveHost, attempt: LivePresetRename): string[] | null {
   const deadline = host.clock.nowSeconds() + 3.0;
   let names: string[] | null = null;
@@ -122,6 +130,7 @@ function confirmRename(host: LiveHost, attempt: LivePresetRename): string[] | nu
   }
 }
 
+/** Applies the confirmed rename. */
 function applyConfirmedRename(host: LiveHost, attempt: LivePresetRename, names: string[] | null): void {
   const currentSetlist = host.currentPreset.setlist;
   const currentNumber = host.currentPreset.preset;

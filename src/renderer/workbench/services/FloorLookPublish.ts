@@ -3,6 +3,7 @@
 import type { FloorLookContext } from "./FloorLookContext";
 import { kindFor, presetKey } from "./FloorLookQueries";
 
+/** Implements the `followLookBlock` helper in the floor look publish module. */
 export function followLookBlock(ctx: FloorLookContext): void {
   const now = ctx.deps.blockFacts.current();
   const at = now ? now.dsp + ":" + now.id + ":" + now.model : "";
@@ -13,6 +14,7 @@ export function followLookBlock(ctx: FloorLookContext): void {
   if (now && ctx.deps.blockFacts.isChain(now) && ctx.deps.server.look) ctx.state.kind = kindFor(ctx, now);
 }
 
+/** Returns the look publish key. */
 export function lookPublishKey(ctx: FloorLookContext, full: boolean, half: boolean): string {
   const state = ctx.deps.server.state;
   if (!state) return "";

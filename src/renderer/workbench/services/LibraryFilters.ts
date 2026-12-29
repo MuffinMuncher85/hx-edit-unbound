@@ -34,6 +34,7 @@ export interface LibraryFilterPatch {
   checked?: number[];
 }
 
+/** Creates the library filters. */
 export function createLibraryFilters(): LibraryFilterState {
   return {
     tab: "captures",
@@ -53,6 +54,7 @@ export function createLibraryFilters(): LibraryFilterState {
   };
 }
 
+/** Applies the library filter. */
 export function applyLibraryFilter(state: LibraryFilterState, patch: LibraryFilterPatch | null | undefined): void {
   if (!patch) return;
   if (patch.tab !== undefined) state.tab = patch.tab;
@@ -78,11 +80,13 @@ export function applyLibraryFilter(state: LibraryFilterState, patch: LibraryFilt
   }
 }
 
+/** Implements the `allLibraryRows` helper in the library filters module. */
 export function allLibraryRows(library: unknown): LibraryRow[] {
   const rows = (library as { rows?: LibraryRow[] } | null)?.rows;
   return Array.isArray(rows) ? rows : [];
 }
 
+/** Implements the `libraryRows` helper in the library filters module. */
 export function libraryRows(all: LibraryRow[], filters: LibraryFilterState): LibraryRow[] {
   const rows = all.filter(
     (row) =>
@@ -91,23 +95,29 @@ export function libraryRows(all: LibraryRow[], filters: LibraryFilterState): Lib
       (!filters.instrument || row.instrument === filters.instrument || row.instrument === "any") &&
       (!filters.query || String(row.name).toLowerCase().includes(filters.query)),
   );
+  /** Returns the by name. */
   const byName = (a: LibraryRow, b: LibraryRow): number => String(a.name || "").localeCompare(String(b.name || ""));
   const sorters: Record<string, (a: LibraryRow, b: LibraryRow) => number> = {
+    /** Implements the `newest` helper in the library filters module. */
     newest: (a, b) => String(b.added).localeCompare(String(a.added)) || byName(a, b),
     name: byName,
+    /** Implements the `kind` helper in the library filters module. */
     kind: (a, b) => String(a.gearLabel).localeCompare(String(b.gearLabel)) || byName(a, b),
+    /** Implements the `slot` helper in the library filters module. */
     slot: (a, b) => ((a.irSlots || [])[0] || 999) - ((b.irSlots || [])[0] || 999) || byName(a, b),
   };
   const sorter = sorters[filters.sort] || sorters["newest"];
   return rows.sort(sorter as (a: LibraryRow, b: LibraryRow) => number);
 }
 
+/** Implements the `pruneChecked` helper in the library filters module. */
 export function pruneChecked(filters: LibraryFilterState, facts: LibrarySlotFact[]): void {
   for (const slot of [...filters.slotChecked]) {
     if (!facts.some((row) => row.slot === slot && !row.here)) filters.slotChecked.delete(slot);
   }
 }
 
+/** Handles the floor event. */
 function onFloor(row: LibraryRow): boolean {
   return (row.irSlots || []).length > 0;
 }

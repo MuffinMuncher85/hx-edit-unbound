@@ -13,10 +13,12 @@ const UNDO_FILE = "live-level-undo.json";
 export class LevelUndoStore {
   readonly file: string;
 
+  /** Initializes the LevelUndoStore instance and its dependencies. */
   constructor(folder: string) {
     this.file = path.join(folder, UNDO_FILE);
   }
 
+  /** Implements the `load` operation. */
   load(): LevelUndoRecord | null {
     try {
       return normalizeUndoRecord(JSON.parse(readFileSync(this.file, "utf8")));
@@ -25,6 +27,7 @@ export class LevelUndoStore {
     }
   }
 
+  /** Implements the `save` operation. */
   async save(record: LevelUndoRecord | null): Promise<void> {
     if (!record) {
       await rm(this.file, { force: true }).catch(() => undefined);

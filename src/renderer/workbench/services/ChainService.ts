@@ -75,18 +75,22 @@ export class ChainService {
   private pendingTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly deps: ChainServiceDeps;
 
+  /** Initializes the ChainService instance and its dependencies. */
   constructor(deps: ChainServiceDeps) {
     this.deps = deps;
   }
 
+  /** Implements the `invalidate` helper in the chain service module. */
   invalidate(): void {
     this.shownChain = "";
   }
 
+  /** Returns the tile top value. */
   get tileTop(): number {
     return this.sizes.TILE_TOP;
   }
 
+  /** Implements the `ask` helper in the chain service module. */
   ask(action: string, value: ChainAskValue): void {
     const state = this.deps.server.state;
     const block =
@@ -103,6 +107,7 @@ export class ChainService {
     if (this.deps.server.catalog && this.deps.server.state) this.publish(true);
   }
 
+  /** Implements the `shownBlocks` helper in the chain service module. */
   shownBlocks(): ChainBlock[] {
     const state = this.deps.server.state;
     if (!state) return [];
@@ -112,6 +117,7 @@ export class ChainService {
     return view.blocks as unknown as ChainBlock[];
   }
 
+  /** Implements the `publish` operation. */
   publish(force?: boolean): void {
     const server = this.deps.server;
     if (!server.catalog || !server.state) return;
@@ -170,6 +176,7 @@ export class ChainService {
     });
   }
 
+  /** Checks the `fitsOn` condition. */
   fitsOn(block: Block, path: number): boolean {
     if (path === block.dsp) return true;
     const view = (this.deps.server.dsp && this.deps.server.dsp[path]) as { used?: number; budget?: number } | undefined;
@@ -180,10 +187,12 @@ export class ChainService {
     return !view || typeof view.used !== "number" || !Number.isFinite(cost) || view.used + cost <= (view.budget ?? 0);
   }
 
+  /** Splits the format. */
   splitFormat(split: Block): (key: string, value: unknown) => string {
     return chainSplitFormat(this.deps, split);
   }
 
+  /** Implements the `chainSizes` helper in the chain service module. */
   private chainSizes(paths: ChainPath[]): ChainSizes {
     const s =
       this.deps.getLayout() === "stage"

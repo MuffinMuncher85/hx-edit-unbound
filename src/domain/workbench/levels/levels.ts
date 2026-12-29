@@ -25,18 +25,23 @@ export interface LevelChoice {
   skipped?: number[];
 }
 
+/** Implements the `workbenchRound1` helper in the levels module. */
 export const workbenchRound1 = (v: number): number => Math.round(v * 10) / 10 + 0;
 
+/** Returns the workbench level key. */
 export const workbenchLevelKey = (row: LevelRow): string =>
   [row.setlist ?? "", row.preset, row.name || "", row.snapshot].join(":");
 
+/** Implements the `workbenchLevelOffset` helper in the levels module. */
 export function workbenchLevelOffset(choice: LevelChoice, row: LevelRow): number {
   const kept = (choice.offsets || {})[workbenchLevelKey(row)];
   return Number(kept && kept.dB) || 0;
 }
 
+/** Implements the `workbenchLevelTarget` helper in the levels module. */
 export function workbenchLevelTarget(rows: LevelRow[], choice: LevelChoice): { value: number | null; why: string } {
   const metric = choice.metric === "peak" ? "peak" : "lufs";
+  /** Implements the `count` operation. */
   const count = (row: LevelRow): number => (row.snapshots || [row.snapshot]).length;
   if (choice.target === "custom") return customTarget(choice);
   if (typeof choice.target === "string" && choice.target.startsWith("preset:")) {
@@ -46,6 +51,7 @@ export function workbenchLevelTarget(rows: LevelRow[], choice: LevelChoice): { v
   return medianTarget(rows, choice, metric);
 }
 
+/** Implements the `customTarget` helper in the levels module. */
 function customTarget(choice: LevelChoice): { value: number | null; why: string } {
   const typed = Number(choice.custom);
   return choice.custom !== null && choice.custom !== "" && Number.isFinite(typed)
@@ -53,6 +59,7 @@ function customTarget(choice: LevelChoice): { value: number | null; why: string 
     : { value: null, why: "type a level" };
 }
 
+/** Returns the preset target value. */
 function presetTargetValue(
   rows: LevelRow[],
   choice: LevelChoice,
@@ -69,6 +76,7 @@ function presetTargetValue(
   };
 }
 
+/** Implements the `medianTarget` helper in the levels module. */
 function medianTarget(
   rows: LevelRow[],
   choice: LevelChoice,
@@ -95,6 +103,7 @@ export interface LevelPlanRow extends LevelRow {
   use: boolean;
 }
 
+/** Implements the `workbenchLevelPlan` helper in the levels module. */
 export function workbenchLevelPlan(rows: LevelRow[], choice: LevelChoice): LevelPlanRow[] {
   const metric = choice.metric === "peak" ? "peak" : "lufs";
   const target = workbenchLevelTarget(rows, choice).value;
@@ -102,6 +111,7 @@ export function workbenchLevelPlan(rows: LevelRow[], choice: LevelChoice): Level
   return rows.map((row) => planRow(row, choice, metric, target, skipped));
 }
 
+/** Implements the `planRow` helper in the levels module. */
 function planRow(
   row: LevelRow,
   choice: LevelChoice,
@@ -132,6 +142,7 @@ function planRow(
   };
 }
 
+/** Implements the `heldReason` helper in the levels module. */
 function heldReason(row: LevelRow, change: number | null): string {
   if (row.note) return row.note;
   if (!Number.isFinite(change)) return "not measured";
@@ -144,6 +155,7 @@ function heldReason(row: LevelRow, change: number | null): string {
   return "";
 }
 
+/** Implements the `workbenchLevelChanges` helper in the levels module. */
 export function workbenchLevelChanges(plan: readonly LevelPlanRow[]): Record<number, Record<string, number | null>> {
   const changes: Record<number, Record<string, number | null>> = {};
   for (const row of plan) {

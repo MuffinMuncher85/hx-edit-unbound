@@ -36,14 +36,18 @@ import type {
 } from "./liveTypes";
 
 const DEFAULT_CLOCK: LiveClock = {
+  /** Implements the `nowSeconds` helper in the live session service module. */
   nowSeconds: () => Date.now() / 1000,
+  /** Implements the `sleepSeconds` helper in the live session service module. */
   sleepSeconds: (seconds) => waitSeconds(seconds),
 };
 
+/** Returns the error text. */
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** Implements the `bytesEqual` helper in the live session service module. */
 function bytesEqual(left: Uint8Array, right: Uint8Array): boolean {
   if (left.length !== right.length) return false;
   return left.every((byte, index) => byte === right[index]);
@@ -69,6 +73,7 @@ export class LiveSessionService extends SessionBase implements LiveHost {
   readonly trace: (message: string) => void;
   private readonly modelName: string;
 
+  /** Initializes the LiveSessionService instance and its dependencies. */
   constructor(catalog: SessionCatalog, options: LiveSessionOptions) {
     super(catalog, options);
     this.editor = options.editor;
@@ -81,6 +86,7 @@ export class LiveSessionService extends SessionBase implements LiveHost {
     this.reload();
   }
 
+  /** Resolves the table. */
   private resolveTable(options: LiveSessionOptions): ReturnType<typeof symbolTable> {
     let identity: unknown = null;
     try {
@@ -91,6 +97,7 @@ export class LiveSessionService extends SessionBase implements LiveHost {
     return symbolTable(options.symbolEntries, identity);
   }
 
+  /** Implements the `reload` helper in the live session service module. */
   reload(): ServerMessage[] {
     this.looking = null;
     this.currentPreset = this.editor.current();
@@ -98,6 +105,7 @@ export class LiveSessionService extends SessionBase implements LiveHost {
     return this.messages();
   }
 
+  /** Implements the `adopt` helper in the live session service module. */
   adopt(blob: Uint8Array): void {
     this.ports.assignments?.forget?.();
     const decoded = decode(blob);
@@ -112,19 +120,23 @@ export class LiveSessionService extends SessionBase implements LiveHost {
     this.syncSelected();
   }
 
+  /** Synchronizes the selected. */
   override syncSelected(): void {
     super.syncSelected();
     this.ports.assignments?.applyToState?.();
   }
 
+  /** Implements the `deviceSnapshots` helper in the live session service module. */
   deviceSnapshots(blocks: SessionBlock[]): SnapshotValueRecord[] {
     return readDeviceSnapshots(this.models, this.sections, this.state.snapshots, blocks);
   }
 
+  /** Implements the `deviceBlocks` helper in the live session service module. */
   deviceBlocks(): SessionBlock[] {
     return readDeviceBlocks(this.models, this.sections);
   }
 
+  /** Commits the blob. */
   commitBlob(previous?: Uint8Array): void {
     const blob = encode(this.magic, this.sections, this.blob);
     this.editor.setEditBuffer(blob, 0.4);
@@ -139,11 +151,13 @@ export class LiveSessionService extends SessionBase implements LiveHost {
     this.state.redo = this.redoBlobs.length > 0;
   }
 
+  /** Implements the `refresh` helper in the live session service module. */
   refresh(): void {
     this.snapshotValues = this.deviceSnapshots(this.state.blocks);
     this.syncSelected();
   }
 
+  /** Applies the blob. */
   applyBlob(blob: Uint8Array): ServerMessage[] {
     this.editor.setEditBuffer(blob, 0.4);
     this.undoBlobs.length = 0;
@@ -153,6 +167,7 @@ export class LiveSessionService extends SessionBase implements LiveHost {
     return this.messages();
   }
 
+  /** Returns the device state. */
   private deviceState(): LivePresetState {
     const setlist = this.currentPreset.setlist;
     const names = this.editor.presetNames(setlist).filter((name) => name);
@@ -186,6 +201,7 @@ export class LiveSessionService extends SessionBase implements LiveHost {
     return state;
   }
 
+  /** Attaches the setlists. */
   private attachSetlists(state: LivePresetState): void {
     if (this.setlistNames === null) {
       try {
@@ -201,6 +217,7 @@ export class LiveSessionService extends SessionBase implements LiveHost {
     };
   }
 
+  /** Returns the boot messages. */
   override bootMessages(): ServerMessage[] {
     const messages = super
       .bootMessages()
@@ -210,15 +227,18 @@ export class LiveSessionService extends SessionBase implements LiveHost {
     return [...messages, ...(this.ports.library?.bootMessages?.() ?? []), ...(this.ports.bootMessages?.() ?? [])];
   }
 
+  /** Implements the `messages` helper in the live session service module. */
   override messages(): ServerMessage[] {
     this.state.topology = [topologyWord(this.sections, 0), topologyWord(this.sections, 1)];
     return [stateMessage(clone(this.state)), dspMessage(this.dspState())];
   }
 
+  /** Returns the library view. */
   override libraryView(): DemoLibraryView {
     return this.ports.library?.view?.() ?? super.libraryView();
   }
 
+  /** Implements the `changeLook` helper in the live session service module. */
   override changeLook(value: unknown): ServerMessage[] {
     const answer = super.changeLook(value);
     if (answer[0]?.type !== "look") return answer;
@@ -235,24 +255,29 @@ export class LiveSessionService extends SessionBase implements LiveHost {
     }
   }
 
+  /** Handles the request. */
   protected override handleRequest(request: unknown): ServerMessage[] | Promise<ServerMessage[]> {
     if (!isRecord(request) || typeof request.name !== "string") return this.notice("Invalid request.");
     const answer = liveAction(this, request.name, request.value);
     return answer === undefined ? super.handleRequest(request) : answer;
   }
 
+  /** Implements the `presetDocument` helper in the live session service module. */
   presetDocument(): LivePresetDocument {
     return presetDocument(this);
   }
 
+  /** Imports the document. */
   importDocument(document: unknown): ServerMessage[] {
     return importDocument(this, document);
   }
 
+  /** Implements the `nativeHost` helper in the live session service module. */
   private nativeHost(): LiveNativeHost {
     return liveNativeHost(this);
   }
 
+  /** Imports the native data. */
   importNativeData(data: Uint8Array, filename: string): ServerMessage[] | Promise<ServerMessage[]> {
     if (!filename.toLowerCase().endsWith(".hlx")) {
       return this.notice("The live session imports .hlx presets; .hls and .hlb containers remain in the demo.");
@@ -261,15 +286,18 @@ export class LiveSessionService extends SessionBase implements LiveHost {
     return this.ports.native.importNative(data, filename, this.nativeHost());
   }
 
+  /** Exports the native data. */
   async exportNativeData(suffix = ".hls"): Promise<[string, Uint8Array] | null> {
     if (!this.ports.native) return null;
     return this.ports.native.exportNative(suffix, this.nativeHost());
   }
 
+  /** Implements the `deviceStatus` helper in the live session service module. */
   deviceStatus(): LiveDeviceStatus {
     return readDeviceStatus(this, this.modelName);
   }
 
+  /** Implements the `close` operation. */
   close(): void {
     this.editor.port?.stopHeartbeat?.();
     try {
@@ -279,6 +307,7 @@ export class LiveSessionService extends SessionBase implements LiveHost {
     }
   }
 
+  /** Implements the `dispose` helper in the live session service module. */
   override dispose(): void {
     this.close();
     super.dispose();

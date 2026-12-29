@@ -28,6 +28,7 @@ export class DesktopLogger implements ILogger {
   private readonly stream: LogStream | undefined;
   private mirror: boolean;
 
+  /** Initializes the DesktopLogger instance and its dependencies. */
   constructor({ file, stream = process.stdout, now = () => new Date() }: DesktopLoggerOptions) {
     this.file = file;
     this.now = now;
@@ -39,6 +40,7 @@ export class DesktopLogger implements ILogger {
       });
   }
 
+  /** Implements the `log` helper in the desktop logger module. */
   log(line: string): string {
     const text = `[${this.now().toISOString()}] ${line}`;
     this.writeFile(text);
@@ -46,6 +48,7 @@ export class DesktopLogger implements ILogger {
     return text;
   }
 
+  /** Writes the file. */
   private writeFile(text: string): void {
     try {
       fs.mkdirSync(path.dirname(this.file), { recursive: true });
@@ -55,6 +58,7 @@ export class DesktopLogger implements ILogger {
     }
   }
 
+  /** Writes the mirror. */
   private writeMirror(text: string): void {
     if (!this.mirror || !this.stream) return;
     try {
@@ -66,6 +70,7 @@ export class DesktopLogger implements ILogger {
     }
   }
 
+  /** Stops the mirror. */
   private stopMirror(): void {
     this.mirror = false;
   }

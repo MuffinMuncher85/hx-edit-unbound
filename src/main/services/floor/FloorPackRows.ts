@@ -4,6 +4,7 @@ import type { FloorPackDownload } from "../../../domain/backend/live/floor/types
 import type { FloorInstalled, FloorStateOptions } from "./FloorState";
 import { record, type FloorComparison, type Packs } from "./FloorComparison";
 
+/** Implements the `pcCell` helper in the floor pack rows module. */
 function pcCell(variant: string, have: { installed: boolean; date?: string }, art: FloorPackDownload | null): Packs {
   const size = variant === "named" ? 246505714 : 246317851;
   if (art && art.variant === variant) {
@@ -20,6 +21,7 @@ function pcCell(variant: string, have: { installed: boolean; date?: string }, ar
   return have.installed ? { state: "installed", date: have.date ?? null, size } : { state: "not-downloaded", size };
 }
 
+/** Implements the `captureCell` helper in the floor pack rows module. */
 function captureCell(have: FloorInstalled["captures"], art: FloorPackDownload | null): Packs {
   const size = 35797418;
   if (art && art.variant === "captures") {
@@ -38,12 +40,14 @@ function captureCell(have: FloorInstalled["captures"], art: FloorPackDownload | 
     : { state: "not-downloaded", size };
 }
 
+/** Implements the `floorCell` helper in the floor pack rows module. */
 function floorCell(on: boolean, source: string, partial: boolean, extra: Packs = {}): Packs {
   if (source === "none") return { state: "unknown" };
   if (partial) return { state: "partial", stale: source === "record" };
   return { ...extra, state: on ? "on" : "not-on", stale: source === "record" };
 }
 
+/** Implements the `gearRow` helper in the floor pack rows module. */
 function gearRow(
   options: FloorStateOptions,
   variant: "named" | "plain",
@@ -65,6 +69,7 @@ function gearRow(
   };
 }
 
+/** Implements the `captureRow` helper in the floor pack rows module. */
 function captureRow(
   options: FloorStateOptions,
   side: { source: string; packs: Packs | null },
@@ -93,6 +98,7 @@ function captureRow(
   };
 }
 
+/** Implements the `scenesRow` helper in the floor pack rows module. */
 function scenesRow(options: FloorStateOptions, side: { source: string }, diff: FloorComparison): Packs {
   return {
     id: "scenes",
@@ -104,6 +110,7 @@ function scenesRow(options: FloorStateOptions, side: { source: string }, diff: F
   };
 }
 
+/** Implements the `rowsFor` helper in the floor pack rows module. */
 export function rowsFor(
   options: FloorStateOptions,
   side: { source: string; packs: Packs | null },

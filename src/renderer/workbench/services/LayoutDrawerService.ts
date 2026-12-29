@@ -25,8 +25,10 @@ export class LayoutDrawerService {
   private capQueryText = "";
   private shownDrawer = "";
 
+  /** Initializes the LayoutDrawerService instance and its dependencies. */
   constructor(private readonly deps: LayoutDrawerDeps) {}
 
+  /** Clears the drawer. */
   clearDrawer(): void {
     this.capKind = "";
     this.capQuery = "";
@@ -34,21 +36,25 @@ export class LayoutDrawerService {
     this.shownDrawer = "";
   }
 
+  /** Implements the `invalidateDrawer` helper in the layout drawer service module. */
   invalidateDrawer(): void {
     this.shownDrawer = "";
   }
 
+  /** Sets the drawer query. */
   setDrawerQuery(text: string): void {
     this.capQueryText = String(text || "");
     this.capQuery = this.capQueryText.trim().toLowerCase();
     this.drawDrawer();
   }
 
+  /** Toggles the drawer chip. */
   toggleDrawerChip(group: string): void {
     this.capKind = this.capKind === group && group ? "" : group;
     this.drawDrawer();
   }
 
+  /** Implements the `drawDrawer` helper in the layout drawer service module. */
   drawDrawer(): void {
     const { server, dispatch, drawers } = this.deps;
     const drawer = workbenchPlaces(this.deps.getLayout(), this.deps.getView()).drawer;

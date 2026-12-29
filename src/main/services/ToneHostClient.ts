@@ -21,6 +21,7 @@ export interface ToneHostClientOptions {
   fetch?: ToneFetch;
 }
 
+/** Implements the `nodeFetch` helper in the tone host client module. */
 function nodeFetch(fetchImpl: typeof fetch): ToneFetch {
   return async (url, init) => {
     const response = await fetchImpl(url, {
@@ -32,16 +33,22 @@ function nodeFetch(fetchImpl: typeof fetch): ToneFetch {
     });
     return {
       status: response.status,
-      headers: { get: (name) => response.headers.get(name) },
+      headers: {
+        /** Returns a response header value. */
+        get: (name) => response.headers.get(name),
+      },
+      /** Implements the `arrayBuffer` helper in the tone host client module. */
       arrayBuffer: () => response.arrayBuffer(),
     };
   };
 }
 
+/** Creates the node tone fetch. */
 export function createNodeToneFetch(fetchImpl: typeof fetch = fetch): ToneFetch {
   return nodeFetch(fetchImpl);
 }
 
+/** Closes the quietly. */
 function closeQuietly(server: http.Server): void {
   if (!server.listening) return;
   try {
@@ -51,6 +58,7 @@ function closeQuietly(server: http.Server): void {
   }
 }
 
+/** Implements the `listenCallback` helper in the tone host client module. */
 function listenCallback(): Promise<{ server: http.Server; port: number }> {
   return new Promise((resolve, reject) => {
     const server = http.createServer();
@@ -68,6 +76,7 @@ function listenCallback(): Promise<{ server: http.Server; port: number }> {
   });
 }
 
+/** Implements the `reply` helper in the tone host client module. */
 function reply(response: http.ServerResponse, status: number, text: string): void {
   response.writeHead(status, {
     "Content-Type": "text/plain; charset=utf-8",
@@ -77,6 +86,7 @@ function reply(response: http.ServerResponse, status: number, text: string): voi
   response.end(text);
 }
 
+/** Implements the `answerCallback` helper in the tone host client module. */
 function answerCallback(
   request: http.IncomingMessage,
   response: http.ServerResponse,
@@ -95,6 +105,7 @@ function answerCallback(
   return { done: true, result: outcome.result };
 }
 
+/** Waits the for callback. */
 function waitForCallback(
   server: http.Server,
   port: number,
@@ -107,6 +118,7 @@ function waitForCallback(
       return;
     }
     let settled = false;
+    /** Implements the `finish` helper in the tone host client module. */
     const finish = (result: CallbackOutcome["result"] | null): void => {
       if (settled) return;
       settled = true;
@@ -114,6 +126,7 @@ function waitForCallback(
       closeQuietly(server);
       resolve(result);
     };
+    /** Implements the `abort` helper in the tone host client module. */
     const abort = (): void => finish(null);
     signal.addEventListener("abort", abort, { once: true });
     server.on("request", (request, response) => {
@@ -129,6 +142,7 @@ function waitForCallback(
   });
 }
 
+/** Implements the `exchangeSelection` helper in the tone host client module. */
 async function exchangeSelection(
   fetchImpl: ToneFetch,
   clientId: string,
@@ -147,6 +161,7 @@ async function exchangeSelection(
   return { toneId: result.toneId, token };
 }
 
+/** Opens the catalog. */
 async function openCatalog(url: string, openBrowser: ToneBrowserOpener, signal: AbortSignal): Promise<boolean> {
   const opened = await Promise.resolve(openBrowser(url)).catch(() => false);
   if (opened) return true;
@@ -154,6 +169,7 @@ async function openCatalog(url: string, openBrowser: ToneBrowserOpener, signal: 
   throw new ToneError("Could not open the TONE3000 catalog in your browser.");
 }
 
+/** Selects the tone. */
 async function selectTone(
   fetchImpl: ToneFetch,
   clientId: string,
@@ -167,6 +183,7 @@ async function selectTone(
   const { server, port } = await listenCallback();
   const redirectUri = `http://127.0.0.1:${port}/callback`;
   const callbackAbort = new AbortController();
+  /** Implements the `relay` helper in the tone host client module. */
   const relay = (): void => callbackAbort.abort();
   if (signal.aborted) callbackAbort.abort();
   else signal.addEventListener("abort", relay, { once: true });
@@ -187,10 +204,12 @@ async function selectTone(
   }
 }
 
+/** Creates the tone host client. */
 export function createToneHostClient(options: ToneHostClientOptions = {}): ToneClient {
   const fetchImpl = options.fetch ?? createNodeToneFetch();
   return createToneClient({
     fetch: fetchImpl,
+    /** Implements the `select` operation. */
     select: (clientId, signal, openBrowser) => selectTone(fetchImpl, clientId, signal, openBrowser),
   });
 }

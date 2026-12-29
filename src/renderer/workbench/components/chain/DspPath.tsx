@@ -1,3 +1,5 @@
+// Renders one DSP path's sequence of blocks in the alternate Workbench chain view.
+
 import type { Block } from "../../../../shared/types/preset";
 import BlockTile from "./BlockTile";
 import SplitJoinNode from "./SplitJoinNode";
@@ -11,6 +13,7 @@ interface DspPathProps {
   tintOf?: (block: Block) => number[];
 }
 
+/** Returns the DSP path. */
 export default function DspPath({ dsp, blocks = [], selected, onSelect, nameOf, tintOf }: DspPathProps) {
   return (
     <section className="dsp-path" data-dsp={dsp}>

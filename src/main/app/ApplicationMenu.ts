@@ -21,6 +21,7 @@ export interface ApplicationMenuDeps {
   projectUrl: string;
 }
 
+/** Implements the `libraryReader` helper in the application menu module. */
 function libraryReader(deps: ApplicationMenuDeps): () => ILibraryDialogService {
   return () => {
     const library = deps.getLibrary();
@@ -29,6 +30,7 @@ function libraryReader(deps: ApplicationMenuDeps): () => ILibraryDialogService {
   };
 }
 
+/** Implements the `messageSender` helper in the application menu module. */
 function messageSender(deps: ApplicationMenuDeps): (work: () => Promise<ServerMessage[]>) => Promise<ServerMessage[]> {
   return (work) =>
     Promise.resolve()
@@ -37,22 +39,36 @@ function messageSender(deps: ApplicationMenuDeps): (work: () => Promise<ServerMe
       .catch((error) => deps.sendMessages(notice((error as Error).message)));
 }
 
+/** Implements the `applicationMenuActions` helper in the application menu module. */
 export function applicationMenuActions(deps: ApplicationMenuDeps): MenuActions {
   const library = libraryReader(deps);
   const tool = messageSender(deps);
   return {
+    /** Imports the NAM. */
     importNam: () => tool(() => library().choose({ kind: "nam" })),
+    /** Imports the NAM folder. */
     importNamFolder: () => tool(() => library().choose({ kind: "namFolder" })),
+    /** Opens the native. */
     openNative: () => tool(() => library().openNative()),
+    /** Imports the JSON. */
     importJson: () => tool(() => library().importJson()),
+    /** Exports the preset. */
     exportPreset: () => tool(() => library().exportPreset()),
+    /** Exports the hls. */
     exportHls: () => tool(() => library().exportHls()),
+    /** Implements the `tuner` helper in the application menu module. */
     tuner: () => deps.sendPageAction("tuner"),
+    /** Returns the tone key. */
     toneKey: () => deps.openKeyWindow(),
+    /** Implements the `revealData` helper in the application menu module. */
     revealData: () => revealDataFolder(deps.paths, deps.shell),
+    /** Implements the `nextPreset` helper in the application menu module. */
     nextPreset: () => deps.sendPageAction("nextPreset"),
+    /** Implements the `reloadFloor` helper in the application menu module. */
     reloadFloor: () => deps.sendPageAction("reloadFloor"),
+    /** Opens the docs. */
     openDocs: () => openWebExternal(deps.shell, deps.docsUrl),
+    /** Opens the project. */
     openProject: () => openWebExternal(deps.shell, deps.projectUrl),
   };
 }

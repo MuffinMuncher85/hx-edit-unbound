@@ -13,6 +13,7 @@ export interface RoutingBodies {
   grid: unknown[];
 }
 
+/** Ensures the body. */
 export function ensureBody(entry: unknown): WireMap {
   if (!(entry instanceof Map)) throw new BlobError("that path entry has no body");
   const body = asMap(entry.get(K_BODY));
@@ -22,6 +23,7 @@ export function ensureBody(entry: unknown): WireMap {
   return created;
 }
 
+/** Ensures the lane body. */
 export function ensureLaneBody(parent: WireMap, key: number): WireMap {
   const existing = asMap(parent.get(key));
   if (existing) return existing;
@@ -30,6 +32,7 @@ export function ensureLaneBody(parent: WireMap, key: number): WireMap {
   return created;
 }
 
+/** Ensures the node. */
 function ensureNode(entries: unknown[], index: number, key: number, type: number): { body: WireMap; node: WireMap } {
   let entry = asMap(entries[index]);
   if (!entry) {
@@ -44,6 +47,7 @@ function ensureNode(entries: unknown[], index: number, key: number, type: number
   return { body, node };
 }
 
+/** Implements the `routingBodies` helper in the live blob write module. */
 export function routingBodies(sections: WireMap, dsp: number): RoutingBodies {
   const entries = grid(sections, dsp);
   const split = ensureNode(entries, 10, SPLIT_NODE, TYPE_SPLIT);
@@ -51,14 +55,17 @@ export function routingBodies(sections: WireMap, dsp: number): RoutingBodies {
   return { splitBody: split.body, splitNode: split.node, joinBody: join.body, joinNode: join.node, grid: entries };
 }
 
+/** Implements the `laneBHasBlock` helper in the live blob write module. */
 export function laneBHasBlock(entries: readonly unknown[]): boolean {
   return entries.slice(11, 19).some((entry) => isBlock(entry));
 }
 
+/** Implements the `whole` helper in the live blob write module. */
 function whole(value: unknown): number | null {
   return typeof value === "number" && Number.isInteger(value) ? value : null;
 }
 
+/** Implements the `laneBReady` helper in the live blob write module. */
 export function laneBReady(sections: WireMap, dsp: number, place: number): void {
   const bodies = routingBodies(sections, dsp);
   const hasSplit = Boolean(bodies.splitBody.get(ROUTE_BRANCH));
@@ -71,6 +78,7 @@ export function laneBReady(sections: WireMap, dsp: number, place: number): void 
   moveJoinForLaneB(bodies, hasJoin, hasSplit, place);
 }
 
+/** Opens the lane b. */
 function openLaneB(bodies: RoutingBodies, place: number): void {
   bodies.splitBody.set(ROUTE_BRANCH, true);
   bodies.joinBody.set(ROUTE_BRANCH, true);
@@ -79,12 +87,14 @@ function openLaneB(bodies: RoutingBodies, place: number): void {
   bodies.joinNode.set(13, Math.max(place + 1, splitPlace + 1));
 }
 
+/** Moves the split for lane b. */
 function moveSplitForLaneB(bodies: RoutingBodies, hasSplit: boolean, place: number): void {
   if (!hasSplit) return;
   const current = whole(bodies.splitNode.get(13));
   if (current === null || current > place) bodies.splitNode.set(13, Math.max(1, place));
 }
 
+/** Moves the join for lane b. */
 function moveJoinForLaneB(bodies: RoutingBodies, hasJoin: boolean, hasSplit: boolean, place: number): void {
   if (!hasJoin) return;
   const current = whole(bodies.joinNode.get(13));
@@ -93,6 +103,7 @@ function moveJoinForLaneB(bodies: RoutingBodies, hasJoin: boolean, hasSplit: boo
   bodies.joinNode.set(13, Math.max(place + 1, splitPlace + 1));
 }
 
+/** Implements the `laneBEmpty` helper in the live blob write module. */
 export function laneBEmpty(sections: WireMap, dsp: number): void {
   const bodies = routingBodies(sections, dsp);
   if (laneBHasBlock(bodies.grid)) return;

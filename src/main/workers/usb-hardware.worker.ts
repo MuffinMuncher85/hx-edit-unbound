@@ -17,6 +17,7 @@ import { OpenUrlBridge } from "./OpenUrlBridge";
 
 class UnavailableUsbError extends Error {}
 
+/** Implements the `handle` operation. */
 async function handle(request: UsbWorkerRequest): Promise<UsbWorkerResponse> {
   const enumerator = await createUsbNodeEnumerator();
   if (enumerator === null) {
@@ -31,6 +32,7 @@ async function handle(request: UsbWorkerRequest): Promise<UsbWorkerResponse> {
   return { id: request.id, ok: true, method: "detect", device: detectEditable(detected) };
 }
 
+/** Implements the `answer` helper in the USB hardware.worker module. */
 async function answer(raw: unknown): Promise<UsbWorkerResponse> {
   const request = parseUsbWorkerRequest(raw);
   if (request === null) return usbWorkerFailure(0, "unknown", "BAD_REQUEST", "unknown USB worker request");
@@ -54,9 +56,13 @@ if (port === null) {
   throw new Error("the USB worker must run inside a worker thread");
 }
 
-const browser = new OpenUrlBridge({ post: (request) => port.postMessage(request) });
+const browser = new OpenUrlBridge({
+  /** Forwards a browser-open request to the main thread. */
+  post: (request) => port.postMessage(request),
+});
 const live = new LiveSessionWorker(browser);
 
+/** Implements the `dispatch` helper in the USB hardware.worker module. */
 async function dispatch(raw: unknown): Promise<unknown> {
   const liveRequest = parseLiveWorkerRequest(raw);
   if (liveRequest !== null) return live.answer(liveRequest);

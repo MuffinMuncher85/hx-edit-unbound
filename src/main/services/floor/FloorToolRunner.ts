@@ -46,6 +46,7 @@ const TIMEOUTS: Record<FloorToolAction, number> = {
   send: 60 * 60 * 1000,
 };
 
+/** Implements the `argsFor` helper in the floor tool runner module. */
 function argsFor(options: FloorToolRunOptions): string[] {
   const args = [options.script, options.action];
   if (options.action === "send" || options.action === "look" || options.action === "plan") {
@@ -62,6 +63,7 @@ function argsFor(options: FloorToolRunOptions): string[] {
   return args;
 }
 
+/** Implements the `floorToolEnvironment` helper in the floor tool runner module. */
 export function floorToolEnvironment(
   base: NodeJS.ProcessEnv,
   extra: { liveJson?: string | null; resources?: string | null } = {},
@@ -74,6 +76,7 @@ export function floorToolEnvironment(
   };
 }
 
+/** Runs the floor tool. */
 export function runFloorTool(options: FloorToolRunOptions): FloorToolRun {
   return new ToolProcess(options).start();
 }
@@ -93,6 +96,7 @@ class ToolProcess {
   private graceTimer: NodeJS.Timeout | undefined;
   private readonly recordPath: string;
 
+  /** Initializes the ToolProcess instance and its dependencies. */
   constructor(private readonly options: FloorToolRunOptions) {
     this.recordPath = options.recordPath ?? "";
     this.promise = new Promise<FloorToolResult>((resolve) => {
@@ -100,6 +104,7 @@ class ToolProcess {
     });
   }
 
+  /** Implements the `start` operation. */
   start(): FloorToolRun {
     const spawnProcess =
       this.options.spawnProcess ??
@@ -110,16 +115,25 @@ class ToolProcess {
     } catch (error) {
       this.error = error instanceof Error ? error.message : String(error);
       this.complete();
-      return { result: this.promise, cancel: () => this.cancel() };
+      return {
+        result: this.promise,
+        /** Cancels this Floor tool run. */
+        cancel: () => this.cancel(),
+      };
     }
     this.timeout = setTimeout(() => {
       this.error = this.error ?? `${this.options.action} timed out.`;
       this.cancel();
     }, this.options.timeoutMs ?? TIMEOUTS[this.options.action]);
     this.attach();
-    return { result: this.promise, cancel: () => this.cancel() };
+    return {
+      result: this.promise,
+      /** Cancels this Floor tool run. */
+      cancel: () => this.cancel(),
+    };
   }
 
+  /** Implements the `attach` operation. */
   private attach(): void {
     const child = this.child;
     if (!child) return;
@@ -143,6 +157,7 @@ class ToolProcess {
     });
   }
 
+  /** Implements the `accept` helper in the floor tool runner module. */
   private accept(line: string): void {
     let parsed: unknown;
     try {
@@ -161,12 +176,14 @@ class ToolProcess {
     this.options.onEvent?.(event);
   }
 
+  /** Implements the `noteEventError` helper in the floor tool runner module. */
   private noteEventError(): void {
     if (!this.error && this.lastEvent?.event === "error") {
       this.error = this.lastEvent.message || `${this.options.action} failed.`;
     }
   }
 
+  /** Implements the `cancel` operation. */
   private cancel(): void {
     if (this.settled || this.cancelled) return;
     this.cancelled = true;
@@ -189,6 +206,7 @@ class ToolProcess {
     }, this.options.cancelGraceMs ?? 2000);
   }
 
+  /** Implements the `complete` helper in the floor tool runner module. */
   private complete(): void {
     if (this.settled) return;
     this.settled = true;

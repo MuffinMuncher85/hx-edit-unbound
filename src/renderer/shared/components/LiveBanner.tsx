@@ -1,3 +1,5 @@
+// Banner that displays live-session status and offers recovery when the connection drops.
+
 import { useEffect } from "react";
 import { useHostBridge } from "../host/useHostBridge";
 import { liveStatusText, useLiveStatus } from "../host/useLiveStatus";
@@ -11,6 +13,7 @@ interface LiveBannerProps {
   intervalMs?: number;
 }
 
+/** Implements the `LiveBanner` helper in the live banner module. */
 export default function LiveBanner({ liveStatus, reloadBoot, reload, intervalMs }: LiveBannerProps = {}) {
   const bridge = useHostBridge();
   const { status } = useLiveStatus({

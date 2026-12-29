@@ -9,6 +9,7 @@ interface LastLeveled {
   with?: string;
 }
 
+/** Returns the last leveled text. */
 function lastLeveledText(last: LastLeveled | undefined): string {
   if (!last) return "";
   return (
@@ -18,6 +19,7 @@ function lastLeveledText(last: LastLeveled | undefined): string {
   );
 }
 
+/** Returns the not scanned text. */
 function notScannedText(left: number[]): string {
   if (!left.length) return "";
   const one = left.length === 1;
@@ -31,6 +33,7 @@ function notScannedText(left: number[]): string {
   );
 }
 
+/** Returns the group model. */
 function groupModel(
   input: LevelsModelInput,
   leveling: LevelingState,
@@ -59,6 +62,7 @@ function groupModel(
   };
 }
 
+/** Builds the groups. */
 export function buildGroups(
   input: LevelsModelInput,
   leveling: LevelingState,

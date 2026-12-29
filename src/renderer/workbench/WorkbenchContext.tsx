@@ -1,3 +1,5 @@
+// React context, reducer, and state adapter that connect a Workbench page to the session bridge and WorkbenchFacade.
+
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef } from "react";
 import type { Dispatch, ReactNode } from "react";
 import type { HostBridge } from "../shared/host/useHostBridge";
@@ -56,31 +58,57 @@ type Patch = Partial<WorkbenchUiState>;
 type UiPatch = (action: UiAction, state: WorkbenchState) => Patch;
 
 const UI_PATCH: Record<string, UiPatch> = {
+  /** Implements the `ui` helper in the workbench context module. */
   ui: (action) => action.patch || {},
+  /** Implements the `toast` helper in the workbench context module. */
   toast: (action) => ({ toast: String(action["text"] || ""), confirm: null }),
+  /** Implements the `"clear-toast"` helper in the workbench context module. */
   "clear-toast": (_action, state) => (state.ui.toast ? { toast: "" } : {}),
+  /** Implements the `sticky` helper in the workbench context module. */
   sticky: (action) => ({ sticky: String(action["text"] || "") }),
+  /** Implements the `"firmware-dismiss"` helper in the workbench context module. */
   "firmware-dismiss": (action) => ({ firmwareDismissed: String(action["text"] || "") }),
+  /** Implements the `confirm` helper in the workbench context module. */
   confirm: (action) => ({ confirm: (action["confirm"] as WorkbenchUiState["confirm"]) || null }),
+  /** Implements the `rename` helper in the workbench context module. */
   rename: (action) => ({ rename: action["rename"] || null }),
+  /** Implements the `picker` helper in the workbench context module. */
   picker: (action) => ({ picker: (action["picker"] as WorkbenchUiState["picker"]) || null }),
+  /** Implements the `"pending-pick"` helper in the workbench context module. */
   "pending-pick": (action) => ({ pendingPick: (action["pendingPick"] as WorkbenchUiState["pendingPick"]) || null }),
+  /** Implements the `drawer` helper in the workbench context module. */
   drawer: (action) => ({ drawer: (action["drawer"] as WorkbenchUiState["drawer"]) || null }),
+  /** Implements the `view` helper in the workbench context module. */
   view: (action) => ({ view: (action["view"] as WorkbenchUiState["view"]) || null }),
+  /** Implements the `rail` helper in the workbench context module. */
   rail: (action) => ({ rail: (action["rail"] as WorkbenchUiState["rail"]) || null }),
+  /** Implements the `"picture-picker"` helper in the workbench context module. */
   "picture-picker": (action) => ({ picturePicker: (action["row"] as WorkbenchUiState["picturePicker"]) || null }),
+  /** Implements the `snapshots` helper in the workbench context module. */
   snapshots: (action) => ({ snapshots: (action["snapshots"] as WorkbenchUiState["snapshots"]) || null }),
+  /** Implements the `"snapshot-rename"` helper in the workbench context module. */
   "snapshot-rename": (action) => ({ snapshotRename: (action["rename"] as WorkbenchUiState["snapshotRename"]) || null }),
+  /** Implements the `"view-header"` helper in the workbench context module. */
   "view-header": (action) => ({ viewHeader: (action["header"] as WorkbenchUiState["viewHeader"]) || null }),
+  /** Implements the `"preset-bar"` helper in the workbench context module. */
   "preset-bar": (action) => ({ presetBar: (action["bar"] as WorkbenchUiState["presetBar"]) || null }),
+  /** Implements the `"preset-rename"` helper in the workbench context module. */
   "preset-rename": (action) => ({ presetRename: (action["rename"] as WorkbenchUiState["presetRename"]) || null }),
+  /** Implements the `"preset-list"` helper in the workbench context module. */
   "preset-list": (action) => ({ presetList: (action["list"] as WorkbenchUiState["presetList"]) || null }),
+  /** Implements the `"preset-list-open"` helper in the workbench context module. */
   "preset-list-open": (action) => ({ presetListOpen: !!action["open"] }),
+  /** Implements the `"app-menu"` helper in the workbench context module. */
   "app-menu": (action) => ({ appMenu: (action["menu"] as WorkbenchUiState["appMenu"]) || null }),
+  /** Implements the `transport` helper in the workbench context module. */
   transport: (action) => ({ transport: (action["transport"] as WorkbenchUiState["transport"]) || null }),
+  /** Implements the `"preset-grid"` helper in the workbench context module. */
   "preset-grid": (action) => ({ presetGrid: action["grid"] || null }),
+  /** Implements the `"preset-drawer"` helper in the workbench context module. */
   "preset-drawer": (action) => ({ presetDrawer: (action["drawer"] as WorkbenchUiState["presetDrawer"]) || null }),
+  /** Implements the `stage` helper in the workbench context module. */
   stage: (action) => ({ stage: (action["stage"] as WorkbenchUiState["stage"]) || null }),
+  /** Implements the `"tuner-toggle"` helper in the workbench context module. */
   "tuner-toggle": (_action, state) => ({ tunerOpen: !state.ui.tunerOpen }),
 };
 
@@ -89,6 +117,7 @@ interface WorkbenchState {
   ui: WorkbenchUiState;
 }
 
+/** Implements the `reducer` helper in the workbench context module. */
 function reducer(state: WorkbenchState, action: UiAction): WorkbenchState {
   if (action.type === "server-changed") return { ...state, serverVersion: state.serverVersion + 1 };
   const patch = UI_PATCH[action.type]?.(action, state);
@@ -107,6 +136,7 @@ export interface WorkbenchContextValue extends ServerSnapshot {
   actions: WorkbenchActions;
 }
 
+/** Implements the `WorkbenchProvider` helper in the workbench context module. */
 export function WorkbenchProvider({ children }: { children?: ReactNode }) {
   const bridge = useHostBridge();
   const [state, dispatch] = useReducer(reducer, initial);
@@ -194,12 +224,14 @@ export function WorkbenchProvider({ children }: { children?: ReactNode }) {
   return <WorkbenchContext.Provider value={value}>{children}</WorkbenchContext.Provider>;
 }
 
+/** Provides the React hook state and behavior for workbench. */
 export function useWorkbench(): WorkbenchContextValue {
   const value = useContext(WorkbenchContext);
   if (!value) throw new Error("useWorkbench must be used inside WorkbenchProvider");
   return value;
 }
 
+/** Provides the React hook state and behavior for optional workbench. */
 export function useOptionalWorkbench(): WorkbenchContextValue | null {
   return useContext(WorkbenchContext);
 }

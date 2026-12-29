@@ -39,6 +39,7 @@ export interface FormatParameter {
   [key: string]: unknown;
 }
 
+/** Implements the `printf` helper in the format module. */
 export function printf(format: unknown, x: number): string {
   return String(format).replace(
     /%(\+?)(?:\.(\d+))?([fd%])/g,
@@ -51,11 +52,13 @@ export function printf(format: unknown, x: number): string {
   );
 }
 
+/** Implements the `positions` helper in the format module. */
 export function positions(catalog: FormatCatalog | null | undefined, p: FormatParameter): string[] | null {
   const rules = catalog?.controls?.[p.display ?? ""] || {};
   return rules.isDiscrete && Array.isArray(rules.format) ? (rules.format as string[]) : null;
 }
 
+/** Implements the `shown` helper in the format module. */
 export function shown(
   catalog: FormatCatalog | null | undefined,
   p: FormatParameter,
@@ -104,6 +107,7 @@ export function turn(p: FormatParameter, v: unknown): number {
   return Math.min(1, Math.max(0, t));
 }
 
+/** Implements the `clamp` helper in the format module. */
 export const clamp = (x: number): number => Math.min(1, Math.max(0, x));
 
 // The control's own value at a position 0..1 of its travel, whatever its tempo switch says: the

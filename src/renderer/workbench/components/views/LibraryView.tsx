@@ -25,6 +25,7 @@ export interface LibraryViewProps {
   confirm?: LibraryConfirm;
 }
 
+/** Implements the `LibraryViewContent` helper in the library view module. */
 function LibraryViewContent({ data, actions, ask, confirm }: LibraryViewProps = {}) {
   const context = useOptionalWorkbench();
   const act: Partial<WorkbenchActions> = actions || context?.actions || {};
@@ -64,8 +65,11 @@ function LibraryViewContent({ data, actions, ask, confirm }: LibraryViewProps = 
   const { state, catalog, tab } = expanded;
   if (!catalog || !state) return <div className="waiting">Reading the library…</div>;
   const resolved: LibraryResolvedModel = { ...expanded, state, catalog };
+  /** Opens the dialog. */
   const openDialog = (options: LibraryDialogState): void => setDialog(options);
+  /** Closes the dialog. */
   const closeDialog = (): void => setDialog(null);
+  /** Implements the `doClear` helper in the library view module. */
   const doClear = async (rows: LibraryDialogRow[]): Promise<void> => {
     closeDialog();
     if (await act.libClear?.(rows.map((row) => row.slot))) act.libSet?.({ checked: [] });
@@ -92,17 +96,21 @@ function LibraryViewContent({ data, actions, ask, confirm }: LibraryViewProps = 
 
 class LibraryErrorBoundary extends Component<{ children?: ReactNode }, { error: Error | null }> {
   override state: { error: Error | null } = { error: null };
+  /** Returns the derived state from error. */
   static getDerivedStateFromError(error: Error): { error: Error } {
     return { error };
   }
+  /** Implements the `componentDidCatch` helper in the library view module. */
   override componentDidCatch(error: Error, info: ErrorInfo): void {
     console.error("Library view failed", error, info.componentStack);
   }
+  /** Implements the `render` operation. */
   override render(): ReactNode {
     return this.state.error ? <div className="waiting">The library view could not be shown.</div> : this.props.children;
   }
 }
 
+/** Returns the library view. */
 export default function LibraryView(props: LibraryViewProps = {}) {
   return (
     <LibraryErrorBoundary>

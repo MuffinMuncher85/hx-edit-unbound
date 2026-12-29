@@ -11,6 +11,7 @@ export interface PresetFlowContext {
   isPresetListOpen: () => boolean;
 }
 
+/** Implements the `flowNow` helper in the preset navigation flow types module. */
 export function flowNow(deps: PresetNavigationDeps): number {
   return deps.now ? deps.now() : Date.now();
 }

@@ -4,6 +4,7 @@ import type { BoardMeter, BoardStage } from "../../board-models";
 import type { WorkbenchActions } from "../../WorkbenchFacade";
 import { BOARD_FLOOR, BOARD_PIN } from "./WorkbenchBoardChrome";
 
+/** Implements the `FlowHead` helper in the workbench board heads module. */
 export function FlowHead({ dsp }: { dsp: Array<BoardMeter | null | undefined> }) {
   return (
     <div className="flowhead">
@@ -23,6 +24,7 @@ export function FlowHead({ dsp }: { dsp: Array<BoardMeter | null | undefined> })
   );
 }
 
+/** Implements the `StageHead` helper in the workbench board heads module. */
 export function StageHead({ stage, actions }: { stage: BoardStage | null; actions: Partial<WorkbenchActions> }) {
   if (!stage) return null;
   return (

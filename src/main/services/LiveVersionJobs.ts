@@ -45,6 +45,7 @@ export class LiveVersionJobs {
   private counter = 0;
   closed = false;
 
+  /** Initializes the LiveVersionJobs instance and its dependencies. */
   constructor(options: LiveVersionJobsOptions) {
     this.library = options.library;
     this.processor = options.processor;
@@ -57,14 +58,17 @@ export class LiveVersionJobs {
     this.track = options.track;
   }
 
+  /** Implements the `statusFields` helper in the live version jobs module. */
   statusFields(): Record<string, unknown> {
     return { optimize: this.optimize, light: this.light };
   }
 
+  /** Checks whether the value is a busy. */
   isBusy(): boolean {
     return this.optimize?.["running"] === true || this.light?.["running"] === true;
   }
 
+  /** Implements the `optimizeAction` helper in the live version jobs module. */
   optimizeAction(identityValue: unknown, keyValue: unknown): ServerMessage[] {
     const identity = identityText(identityValue);
     const entry = identity ? this.library.repository.entries()[identity] : undefined;
@@ -80,6 +84,7 @@ export class LiveVersionJobs {
     return launchOptimizeJob(this, identity, key, entry);
   }
 
+  /** Implements the `lightAction` helper in the live version jobs module. */
   lightAction(identityValue: unknown, specValue: unknown): ServerMessage[] {
     const spec = typeof specValue === "string" ? specValue : "";
     const cut = spec.indexOf(":");
@@ -97,21 +102,25 @@ export class LiveVersionJobs {
     return launchLightJob(this, identity, layers, quality, entry);
   }
 
+  /** Implements the `cancel` operation. */
   cancel(kind: "optimize" | "light"): void {
     const jobId = kind === "optimize" ? this.optimizeJobId : this.lightJobId;
     if (jobId) this.processor?.cancel(jobId);
   }
 
+  /** Implements the `close` operation. */
   close(): void {
     this.closed = true;
     this.cancel("optimize");
     this.cancel("light");
   }
 
+  /** Implements the `engineAvailable` helper in the live version jobs module. */
   private engineAvailable(): boolean {
     return this.processor !== undefined && this.converterPath !== undefined;
   }
 
+  /** Implements the `nextJobId` helper in the live version jobs module. */
   nextJobId(prefix: string): string {
     this.counter += 1;
     return `${prefix}-${this.counter}`;

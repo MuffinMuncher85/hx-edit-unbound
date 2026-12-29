@@ -25,6 +25,7 @@ export const MODEL_FILES = [
 ] as const;
 
 export class CatalogError extends Error {
+  /** Initializes the CatalogError instance and its dependencies. */
   constructor(message: string) {
     super(message);
     this.name = "CatalogError";
@@ -36,6 +37,7 @@ export type ParamKind = "bool" | "int" | "float";
 export class Param {
   readonly default: number;
 
+  /** Initializes the Param instance and its dependencies. */
   constructor(
     readonly id: string,
     readonly name: string,
@@ -47,6 +49,7 @@ export class Param {
     this.default = defaultValue;
   }
 
+  /** Implements the `accepts` helper in the HLX models module. */
   accepts(value: number): boolean {
     return Number.isFinite(value) && this.minimum <= value && value <= this.maximum;
   }
@@ -55,6 +58,7 @@ export class Param {
 export class Model {
   readonly byId = new Map<string, Param>();
 
+  /** Initializes the Model instance and its dependencies. */
   constructor(
     readonly id: string,
     readonly name: string,
@@ -67,6 +71,7 @@ export class Model {
 }
 
 export class SymbolInfo {
+  /** Initializes the SymbolInfo instance and its dependencies. */
   constructor(
     readonly number: number,
     readonly symbol: string,
@@ -79,22 +84,26 @@ export interface CatalogSources {
   readonly [fileName: string]: string | undefined;
 }
 
+/** Returns the error text. */
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** Implements the `f32` helper in the HLX models module. */
 function f32(value: number): number | null {
   const rounded = Math.fround(value);
   if (Number.isFinite(value) && !Number.isFinite(rounded)) return null;
   return rounded;
 }
 
+/** Implements the `numberOrNull` helper in the HLX models module. */
 function numberOrNull(value: unknown): number | null {
   if (typeof value === "boolean") return value ? 1.0 : 0.0;
   if (typeof value !== "number") return null;
   return f32(value);
 }
 
+/** Parses the JSON. */
 function parseJson(sources: CatalogSources, name: string): unknown {
   const text = sources[name];
   if (text === undefined) throw new CatalogError(`could not read ${name}: no such file`);
@@ -105,6 +114,7 @@ function parseJson(sources: CatalogSources, name: string): unknown {
   }
 }
 
+/** Parses the param. */
 function parseParam(raw: unknown): Param | null {
   if (!isRecord(raw)) return null;
   const id = raw["symbolicID"];
@@ -124,6 +134,7 @@ function parseParam(raw: unknown): Param | null {
   return new Param(id, name, kind, low, high, fallback);
 }
 
+/** Parses the model. */
 function parseModel(raw: unknown): Model | null {
   if (!isRecord(raw)) return null;
   const id = raw["symbolicID"];
@@ -133,6 +144,7 @@ function parseModel(raw: unknown): Model | null {
   return new Model(id, name, params);
 }
 
+/** Parses the params. */
 function parseParams(raw: unknown): Param[] {
   if (!Array.isArray(raw)) return [];
   const params: Param[] = [];
@@ -148,6 +160,7 @@ export class Catalog {
   readonly symbols: readonly SymbolInfo[];
   private readonly categories = new Map<string, string>();
 
+  /** Initializes the Catalog instance and its dependencies. */
   constructor(sources: CatalogSources) {
     for (const fileName of MODEL_FILES) {
       if (sources[fileName] === undefined) continue;
@@ -157,6 +170,7 @@ export class Catalog {
     this.symbols = this.readSymbols(parseJson(sources, "Helix.sym"));
   }
 
+  /** Adds the models. */
   private addModels(raw: unknown): void {
     if (!Array.isArray(raw)) return;
     for (const item of raw) {
@@ -165,6 +179,7 @@ export class Catalog {
     }
   }
 
+  /** Reads the categories. */
   private readCategories(raw: unknown): void {
     if (!isRecord(raw) || !Array.isArray(raw["categories"])) {
       throw new CatalogError("HX_ModelCatalog.json has no categories");
@@ -172,6 +187,7 @@ export class Catalog {
     for (const category of raw["categories"]) this.addCategory(category);
   }
 
+  /** Adds the category. */
   private addCategory(raw: unknown): void {
     if (!isRecord(raw) || typeof raw["name"] !== "string") return;
     for (const modelId of categoryIds(raw)) {
@@ -181,6 +197,7 @@ export class Catalog {
     }
   }
 
+  /** Reads the symbols. */
   private readSymbols(raw: unknown): SymbolInfo[] {
     if (!Array.isArray(raw) || raw.length === 0) throw new CatalogError("Helix.sym has no symbols");
     const symbols: SymbolInfo[] = [];
@@ -196,6 +213,7 @@ export class Catalog {
     return symbols;
   }
 
+  /** Implements the `modelForSymbol` helper in the HLX models module. */
   private modelForSymbol(name: string): string | null {
     const candidates = [
       name,
@@ -208,17 +226,20 @@ export class Catalog {
     return null;
   }
 
+  /** Implements the `symbol` helper in the HLX models module. */
   symbol(number: number): SymbolInfo | null {
     if (typeof number !== "number" || !Number.isInteger(number)) return null;
     if (number < 0 || number >= this.symbols.length) return null;
     return this.symbols[number] ?? null;
   }
 
+  /** Implements the `modelForNumber` helper in the HLX models module. */
   modelForNumber(number: number): Model | null {
     const symbol = this.symbol(number);
     return symbol?.model ? (this.models.get(symbol.model) ?? null) : null;
   }
 
+  /** Implements the `param` helper in the HLX models module. */
   param(modelNumber: number, index: number): Param | null {
     const symbol = this.symbol(modelNumber);
     if (!symbol || index < 0 || index >= symbol.parameters.length || !symbol.model) return null;
@@ -227,11 +248,13 @@ export class Catalog {
     return model && name !== undefined ? (model.byId.get(name) ?? null) : null;
   }
 
+  /** Implements the `defaultOf` helper in the HLX models module. */
   defaultOf(modelNumber: number, name: string): number {
     const model = this.modelForNumber(modelNumber);
     return model?.byId.get(name)?.default ?? 0.0;
   }
 
+  /** Implements the `resolve` operation. */
   resolve(name: string, node: Readonly<Record<string, unknown>>): SymbolInfo | null {
     const candidates = this.symbols.filter((symbol) => symbol.symbol === name || symbol.model === name);
     if (candidates.length === 0) return null;
@@ -245,10 +268,12 @@ export class Catalog {
     return candidates.reduce((best, symbol) => (compareCandidates(symbol, best, node) < 0 ? symbol : best));
   }
 
+  /** Implements the `categoryOf` helper in the HLX models module. */
   categoryOf(modelId: string): string {
     return this.categories.get(modelId) ?? "";
   }
 
+  /** Implements the `typeTag` helper in the HLX models module. */
   typeTag(modelNumber: number, hasCab: boolean): number | null {
     const model = this.modelForNumber(modelNumber);
     if (!model) return null;
@@ -268,6 +293,7 @@ export class Catalog {
     return special[category] ?? 1;
   }
 
+  /** Implements the `valueCount2` helper in the HLX models module. */
   valueCount2(modelNumber: number, count: number): number | null {
     const model = this.modelForNumber(modelNumber);
     if (!model) return null;
@@ -278,6 +304,7 @@ export class Catalog {
   }
 }
 
+/** Implements the `categoryIds` helper in the HLX models module. */
 function categoryIds(category: Record<string, unknown>): unknown[] {
   const ids = collectionIds(category["models"]);
   const shelves = category["subcategories"];
@@ -288,6 +315,7 @@ function categoryIds(category: Record<string, unknown>): unknown[] {
   return ids;
 }
 
+/** Implements the `collectionIds` helper in the HLX models module. */
 function collectionIds(entries: unknown): unknown[] {
   if (!Array.isArray(entries)) return [];
   const ids: unknown[] = [];
@@ -295,11 +323,13 @@ function collectionIds(entries: unknown): unknown[] {
   return ids;
 }
 
+/** Implements the `rank` helper in the HLX models module. */
 function rank(symbol: SymbolInfo, node: Readonly<Record<string, unknown>>): [number, number, number] {
   const hits = symbol.parameters.filter((name) => Object.prototype.hasOwnProperty.call(node, name)).length;
   return [-hits, symbol.parameters.length - hits, symbol.number];
 }
 
+/** Compares the candidates. */
 function compareCandidates(left: SymbolInfo, right: SymbolInfo, node: Readonly<Record<string, unknown>>): number {
   const a = rank(left, node);
   const b = rank(right, node);

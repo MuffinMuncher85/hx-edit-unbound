@@ -13,6 +13,7 @@ export interface ChainModelInput {
   now: Block | { dsp: number; id: string } | null;
 }
 
+/** Returns the chain tile view. */
 function chainTileView(deps: ChainServiceDeps, block: Block): Record<string, unknown> {
   const view = deps.getBlockView(block) || {};
   const stage = deps.getLayout() === "stage";
@@ -23,6 +24,7 @@ function chainTileView(deps: ChainServiceDeps, block: Block): Record<string, unk
   };
 }
 
+/** Implements the `chainSplitFormat` helper in the chain view model module. */
 export function chainSplitFormat(deps: ChainServiceDeps, split: Block): (key: string, value: unknown) => string {
   const model = deps.blockFacts.model(split);
   const params = (Array.isArray(model.params) ? model.params : []) as Array<{ id?: string }>;
@@ -32,6 +34,7 @@ export function chainSplitFormat(deps: ChainServiceDeps, split: Block): (key: st
   };
 }
 
+/** Returns the chain endpoint view. */
 function chainEndpointView(
   deps: ChainServiceDeps,
   end: { block: Block; name: string } | null,
@@ -39,6 +42,7 @@ function chainEndpointView(
   return end ? { name: end.name, view: chainTileView(deps, end.block) } : null;
 }
 
+/** Returns the chain path view. */
 function chainPathView(deps: ChainServiceDeps, path: ChainPath): Record<string, unknown> {
   return {
     ...path,
@@ -65,6 +69,7 @@ function chainPathView(deps: ChainServiceDeps, path: ChainPath): Record<string, 
   };
 }
 
+/** Returns the chain preview view. */
 function chainPreviewView(
   deps: ChainServiceDeps,
   preview: ReturnType<ChainServiceDeps["tone3000"]["previewNow"]>,
@@ -81,12 +86,14 @@ function chainPreviewView(
   };
 }
 
+/** Returns the chain stage view. */
 function chainStageView(deps: ChainServiceDeps, layout: string): Record<string, unknown> | null {
   return layout === "stage"
     ? { name: deps.server.state ? deps.stage.sceneName() : "", pinned: deps.stage.pinned() }
     : null;
 }
 
+/** Implements the `dspShare` helper in the chain view model module. */
 function dspShare(deps: ChainServiceDeps, index: number): { share: number; level: string } | null {
   const view =
     deps.server.dsp && (deps.server.dsp[index] as { used?: number; budget?: number; level?: string } | undefined);
@@ -95,6 +102,7 @@ function dspShare(deps: ChainServiceDeps, index: number): { share: number; level
     : null;
 }
 
+/** Builds the chain model. */
 export function buildChainModel(input: ChainModelInput): Record<string, unknown> {
   const { deps, sizes, paths, width, now } = input;
   const layout = deps.getLayout();

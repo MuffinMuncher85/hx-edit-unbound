@@ -26,6 +26,7 @@ interface Pending {
 export class LiveWorkerError extends Error {
   readonly code: string;
 
+  /** Initializes the LiveWorkerError instance and its dependencies. */
   constructor(code: string, message: string) {
     super(message);
     this.name = "LiveWorkerError";
@@ -33,6 +34,7 @@ export class LiveWorkerError extends Error {
   }
 }
 
+/** Returns the default worker path. */
 function defaultWorkerPath(): string {
   return join(__dirname, "..", "workers", "usb-hardware.worker.js");
 }
@@ -45,15 +47,18 @@ export class LiveSessionWorkerClient implements LocalSessionApi {
   private boot: ServerMessage[] = [];
   private sessionFolders: Record<string, string> = {};
 
+  /** Initializes the LiveSessionWorkerClient instance and its dependencies. */
   constructor(
     private readonly workerPath = defaultWorkerPath(),
     private readonly openBrowser: ToneBrowserOpener = () => false,
   ) {}
 
+  /** Returns the folders value. */
   get folders(): Record<string, string> {
     return { ...this.sessionFolders };
   }
 
+  /** Ensures the worker. */
   private ensureWorker(): Worker {
     if (this.worker !== null) return this.worker;
     const worker = new Worker(this.workerPath);
@@ -67,6 +72,7 @@ export class LiveSessionWorkerClient implements LocalSessionApi {
     return worker;
   }
 
+  /** Handles the message event. */
   private onMessage(raw: unknown): void {
     const openUrl = parseLiveWorkerOpenUrlRequest(raw);
     if (openUrl !== null) {
@@ -81,6 +87,7 @@ export class LiveSessionWorkerClient implements LocalSessionApi {
     else pending.reject(new LiveWorkerError(raw.error.code, raw.error.message));
   }
 
+  /** Implements the `answerOpenUrl` helper in the live session worker client module. */
   private async answerOpenUrl(request: LiveWorkerOpenUrlRequest): Promise<void> {
     let opened = false;
     try {
@@ -97,17 +104,21 @@ export class LiveSessionWorkerClient implements LocalSessionApi {
     }
   }
 
+  /** Implements the `failAll` helper in the live session worker client module. */
   private failAll(error: Error): void {
     for (const pending of this.pending.values()) pending.reject(error);
     this.pending.clear();
   }
 
+  /** Implements the `post` helper in the live session worker client module. */
   private post<T>(body: LiveWorkerBody): Promise<T> {
+    /** Implements the `work` helper in the live session worker client module. */
     const work = (): Promise<T> =>
       new Promise<T>((resolve, reject) => {
         const id = this.nextId++;
         const worker = this.ensureWorker();
         this.pending.set(id, {
+          /** Implements the `resolve` operation. */
           resolve: (payload) => resolve(payload as T),
           reject,
         });
@@ -126,6 +137,7 @@ export class LiveSessionWorkerClient implements LocalSessionApi {
     return result;
   }
 
+  /** Implements the `open` operation. */
   async open(options: LiveWorkerOpenOptions): Promise<LiveWorkerOpenResult> {
     const payload = await this.post<unknown>({ method: "open", options });
     let result: LiveWorkerOpenResult;
@@ -140,42 +152,52 @@ export class LiveSessionWorkerClient implements LocalSessionApi {
     return result;
   }
 
+  /** Returns the boot messages. */
   bootMessages(): ServerMessage[] {
     return [...this.boot];
   }
 
+  /** Implements the `handle` operation. */
   async handle(request: unknown): Promise<ServerMessage[]> {
     return messagesOf(await this.post<unknown>({ method: "ask", request }));
   }
 
+  /** Implements the `presetDocument` helper in the live session worker client module. */
   async presetDocument(): Promise<unknown> {
     return this.post<unknown>({ method: "preset" });
   }
 
+  /** Imports the document. */
   async importDocument(document: unknown): Promise<ServerMessage[]> {
     return messagesOf(await this.post<unknown>({ method: "import-document", document }));
   }
 
+  /** Imports the native data. */
   async importNativeData(data: Uint8Array, filename: string): Promise<ServerMessage[]> {
     return messagesOf(await this.post<unknown>({ method: "import-native", data, filename }));
   }
 
+  /** Imports the NAM data. */
   async importNamData(data: Uint8Array, filename: string): Promise<ServerMessage[]> {
     return messagesOf(await this.post<unknown>({ method: "import-nam", data, filename }));
   }
 
+  /** Imports the capture data. */
   async importCaptureData(data: Uint8Array, filename: string): Promise<ServerMessage[]> {
     return messagesOf(await this.post<unknown>({ method: "import-capture", data, filename }));
   }
 
+  /** Imports the IR data. */
   async importIrData(data: Uint8Array, filename: string): Promise<ServerMessage[]> {
     return messagesOf(await this.post<unknown>({ method: "import-ir", data, filename }));
   }
 
+  /** Imports the demo picture. */
   async importDemoPicture(value: unknown): Promise<ServerMessage[]> {
     return messagesOf(await this.post<unknown>({ method: "import-picture", value }));
   }
 
+  /** Exports the native data. */
   async exportNativeData(suffix?: string): Promise<[string, Uint8Array] | null> {
     const payload = await this.post<unknown>({
       method: "export-native",
@@ -184,28 +206,34 @@ export class LiveSessionWorkerClient implements LocalSessionApi {
     return exportFileOf(payload);
   }
 
+  /** Exports the NAM data. */
   async exportNamData(identity: string): Promise<[string, Uint8Array] | null> {
     return exportFileOf(await this.post<unknown>({ method: "export-nam", identity }));
   }
 
+  /** Returns the library view. */
   async libraryView(): Promise<DemoLibraryView> {
     return this.post<DemoLibraryView>({ method: "library-view" });
   }
 
+  /** Implements the `deviceStatus` helper in the live session worker client module. */
   async deviceStatus(): Promise<unknown> {
     return this.post<unknown>({ method: "status" });
   }
 
+  /** Implements the `poll` helper in the live session worker client module. */
   async poll(): Promise<ServerMessage[]> {
     return messagesOf(await this.post<unknown>({ method: "poll" }));
   }
 
+  /** Implements the `terminateWorker` helper in the live session worker client module. */
   private terminateWorker(): void {
     const worker = this.worker;
     this.worker = null;
     if (worker !== null) void worker.terminate();
   }
 
+  /** Implements the `close` operation. */
   async close(): Promise<void> {
     if (this.worker === null) return;
     try {

@@ -7,6 +7,7 @@ import type { InspectorPickHost } from "./InspectorPickHost";
 import type { CatalogWithLists, InspectorPickItem } from "./InspectorTypes";
 import { itemVersion } from "./InspectorLookups";
 
+/** Picks the model. */
 export function pickModel(host: InspectorPickHost, block: Block, item: InspectorPickItem): void {
   const symbol = item.symbol as string;
   const version = itemVersion(host.deps.blockFacts, item);
@@ -32,6 +33,7 @@ export function pickModel(host: InspectorPickHost, block: Block, item: Inspector
   }
 }
 
+/** Picks the capture. */
 export function pickCapture(host: InspectorPickHost, block: Block, capture: CaptureFacts): void {
   if ((block as { isPlace?: boolean }).isPlace) {
     startAdding(host, String(capture.name || ""), host.deps.blockFacts.captureUrls(capture));
@@ -53,6 +55,7 @@ export function pickCapture(host: InspectorPickHost, block: Block, capture: Capt
   }
 }
 
+/** Starts the adding. */
 function startAdding(host: InspectorPickHost, name: string, pics: string[]): void {
   const picking = host.picking || {};
   host.picking = {
@@ -70,6 +73,7 @@ function startAdding(host: InspectorPickHost, name: string, pics: string[]): voi
   }, WORKBENCH_ADD_SELECT_MS + 600);
 }
 
+/** Implements the `replaceWith` helper in the inspector pick commands module. */
 export function replaceWith(
   host: InspectorPickHost,
   block: Block,

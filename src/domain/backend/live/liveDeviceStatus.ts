@@ -3,15 +3,18 @@
 import type { LiveDeviceStatus, LiveHost } from "./liveTypes";
 import type { CurrentPreset } from "../usb/editor";
 
+/** Returns the error text. */
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** Implements the `bytesEqual` helper in the live device status module. */
 function bytesEqual(left: Uint8Array, right: Uint8Array): boolean {
   if (left.length !== right.length) return false;
   return left.every((byte, index) => byte === right[index]);
 }
 
+/** Implements the `deviceStatus` helper in the live device status module. */
 export function deviceStatus(host: LiveHost, modelName: string): LiveDeviceStatus {
   try {
     const changed = pollUnit(host);
@@ -29,6 +32,7 @@ export function deviceStatus(host: LiveHost, modelName: string): LiveDeviceStatu
   }
 }
 
+/** Implements the `pollUnit` helper in the live device status module. */
 function pollUnit(host: LiveHost): boolean {
   const current = host.editor.current();
   const samePreset =
@@ -45,6 +49,7 @@ function pollUnit(host: LiveHost): boolean {
   return false;
 }
 
+/** Implements the `adoptExternal` helper in the live device status module. */
 function adoptExternal(host: LiveHost, current: CurrentPreset): boolean {
   host.undoBlobs.length = 0;
   host.redoBlobs.length = 0;

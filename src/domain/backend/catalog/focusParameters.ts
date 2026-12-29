@@ -85,6 +85,7 @@ export const DEFAULT_ASSIGN: FocusAssignment = {
   },
 };
 
+/** Implements the `assignCategories` helper in the focus parameters module. */
 function assignCategories(category: Record<string, string>, chosen: UnknownRecord): void {
   if (!isRecord(chosen.category)) return;
   for (const [key, value] of Object.entries(chosen.category)) {
@@ -148,6 +149,7 @@ export function controlRules(controls: unknown, display: string): UnknownRecord 
   return out;
 }
 
+/** Implements the `firstEntry` helper in the focus parameters module. */
 function firstEntry(record: unknown): [string, unknown] {
   if (!isRecord(record)) throw new Error("not a record");
   const entries = Object.entries(record);
@@ -155,6 +157,7 @@ function firstEntry(record: unknown): [string, unknown] {
   return entries[0] as [string, unknown];
 }
 
+/** Parses the order entry. */
 function parseOrderEntry(entry: unknown): KeyOrder | null {
   try {
     if (Array.isArray(entry)) {
@@ -170,6 +173,7 @@ function parseOrderEntry(entry: unknown): KeyOrder | null {
   }
 }
 
+/** Implements the `orderKeys` helper in the focus parameters module. */
 function orderKeys(order: unknown): KeyOrder[] {
   const keys: KeyOrder[] = [];
   for (const entry of Array.isArray(order) ? order : []) {
@@ -179,12 +183,14 @@ function orderKeys(order: unknown): KeyOrder[] {
   return keys;
 }
 
+/** Implements the `displayOf` helper in the focus parameters module. */
 function displayOf(param: UnknownRecord): string {
   const display = param.displayType;
   if (typeof display === "string") return display;
   return display === undefined || display === null ? "" : String(display);
 }
 
+/** Implements the `parameterItem` helper in the focus parameters module. */
 function parameterItem(
   key: string,
   label: unknown,
@@ -223,6 +229,7 @@ export function modelParameters(model: UnknownRecord, order: unknown, controls: 
     const id = typeof param.symbolicID === "string" ? param.symbolicID : "";
     known.set(id, param);
   }
+  /** Implements the `usable` helper in the focus parameters module. */
   const usable = (key: string): boolean => {
     const param = known.get(key);
     if (!param) return false;
@@ -263,6 +270,7 @@ export function tint(text: unknown): number[] {
   return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
 }
 
+/** Implements the `quote` helper in the focus parameters module. */
 function quote(value: string): string {
   return encodeURIComponent(value).replace(
     /[!'()*]/g,
@@ -270,10 +278,12 @@ function quote(value: string): string {
   );
 }
 
+/** Implements the `pictureUrl` helper in the focus parameters module. */
 export function pictureUrl(host: FocusHost, name: string): string {
   return `https://${HOSTS[host]}/${quote(name)}`;
 }
 
+/** Implements the `quoteComponent` helper in the focus parameters module. */
 export function quoteComponent(value: string): string {
   return quote(value);
 }

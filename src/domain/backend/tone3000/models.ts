@@ -29,6 +29,7 @@ export function modelNumber(model: unknown): number {
   return number;
 }
 
+/** Implements the `asciiOnly` helper in the models module. */
 function asciiOnly(value: string): string {
   let kept = "";
   for (const character of value) {
@@ -37,6 +38,7 @@ function asciiOnly(value: string): string {
   return kept;
 }
 
+/** Implements the `safeLabel` helper in the models module. */
 function safeLabel(raw: unknown): string {
   let label = asciiOnly(typeof raw === "string" ? raw : "").replace(UNSAFE_LABEL, "_");
   label = label.replace(/^[ .]+|[ .]+$/g, "");
@@ -74,6 +76,7 @@ export function isA2Model(model: unknown): boolean {
   return version === undefined || version === null || version === 2 || version === "2";
 }
 
+/** Implements the `toneGearAllowed` helper in the models module. */
 export function toneGearAllowed(gear: unknown): boolean {
   return typeof gear === "string" && TONE_GEARS.has(gear);
 }

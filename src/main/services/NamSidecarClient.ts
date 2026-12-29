@@ -48,46 +48,59 @@ export class NamSidecarClient implements INamProcessor {
   private disposed = false;
   private disposePromise: Promise<void> | null = null;
 
+  /** Initializes the NamSidecarClient instance and its dependencies. */
   constructor(options: NamSidecarOptions) {
     this.process = new NamSidecarProcess(options, {
+      /** Implements the `nextId` helper in the NAM sidecar client module. */
       nextId: (prefix) => this.nextIdValue(prefix),
+      /** Handles the stdout line event. */
       onStdoutLine: (line) => this.onStdoutLine(line),
+      /** Handles the fatal event. */
       onFatal: (error) => this.failPending(error),
     });
   }
 
+  /** Implements the `convert` operation. */
   convert(input: NamConvertInput, options?: NamJobOptions): Promise<NamConvertOutput> {
     return this.call<NamConvertOutput>("convert", input, options);
   }
 
+  /** Implements the `optimize` helper in the NAM sidecar client module. */
   optimize(input: NamOptimizeInput, options?: NamJobOptions): Promise<NamOptimizeOutput> {
     return this.call<NamOptimizeOutput>("optimize", input, options);
   }
 
+  /** Implements the `render` operation. */
   render(input: NamRenderInput, options?: NamJobOptions): Promise<NamRenderOutput> {
     return this.call<NamRenderOutput>("render", input, options);
   }
 
+  /** Implements the `measure` operation. */
   measure(input: NamMeasureInput, options?: NamJobOptions): Promise<NamMeasureOutput> {
     return this.call<NamMeasureOutput>("measure", input, options);
   }
 
+  /** Implements the `levelReady` helper in the NAM sidecar client module. */
   levelReady(input: NamLevelReadyInput = {}, options?: NamJobOptions): Promise<NamLevelReadyOutput> {
     return this.call<NamLevelReadyOutput>("level_ready", input, options);
   }
 
+  /** Implements the `levelRecord` helper in the NAM sidecar client module. */
   levelRecord(input: NamLevelRecordInput, options?: NamJobOptions): Promise<NamLevelRecordOutput> {
     return this.call<NamLevelRecordOutput>("level_record", input, options);
   }
 
+  /** Implements the `toolsDownload` helper in the NAM sidecar client module. */
   toolsDownload(input: NamToolsDownloadInput, options?: NamJobOptions): Promise<NamToolsOutput> {
     return this.call<NamToolsOutput>("tools_download", input, options);
   }
 
+  /** Implements the `ping` helper in the NAM sidecar client module. */
   ping(): Promise<NamPingResult> {
     return this.call<NamPingResult>("ping", {});
   }
 
+  /** Implements the `cancel` operation. */
   cancel(jobId: string): void {
     const child = this.process.currentChild;
     if (this.disposed || !child) return;
@@ -98,6 +111,7 @@ export class NamSidecarClient implements INamProcessor {
     }
   }
 
+  /** Implements the `dispose` helper in the NAM sidecar client module. */
   dispose(): Promise<void> {
     if (!this.disposePromise) {
       this.disposed = true;
@@ -107,6 +121,7 @@ export class NamSidecarClient implements INamProcessor {
     return this.disposePromise;
   }
 
+  /** Implements the `call` helper in the NAM sidecar client module. */
   private async call<T extends object>(
     method: string,
     input: Record<string, unknown>,
@@ -123,6 +138,7 @@ export class NamSidecarClient implements INamProcessor {
       const request: PendingRequest = {
         jobId,
         onProgress: options?.onProgress,
+        /** Implements the `resolve` operation. */
         resolve: (value) => resolveCall(value as T),
         reject: rejectCall,
       };
@@ -138,11 +154,13 @@ export class NamSidecarClient implements INamProcessor {
     });
   }
 
+  /** Returns the next ID value. */
   private nextIdValue(prefix: string): string {
     this.nextId += 1;
     return `${prefix}-${this.nextId}`;
   }
 
+  /** Handles the stdout line event. */
   private onStdoutLine(line: string): void {
     let value: unknown;
     try {
@@ -158,6 +176,7 @@ export class NamSidecarClient implements INamProcessor {
     this.onResponse(value);
   }
 
+  /** Handles the notification event. */
   private onNotification(method: string, params: unknown): void {
     if (method !== "progress" || !isRecord(params) || typeof params.jobId !== "string") return;
     const request = this.pendingByJob.get(params.jobId);
@@ -171,6 +190,7 @@ export class NamSidecarClient implements INamProcessor {
     }
   }
 
+  /** Handles the response event. */
   private onResponse(message: Record<string, unknown>): void {
     if (typeof message.id !== "string") return;
     const request = this.pending.get(message.id);
@@ -190,6 +210,7 @@ export class NamSidecarClient implements INamProcessor {
     request.reject(new NamSidecarError("protocol_error", "The NAM sidecar sent neither a result nor an error."));
   }
 
+  /** Implements the `failPending` helper in the NAM sidecar client module. */
   private failPending(error: NamSidecarError): void {
     const requests = [...this.pending.values()];
     this.pending.clear();

@@ -1,3 +1,5 @@
+// Renders the block's bypass, controller assignment, and footswitch settings tab.
+
 import { ownValueAt, shown } from "../../../shared/controls/format";
 import type { Block } from "../../../../shared/types/preset";
 import type {
@@ -25,13 +27,16 @@ const FS_MODES: Array<[boolean, string]> = [
   [true, "Momentary"],
 ];
 const FIELDS: Array<"min" | "max"> = ["min", "max"];
+/** Implements the `assigned` helper in the bypass tab module. */
 const assigned = (c: InspectorAssignControl): boolean => c.controller !== undefined && c.controller !== 0;
+/** Returns the tree text. */
 function treeText(value: unknown): string {
   if (value && typeof value === "object" && "unsupportedType" in value)
     return "(kind " + String(value.unsupportedType) + ")";
   if (typeof value === "number") return Number.isInteger(value) ? String(value) : value.toFixed(2);
   return value === undefined ? "" : String(value);
 }
+/** Returns the controller name. */
 const controllerName = (code: number | undefined): string =>
   (code !== undefined ? CONTROLLERS[code] : undefined) || "controller " + treeText(code);
 
@@ -43,6 +48,7 @@ interface BypassTabProps {
   ask: InspectorAsk;
 }
 
+/** Implements the `BypassTab` helper in the bypass tab module. */
 export default function BypassTab({ block, params = [], catalog, state, ask }: BypassTabProps) {
   if (!block || !state) return null;
   const a = state.assign;
@@ -53,9 +59,11 @@ export default function BypassTab({ block, params = [], catalog, state, ask }: B
       </div>
     );
   const fs = a.footswitch || {};
+  /** Implements the `assign` helper in the bypass tab module. */
   const assign = (field: string, value: unknown, key?: string): void =>
     ask("assign", { dsp: block.dsp, id: block.id, field, value, ...(key ? { key } : {}) });
   const has = fs.index !== undefined;
+  /** Implements the `at` helper in the bypass tab module. */
   const at = (p: InspectorParam, n: number): string => shown(catalog, p, ownValueAt(p, n));
   return (
     <div className="tabview">
@@ -205,6 +213,7 @@ export default function BypassTab({ block, params = [], catalog, state, ask }: B
   );
 }
 
+/** Implements the `RangeCell` helper in the bypass tab module. */
 function RangeCell({
   p,
   value,

@@ -32,6 +32,7 @@ export interface SlotUsage {
   slots?: number[];
 }
 
+/** Implements the `workbenchSlotRows` helper in the slots module. */
 export function workbenchSlotRows(captures: unknown, irs: unknown, others: unknown): SlotRow[] {
   const rows = new Map<number, SlotRow>();
   for (const c of Array.isArray(irs) ? (irs as SlotCapture[]) : []) {
@@ -64,6 +65,7 @@ export function workbenchSlotRows(captures: unknown, irs: unknown, others: unkno
   return [...rows.values()].sort((a, b) => a.slot - b.slot);
 }
 
+/** Returns the workbench slot count. */
 export function workbenchSlotCount(
   captures: unknown,
   irs: unknown,
@@ -74,6 +76,7 @@ export function workbenchSlotCount(
   return { captures: caps, irs: rows.length - caps, used: rows.length };
 }
 
+/** Implements the `workbenchFreeRanges` helper in the slots module. */
 export function workbenchFreeRanges(used: Iterable<number>, last = 127): [number, number][] {
   const taken = new Set(used);
   const ranges: [number, number][] = [];
@@ -89,6 +92,7 @@ export function workbenchFreeRanges(used: Iterable<number>, last = 127): [number
   return ranges;
 }
 
+/** Implements the `workbenchSlotUsers` helper in the slots module. */
 export function workbenchSlotUsers(
   usage: unknown,
   slot: number,
@@ -105,6 +109,7 @@ export function workbenchSlotUsers(
     .map((u) => ({ setlist: u.setlist, preset: u.preset, name: u.name }));
 }
 
+/** Implements the `workbenchLoadedUse` helper in the slots module. */
 export function workbenchLoadedUse(
   usage: unknown,
   loaded: { setlist?: unknown; number?: unknown } | null | undefined,
@@ -118,6 +123,7 @@ export function workbenchLoadedUse(
   );
 }
 
+/** Implements the `workbenchVersionPlace` helper in the slots module. */
 export function workbenchVersionPlace(
   slots: unknown,
   usage: unknown,
@@ -149,6 +155,7 @@ export function workbenchVersionPlace(
   };
 }
 
+/** Implements the `workbenchUnusedVersions` helper in the slots module. */
 export function workbenchUnusedVersions(rows: unknown): SlotCapture[] {
   return (Array.isArray(rows) ? (rows as SlotCapture[]) : []).filter(
     (r) =>

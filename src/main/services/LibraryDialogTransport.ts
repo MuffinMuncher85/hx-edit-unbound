@@ -18,15 +18,18 @@ export class LibraryTransport {
   private readonly fetchImpl: typeof fetch;
   private readonly baseUrl: string;
 
+  /** Initializes the LibraryTransport instance and its dependencies. */
   constructor(fetchImpl: typeof fetch, baseUrl: string) {
     this.fetchImpl = fetchImpl;
     this.baseUrl = baseUrl;
   }
 
+  /** Implements the `get` operation. */
   async get(route: string): Promise<Reply> {
     return (await this.fetchImpl(this.url(route))) as unknown as Reply;
   }
 
+  /** Implements the `postJson` helper in the library dialog transport module. */
   async postJson(route: string, body: unknown): Promise<ServerMessage[]> {
     const response = (await this.fetchImpl(this.url(route), {
       method: "POST",
@@ -36,6 +39,7 @@ export class LibraryTransport {
     return this.readReply(response);
   }
 
+  /** Implements the `postBytes` helper in the library dialog transport module. */
   async postBytes(route: string, data: Buffer): Promise<ServerMessage[]> {
     const response = (await this.fetchImpl(this.url(route), {
       method: "POST",
@@ -45,12 +49,14 @@ export class LibraryTransport {
     return this.readReply(response);
   }
 
+  /** Implements the `uploadFiles` helper in the library dialog transport module. */
   async uploadFiles(filePaths: string[], route: string, extension: string, label: string): Promise<ServerMessage[]> {
     const messages: ServerMessage[] = [];
     for (const file of filePaths) messages.push(...(await this.uploadFile(file, route, extension, label)));
     return messages;
   }
 
+  /** Implements the `uploadFile` helper in the library dialog transport module. */
   private async uploadFile(file: string, route: string, extension: string, label: string): Promise<ServerMessage[]> {
     const name = path.basename(file);
     if (path.extname(name).toLowerCase() !== extension) return notice(`${name}: only ${label} can be imported here.`);
@@ -64,11 +70,13 @@ export class LibraryTransport {
     }
   }
 
+  /** Reads the reply. */
   private async readReply(response: Reply): Promise<ServerMessage[]> {
     if (!response.ok) return this.responseError(response);
     return messagesFrom(await response.json().catch(() => null));
   }
 
+  /** Implements the `responseError` helper in the library dialog transport module. */
   private responseError(response: Reply): ServerMessage[] {
     return notice(
       response.status
@@ -77,6 +85,7 @@ export class LibraryTransport {
     );
   }
 
+  /** Implements the `url` helper in the library dialog transport module. */
   private url(route: string): string {
     return new URL(route, this.baseUrl).href;
   }

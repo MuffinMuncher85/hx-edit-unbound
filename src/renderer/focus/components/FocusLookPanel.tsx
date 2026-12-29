@@ -1,3 +1,5 @@
+// Renders the Focus look settings panel for scenes, pictures, and Floor look choices.
+
 import { useCallback, useEffect, useRef } from "react";
 import FallbackImage from "../../shared/components/FallbackImage";
 import type { FocusPicture } from "../models";
@@ -7,6 +9,7 @@ import { LookPanelFooter, LookPanelHeader, LookScopeTabs } from "./FocusLookChro
 import { FocusArtPacksView } from "./FocusLookPacks";
 import { LookHeading, PicturePartButton, SceneGrid, ScenePartButton } from "./FocusLookParts";
 
+/** Implements the `FocusLookPanel` helper in the focus look panel module. */
 export default function FocusLookPanel() {
   const focus = useFocus();
   const { catalog, look: settings, lookOpen, lookTab, lookPart, lookKind, lookFind, floor, dispatch, ask } = focus;
@@ -32,11 +35,13 @@ export default function FocusLookPanel() {
   }, [at]);
 
   if (!catalog) return null;
+  /** Implements the `change` helper in the focus look panel module. */
   const change = (more: Record<string, unknown>): void => {
     if (!block) return;
     ask("look", { scope: "block", preset: view.presetRef(), key: view.blockKey(block), ...more });
   };
 
+  /** Implements the `blockTab` helper in the focus look panel module. */
   const blockTab = () => {
     if (!block || !presetKey) {
       return (
@@ -130,6 +135,7 @@ export default function FocusLookPanel() {
     );
   };
 
+  /** Implements the `presetTab` helper in the focus look panel module. */
   const presetTab = () => {
     if (!presetKey) return <p className="lead">HX Edit has not said which preset this is yet.</p>;
     const kept = view.keptLook();
@@ -237,6 +243,7 @@ export default function FocusLookPanel() {
     );
   };
 
+  /** Implements the `defaultsTab` helper in the focus look panel module. */
   const defaultsTab = () => {
     if (!settings) return null;
     let moved = 0;

@@ -22,9 +22,19 @@ export interface BoardGeometry {
   gap(k: number): number;
 }
 
+/** Implements the `boardGeometry` helper in the workbench board chrome module. */
 export function boardGeometry(width: number): BoardGeometry {
   const end = Math.max(X0 + 8 * 90, width - 74),
     step = (end - X0) / 8,
     tile = Math.min(105, step - 18);
-  return { width, end, step, tile, px: (k) => X0 + step * k + (step - tile) / 2, gap: (k) => X0 + step * k };
+  return {
+    width,
+    end,
+    step,
+    tile,
+    /** Converts a chain slot index to its pixel x-coordinate. */
+    px: (k) => X0 + step * k + (step - tile) / 2,
+    /** Returns the pixel x-coordinate of the gap before a chain slot. */
+    gap: (k) => X0 + step * k,
+  };
 }

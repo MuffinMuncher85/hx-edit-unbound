@@ -19,10 +19,12 @@ export interface BlockValidation {
   error?: string;
 }
 
+/** Implements the `identityOf` helper in the demo JSON validate module. */
 function identityOf(block: { dsp: unknown; id: unknown }): string {
   return `${String(block.dsp)}:${String(block.id)}`;
 }
 
+/** Implements the `validBlockShape` helper in the demo JSON validate module. */
 function validBlockShape(raw: UnknownRecord, ctx: DemoContext, offered: Set<string>): string | null {
   const dsp = raw.dsp;
   const ident = raw.id;
@@ -49,6 +51,7 @@ function validBlockShape(raw: UnknownRecord, ctx: DemoContext, offered: Set<stri
   return null;
 }
 
+/** Implements the `blockFromRaw` helper in the demo JSON validate module. */
 function blockFromRaw(raw: UnknownRecord, ctx: DemoContext): SessionBlock {
   const block: SessionBlock = {
     dsp: raw.dsp as number,
@@ -67,6 +70,7 @@ function blockFromRaw(raw: UnknownRecord, ctx: DemoContext): SessionBlock {
   return block;
 }
 
+/** Validates the import blocks. */
 export function validateImportBlocks(ctx: DemoContext, rawBlocks: unknown): BlockValidation {
   if (!Array.isArray(rawBlocks) || rawBlocks.length > 16) {
     return { blocks: [], error: "Invalid preset JSON: check the name, tempo, snapshots and blocks." };
@@ -101,6 +105,7 @@ export function validateImportBlocks(ctx: DemoContext, rawBlocks: unknown): Bloc
   return { blocks };
 }
 
+/** Validates the snapshot values. */
 function validateSnapshotValues(
   ctx: DemoContext,
   blocks: SessionBlock[],
@@ -118,6 +123,7 @@ function validateSnapshotValues(
   return { values: result };
 }
 
+/** Validates the snapshot records. */
 function validateSnapshotRecords(
   ctx: DemoContext,
   blocks: SessionBlock[],
@@ -136,6 +142,7 @@ function validateSnapshotRecords(
   return records;
 }
 
+/** Validates the block values. */
 function validateBlockValues(
   ctx: DemoContext,
   block: SessionBlock,
@@ -169,6 +176,7 @@ function validateBlockValues(
   return values;
 }
 
+/** Implements the `importedSnapshotValues` helper in the demo JSON validate module. */
 export function importedSnapshotValues(
   ctx: DemoContext,
   blocks: SessionBlock[],
@@ -184,6 +192,7 @@ export function importedSnapshotValues(
 
 const CONTROLLERS = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 18, 19]);
 
+/** Validates the control. */
 function validateControl(key: string, value: unknown, params: Set<unknown>): ControlAssignment | null {
   if (!params.has(key) || !isRecord(value)) return null;
   const controller = value.controller === undefined ? 19 : value.controller;
@@ -203,6 +212,7 @@ function validateControl(key: string, value: unknown, params: Set<unknown>): Con
   return control;
 }
 
+/** Validates the footswitch. */
 function validateFootswitch(raw: unknown): FootswitchAssignment | null {
   if (!isRecord(raw)) return null;
   const { index, color, label, momentary, enabled, cc } = raw;
@@ -214,6 +224,7 @@ function validateFootswitch(raw: unknown): FootswitchAssignment | null {
   return { index: index ?? null, color, label, momentary, enabled, cc };
 }
 
+/** Validates the assignments. */
 export function validateAssignments(
   ctx: DemoContext,
   blocks: SessionBlock[],
@@ -237,6 +248,7 @@ export function validateAssignments(
   return result;
 }
 
+/** Validates the controls. */
 function validateControls(rawControls: UnknownRecord, params: Set<unknown>): Record<string, ControlAssignment> | null {
   const controls: Record<string, ControlAssignment> = {};
   for (const [key, value] of Object.entries(rawControls)) {

@@ -1,9 +1,12 @@
+// Renders the Focus Mode header with preset information, transport controls, and layout actions.
+
 import { useEffect, useRef, useState } from "react";
 import Toast from "../../shared/components/Toast";
 import { useFocus } from "../FocusContext";
 import { useFocusLook } from "../hooks/useFocusLook";
 import FocusChainStrip from "./FocusChainStrip";
 
+/** Implements the `FocusHeader` helper in the focus header module. */
 export default function FocusHeader() {
   const { state, dsp, look, lookOpen, floorPreview, toast, dispatch, ask } = useFocus();
   const view = useFocusLook();
@@ -35,6 +38,7 @@ export default function FocusHeader() {
   }, [presetOpen]);
   useEffect(() => {
     if (!presetOpen && !snapOpen) return undefined;
+    /** Implements the `down` helper in the focus header module. */
     const down = (event: PointerEvent): void => {
       const target = event.target as Element | null;
       if (snapOpen && !target?.closest("#snapList, #snapButton")) setSnapOpen(false);
@@ -45,6 +49,7 @@ export default function FocusHeader() {
   }, [presetOpen, snapOpen]);
   useEffect(() => {
     if (!presetOpen && !snapOpen) return undefined;
+    /** Implements the `key` helper in the focus header module. */
     const key = (event: KeyboardEvent): void => {
       if (event.key !== "Escape") return;
       event.stopPropagation();
@@ -55,12 +60,15 @@ export default function FocusHeader() {
     return () => removeEventListener("keydown", key, true);
   }, [presetOpen, snapOpen]);
 
+  /** Opens the presets. */
   const openPresets = () => {
     setSnapOpen(false);
     setPresetLeft(presetRef.current ? presetRef.current.offsetLeft : 0);
     setPresetOpen(true);
   };
+  /** Closes the presets. */
   const closePresets = () => setPresetOpen(false);
+  /** Opens the snapshots. */
   const openSnapshots = () => {
     setPresetOpen(false);
     setSnapLeft(snapRef.current ? snapRef.current.offsetLeft : 0);

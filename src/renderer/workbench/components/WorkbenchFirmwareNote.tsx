@@ -1,6 +1,9 @@
+// Banner that explains missing firmware or catalog prerequisites and allows the user to dismiss it.
+
 import { useWorkbench } from "../WorkbenchContext";
 import { workbenchFirmwareNote } from "../../../domain/workbench/index";
 
+/** Implements the `WorkbenchFirmwareNote` helper in the workbench firmware note module. */
 export default function WorkbenchFirmwareNote() {
   const { options, ui, dispatch } = useWorkbench();
   const text = workbenchFirmwareNote(options, ui.firmwareDismissed);

@@ -2,6 +2,7 @@
 
 import type { DispatchFn } from "./WorkbenchFacadeTypes";
 
+/** Creates the notice senders. */
 export function createNoticeSenders(dispatch: DispatchFn | null): {
   stickyNote: (words: unknown) => void;
   toast: (words: unknown) => void;

@@ -1,3 +1,5 @@
+// Workbench page shell: wraps the editor in its provider and mounts the top bar, chain, inspector, drawers, and overlays.
+
 import { useEffect } from "react";
 import WorkbenchHeader from "./components/topbar/WorkbenchHeader";
 import WorkbenchSide from "./components/drawers/WorkbenchSide";
@@ -15,6 +17,7 @@ import WorkbenchLeaveDialog from "./components/WorkbenchLeaveDialog";
 import Tuner from "./components/Tuner";
 import { WorkbenchProvider, useWorkbench } from "./WorkbenchContext";
 
+/** Implements the `WorkbenchShell` helper in the workbench page module. */
 function WorkbenchShell() {
   const { ui, dispatch } = useWorkbench();
   const frame = ui.view || {};
@@ -25,6 +28,7 @@ function WorkbenchShell() {
     (frame.half ? " half" : "") +
     (frame.drawer ? " with-drawer" : "");
   useEffect(() => {
+    /** Implements the `prevent` helper in the workbench page module. */
     const prevent = (event: Event): void => event.preventDefault();
     addEventListener("dragstart", prevent);
     return () => removeEventListener("dragstart", prevent);
@@ -49,6 +53,7 @@ function WorkbenchShell() {
   );
 }
 
+/** Implements the `WorkbenchPage` helper in the workbench page module. */
 export default function WorkbenchPage() {
   return (
     <WorkbenchProvider>

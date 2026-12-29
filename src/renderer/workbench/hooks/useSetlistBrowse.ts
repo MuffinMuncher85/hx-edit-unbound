@@ -1,3 +1,5 @@
+// React hook that manages setlist browsing state and preset loading from other setlists.
+
 import { useWorkbench } from "../WorkbenchContext";
 
 export interface SetlistBrowseHook {
@@ -10,7 +12,9 @@ export interface SetlistBrowseHook {
 export function useSetlistBrowse(): SetlistBrowseHook {
   const { actions } = useWorkbench();
   return {
+    /** Implements the `look` helper in the use setlist browse module. */
     look: (index) => actions.lookAtSetlist(index),
+    /** Implements the `retry` helper in the use setlist browse module. */
     retry: (setlist) => actions.retrySetlist(setlist),
   };
 }

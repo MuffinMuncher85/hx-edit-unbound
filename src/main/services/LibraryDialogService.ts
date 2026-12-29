@@ -46,6 +46,7 @@ export class LibraryDialogService implements ILibraryDialogService {
   private readonly window: unknown;
   private readonly transport: LibraryTransport;
 
+  /** Initializes the LibraryDialogService instance and its dependencies. */
   constructor({
     dialog,
     nativeImage,
@@ -59,6 +60,7 @@ export class LibraryDialogService implements ILibraryDialogService {
     this.transport = new LibraryTransport(fetchImpl, baseUrl);
   }
 
+  /** Implements the `choose` operation. */
   async choose(choice: LibraryChoice): Promise<ServerMessage[]> {
     if (!choice || typeof choice !== "object") return notice("Invalid file request.");
     switch (choice.kind) {
@@ -75,6 +77,7 @@ export class LibraryDialogService implements ILibraryDialogService {
     }
   }
 
+  /** Imports the dropped. */
   async importDropped(request: DropRequest): Promise<ServerMessage[]> {
     const drop = this.dropTarget(request);
     if (typeof drop === "string") return notice(drop);
@@ -85,14 +88,17 @@ export class LibraryDialogService implements ILibraryDialogService {
     return this.transport.uploadFiles(files, drop.route, drop.extension, drop.label);
   }
 
+  /** Collects the NAM. */
   async collectNam(folder: string, found: string[] = [], limit: number = MAX_NAM_FOLDER_FILES): Promise<string[]> {
     return collectNamFiles(folder, found, limit);
   }
 
+  /** Implements the `uploadNamFiles` helper in the library dialog service module. */
   async uploadNamFiles(filePaths: string[]): Promise<ServerMessage[]> {
     return this.transport.uploadFiles(filePaths, "/api/library/import", ".nam", ".nam captures");
   }
 
+  /** Imports the NAM. */
   async importNam(): Promise<ServerMessage[]> {
     const files = await this.open({
       title: "Import NAM captures",
@@ -102,6 +108,7 @@ export class LibraryDialogService implements ILibraryDialogService {
     return files ? this.uploadNamFiles(files) : [];
   }
 
+  /** Imports the NAM folder. */
   async importNamFolder(): Promise<ServerMessage[]> {
     const folders = await this.open({
       title: "Import every .nam file in this folder and its subfolders",
@@ -112,6 +119,7 @@ export class LibraryDialogService implements ILibraryDialogService {
     return files.length ? this.uploadNamFiles(files) : notice("That folder has no .nam files.");
   }
 
+  /** Imports the picture. */
   async importPicture(id: string | undefined): Promise<ServerMessage[]> {
     const files = await this.open({
       title: "Choose a picture",
@@ -125,6 +133,7 @@ export class LibraryDialogService implements ILibraryDialogService {
     return this.transport.postJson("/api/library/picture", { id, data: small.toPNG().toString("base64") });
   }
 
+  /** Exports the capture. */
   async exportCapture(id: string): Promise<ServerMessage[]> {
     if (!/^[0-9a-f]{64}$/.test(String(id || ""))) return notice("That capture cannot be exported.");
     const response = await this.transport.get(`/api/library/${id}.nam`);
@@ -140,6 +149,7 @@ export class LibraryDialogService implements ILibraryDialogService {
     return notice("Capture exported.");
   }
 
+  /** Opens the native. */
   async openNative(): Promise<ServerMessage[]> {
     const files = await this.open({
       title: "Open a Helix file",
@@ -155,6 +165,7 @@ export class LibraryDialogService implements ILibraryDialogService {
     );
   }
 
+  /** Imports the JSON. */
   async importJson(): Promise<ServerMessage[]> {
     const files = await this.open({
       title: "Import a preset JSON",
@@ -173,6 +184,7 @@ export class LibraryDialogService implements ILibraryDialogService {
     return [...messages, ...notice("Preset JSON loaded into the current preset.")];
   }
 
+  /** Exports the preset. */
   async exportPreset(): Promise<ServerMessage[]> {
     const response = await this.transport.get("/api/preset.json");
     if (!response.ok) return notice("The preset could not be exported.");
@@ -187,6 +199,7 @@ export class LibraryDialogService implements ILibraryDialogService {
     return notice("Preset JSON exported; nothing is sent to the Floor.");
   }
 
+  /** Exports the hls. */
   async exportHls(): Promise<ServerMessage[]> {
     const response = await this.transport.get("/api/native/export.hls");
     if (!response.ok) return messagesFrom(await response.json().catch(() => null));
@@ -198,6 +211,7 @@ export class LibraryDialogService implements ILibraryDialogService {
     return notice("Helix file exported.");
   }
 
+  /** Implements the `dropTarget` helper in the library dialog service module. */
   private dropTarget(
     request: DropRequest | null | undefined,
   ): { route: string; extension: string; label: string } | string {
@@ -205,16 +219,19 @@ export class LibraryDialogService implements ILibraryDialogService {
     return DROPPED_FILES[request.kind];
   }
 
+  /** Implements the `open` operation. */
   private async open(options: OpenDialogOptions): Promise<string[] | null> {
     const picked = await this.dialog.showOpenDialog(this.window, options);
     return picked.canceled || !picked.filePaths.length ? null : picked.filePaths;
   }
 
+  /** Implements the `save` operation. */
   private async save(options: SaveDialogOptions): Promise<string | null> {
     const picked = await this.dialog.showSaveDialog(this.window, options);
     return picked.canceled || !picked.filePath ? null : picked.filePath;
   }
 
+  /** Implements the `shrink` helper in the library dialog service module. */
   private shrink(image: NativeImageLike): NativeImageLike {
     const { width, height } = image.getSize();
     const scale = Math.min(1, PICTURE_SIZE / Math.max(width, height));
@@ -226,6 +243,7 @@ export class LibraryDialogService implements ILibraryDialogService {
     });
   }
 
+  /** Returns the helix save options. */
   private helixSaveOptions(suggested: string): SaveDialogOptions {
     const extension = path.extname(suggested).toLowerCase();
     const kind = { ".hlx": "Helix preset", ".hls": "Helix setlist", ".hlb": "Helix bundle" }[extension];

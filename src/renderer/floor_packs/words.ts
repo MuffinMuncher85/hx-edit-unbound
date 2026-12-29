@@ -32,21 +32,26 @@ export const MONTHS: string[] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul"
 export function sendTime(min: number | null | undefined): string {
   return (min ? "About " + min + " min · " : "") + "HX Edit closes meanwhile";
 }
+/** Implements the `mb` helper in the words module. */
 export function mb(bytes: number | null | undefined): number {
   return Math.round((bytes || 0) / 1e6);
 }
+/** Implements the `plural` helper in the words module. */
 export function plural(n: number, one: string, many?: string): string {
   return n + " " + (n === 1 ? one : many || one + "s");
 }
+/** Implements the `list` operation. */
 export function list(items: readonly SlotId[]): string {
   return items.length < 2 ? items.join("") : items.slice(0, -1).join(", ") + " and " + items[items.length - 1];
 }
+/** Implements the `slotWords` helper in the words module. */
 export function slotWords(slots: readonly SlotId[]): string {
   return (
     (slots.length === 1 ? "Slot " : "Slots ") +
     list(slots.length > 6 ? slots.slice(0, 6).concat([slots.length - 6 + " more"]) : slots)
   );
 }
+/** Implements the `when` helper in the words module. */
 export function when(at: number | string | null | undefined): string {
   // a reading's time (seconds) or a send's ("2026-12-02T20:15:00"): "today at 14:02" / "2 Dec at 14:02"
   const d = typeof at === "number" ? new Date(at * 1000) : at ? new Date(String(at)) : null;
@@ -56,6 +61,7 @@ export function when(at: number | string | null | undefined): string {
   const today = d.toDateString() === now.toDateString();
   return (today ? "today" : d.getDate() + " " + MONTHS[d.getMonth()]) + " at " + hm;
 }
+/** Implements the `day` helper in the words module. */
 export function day(at: number | string | null | undefined): string {
   const w = when(at);
   return w.replace(/ at .*$/, "");
@@ -76,6 +82,7 @@ export function provenance(f: FloorSide | null | undefined): string {
   if (f.source === "unknown") return "pictures found, sender unknown";
   return "";
 }
+/** Implements the `goesWords` helper in the words module. */
 export function goesWords(sl: readonly SlotId[]): string {
   return (
     (sl.length === 1 ? "slot " + sl[0] + "’s picture goes" : plural(sl.length, "capture") + "’ pictures go") +

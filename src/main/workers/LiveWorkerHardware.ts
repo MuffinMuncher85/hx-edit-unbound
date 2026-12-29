@@ -31,7 +31,9 @@ export interface LiveHardwareBuildOptions {
   saveSettings: (settings: Record<string, unknown>) => void;
 }
 
+/** Creates the editor session. */
 async function createEditorSession(options: LiveHardwareBuildOptions): Promise<LiveSessionService> {
+  /** Implements the `trace` helper in the live worker hardware module. */
   const trace = (line: string): void => console.error(line);
   const editor = new Editor({ link: options.bridge, trace });
   const symbols = symbolEntries(JSON.parse(await fs.readFile(path.join(options.resources, "Helix.sym"), "utf8")));
@@ -57,6 +59,7 @@ async function createEditorSession(options: LiveHardwareBuildOptions): Promise<L
   });
 }
 
+/** Creates the slots. */
 function createSlots(
   session: LiveSessionService,
   library: LiveLibraryService,
@@ -77,6 +80,7 @@ function createSlots(
   });
 }
 
+/** Builds the live hardware. */
 export async function buildLiveHardware(
   options: LiveHardwareBuildOptions,
 ): Promise<{ session: LiveSessionService; slots: LiveSlotService }> {
@@ -84,6 +88,7 @@ export async function buildLiveHardware(
   return { session, slots: createSlots(session, options.library, options.converter) };
 }
 
+/** Starts the live hardware. */
 export async function startLiveHardware(
   options: Omit<LiveHardwareBuildOptions, "bridge">,
 ): Promise<{ bridge: UsbTransferBridge; session: LiveSessionService; slots: LiveSlotService }> {

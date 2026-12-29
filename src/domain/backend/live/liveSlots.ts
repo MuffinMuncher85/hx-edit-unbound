@@ -14,6 +14,7 @@ export const VERSION_MODELS: Readonly<Record<string, string>> = {
 };
 
 export class SlotError extends Error {
+  /** Initializes the SlotError instance and its dependencies. */
   constructor(message: string) {
     super(message);
     this.name = "SlotError";
@@ -48,32 +49,39 @@ export interface SlotStateInput {
   versionSlots: (identity: string, key: string) => number[];
 }
 
+/** Returns the preview name. */
 export function previewName(name: string): string {
   const plain = asciiName(String(name || "Preview")).replace(/~/g, "-");
   const text = (PREVIEW_PREFIX + plain).slice(0, 31).replace(/[ .]+$/, "");
   return text || PREVIEW_PREFIX.trim();
 }
 
+/** Implements the `contentIdOfSamples` helper in the live slots module. */
 export function contentIdOfSamples(samples: readonly number[]): string {
   return inspectPayload(wavFromSamples(samples)).contentId;
 }
 
+/** Implements the `inSlotRange` helper in the live slots module. */
 function inSlotRange(slot: number): boolean {
   return Number.isInteger(slot) && slot >= 1 && slot <= 127;
 }
 
+/** Implements the `uniqueSlots` helper in the live slots module. */
 function uniqueSlots(slots: readonly unknown[]): number[] {
   return [...new Set(slots.filter((slot): slot is number => typeof slot === "number" && inSlotRange(slot)))];
 }
 
+/** Returns the capture name. */
 function captureName(entry: CatalogEntry): string {
   return typeof entry.name === "string" ? entry.name : "";
 }
 
+/** Implements the `entryGear` helper in the live slots module. */
 function entryGear(entry: CatalogEntry): string {
   return typeof entry.gear === "string" ? entry.gear : "";
 }
 
+/** Implements the `slotStateFields` helper in the live slots module. */
 export function slotStateFields(input: SlotStateInput): SlotStateFields {
   const captures: SlotCaptureRow[] = [];
   const versions: SlotCaptureRow[] = [];
@@ -96,6 +104,7 @@ export function slotStateFields(input: SlotStateInput): SlotStateFields {
   return { captures, irs, versionCaptures: versions, otherCaptures: [], slot128 };
 }
 
+/** Implements the `versionRows` helper in the live slots module. */
 function versionRows(
   input: SlotStateInput,
   identity: string,

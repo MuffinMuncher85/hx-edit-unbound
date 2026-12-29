@@ -4,11 +4,13 @@ import { undoView } from "../../domain/backend/live/levels/plan";
 import type { LevelPresetRef, LevelView } from "../../domain/backend/live/levels/types";
 import type { LevelsRuntime } from "./LevelsRuntime";
 
+/** Implements the `sessionPreset` helper in the levels view module. */
 function sessionPreset(runtime: LevelsRuntime): LevelPresetRef {
   const preset = runtime.session.state.preset;
   return { setlist: preset.setlist, preset: preset.number, name: preset.name };
 }
 
+/** Implements the `namAvailable` helper in the levels view module. */
 function namAvailable(runtime: LevelsRuntime): boolean {
   try {
     return runtime.findNamInput() !== null;
@@ -17,6 +19,7 @@ function namAvailable(runtime: LevelsRuntime): boolean {
   }
 }
 
+/** Builds the level view. */
 export function buildLevelView(runtime: LevelsRuntime): LevelView {
   const state = runtime.state;
   const data = runtime.store.load();

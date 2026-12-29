@@ -4,6 +4,7 @@ import { clone } from "./bytes";
 import { defaultValues } from "./demoState";
 import type { DemoContext, SessionBlock, SnapshotBlockRecord } from "./types";
 
+/** Implements the `shiftValues` helper in the snapshots module. */
 function shiftValues(
   record: SnapshotBlockRecord,
   model: { params?: { id?: string; default?: number | boolean | string | null; min?: number; max?: number }[] },
@@ -17,6 +18,7 @@ function shiftValues(
   }
 }
 
+/** Resets the snapshots for block. */
 export function resetSnapshotsForBlock(ctx: DemoContext, block: SessionBlock): void {
   const model = ctx.catalog.models?.[block.model] ?? {};
   const defaults = defaultValues(model);

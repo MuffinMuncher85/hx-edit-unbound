@@ -33,6 +33,7 @@ export interface PresetGridInput {
   toneTarget: () => Block | null;
 }
 
+/** Returns the grid key. */
 function gridKey(input: PresetGridInput, names: unknown[]): string {
   const { lists, shown, setlist, at, rows, now, state } = input;
   return JSON.stringify([
@@ -58,6 +59,7 @@ function gridKey(input: PresetGridInput, names: unknown[]): string {
   ]);
 }
 
+/** Implements the `gridCards` helper in the preset navigation grid view module. */
 function gridCards(input: PresetGridInput, names: unknown[]): Record<string, unknown>[] {
   const cards: Record<string, unknown>[] = [];
   names.forEach((name, number) => {
@@ -83,12 +85,14 @@ function gridCards(input: PresetGridInput, names: unknown[]): Record<string, unk
   return cards;
 }
 
+/** Implements the `gridBanks` helper in the preset navigation grid view module. */
 function gridBanks(cards: Record<string, unknown>[]): Record<string, unknown>[][] {
   const banks: Record<string, unknown>[][] = [[], []];
   for (const card of cards) banks[Math.floor((card["number"] as number) / 4) % 2]?.push(card);
   return banks;
 }
 
+/** Implements the `gridTabs` helper in the preset navigation grid view module. */
 function gridTabs(input: PresetGridInput): Record<string, unknown>[] {
   return input.lists.map((_name, index) => ({
     index,
@@ -102,6 +106,7 @@ function gridTabs(input: PresetGridInput): Record<string, unknown>[] {
   }));
 }
 
+/** Implements the `gridStrip` helper in the preset navigation grid view module. */
 function gridStrip(input: PresetGridInput): Record<string, unknown> | null {
   const lookAt = input.lookingAt;
   const preset = input.state.preset;
@@ -115,6 +120,7 @@ function gridStrip(input: PresetGridInput): Record<string, unknown> | null {
   };
 }
 
+/** Returns the grid count text. */
 function gridCountText(input: PresetGridInput, used: number, namesLength: number): string {
   const read = input.read;
   if (read.state === "reading") return "Reading " + input.setlistName(input.shown) + " from the Floor…";
@@ -123,6 +129,7 @@ function gridCountText(input: PresetGridInput, used: number, namesLength: number
   return "Waiting for the setlist from HX Edit";
 }
 
+/** Implements the `presetPaths` helper in the preset navigation grid view module. */
 function presetPaths(
   deps: PresetNavigationDeps,
   input: PresetGridInput,
@@ -143,6 +150,7 @@ function presetPaths(
   }));
 }
 
+/** Implements the `presetMeters` helper in the preset navigation grid view module. */
 function presetMeters(dsp: ServerSnapshot["dsp"]): Array<{ share: number | null; width: number }> {
   return [0, 1].map((k) => {
     const meter = dsp && (dsp[k] as { used?: number; budget?: number } | undefined);
@@ -152,6 +160,7 @@ function presetMeters(dsp: ServerSnapshot["dsp"]): Array<{ share: number | null;
   });
 }
 
+/** Implements the `presetSnapshots` helper in the preset navigation grid view module. */
 function presetSnapshots(state: State): Record<string, unknown>[] {
   return (Array.isArray(state.snapshots) ? state.snapshots : []).map((name, i) => ({
     index: i,
@@ -160,6 +169,7 @@ function presetSnapshots(state: State): Record<string, unknown>[] {
   }));
 }
 
+/** Implements the `gridPreset` helper in the preset navigation grid view module. */
 function gridPreset(
   deps: PresetNavigationDeps,
   input: PresetGridInput,
@@ -178,6 +188,7 @@ function gridPreset(
   };
 }
 
+/** Builds the preset grid. */
 export function buildPresetGrid(
   deps: PresetNavigationDeps,
   input: PresetGridInput,

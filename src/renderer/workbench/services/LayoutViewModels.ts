@@ -15,6 +15,7 @@ export { buildGearClass, buildStagePictures, buildStageSizes } from "./LayoutVie
 
 type Word = (floor: string, demo: string) => string;
 
+/** Implements the `modeThings` helper in the layout view models module. */
 function modeThings(word: Word): Record<string, ThingInfo> {
   return {
     library: {
@@ -30,7 +31,9 @@ function modeThings(word: Word): Record<string, ThingInfo> {
   };
 }
 
+/** Creates the layout things. */
 export function createLayoutThings(deps: LayoutViewDeps): Record<string, ThingInfo> {
+  /** Implements the `word` helper in the layout view models module. */
   const word: Word = (floor, demo) => modeWord(deps, floor, demo);
   return {
     presets: {
@@ -60,6 +63,7 @@ export function createLayoutThings(deps: LayoutViewDeps): Record<string, ThingIn
   };
 }
 
+/** Implements the `captureDrawer` helper in the layout view models module. */
 function captureDrawer(deps: LayoutViewDeps, word: Word): DrawerKind {
   return {
     title: "Captures",
@@ -80,12 +84,18 @@ function captureDrawer(deps: LayoutViewDeps, word: Word): DrawerKind {
       "Drop .nam captures here to add them to the Floor",
       "Drop .nam captures here to add them to the demo",
     ),
+    /** Implements the `items` helper in the layout view models module. */
     items: () => (deps.server.state?.captures as unknown as LibraryRow[] | undefined) || [],
+    /** Implements the `model` helper in the layout view models module. */
     model: () => deps.server.catalog?.nam?.[0] || "",
+    /** Implements the `fits` helper in the layout view models module. */
     fits: (block) => deps.blockFacts.isNam(block),
+    /** Implements the `words` helper in the layout view models module. */
     words: (item) => [item.name || "IR slot " + String(item.slot), deps.blockFacts.namKind(item)],
     kinds: true,
+    /** Implements the `swap` operation. */
     swap: (block, item) => deps.ask("capture", { dsp: block.dsp, id: block.id, slot: item.slot }),
+    /** Implements the `add` operation. */
     add: (place, item) => {
       void deps.chainService.ask("add", { ...place, slot: item.slot });
     },
@@ -93,6 +103,7 @@ function captureDrawer(deps: LayoutViewDeps, word: Word): DrawerKind {
   };
 }
 
+/** Implements the `irDrawer` helper in the layout view models module. */
 function irDrawer(deps: LayoutViewDeps, word: Word): DrawerKind {
   return {
     title: "IRs",
@@ -113,12 +124,18 @@ function irDrawer(deps: LayoutViewDeps, word: Word): DrawerKind {
     ),
     none: "No IR matches.",
     dropHint: word("Drop .wav IRs here to add them to the Floor", "Drop .wav IRs here to add them to the demo"),
+    /** Implements the `items` helper in the layout view models module. */
     items: () => (deps.server.state?.irs as unknown as LibraryRow[] | undefined) || [],
+    /** Implements the `model` helper in the layout view models module. */
     model: () => IR_BLOCK,
+    /** Implements the `fits` helper in the layout view models module. */
     fits: (block) => deps.blockFacts.isIr(block),
+    /** Implements the `words` helper in the layout view models module. */
     words: (item) => [item.name || "IR " + String(item.slot), "IR"],
     kinds: false,
+    /** Implements the `swap` operation. */
     swap: (block, item) => deps.ask("ir", { dsp: block.dsp, id: block.id, slot: item.slot }),
+    /** Implements the `add` operation. */
     add: (place, item) => {
       void deps.chainService.ask("add", { ...place, symbol: IR_BLOCK, slot: item.slot });
     },
@@ -126,7 +143,9 @@ function irDrawer(deps: LayoutViewDeps, word: Word): DrawerKind {
   };
 }
 
+/** Creates the layout drawers. */
 export function createLayoutDrawers(deps: LayoutViewDeps): Record<string, DrawerKind> {
+  /** Implements the `word` helper in the layout view models module. */
   const word: Word = (floor, demo) => modeWord(deps, floor, demo);
   return { captures: captureDrawer(deps, word), irs: irDrawer(deps, word) };
 }

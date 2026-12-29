@@ -45,6 +45,7 @@ export const JOIN_NODE = 17;
 export const ROUTE_BRANCH = 18;
 export const GRID_INDEX = 22;
 
+/** Builds the model context. */
 export function buildModelContext(
   catalog: SessionCatalog,
   table: readonly SymbolEntry[],
@@ -57,11 +58,13 @@ export function buildModelContext(
   return { catalog, table, bySymbol, defaults };
 }
 
+/** Implements the `symbolOf` helper in the live models module. */
 export function symbolOf(ctx: LiveModelContext, modelId: unknown): string {
   if (typeof modelId !== "number" || !Number.isInteger(modelId)) return "";
   return ctx.table[modelId]?.symbol ?? "";
 }
 
+/** Implements the `variantOf` helper in the live models module. */
 export function variantOf(symbol: string): { base: string; stereo: boolean | null } {
   if (symbol.length > 4 && symbol.endsWith("Mono")) {
     return { base: symbol.slice(0, -4), stereo: false };
@@ -72,6 +75,7 @@ export function variantOf(symbol: string): { base: string; stereo: boolean | nul
   return { base: symbol, stereo: null };
 }
 
+/** Implements the `parametersOf` helper in the live models module. */
 export function parametersOf(ctx: LiveModelContext, modelId: unknown): string[] {
   const entry = typeof modelId === "number" && Number.isInteger(modelId) ? ctx.table[modelId] : undefined;
   if (entry && entry.parameters.length > 0) return [...entry.parameters];
@@ -81,6 +85,7 @@ export function parametersOf(ctx: LiveModelContext, modelId: unknown): string[] 
     .filter((id): id is string => typeof id === "string" && id !== "" && !id.startsWith("@"));
 }
 
+/** Implements the `catalogSymbol` helper in the live models module. */
 export function catalogSymbol(ctx: LiveModelContext, modelId: unknown): { symbol: string; stereo: boolean | null } {
   const symbol = symbolOf(ctx, modelId);
   if (!symbol) return { symbol: "", stereo: null };
@@ -90,6 +95,7 @@ export function catalogSymbol(ctx: LiveModelContext, modelId: unknown): { symbol
   return variant.base in models ? { symbol: variant.base, stereo: variant.stereo } : { symbol, stereo: null };
 }
 
+/** Implements the `variantId` helper in the live models module. */
 export function variantId(ctx: LiveModelContext, symbol: string, stereo: boolean): number | null {
   const { base } = variantOf(symbol);
   const wanted = stereo ? "Stereo" : "Mono";
@@ -105,6 +111,7 @@ export function variantId(ctx: LiveModelContext, symbol: string, stereo: boolean
   return null;
 }
 
+/** Implements the `kindOf` helper in the live models module. */
 export function kindOf(ctx: LiveModelContext, symbol: string): number | null {
   const key = ctx.catalog.models?.[symbol]?.key;
   return key ? (PLACEABLE_KEYS[key] ?? null) : null;
@@ -112,6 +119,7 @@ export function kindOf(ctx: LiveModelContext, symbol: string): number | null {
 
 type ParamDefinition = SessionModelParam;
 
+/** Returns the fallback value. */
 function fallbackValue(
   name: string,
   param: ParamDefinition | undefined,
@@ -120,6 +128,7 @@ function fallbackValue(
   return param ? (param.default ?? null) : (fallback[name] ?? null);
 }
 
+/** Returns the typed value. */
 function typedValue(name: string, value: ParamValue, param: ParamDefinition | undefined): ParamValue {
   if (param?.kind === "switch") return Boolean(value);
   if (typeof value === "boolean" || name.startsWith("TempoSync")) return Boolean(value);
@@ -128,6 +137,7 @@ function typedValue(name: string, value: ParamValue, param: ParamDefinition | un
   return 0.0;
 }
 
+/** Implements the `newModelValues` helper in the live models module. */
 export function newModelValues(ctx: LiveModelContext, modelId: number, symbol: string): unknown[] | null {
   const model = ctx.catalog.models?.[symbol] ?? {};
   const known = new Map<string, ParamDefinition>();
@@ -144,6 +154,7 @@ export function newModelValues(ctx: LiveModelContext, modelId: number, symbol: s
   return values;
 }
 
+/** Checks the `hasBlockValues` condition. */
 export function hasBlockValues(entry: unknown): boolean {
   if (!(entry instanceof Map)) return false;
   const body = asMap(entry.get(K_BODY));
@@ -151,6 +162,7 @@ export function hasBlockValues(entry: unknown): boolean {
   return Array.isArray(values?.get(K_VALUES));
 }
 
+/** Implements the `catalogParamIds` helper in the live models module. */
 export function catalogParamIds(ctx: LiveModelContext, symbol: string): Set<string> {
   const known = new Set<string>();
   for (const param of ctx.catalog.models?.[symbol]?.params ?? []) {
@@ -159,6 +171,7 @@ export function catalogParamIds(ctx: LiveModelContext, symbol: string): Set<stri
   return known;
 }
 
+/** Implements the `blockValuesFor` helper in the live models module. */
 export function blockValuesFor(ctx: LiveModelContext, modelId: number, entry: WireMap): Record<string, ParamValue> {
   const names = parametersOf(ctx, modelId);
   const values = hasBlockValues(entry) ? rawBlockValues(entry) : [];
@@ -174,12 +187,14 @@ export function blockValuesFor(ctx: LiveModelContext, modelId: number, entry: Wi
   return out;
 }
 
+/** Implements the `rawBlockValues` helper in the live models module. */
 export function rawBlockValues(entry: WireMap): unknown[] {
   const body = asMap(entry.get(K_BODY));
   const values = asMap(body?.get(K_BODY_VALUES))?.get(K_VALUES);
   return Array.isArray(values) ? values : [];
 }
 
+/** Implements the `flowValues` helper in the live models module. */
 export function flowValues(ctx: LiveModelContext, entry: WireMap): Record<string, ParamValue> {
   const modelId = entry.get(8);
   const bundle = asMap(entry.get(ENTRY_VALUES));
@@ -194,6 +209,7 @@ export function flowValues(ctx: LiveModelContext, entry: WireMap): Record<string
   return out;
 }
 
+/** Implements the `valueOf` operation. */
 export function valueOf(value: unknown): ParamValue {
   if (typeof value === "number" || typeof value === "string" || typeof value === "boolean" || value === null) {
     return value;

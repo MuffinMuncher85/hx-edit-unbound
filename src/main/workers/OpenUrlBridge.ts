@@ -23,10 +23,12 @@ export class OpenUrlBridge {
   private readonly timeoutMs: number;
   private nextId = 1;
 
+  /** Initializes the OpenUrlBridge instance and its dependencies. */
   constructor(private readonly options: OpenUrlBridgeOptions) {
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   }
 
+  /** Implements the `open` operation. */
   readonly open = (url: string): Promise<boolean> => {
     return new Promise<boolean>((resolve) => {
       const id = this.nextId++;
@@ -52,6 +54,7 @@ export class OpenUrlBridge {
     for (const id of [...this.pending.keys()]) this.settle(id, false);
   }
 
+  /** Implements the `settle` helper in the open URL bridge module. */
   private settle(id: number, opened: boolean): void {
     const pending = this.pending.get(id);
     if (!pending) return;

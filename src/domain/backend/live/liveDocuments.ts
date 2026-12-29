@@ -23,6 +23,7 @@ export interface LivePresetDocument {
   assignments: Record<string, unknown>;
 }
 
+/** Implements the `presetDocument` helper in the live documents module. */
 export function presetDocument(host: LiveHost): LivePresetDocument {
   const blocks = host.state.blocks.filter((block) => String(block.id).startsWith("block")).map((block) => clone(block));
   const identities = new Set(blocks.map((block) => host.identity(block)));
@@ -44,6 +45,7 @@ export function presetDocument(host: LiveHost): LivePresetDocument {
   };
 }
 
+/** Implements the `recordsWithin` helper in the live documents module. */
 function recordsWithin(records: SnapshotValueRecord, identities: ReadonlySet<string>): SnapshotValueRecord {
   const out: SnapshotValueRecord = {};
   for (const [identity, record] of Object.entries(records)) {
@@ -52,6 +54,7 @@ function recordsWithin(records: SnapshotValueRecord, identities: ReadonlySet<str
   return out;
 }
 
+/** Collects the assignments. */
 function collectAssignments(host: LiveHost, blocks: readonly SessionBlock[]): Record<string, unknown> {
   const assignments: Record<string, unknown> = {};
   const selected = clone(host.state.selected);
@@ -69,23 +72,27 @@ function collectAssignments(host: LiveHost, blocks: readonly SessionBlock[]): Re
   return assignments;
 }
 
+/** Implements the `documentBlob` helper in the live documents module. */
 function documentBlob(document: Record<string, unknown>): Uint8Array | null {
   const encoded = document.blob;
   if (typeof encoded !== "string" || encoded.length > 4 * 1024 * 1024) return null;
   return base64Decode(encoded);
 }
 
+/** Implements the `declaredByUnit` helper in the live documents module. */
 function declaredByUnit(host: LiveHost, raw: Uint8Array): boolean {
   const { sections } = decode(raw);
   return SECTION_DSP.every((dsp) => grid(sections, dsp).every((entry) => entryDeclared(host, entry)));
 }
 
+/** Implements the `entryDeclared` helper in the live documents module. */
 function entryDeclared(host: LiveHost, entry: unknown): boolean {
   if (!isBlock(entry)) return true;
   const modelId = blockModel(entry);
   return modelId >= 0 && modelId < host.models.table.length && symbolOf(host.models, modelId) !== "";
 }
 
+/** Imports the document. */
 export function importDocument(host: LiveHost, document: unknown): ServerMessage[] {
   if (!isRecord(document) || document.format !== PRESET_FORMAT || document.version !== 1) {
     return host.notice("Unsupported preset JSON.");

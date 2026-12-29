@@ -37,11 +37,13 @@ interface KeptNam {
 
 const NO_FLOOR = "Installing captures and IRs in Floor slots is not available in this live session yet.";
 
+/** Implements the `liveLibraryFolder` helper in the live library service module. */
 export function liveLibraryFolder(env: NodeJS.ProcessEnv = {}): string {
   const home = env.HOME || env.USERPROFILE || homedir();
   return join(dataFolder({ platform: process.platform, home, env }), "NAM Library");
 }
 
+/** Returns the error text. */
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -54,11 +56,17 @@ export class LiveLibraryService implements LiveLibraryPort {
   private readonly closer?: () => void | Promise<void>;
   private slots: LiveSlotsPort | null = null;
 
+  /** Initializes the LiveLibraryService instance and its dependencies. */
   constructor(options: LiveLibraryOptions) {
     const known = options.knownIcons ? new Set(options.knownIcons) : null;
     this.repository = new LibraryRepository(options.folder, {
       ...(options.now ? { now: options.now } : {}),
-      ...(known ? { isKnownIcon: (identity: string) => known.has(identity) } : {}),
+      ...(known
+        ? {
+            /** Checks whether the repository already knows the icon identity. */
+            isKnownIcon: (identity: string) => known.has(identity),
+          }
+        : {}),
       inspectWavPayload: inspectPayload,
     });
     this.iconRules = options.iconRules;
@@ -67,6 +75,7 @@ export class LiveLibraryService implements LiveLibraryPort {
     this.closer = options.close;
   }
 
+  /** Implements the `view` helper in the live library service module. */
   view(): DemoLibraryView {
     const uploaded = this.repository.uploadedPictures();
     return buildLibraryView(this.repository.entries(), {
@@ -77,6 +86,7 @@ export class LiveLibraryService implements LiveLibraryPort {
     });
   }
 
+  /** Implements the `messages` helper in the live library service module. */
   messages(): ServerMessage[] {
     return [libraryMessage(this.view())];
   }
@@ -86,11 +96,13 @@ export class LiveLibraryService implements LiveLibraryPort {
     this.slots = slots;
   }
 
+  /** Implements the `handle` operation. */
   handle(action: LiveLibraryAction, value: unknown): ServerMessage[] | Promise<ServerMessage[]> {
     if (this.slots) return this.slots.handle(action, value);
     return this.handleLocal(action, value);
   }
 
+  /** Handles the local. */
   handleLocal(action: LiveLibraryAction, value: unknown): ServerMessage[] {
     if (action === "library") return this.libraryEdit(value);
     if (action === "levels" || action === "clear") return notice(NO_FLOOR);
@@ -98,20 +110,24 @@ export class LiveLibraryService implements LiveLibraryPort {
     return notice("That library action is not available in this live session.");
   }
 
+  /** Returns the boot messages. */
   bootMessages(): ServerMessage[] {
     return this.slots?.bootMessages?.() ?? [];
   }
 
+  /** Implements the `stateFields` helper in the live library service module. */
   stateFields(): Record<string, unknown> {
     return this.slots?.stateFields() ?? {};
   }
 
+  /** Imports the NAM. */
   async importNam(data: Uint8Array, filename: string): Promise<ServerMessage[]> {
     const kept = this.keepNam(data, filename);
     if (Array.isArray(kept)) return kept;
     return [...this.messages(), ...(await this.conversion(kept, data))];
   }
 
+  /** Imports the capture. */
   async importCapture(data: Uint8Array, filename: string): Promise<ServerMessage[]> {
     if (this.slots) return this.slots.importCapture(data, filename);
     const kept = this.keepNam(data, filename);
@@ -123,6 +139,7 @@ export class LiveLibraryService implements LiveLibraryPort {
     ];
   }
 
+  /** Imports the IR. */
   importIr(data: Uint8Array, filename: string): ServerMessage[] {
     if (this.slots) return this.slots.importIr(data, filename);
     const name = basename(filename || "impulse.wav");
@@ -139,6 +156,7 @@ export class LiveLibraryService implements LiveLibraryPort {
     );
   }
 
+  /** Imports the picture. */
   importPicture(value: unknown): ServerMessage[] {
     if (!isRecord(value) || typeof value.id !== "string") {
       return notice("That capture was not found for this picture.");
@@ -157,6 +175,7 @@ export class LiveLibraryService implements LiveLibraryPort {
     return this.messages();
   }
 
+  /** Exports the NAM. */
   exportNam(identity: string): [string, Uint8Array] | null {
     try {
       const entry = this.repository.entries()[identity];
@@ -171,12 +190,14 @@ export class LiveLibraryService implements LiveLibraryPort {
     }
   }
 
+  /** Implements the `close` operation. */
   async close(): Promise<void> {
     await this.slots?.close?.();
     this.slots = null;
     await this.closer?.();
   }
 
+  /** Implements the `pictureUris` helper in the live library service module. */
   private pictureUris(identities: readonly string[]): Record<string, string> {
     const pictures: Record<string, string> = {};
     for (const identity of identities) {
@@ -186,6 +207,7 @@ export class LiveLibraryService implements LiveLibraryPort {
     return pictures;
   }
 
+  /** Implements the `libraryEdit` helper in the live library service module. */
   private libraryEdit(value: unknown): ServerMessage[] {
     if (isRecord(value) && value.do === "openSource") {
       return notice("Opening a capture’s source page is not available in this live session yet.");
@@ -203,6 +225,7 @@ export class LiveLibraryService implements LiveLibraryPort {
     return this.messages();
   }
 
+  /** Applies the edit. */
   private applyEdit(action: string, identity: string, choice: unknown): void {
     if (action === "remove") this.repository.remove(identity);
     else if (action === "gear") this.repository.update(identity, { gear: String(choice) });
@@ -211,6 +234,7 @@ export class LiveLibraryService implements LiveLibraryPort {
     else throw new Error("That library change is not available.");
   }
 
+  /** Implements the `keepNam` helper in the live library service module. */
   private keepNam(data: Uint8Array, filename: string): KeptNam | ServerMessage[] {
     const name = basename(filename || "capture.nam");
     if (!name.toLowerCase().endsWith(".nam") || data.length === 0) {
@@ -229,6 +253,7 @@ export class LiveLibraryService implements LiveLibraryPort {
     }
   }
 
+  /** Implements the `conversion` helper in the live library service module. */
   private async conversion(kept: KeptNam, data: Uint8Array): Promise<ServerMessage[]> {
     const base = `${kept.name} was ${kept.isNew ? "added to" : "already in"} the NAM library.`;
     const converter = this.converter;

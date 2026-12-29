@@ -5,6 +5,7 @@ import type { WorkbenchActions } from "../../../WorkbenchFacade";
 import type { LibraryCaptureRow, LibraryResolvedModel } from "./libraryTypes";
 import { dateOf, fromWords, pictureUrls } from "./libraryModel";
 
+/** Implements the `CaptureCardWhere` helper in the library capture items module. */
 function CaptureCardWhere({ row, demo }: { row: LibraryCaptureRow; demo: boolean }) {
   return (
     <span className={"where" + ((row.irSlots || []).length ? " fl" : "")}>
@@ -17,6 +18,7 @@ function CaptureCardWhere({ row, demo }: { row: LibraryCaptureRow; demo: boolean
   );
 }
 
+/** Implements the `CaptureCard` helper in the library capture items module. */
 export function CaptureCard({
   row,
   selected,
@@ -52,6 +54,7 @@ export function CaptureCard({
   );
 }
 
+/** Implements the `CaptureListRow` helper in the library capture items module. */
 export function CaptureListRow({
   row,
   selected,

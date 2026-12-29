@@ -9,58 +9,72 @@ import type { SessionModelParam } from "../../domain/backend/session/types";
 import type { CurrentPreset } from "../../domain/backend/usb/editor";
 import type { ServerMessage } from "../../shared/protocol/messages";
 
+/** Returns the error text. */
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
 export class LiveLevelsSession {
+  /** Initializes the LiveLevelsSession instance and its dependencies. */
   constructor(private readonly host: LiveHost) {}
 
+  /** Returns the state value. */
   get state() {
     return this.host.state;
   }
 
+  /** Returns the sections value. */
   get sections() {
     return this.host.sections;
   }
 
+  /** Returns the blob value. */
   get blob(): Uint8Array {
     return this.host.blob;
   }
 
+  /** Returns the current preset value. */
   get currentPreset() {
     return this.host.currentPreset;
   }
 
+  /** Sets the current preset. */
   setCurrentPreset(preset: CurrentPreset): void {
     this.host.currentPreset = preset;
   }
 
+  /** Returns the snapshots value. */
   get snapshots(): string[] {
     return this.host.state.snapshots;
   }
 
+  /** Returns the preset names value. */
   get presetNames(): string[] {
     return this.host.state.presets;
   }
 
+  /** Returns the snapshot index value. */
   get snapshotIndex(): number {
     return this.host.state.snapshot ?? 0;
   }
 
+  /** Returns the undo blobs value. */
   get undoBlobs(): Uint8Array[] {
     return this.host.undoBlobs;
   }
 
+  /** Returns the redo blobs value. */
   get redoBlobs(): Uint8Array[] {
     return this.host.redoBlobs;
   }
 
+  /** Implements the `presetRef` helper in the live levels session module. */
   presetRef(): LevelPresetRef {
     const preset = this.host.state.preset;
     return { setlist: preset.setlist, preset: preset.number, name: preset.name };
   }
 
+  /** Implements the `outputParams` helper in the live levels session module. */
   outputParams(): SessionModelParam[] {
     return this.host.catalog.models?.[OUTPUT_SYMBOL]?.params ?? [];
   }
@@ -83,10 +97,12 @@ export class LiveLevelsSession {
     if (index !== (this.host.state.snapshot ?? 0)) snapshotAction(this.host, index);
   }
 
+  /** Implements the `commit` operation. */
   commit(previous?: Uint8Array): void {
     this.host.commitBlob(previous);
   }
 
+  /** Implements the `adopt` helper in the live levels session module. */
   adopt(blob: Uint8Array): void {
     const selected = this.host.state.selected ? { ...this.host.state.selected } : null;
     this.host.adopt(blob);
@@ -96,14 +112,17 @@ export class LiveLevelsSession {
     }
   }
 
+  /** Sets the edit buffer. */
   setEditBuffer(blob: Uint8Array): void {
     this.host.editor.setEditBuffer(blob, 0.4);
   }
 
+  /** Implements the `refresh` helper in the live levels session module. */
   refresh(): void {
     this.host.refresh();
   }
 
+  /** Implements the `save` operation. */
   save(): string | null {
     const preset = this.host.state.preset;
     const setlist = this.host.currentPreset.setlist ?? preset.setlist ?? 0;
@@ -118,14 +137,17 @@ export class LiveLevelsSession {
     }
   }
 
+  /** Implements the `messages` helper in the live levels session module. */
   messages(): ServerMessage[] {
     return this.host.messages();
   }
 
+  /** Implements the `push` helper in the live levels session module. */
   push(...messages: ServerMessage[]): void {
     this.host.push(...messages);
   }
 
+  /** Implements the `trace` helper in the live levels session module. */
   trace(message: string): void {
     this.host.trace?.(message);
   }

@@ -29,15 +29,18 @@ interface LegacyPayload {
   take?: unknown;
 }
 
+/** Checks whether the value is a record. */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** Implements the `inside` helper in the level guitar store module. */
 function inside(folder: string, file: string): boolean {
   const relative = path.relative(path.resolve(folder), path.resolve(file));
   return relative !== "" && !relative.startsWith("..") && !path.isAbsolute(relative);
 }
 
+/** Reads the JSON. */
 function readJson(file: string): unknown {
   try {
     return JSON.parse(readFileSync(file, "utf8"));
@@ -51,6 +54,7 @@ export class LevelGuitarStore {
   readonly takesFolder: string;
   private readonly now: () => Date;
 
+  /** Initializes the LevelGuitarStore instance and its dependencies. */
   constructor(options: LevelGuitarStoreOptions = {}) {
     const home = options.homeDir ?? options.env?.HOME ?? options.env?.USERPROFILE ?? homedir();
     this.folder =
@@ -73,6 +77,7 @@ export class LevelGuitarStore {
     return { guitars: migrated, last };
   }
 
+  /** Implements the `save` operation. */
   async save(data: LevelGuitarStoreData): Promise<void> {
     const guitars = data.guitars.map((guitar) => ({
       id: guitar.id,
@@ -84,6 +89,7 @@ export class LevelGuitarStore {
     await writeJsonAtomic(path.join(this.folder, STORE_FILE), { guitars, last: data.last }, { indent: 2 });
   }
 
+  /** Implements the `nameFor` helper in the level guitar store module. */
   nameFor(typed: unknown, data: LevelGuitarStoreData): string {
     const clean = String(typed ?? "")
       .trim()
@@ -97,15 +103,18 @@ export class LevelGuitarStore {
     return `Guitar ${number}`;
   }
 
+  /** Returns the take path. */
   takePath(id: string): string {
     mkdirSync(this.takesFolder, { recursive: true });
     return path.join(this.takesFolder, `${id}-${randomUUID().slice(0, 6)}.wav`);
   }
 
+  /** Implements the `newId` helper in the level guitar store module. */
   newId(): string {
     return `g${randomUUID().replace(/-/g, "").slice(0, 10)}`;
   }
 
+  /** Deletes the take. */
   deleteTake(file: string): void {
     if (!inside(this.folder, file)) return;
     try {
@@ -115,10 +124,12 @@ export class LevelGuitarStore {
     }
   }
 
+  /** Returns the now text. */
   nowText(): string {
     return this.now().toISOString();
   }
 
+  /** Implements the `validated` helper in the level guitar store module. */
   private validated(raw: unknown[]): LevelGuitar[] {
     const found: LevelGuitar[] = [];
     for (const item of raw) {
@@ -148,6 +159,7 @@ export class LevelGuitarStore {
     return found;
   }
 
+  /** Implements the `legacy` helper in the level guitar store module. */
   private legacy(): LevelGuitar[] {
     const old = readJson(path.join(this.folder, LEGACY_FILE)) as LegacyPayload | null;
     const take = path.join(this.folder, LEGACY_TAKE);

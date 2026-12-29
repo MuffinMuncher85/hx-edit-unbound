@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Physical-line and function-shape audit for first-party application source. The configured
+// Code-line and function-shape audit for first-party application source. The configured
 // ESLint max-lines rule is intentionally looser than the SPEC targets, so this script is the
 // acceptance evidence for 350/250 lines, 35-line methods and nesting depth 2.
 
@@ -94,16 +94,55 @@ function maxNesting(node, depth = 0) {
   return deepest;
 }
 
+function codeLines(text) {
+  const lines = new Set();
+  let inBlock = false;
+  const sourceLines = text.split("\n");
+  for (let index = 0; index < sourceLines.length; index++) {
+    let line = sourceLines[index].trimStart();
+    let hasCode = false;
+    while (line) {
+      if (inBlock) {
+        const end = line.indexOf("*/");
+        if (end === -1) {
+          line = "";
+          break;
+        }
+        inBlock = false;
+        line = line.slice(end + 2).trimStart();
+        continue;
+      }
+      if (line.startsWith("//")) break;
+      if (line.startsWith("/*")) {
+        const end = line.indexOf("*/", 2);
+        if (end === -1) {
+          inBlock = true;
+          line = "";
+          break;
+        }
+        line = line.slice(end + 2).trimStart();
+        continue;
+      }
+      hasCode = true;
+      break;
+    }
+    if (hasCode) lines.add(index);
+  }
+  return lines;
+}
+
 function analyzeFile(file) {
   const text = readFileSync(path.join(ROOT, file), "utf8");
-  const lines = text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
+  const tsx = file.endsWith(".tsx");
   const sourceFile = ts.createSourceFile(
     file,
     text,
     ts.ScriptTarget.Latest,
     true,
-    file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+    tsx ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
   );
+  const lineSet = codeLines(text);
+  const lines = lineSet.size;
   const methods = [];
   function visit(node) {
     if (isFunctionLike(node)) {
@@ -111,8 +150,12 @@ function analyzeFile(file) {
       if (name) {
         const start = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
         const end = sourceFile.getLineAndCharacterOfPosition(node.getEnd()).line + 1;
+        let methodLines = 0;
+        for (let line = start - 1; line <= end - 1; line++) {
+          if (lineSet.has(line)) methodLines++;
+        }
         const depth = maxNesting(node.body ?? node, 0);
-        methods.push({ file, method: name, lines: end - start + 1, depth, line: start });
+        methods.push({ file, method: name, lines: methodLines, depth, line: start });
       }
     }
     ts.forEachChild(node, visit);

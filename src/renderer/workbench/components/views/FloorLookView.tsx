@@ -1,3 +1,5 @@
+// Renders the Floor look and Art packs full view for browsing and applying looks.
+
 import type { ComponentType } from "react";
 import { useOptionalWorkbench } from "../../WorkbenchContext";
 import ArtPacksViewRaw from "../../../shared/components/FloorPacks/ArtPacksView";
@@ -25,14 +27,17 @@ const SCOPE_WORDS: Record<string, string> = {
   packs: "Art packs",
 };
 
+/** Implements the `Say` helper in the floor look view module. */
 function Say({ tokens = [] }: { tokens?: LookToken[] }) {
   return (
     <>{tokens.map((token, index) => (token.b ? <b key={index}>{token.b}</b> : <span key={index}>{token.t}</span>))}</>
   );
 }
 
+/** Implements the `LookPanel` helper in the floor look view module. */
 function LookPanel({ model, act }: { model: LookViewModel; act: Partial<WorkbenchActions> }) {
   const grid = model.grid;
+  /** Implements the `doOp` helper in the floor look view module. */
   const doOp = (op: LookOp): void => {
     act.lookDo?.(op);
   };
@@ -205,6 +210,7 @@ interface FloorLookViewProps {
   half?: boolean;
 }
 
+/** Returns the floor look view. */
 export default function FloorLookView({ data, actions, half = false }: FloorLookViewProps = {}) {
   const context = useOptionalWorkbench();
   const model = data || (context?.ui.lookView as LookViewModel | null | undefined);

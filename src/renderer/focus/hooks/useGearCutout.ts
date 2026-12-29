@@ -1,3 +1,5 @@
+// React hook that loads and computes transparent gear cutout images for the Focus stage.
+
 import { useEffect, useState } from "react";
 import type { MutableRefObject } from "react";
 
@@ -11,6 +13,7 @@ export interface GearCutout {
 // on the scene's floor. One promise per URL; errors resolve to null, like a missing picture.
 const cuts = new Map<string, Promise<GearCutout | null>>();
 
+/** Implements the `scanBox` helper in the use gear cutout module. */
 function scanBox(data: Uint8ClampedArray, w: number, h: number): [number, number, number, number] {
   let l = w;
   let t = h;
@@ -29,6 +32,7 @@ function scanBox(data: Uint8ClampedArray, w: number, h: number): [number, number
   return r >= l && b >= t ? [l, t, r - l + 1, b - t + 1] : [0, 0, w, h];
 }
 
+/** Implements the `outlineBox` helper in the use gear cutout module. */
 function outlineBox(pen: CanvasRenderingContext2D, w: number, h: number): [number, number, number, number] {
   try {
     return scanBox(pen.getImageData(0, 0, w, h).data, w, h);
@@ -38,6 +42,7 @@ function outlineBox(pen: CanvasRenderingContext2D, w: number, h: number): [numbe
   }
 }
 
+/** Implements the `picture` helper in the use gear cutout module. */
 export function picture(url: string): Promise<GearCutout | null> {
   let found = cuts.get(url);
   if (!found) {
@@ -72,6 +77,7 @@ export function picture(url: string): Promise<GearCutout | null> {
   return found;
 }
 
+/** Implements the `firstPicture` helper in the use gear cutout module. */
 export async function firstPicture(urls: string[] | null | undefined): Promise<GearCutout | null> {
   for (const url of urls || []) {
     const found = await picture(url);
@@ -80,6 +86,7 @@ export async function firstPicture(urls: string[] | null | undefined): Promise<G
   return null;
 }
 
+/** Implements the `paint` helper in the use gear cutout module. */
 export function paint(target: HTMLCanvasElement | null | undefined, source: GearCutout | null): void {
   if (!target) return;
   target.width = source ? source.w : 1;

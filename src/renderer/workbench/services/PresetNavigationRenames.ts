@@ -21,6 +21,7 @@ export interface PresetRenameContext {
   now: () => number;
 }
 
+/** Implements the `beginSnapshotRename` helper in the preset navigation renames module. */
 export function beginSnapshotRename(ctx: PresetRenameContext, index: number): void {
   const state = ctx.deps.server.state;
   if (!ctx.deps.server.visible || !state || !state.preset || ctx.state.snapRename || ctx.state.leaving) return;
@@ -33,6 +34,7 @@ export function beginSnapshotRename(ctx: PresetRenameContext, index: number): vo
   ctx.deps.dispatch({ type: "snapshot-rename", rename: { index, value: workbenchNameTyped(before, limit), limit } });
 }
 
+/** Implements the `finishSnapshotRename` helper in the preset navigation renames module. */
 export function finishSnapshotRename(ctx: PresetRenameContext, value: string, keep: boolean): void {
   const pending = ctx.state.snapRename;
   if (!pending) return;
@@ -58,6 +60,7 @@ export function finishSnapshotRename(ctx: PresetRenameContext, value: string, ke
   if (ctx.deps.server.state) ctx.drawBar();
 }
 
+/** Implements the `beginPresetRename` helper in the preset navigation renames module. */
 export function beginPresetRename(ctx: PresetRenameContext): void {
   const state = ctx.deps.server.state;
   if (!ctx.deps.server.visible || !state || !state.preset || ctx.state.presetRename || ctx.state.leaving) return;
@@ -74,6 +77,7 @@ export function beginPresetRename(ctx: PresetRenameContext): void {
   });
 }
 
+/** Implements the `keepPresetRename` helper in the preset navigation renames module. */
 function keepPresetRename(
   ctx: PresetRenameContext,
   value: string,
@@ -88,6 +92,7 @@ function keepPresetRename(
   ctx.deps.render();
 }
 
+/** Implements the `finishPresetRename` helper in the preset navigation renames module. */
 export function finishPresetRename(ctx: PresetRenameContext, value: string, keep: boolean): void {
   const pending = ctx.state.presetRename;
   if (!pending) return;
@@ -97,6 +102,7 @@ export function finishPresetRename(ctx: PresetRenameContext, value: string, keep
   if (ctx.deps.server.state) ctx.drawBar();
 }
 
+/** Implements the `snapshotShown` helper in the preset navigation renames module. */
 export function snapshotShown(ctx: PresetRenameContext, index: number, name: string): string {
   if (!ctx.state.renamed) return name;
   const state = ctx.deps.server.state;

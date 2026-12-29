@@ -5,6 +5,7 @@ import type { Block } from "../../../shared/types/preset";
 import { ICON, RAIL_ICON } from "./LayoutViewAssets";
 import type { LayoutViewDeps, PendingTool, ThingInfo } from "./LayoutViewTypes";
 
+/** Builds the mini model. */
 export function buildMiniModel(
   deps: LayoutViewDeps,
   state: { now: Block | null; aim: Block | null; rows: Array<{ dsp: number; blocks: Block[] }> },
@@ -37,6 +38,7 @@ export function buildMiniModel(
   return { key, model };
 }
 
+/** Builds the tool card. */
 export function buildToolCard(
   deps: LayoutViewDeps,
   things: Record<string, ThingInfo>,
@@ -57,6 +59,7 @@ export function buildToolCard(
   };
 }
 
+/** Checks whether two values refer to the same block. */
 function sameBlock(
   a: { dsp?: number; id?: string } | null | undefined,
   b: { dsp?: number; id?: string } | null | undefined,
@@ -64,6 +67,7 @@ function sameBlock(
   return !!a && !!b && a.dsp === b.dsp && a.id === b.id;
 }
 
+/** Builds the view header action. */
 export function buildViewHeaderAction(
   things: Record<string, ThingInfo>,
   layout: string,

@@ -1,3 +1,5 @@
+// Public barrel for shared DTOs covering app boot, catalog, Floor, Levels, library, presets, and TONE3000.
+
 export * from "./app";
 export * from "./catalog";
 export * from "./floor";

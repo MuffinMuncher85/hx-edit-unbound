@@ -33,21 +33,25 @@ export interface SnapshotRecord {
 
 const textDecoder = new TextDecoder();
 
+/** Implements the `whole` helper in the helix snapshots module. */
 function whole(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value);
 }
 
+/** Implements the `snapshotSection` helper in the helix snapshots module. */
 function snapshotSection(sections: WireMap): WireMap {
   const section = asMap(sections.get(K_SNAPSHOTS));
   if (!section || !Array.isArray(section.get(K_SNAPSHOTS))) return new Map();
   return section;
 }
 
+/** Implements the `snapshotEntries` helper in the helix snapshots module. */
 function snapshotEntries(sections: WireMap): unknown[] {
   const entries = snapshotSection(sections).get(K_SNAPSHOTS);
   return Array.isArray(entries) ? entries : [];
 }
 
+/** Implements the `snapshotEntry` helper in the helix snapshots module. */
 export function snapshotEntry(sections: WireMap, index: number): WireMap | null {
   if (!whole(index)) return null;
   const entries = snapshotEntries(sections);
@@ -55,12 +59,14 @@ export function snapshotEntry(sections: WireMap, index: number): WireMap | null 
   return asMap(entries[index]);
 }
 
+/** Returns the snapshot text. */
 function snapshotText(value: unknown): string {
   if (value instanceof Uint8Array) return textDecoder.decode(value);
   if (typeof value === "string") return value;
   return value ? String(value) : "";
 }
 
+/** Implements the `snapshotNames` helper in the helix snapshots module. */
 export function snapshotNames(sections: WireMap): string[] {
   const names: string[] = [];
   for (const raw of snapshotEntries(sections)) {
@@ -72,12 +78,14 @@ export function snapshotNames(sections: WireMap): string[] {
   return names;
 }
 
+/** Implements the `tempo` helper in the helix snapshots module. */
 export function tempo(sections: WireMap): number {
   const section = asMap(sections.get(5));
   const value = section?.get(K_TEMPO);
   return typeof value === "number" ? Number(value) : 0.0;
 }
 
+/** Implements the `snapshotTempos` helper in the helix snapshots module. */
 export function snapshotTempos(sections: WireMap): (number | null)[] {
   const out: (number | null)[] = [];
   for (const raw of snapshotEntries(sections)) {
@@ -88,6 +96,7 @@ export function snapshotTempos(sections: WireMap): (number | null)[] {
   return out;
 }
 
+/** Implements the `snapshotIndex` helper in the helix snapshots module. */
 export function snapshotIndex(sections: WireMap): number {
   const section = asMap(sections.get(K_SNAPSHOTS));
   const value = section?.get(K_SNAPSHOT_CURRENT);
@@ -96,6 +105,7 @@ export function snapshotIndex(sections: WireMap): number {
   return 0;
 }
 
+/** Sets the snapshot index. */
 export function setSnapshotIndex(sections: WireMap, index: number): void {
   const section = asMap(sections.get(K_SNAPSHOTS));
   if (!section) throw new BlobError("the preset has no snapshot section");
@@ -104,12 +114,14 @@ export function setSnapshotIndex(sections: WireMap, index: number): void {
   section.set(K_SNAPSHOT_CURRENT, index);
 }
 
+/** Sets the snapshot name. */
 export function setSnapshotName(sections: WireMap, index: number, name: string): void {
   const snapshot = snapshotEntry(sections, index);
   if (!snapshot) throw new BlobError(`no snapshot ${index}`);
   snapshot.set(SNAPSHOT_NAME, String(name) + "\0");
 }
 
+/** Implements the `snapshotRecords` helper in the helix snapshots module. */
 export function snapshotRecords(sections: WireMap): SnapshotRecord[] {
   const records: SnapshotRecord[] = [];
   const slots = sections.get(SECTION_SNAPSHOT_PARAMS);
@@ -121,6 +133,7 @@ export function snapshotRecords(sections: WireMap): SnapshotRecord[] {
   return records;
 }
 
+/** Implements the `recordAt` helper in the helix snapshots module. */
 function recordAt(raw: unknown, slot: number): SnapshotRecord | null {
   if (!Array.isArray(raw) || raw.length === 0) return null;
   const outer = asMap(raw[0]);
@@ -137,6 +150,7 @@ function recordAt(raw: unknown, slot: number): SnapshotRecord | null {
   return { slot, row, dsp, grid: gridIndex, param, inner };
 }
 
+/** Implements the `snapshotRecord` helper in the helix snapshots module. */
 export function snapshotRecord(
   sections: WireMap,
   dsp: number,
@@ -150,6 +164,7 @@ export function snapshotRecord(
   );
 }
 
+/** Implements the `snapshotValues` helper in the helix snapshots module. */
 export function snapshotValues(sections: WireMap, index: number): Map<number, unknown> {
   const snapshot = snapshotEntry(sections, index);
   const rows = snapshot?.get(SNAPSHOT_VALUES);
@@ -163,6 +178,7 @@ export function snapshotValues(sections: WireMap, index: number): Map<number, un
   return out;
 }
 
+/** Sets the snapshot value. */
 export function setSnapshotValue(sections: WireMap, index: number, rowIndex: number, value: unknown): boolean {
   const snapshot = snapshotEntry(sections, index);
   const rows = snapshot?.get(SNAPSHOT_VALUES);
@@ -173,6 +189,7 @@ export function setSnapshotValue(sections: WireMap, index: number, rowIndex: num
   return true;
 }
 
+/** Implements the `enabledRow` helper in the helix snapshots module. */
 function enabledRow(sections: WireMap, index: number, dsp: number, gridIndex: number): unknown[] | null {
   const snapshot = snapshotEntry(sections, index);
   const rows = snapshot?.get(SNAPSHOT_ENABLED);
@@ -185,11 +202,13 @@ function enabledRow(sections: WireMap, index: number, dsp: number, gridIndex: nu
   return Array.isArray(row) && row.length >= 2 ? row : null;
 }
 
+/** Implements the `snapshotEnabled` helper in the helix snapshots module. */
 export function snapshotEnabled(sections: WireMap, index: number, dsp: number, gridIndex: number): boolean | null {
   const row = enabledRow(sections, index, dsp, gridIndex);
   return row ? Boolean(row[1]) : null;
 }
 
+/** Sets the snapshot enabled. */
 export function setSnapshotEnabled(
   sections: WireMap,
   index: number,
@@ -203,6 +222,7 @@ export function setSnapshotEnabled(
   return true;
 }
 
+/** Applies the snapshot. */
 export function applySnapshot(sections: WireMap, index: number): void {
   setSnapshotIndex(sections, index);
   const values = snapshotValues(sections, index);
@@ -214,6 +234,7 @@ export function applySnapshot(sections: WireMap, index: number): void {
   applyRecords(sections, values);
 }
 
+/** Implements the `snapshotGrid` helper in the helix snapshots module. */
 function snapshotGrid(sections: WireMap, dsp: number): unknown[] | null {
   try {
     return grid(sections, dsp);
@@ -223,6 +244,7 @@ function snapshotGrid(sections: WireMap, dsp: number): unknown[] | null {
   }
 }
 
+/** Applies the enabled rows. */
 function applyEnabledRows(sections: WireMap, index: number, dsp: number, entries: unknown[]): void {
   for (const [position, entry] of entries.entries()) {
     if (!isBlock(entry)) continue;
@@ -231,12 +253,14 @@ function applyEnabledRows(sections: WireMap, index: number, dsp: number, entries
   }
 }
 
+/** Applies the records. */
 function applyRecords(sections: WireMap, values: Map<number, unknown>): void {
   for (const record of snapshotRecords(sections)) {
     applyRecord(sections, record, values);
   }
 }
 
+/** Applies the record. */
 function applyRecord(sections: WireMap, record: SnapshotRecord, values: Map<number, unknown>): void {
   if (!values.has(record.row)) return;
   const entry = gridEntry(sections, record.dsp, record.grid);
@@ -244,6 +268,7 @@ function applyRecord(sections: WireMap, record: SnapshotRecord, values: Map<numb
   setRecordValue(entry, record.param, values.get(record.row));
 }
 
+/** Implements the `gridEntry` helper in the helix snapshots module. */
 function gridEntry(sections: WireMap, dsp: number, index: number): unknown {
   try {
     return grid(sections, dsp)[index];
@@ -253,6 +278,7 @@ function gridEntry(sections: WireMap, dsp: number, index: number): unknown {
   }
 }
 
+/** Sets the record value. */
 function setRecordValue(entry: WireMap, param: number, value: unknown): void {
   try {
     setBlockValue(entry, param, value);

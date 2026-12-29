@@ -1,3 +1,5 @@
+// React context, reducer, and hooks that own Focus Mode UI state and dispatch typed actions to the session bridge.
+
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer } from "react";
 import type { Dispatch, ReactNode } from "react";
 import { useHostBridge } from "../shared/host/useHostBridge";
@@ -38,6 +40,7 @@ interface FocusMessage {
   shown?: boolean;
 }
 
+/** Implements the `reducer` helper in the focus context module. */
 function reducer(state: FocusUiState, action: FocusAction): FocusUiState {
   switch (action.type) {
     case "message": {
@@ -114,6 +117,7 @@ export interface FocusContextValue extends FocusUiState {
   state: FocusPresetState | null;
 }
 
+/** Implements the `FocusProvider` helper in the focus context module. */
 export function FocusProvider({ children }: { children?: ReactNode }) {
   const bridge = useHostBridge();
   const [state, dispatch] = useReducer(reducer, initialState);
@@ -128,6 +132,7 @@ export function FocusProvider({ children }: { children?: ReactNode }) {
   return <FocusContext.Provider value={value}>{children}</FocusContext.Provider>;
 }
 
+/** Provides the React hook state and behavior for focus. */
 export function useFocus(): FocusContextValue {
   const value = useContext(FocusContext);
   if (!value) throw new Error("useFocus must be used inside FocusProvider");

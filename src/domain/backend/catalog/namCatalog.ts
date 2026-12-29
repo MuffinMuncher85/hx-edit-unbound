@@ -112,16 +112,19 @@ export function gearChoice(settings: unknown, env: Readonly<Record<string, strin
   return `real-${art.variant ?? REAL_GEAR_VARIANTS[0]}`;
 }
 
+/** Implements the `namPedal` helper in the NAM catalog module. */
 export function namPedal(env: Readonly<Record<string, string | undefined>>, settings: unknown): boolean {
   return env.HX_EDIT_NAM_PEDAL === "1" || (isRecord(settings) && settings.namPedal === true);
 }
 
+/** Implements the `namLayers` helper in the NAM catalog module. */
 export function namLayers(env: Readonly<Record<string, string | undefined>>, settings: unknown): boolean {
   return (
     env.HX_EDIT_NAM_LAYERS === "1" || (isRecord(settings) && settings.namLayers === true) || namPedal(env, settings)
   );
 }
 
+/** Implements the `sidebarWidth` helper in the NAM catalog module. */
 export function sidebarWidth(settings: unknown): number {
   if (!isRecord(settings)) return 0;
   const width = settings.sidebarWidth;

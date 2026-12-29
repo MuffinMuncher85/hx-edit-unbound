@@ -29,6 +29,7 @@ export interface DemoHost {
   folders: Record<string, string>;
 }
 
+/** Creates the demo host. */
 export async function createDemoHost(options: DemoHostOptions): Promise<DemoHost> {
   const loaded = await loadDemoCatalog(options);
   const session = new DemoSessionService(loaded.catalog, {

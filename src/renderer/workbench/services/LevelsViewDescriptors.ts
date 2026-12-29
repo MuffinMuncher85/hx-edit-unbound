@@ -3,6 +3,7 @@
 import type { LevelPlanRow, LevelingState } from "./LevelsTypes";
 import type { LevelsModelInput } from "./LevelsViewModelTypes";
 
+/** Implements the `recordFields` helper in the levels view descriptors module. */
 function recordFields(
   input: LevelsModelInput,
   leveling: LevelingState,
@@ -30,6 +31,7 @@ function recordFields(
   };
 }
 
+/** Implements the `scanFields` helper in the levels view descriptors module. */
 function scanFields(input: LevelsModelInput, rows: unknown[], running: string | null): Record<string, unknown> {
   const disabled = !!running || input.levelBusy;
   return {
@@ -42,6 +44,7 @@ function scanFields(input: LevelsModelInput, rows: unknown[], running: string | 
   };
 }
 
+/** Implements the `progressFields` helper in the levels view descriptors module. */
 function progressFields(
   input: LevelsModelInput,
   leveling: LevelingState,
@@ -70,6 +73,7 @@ function progressFields(
   };
 }
 
+/** Applies the fields. */
 function applyFields(
   input: LevelsModelInput,
   leveling: LevelingState,
@@ -98,6 +102,7 @@ function applyFields(
   };
 }
 
+/** Implements the `emptyFields` helper in the levels view descriptors module. */
 function emptyFields(running: string | null): Record<string, unknown> {
   return {
     emptyTitle: running ? "Scanning…" : "Nothing measured yet",
@@ -106,6 +111,7 @@ function emptyFields(running: string | null): Record<string, unknown> {
   };
 }
 
+/** Builds the descriptors. */
 export function buildDescriptors(
   input: LevelsModelInput,
   leveling: LevelingState,

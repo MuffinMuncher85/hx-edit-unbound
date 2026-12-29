@@ -1,3 +1,5 @@
+// Renders the Levels workflow view, including its controls, results, and status.
+
 import { useEffect, useState } from "react";
 import { useOptionalWorkbench } from "../../WorkbenchContext";
 import type { WorkbenchActions } from "../../WorkbenchFacade";
@@ -9,6 +11,7 @@ interface LevelsViewProps {
   actions?: Partial<WorkbenchActions>;
 }
 
+/** Returns the levels view. */
 export default function LevelsView({ data, actions }: LevelsViewProps = {}) {
   const context = useOptionalWorkbench();
   const model = data || (context?.ui.levelsView as LevelsViewModel | null | undefined);

@@ -13,10 +13,12 @@ interface TransferRequest {
   timeoutMs?: number;
 }
 
+/** Checks whether the value is a record. */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** Parses the request. */
 function parseRequest(raw: unknown): TransferRequest | null {
   if (!isRecord(raw)) return null;
   const kind = raw.kind;
@@ -30,10 +32,12 @@ function parseRequest(raw: unknown): TransferRequest | null {
   };
 }
 
+/** Returns the error text. */
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** Opens the info. */
 function openInfo(link: UsbNodeLink): Uint8Array {
   const bytes = new Uint8Array(8);
   new DataView(bytes.buffer).setUint32(0, link.mtu, true);
@@ -41,11 +45,13 @@ function openInfo(link: UsbNodeLink): Uint8Array {
   return bytes;
 }
 
+/** Writes the data. */
 function writeData(request: TransferRequest): Uint8Array {
   const view = new Uint8Array(request.buffer, CONTROL_BYTES);
   return view.slice(0, request.length ?? 0);
 }
 
+/** Implements the `perform` helper in the USB transfer.worker module. */
 async function perform(
   request: TransferRequest,
   link: UsbNodeLink | null,
@@ -71,6 +77,7 @@ async function perform(
 
 let link: UsbNodeLink | null = null;
 
+/** Implements the `answer` helper in the USB transfer.worker module. */
 async function answer(request: TransferRequest): Promise<void> {
   const transfer = viewSharedTransfer(request.buffer);
   try {

@@ -2,10 +2,12 @@
 
 import fs from "node:fs/promises";
 
+/** Reads the JSON. */
 export async function readJson(file: string): Promise<unknown> {
   return JSON.parse(await fs.readFile(file, "utf8")) as unknown;
 }
 
+/** Reads the JSON optional. */
 export async function readJsonOptional(file: string): Promise<unknown> {
   try {
     return await readJson(file);
@@ -14,6 +16,7 @@ export async function readJsonOptional(file: string): Promise<unknown> {
   }
 }
 
+/** Lists the files. */
 export async function listFiles(folder: string | undefined): Promise<string[]> {
   if (!folder) return [];
   try {
@@ -24,6 +27,7 @@ export async function listFiles(folder: string | undefined): Promise<string[]> {
   }
 }
 
+/** Checks whether the value is a directory. */
 export async function isDirectory(folder: string): Promise<boolean> {
   try {
     return (await fs.stat(folder)).isDirectory();
@@ -32,6 +36,7 @@ export async function isDirectory(folder: string): Promise<boolean> {
   }
 }
 
+/** Implements the `firstDirectory` helper in the demo catalog files module. */
 export async function firstDirectory(candidates: readonly unknown[]): Promise<string | null> {
   for (const candidate of candidates) {
     if (typeof candidate !== "string" || !candidate) continue;

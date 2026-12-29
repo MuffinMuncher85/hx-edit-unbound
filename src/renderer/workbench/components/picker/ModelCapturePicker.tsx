@@ -1,3 +1,5 @@
+// Renders the model and capture picker for choosing blocks, captures, and IRs.
+
 import type { CSSProperties } from "react";
 import FallbackImage from "../../../shared/components/FallbackImage";
 import type { WorkbenchActions } from "../../WorkbenchFacade";
@@ -28,6 +30,7 @@ export interface BlockPictureView {
   pictures?: string[];
 }
 
+/** Implements the `BlockPicture` helper in the model capture picker module. */
 export function BlockPicture({ view, className = "pic" }: { view: BlockPictureView; className?: string }) {
   if (view.isEnd)
     return (
@@ -48,6 +51,7 @@ export interface SwapChoice {
   blockDsp: number;
 }
 
+/** Implements the `SwapBox` helper in the model capture picker module. */
 export function SwapBox({
   choice,
   onReplace,
@@ -101,6 +105,7 @@ interface PickerProps {
   actions: WorkbenchActions;
 }
 
+/** Implements the `PickerCategories` helper in the model capture picker module. */
 export function PickerCategories({
   picker,
   actions,
@@ -155,6 +160,7 @@ export function PickerCategories({
   );
 }
 
+/** Implements the `PickerHead` helper in the model capture picker module. */
 export function PickerHead({ picker, actions }: PickerProps) {
   if (!picker) return null;
   return (
@@ -201,6 +207,7 @@ export function PickerHead({ picker, actions }: PickerProps) {
   );
 }
 
+/** Implements the `ChoiceCard` helper in the model capture picker module. */
 function ChoiceCard({ choice, actions }: { choice: InspectorPickerChoice; actions: WorkbenchActions }) {
   return (
     <button
@@ -217,6 +224,7 @@ function ChoiceCard({ choice, actions }: { choice: InspectorPickerChoice; action
   );
 }
 
+/** Implements the `PickerCards` helper in the model capture picker module. */
 export function PickerCards({ picker, actions }: PickerProps) {
   if (!picker) return null;
   return (
@@ -234,6 +242,7 @@ export function PickerCards({ picker, actions }: PickerProps) {
   );
 }
 
+/** Implements the `PickerRows` helper in the model capture picker module. */
 export function PickerRows({ picker, actions }: PickerProps) {
   if (!picker) return null;
   return (
@@ -267,6 +276,7 @@ export function PickerRows({ picker, actions }: PickerProps) {
   );
 }
 
+/** Implements the `ModelCapturePicker` helper in the model capture picker module. */
 export default function ModelCapturePicker({ picker, actions }: PickerProps) {
   if (!picker) return null;
   const block = picker.block;

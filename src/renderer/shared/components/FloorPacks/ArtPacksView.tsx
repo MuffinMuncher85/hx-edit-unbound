@@ -1,8 +1,11 @@
+// React view for downloading and applying Floor Art packs, including pack readiness and user actions.
+
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactElement } from "react";
 import { packsView } from "../../../floor_packs/packs-view";
 import type { ActionModel, ArtLocal, FloorSend, FloorState, ViewRow } from "../../../floor_packs/types";
 
+/** Implements the `Status` helper in the art packs view module. */
 function Status({ tone, text, small, warn }: { tone?: string; text?: string; small?: string; warn?: string }) {
   return (
     <span className={"ap-st " + (tone || "none")}>
@@ -57,6 +60,7 @@ export default function ArtPacksView({ send, state, buttonClass = "" }: ArtPacks
     }));
   }, [state]);
 
+  /** Implements the `act` helper in the art packs view module. */
   const act = (action: ActionModel | null | undefined): void => {
     if (!action) return;
     if (action.do === "confirm") {
@@ -97,6 +101,7 @@ export default function ArtPacksView({ send, state, buttonClass = "" }: ArtPacks
     send(action.do);
   };
 
+  /** Implements the `btn` helper in the art packs view module. */
   const btn = (action: ActionModel | undefined, primary?: boolean): ReactElement | null => {
     if (!action) return null;
     const cls = buttonClass

@@ -5,14 +5,17 @@ import { isRecord } from "../catalog/catalogRecord";
 import { clone } from "../session/bytes";
 import type { LiveHost, LiveLooking } from "./liveTypes";
 
+/** Returns the error text. */
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** Implements the `whole` helper in the live preset actions module. */
 function whole(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value);
 }
 
+/** Implements the `presetDestination` helper in the live preset actions module. */
 function presetDestination(host: LiveHost, value: unknown): { setlist: number; number: number } | string {
   const setlist = host.currentPreset.setlist;
   let nextSetlist: unknown = setlist;
@@ -43,6 +46,7 @@ function presetDestination(host: LiveHost, value: unknown): { setlist: number; n
   return { setlist: nextSetlist, number: nextNumber };
 }
 
+/** Implements the `presetAction` helper in the live preset actions module. */
 export function presetAction(host: LiveHost, value: unknown): ServerMessage[] {
   const destination = presetDestination(host, value);
   if (typeof destination === "string") return host.notice(destination);
@@ -57,6 +61,7 @@ export function presetAction(host: LiveHost, value: unknown): ServerMessage[] {
   return host.messages();
 }
 
+/** Implements the `setlistAction` helper in the live preset actions module. */
 export function setlistAction(host: LiveHost, value: unknown): ServerMessage[] {
   const index = isRecord(value) ? value.setlist : undefined;
   if (!whole(index) || index < 0 || index >= 8) return host.notice("Invalid setlist.");
@@ -71,6 +76,7 @@ export function setlistAction(host: LiveHost, value: unknown): ServerMessage[] {
   return host.messages();
 }
 
+/** Implements the `cachedSetlistNames` helper in the live preset actions module. */
 function cachedSetlistNames(host: LiveHost): string[] {
   if (host.setlistNames !== null) return host.setlistNames;
   try {
@@ -81,6 +87,7 @@ function cachedSetlistNames(host: LiveHost): string[] {
   return host.setlistNames;
 }
 
+/** Looks up the setlist. */
 function lookupSetlist(host: LiveHost, index: number): LiveLooking {
   try {
     return { setlist: index, state: "ok", names: [...host.editor.presetNames(index)] };
@@ -89,6 +96,7 @@ function lookupSetlist(host: LiveHost, index: number): LiveLooking {
   }
 }
 
+/** Saves the action. */
 export function saveAction(host: LiveHost, value: unknown): ServerMessage[] {
   if (!isRecord(value) || value.confirm !== true) {
     return host.notice("Saving to the unit needs the page’s confirmation.");
@@ -106,6 +114,7 @@ export function saveAction(host: LiveHost, value: unknown): ServerMessage[] {
   return host.messages();
 }
 
+/** Implements the `historyStep` helper in the live preset actions module. */
 export function historyStep(host: LiveHost, undo: boolean): ServerMessage[] {
   const source = undo ? host.undoBlobs : host.redoBlobs;
   const target = undo ? host.redoBlobs : host.undoBlobs;

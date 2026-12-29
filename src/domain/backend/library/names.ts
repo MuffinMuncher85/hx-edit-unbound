@@ -6,6 +6,7 @@ import { asciiName, keepEnd } from "./rules";
 
 const UNSAFE_NAME = /[<>:"/\\|?*\u0000-\u001f]/g;
 
+/** Compares the text. */
 function compareText(left: string, right: string): number {
   const a = Array.from(left);
   const b = Array.from(right);
@@ -18,15 +19,18 @@ function compareText(left: string, right: string): number {
   return a.length - b.length;
 }
 
+/** Returns the entry text. */
 function entryText(entry: UnknownRecord, key: string): string {
   const value = entry[key];
   return value === undefined || value === null ? "" : String(value);
 }
 
+/** Returns the sanitize name. */
 function sanitizeName(name: string): string {
   return name.replace(UNSAFE_NAME, "");
 }
 
+/** Returns the available slot name. */
 function availableSlotName(wanted: string, taken: ReadonlySet<string>): string {
   let name = keepEnd(wanted);
   let number = 2;

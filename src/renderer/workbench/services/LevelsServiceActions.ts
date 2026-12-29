@@ -15,6 +15,7 @@ export interface ScanRequest {
   skipped: Set<number>;
 }
 
+/** Returns the scan message. */
 function scanMessage(deps: LevelsServiceDeps, presets: number[], prefs: LevelPrefs): string {
   return (
     "Scan " +
@@ -30,6 +31,7 @@ function scanMessage(deps: LevelsServiceDeps, presets: number[], prefs: LevelPre
   );
 }
 
+/** Implements the `scanLevels` helper in the levels service actions module. */
 export async function scanLevels(request: ScanRequest): Promise<void> {
   const { deps, presets, leveling, prefs, signal, skipped } = request;
   const now = leveling?.current?.preset?.preset ?? null;
@@ -48,6 +50,7 @@ export async function scanLevels(request: ScanRequest): Promise<void> {
   });
 }
 
+/** Applies the message. */
 function applyMessage(deps: LevelsServiceDeps, presets: number[]): string {
   return (
     "Change the output Level of " +
@@ -59,6 +62,7 @@ function applyMessage(deps: LevelsServiceDeps, presets: number[]): string {
   );
 }
 
+/** Applies the levels. */
 export async function applyLevels(
   deps: LevelsServiceDeps,
   leveling: LevelingState | null,
@@ -82,6 +86,7 @@ export async function applyLevels(
   });
 }
 
+/** Implements the `undoLevels` helper in the levels service actions module. */
 export async function undoLevels(deps: LevelsServiceDeps, undo: LevelUndo | undefined): Promise<void> {
   if (!undo) return;
   if (undo.saved) {
@@ -96,6 +101,7 @@ export async function undoLevels(deps: LevelsServiceDeps, undo: LevelUndo | unde
   deps.ask("levels", { do: "levelUndo" });
 }
 
+/** Implements the `recordLevelGuitar` helper in the levels service actions module. */
 export async function recordLevelGuitar(deps: LevelsServiceDeps, name: string, onConfirmed: () => void): Promise<void> {
   const typed = await deps.confirm(
     "Plug your guitar into the Floor’s guitar input and name it (optional), like “Strat · neck”. After a 3-2-1 countdown, play for " +

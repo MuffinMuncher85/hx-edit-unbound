@@ -12,10 +12,12 @@ const ROUND = new Uint32Array([
   0xc67178f2,
 ]);
 
+/** Implements the `rotateRight` helper in the sha256 module. */
 function rotateRight(value: number, bits: number): number {
   return (value >>> bits) | (value << (32 - bits));
 }
 
+/** Implements the `padded` helper in the sha256 module. */
 function padded(data: Uint8Array): Uint8Array {
   const bits = data.length * 8;
   const size = Math.ceil((data.length + 9) / 64) * 64;
@@ -28,6 +30,7 @@ function padded(data: Uint8Array): Uint8Array {
   return bytes;
 }
 
+/** Implements the `schedule` helper in the sha256 module. */
 function schedule(bytes: Uint8Array, view: DataView, offset: number, words: Uint32Array): void {
   for (let index = 0; index < 16; index += 1) {
     words[index] = view.getUint32(offset + index * 4, false);
@@ -41,6 +44,7 @@ function schedule(bytes: Uint8Array, view: DataView, offset: number, words: Uint
   }
 }
 
+/** Implements the `compress` helper in the sha256 module. */
 function compress(state: Uint32Array, words: Uint32Array): void {
   let a = state[0] ?? 0;
   let b = state[1] ?? 0;
@@ -76,6 +80,7 @@ function compress(state: Uint32Array, words: Uint32Array): void {
   state[7] = ((state[7] ?? 0) + h) >>> 0;
 }
 
+/** Implements the `sha256` helper in the sha256 module. */
 export function sha256(data: Uint8Array): string {
   const state = new Uint32Array([
     0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
@@ -92,6 +97,7 @@ export function sha256(data: Uint8Array): string {
     .join("");
 }
 
+/** Returns the sha256 text. */
 export function sha256Text(text: string): string {
   return sha256(new TextEncoder().encode(text));
 }

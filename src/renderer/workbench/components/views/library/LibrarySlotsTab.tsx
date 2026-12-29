@@ -17,6 +17,7 @@ import LibraryMeter from "./LibraryMeter";
 import SlotHero from "./LibrarySlotHero";
 import SlotList from "./LibrarySlotList";
 
+/** Implements the `SlotHead` helper in the library slots tab module. */
 function SlotHead({
   model,
   slotRows,
@@ -84,6 +85,7 @@ function SlotHead({
     </div>
   );
 }
+/** Implements the `SlotPreview` helper in the library slots tab module. */
 function SlotPreview({
   previewName,
   previewOurs,
@@ -153,6 +155,7 @@ function SlotPreview({
     </div>
   );
 }
+/** Implements the `SlotFilters` helper in the library slots tab module. */
 function SlotFilters({
   model,
   counts,
@@ -192,6 +195,7 @@ function SlotFilters({
     </aside>
   );
 }
+/** Implements the `LibrarySlotsTab` helper in the library slots tab module. */
 export default function LibrarySlotsTab({
   model,
   act,

@@ -24,6 +24,7 @@ export interface LibraryViewInput {
   demo: boolean;
 }
 
+/** Implements the `libraryTabs` helper in the library view models module. */
 function libraryTabs(demo: boolean): Array<{ key: string; label: string }> {
   const entries: [string, string][] = [
     ["captures", "Captures"],
@@ -32,6 +33,7 @@ function libraryTabs(demo: boolean): Array<{ key: string; label: string }> {
   return entries.map(([key, label]) => ({ key, label }));
 }
 
+/** Returns the library filter view. */
 function libraryFilterView(filters: LibraryFilterState): Record<string, unknown> {
   return {
     where: filters.where,
@@ -43,6 +45,7 @@ function libraryFilterView(filters: LibraryFilterState): Record<string, unknown>
   };
 }
 
+/** Returns the slot view. */
 function slotView(filters: LibraryFilterState): Record<string, unknown> {
   return {
     filter: filters.slotFilter,
@@ -52,6 +55,7 @@ function slotView(filters: LibraryFilterState): Record<string, unknown> {
   };
 }
 
+/** Builds the library data. */
 export function buildLibraryData(input: LibraryViewInput): Record<string, unknown> {
   const { filters, rows, all } = input;
   const said = input.library

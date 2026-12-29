@@ -18,20 +18,24 @@ export interface FloorComparison {
   unknown: string[];
 }
 
+/** Implements the `record` helper in the floor comparison module. */
 export function record(value: unknown): Packs | null {
   return isRecord(value) ? value : null;
 }
 
+/** Implements the `recordPacks` helper in the floor comparison module. */
 function recordPacks(sent: FloorRecord | null): Packs | null {
   return sent ? record(sent["packs"]) : null;
 }
 
+/** Implements the `freshAt` helper in the floor comparison module. */
 function freshAt(seen: FloorRecord | null, launchedAt: number): boolean {
   const at = seen?.["at"];
   const value = typeof at === "number" ? at : typeof at === "string" ? Date.parse(at) : Number.NaN;
   return Number.isFinite(value) && value >= launchedAt - 120_000;
 }
 
+/** Implements the `floorSide` helper in the floor comparison module. */
 export function floorSide(seen: FloorRecord | null, sent: FloorRecord | null, launchedAt: number): FloorSide {
   const sentPacks = recordPacks(sent);
   const read = seen?.["ok"] === true;
@@ -57,6 +61,7 @@ export function floorSide(seen: FloorRecord | null, sent: FloorRecord | null, la
   return { source: "none", packs: null, record: base };
 }
 
+/** Compares the packs. */
 export function comparePacks(now: Packs, floor: Packs | null): FloorComparison {
   const out: FloorComparison = { gear: null, set: null, scenes: [], unknown: [] };
   if (!floor) {
@@ -69,6 +74,7 @@ export function comparePacks(now: Packs, floor: Packs | null): FloorComparison {
   return out;
 }
 
+/** Compares the gear. */
 function compareGear(now: Packs, floor: Packs, out: FloorComparison): void {
   const gear = record(floor["gear"]);
   if (!gear) {
@@ -82,6 +88,7 @@ function compareGear(now: Packs, floor: Packs, out: FloorComparison): void {
   if (left !== right) out.gear = { now: mine?.["variant"] ?? "3d", floor: theirs?.["variant"] ?? "3d" };
 }
 
+/** Compares the captures. */
 function compareCaptures(now: Packs, floor: Packs, out: FloorComparison): void {
   const captures = record(floor["captures"]);
   const mine = record(record(now["captures"])?.["set"]);
@@ -98,6 +105,7 @@ function compareCaptures(now: Packs, floor: Packs, out: FloorComparison): void {
   };
 }
 
+/** Compares the scenes. */
 function compareScenes(now: Packs, floor: Packs, out: FloorComparison): void {
   const scenes = record(floor["scenes"]);
   const mine = record(now["scenes"]);

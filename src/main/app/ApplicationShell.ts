@@ -5,6 +5,7 @@ import type { Shell } from "electron";
 
 import type { IPathResolver } from "../services/PathResolver";
 
+/** Opens the web external. */
 export function openWebExternal(shell: Pick<Shell, "openExternal">, target: string): void {
   try {
     const url = new URL(target);
@@ -14,6 +15,7 @@ export function openWebExternal(shell: Pick<Shell, "openExternal">, target: stri
   }
 }
 
+/** Implements the `revealDataFolder` helper in the application shell module. */
 export function revealDataFolder(paths: IPathResolver, shell: Pick<Shell, "openPath">): void {
   const folder = paths.dataFolder();
   try {

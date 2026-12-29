@@ -6,11 +6,13 @@ import { PREVIEW_SLOT } from "../../domain/backend/live/liveSlots";
 import type { LiveSlotService } from "./LiveSlotService";
 import { blockSlots, errorText, wholeSlot } from "./LiveSlotActionSupport";
 
+/** Clears the action. */
 export function clearAction(slots: LiveSlotService, value: unknown): ServerMessage[] {
   const list = isRecord(value) && Array.isArray(value.slots) ? value.slots : [];
   return clearSlots(slots, list);
 }
 
+/** Clears the slots. */
 export function clearSlots(slots: LiveSlotService, requested: unknown[]): ServerMessage[] {
   const used = blockSlots(slots.host.state);
   const blocked = requested.find((slot) => typeof slot === "number" && used.has(slot));
@@ -30,6 +32,7 @@ export function clearSlots(slots: LiveSlotService, requested: unknown[]): Server
   return [...slots.host.messages(), ...slots.libraryMessages()];
 }
 
+/** Clears the one slot. */
 function clearOneSlot(slots: LiveSlotService, slot: unknown): void {
   if (!wholeSlot(slot) || !slots.device.occupied(slot)) return;
   if (slot === PREVIEW_SLOT && slots.preview) return;

@@ -13,6 +13,7 @@ export interface BlockRefLike {
   id?: string;
 }
 
+/** Checks whether two values refer to the same block. */
 export function sameBlock(a: BlockRefLike | null | undefined, b: BlockRefLike | null | undefined): boolean {
   return !!a && !!b && a.dsp === b.dsp && a.id === b.id;
 }
@@ -70,6 +71,7 @@ export interface ChainShape {
   join: boolean;
 }
 
+/** Implements the `workbenchNearestSlot` helper in the chain module. */
 export function workbenchNearestSlot(
   slots: readonly ChainSlot[] | null | undefined,
   x: number,
@@ -91,6 +93,7 @@ export function workbenchNearestSlot(
   return best ? { dsp: best.dsp, lane: best.lane, place: best.place } : null;
 }
 
+/** Returns the workbench name. */
 export function workbenchName(list: unknown, code: unknown): string {
   if (!Number.isInteger(code)) return "";
   const index = code as number;
@@ -103,6 +106,7 @@ export function workbenchName(list: unknown, code: unknown): string {
   return name.replace(/\s*\(.*\)\s*$/, "").trim();
 }
 
+/** Implements the `workbenchShape` helper in the chain module. */
 export function workbenchShape(word: unknown): ChainShape | null {
   if (
     typeof word !== "string" ||
@@ -115,6 +119,7 @@ export function workbenchShape(word: unknown): ChainShape | null {
   return { laneB, split: laneB && word.startsWith("S"), join: laneB && word.endsWith("J") };
 }
 
+/** Implements the `workbenchPaths` helper in the chain module. */
 export function workbenchPaths(
   blocks: readonly ChainBlock[] | null | undefined,
   names: ChainNameLists = {},
@@ -123,6 +128,7 @@ export function workbenchPaths(
   const all = Array.isArray(blocks) ? blocks : [];
   const inputs = names.inputs || [];
   const outputs = names.outputs || [];
+  /** Implements the `find` operation. */
   const find = (dsp: number, id: string): ChainBlock | null =>
     all.find((block) => block.dsp === dsp && block.id === id) || null;
   const first = find(0, "outputA");
@@ -132,6 +138,7 @@ export function workbenchPaths(
   return paths;
 }
 
+/** Builds the path. */
 function buildPath(
   all: readonly ChainBlock[],
   dsp: number,
@@ -160,6 +167,7 @@ function buildPath(
   const join = find(dsp, "join");
   const fromPath1 = dsp === 1 ? fed : [];
   const shape = workbenchShape(topology[dsp]);
+  /** Implements the `gap` helper in the chain module. */
   const gap = (block: ChainBlock | null, fallback: number): number =>
     block && Number.isInteger(block.position)
       ? Math.min(WORKBENCH_PLACES, Math.max(0, block.position as number))
@@ -173,6 +181,7 @@ function buildPath(
     joinAt = Math.max(joinAt, place + 1);
   });
   if (joinAt < splitAt) joinAt = splitAt;
+  /** Returns the input name. */
   const inputName = (block: ChainBlock): string => {
     if (dsp === 1 && fromPath1.includes(block.id === "inputB" ? "B" : "A")) return "Path 1";
     return workbenchName(inputs, block.input);
@@ -193,6 +202,7 @@ function buildPath(
   };
 }
 
+/** Implements the `pathShape` helper in the chain module. */
 function pathShape(
   shape: ChainShape | null,
   b: (ChainBlock | null)[],
@@ -218,6 +228,7 @@ function pathShape(
   return { laneB, ownInput, ownOutput };
 }
 
+/** Implements the `workbenchSplitNote` helper in the chain module. */
 export function workbenchSplitNote(
   split: ChainBlock | null | undefined,
   format: (key: string, value: unknown) => string,
@@ -241,6 +252,7 @@ export function workbenchSplitNote(
   return "";
 }
 
+/** Implements the `workbenchNodeGaps` helper in the chain module. */
 export function workbenchNodeGaps(path: ChainPath | null | undefined, which: string): number[] {
   if (!path || !path.b || !(which === "split" ? path.split : path.join)) return [];
   const used = path.b.map((block, place) => (block ? place : null)).filter((place): place is number => place !== null);
@@ -255,8 +267,10 @@ export function workbenchNodeGaps(path: ChainPath | null | undefined, which: str
   return gaps;
 }
 
+/** Implements the `workbenchMixNote` helper in the chain module. */
 export function workbenchMixNote(join: ChainBlock | null | undefined): string {
   if (!join || !join.values) return "";
+  /** Implements the `level` helper in the chain module. */
   const level = (value: unknown): string =>
     typeof value === "number" ? (Math.round(value * 10) / 10).toFixed(1).replace("-", "−") + " dB" : "?";
   return `A ${level(join.values["A Level"])}, B ${level(join.values["B Level"])}`;
@@ -265,6 +279,7 @@ export function workbenchMixNote(join: ChainBlock | null | undefined): string {
 export const WORKBENCH_NOTE_GAP = 20;
 export const WORKBENCH_NOTE_LEAST = 40;
 
+/** Implements the `workbenchNoteRoom` helper in the chain module. */
 export function workbenchNoteRoom(side: string, x: number, width: number, tag?: number): number {
   const room = Math.floor(side === "split" ? x - WORKBENCH_NOTE_GAP + (tag || 0) : width - x - WORKBENCH_NOTE_GAP);
   return room >= WORKBENCH_NOTE_LEAST ? room : 0;

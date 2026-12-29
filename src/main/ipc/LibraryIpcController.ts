@@ -6,8 +6,10 @@ import type { ILibraryDialogService } from "../services/LibraryDialogService";
 import type { IIpcController, IpcRouter } from "./IpcRouter";
 
 export class LibraryIpcController implements IIpcController {
+  /** Initializes the LibraryIpcController instance and its dependencies. */
   constructor(private readonly getLibrary: () => ILibraryDialogService | null) {}
 
+  /** Implements the `register` operation. */
   register(router: IpcRouter): void {
     router.handle(IPC_CHANNELS.choose, (event, choice) => {
       if (!router.isFromWorkbench(event)) return [];

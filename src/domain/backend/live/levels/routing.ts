@@ -23,6 +23,7 @@ const INPUT_ROUTE_KEY = 5;
 const OUTPUT_ROUTE_KEY = 6;
 const SPLIT_INPUT_KEY = 14;
 
+/** Implements the `bodyOf` helper in the routing module. */
 function bodyOf(entry: unknown): WireMap {
   if (!(entry instanceof Map)) throw new LevelError("The preset's route block is missing.");
   const body = asMap(entry.get(K_BODY));
@@ -30,6 +31,7 @@ function bodyOf(entry: unknown): WireMap {
   return body;
 }
 
+/** Implements the `outputBlock` helper in the routing module. */
 function outputBlock(state: Pick<LivePresetState, "blocks">, dsp: number): SessionBlock | undefined {
   return state.blocks.find((block) => block.dsp === dsp && block.id === "outputA");
 }
@@ -42,6 +44,7 @@ export function installMeasuringRoutes(sections: WireMap, state: LivePresetState
   return outputs;
 }
 
+/** Implements the `routeInput` helper in the routing module. */
 function routeInput(sections: WireMap, input: { dsp: number; id: "inputA" | "inputB" }): void {
   const entries = grid(sections, input.dsp);
   if (input.id === "inputA") {
@@ -52,6 +55,7 @@ function routeInput(sections: WireMap, input: { dsp: number; id: "inputA" | "inp
   if (lane) lane.set(INPUT_ROUTE_KEY, USB_78);
 }
 
+/** Implements the `routeOutput` helper in the routing module. */
 function routeOutput(sections: WireMap, dsp: number): void {
   bodyOf(grid(sections, dsp)[OUTPUT_GRID]).set(OUTPUT_ROUTE_KEY, USB_12);
 }
@@ -70,6 +74,7 @@ export function setCurrentOutputGain(sections: WireMap, dsp: number, value: numb
   listed[OUTPUT_GAIN_PARAM] = value;
 }
 
+/** Implements the `snapshotRows` helper in the routing module. */
 function snapshotRows(sections: WireMap, index: number): unknown[] {
   const entry = snapshotEntry(sections, index);
   if (!entry) throw new LevelError(`The preset has no snapshot ${index + 1}.`);
@@ -80,6 +85,7 @@ function snapshotRows(sections: WireMap, index: number): unknown[] {
   return created;
 }
 
+/** Adds the snapshot row. */
 function addSnapshotRow(rows: unknown[], place: number, value: number): void {
   if (rows.some((row) => Array.isArray(row) && row.length >= 3 && row[1] === place)) return;
   const row: unknown[] = [false, place, value];
@@ -87,6 +93,7 @@ function addSnapshotRow(rows: unknown[], place: number, value: number): void {
   rows.push(row);
 }
 
+/** Implements the `usedSnapshotPlaces` helper in the routing module. */
 function usedSnapshotPlaces(sections: WireMap, snapshotCount: number): Set<number> {
   const used = new Set<number>();
   const rows = Array.from({ length: snapshotCount }, (_, index) => snapshotRows(sections, index)).flat();
@@ -96,6 +103,7 @@ function usedSnapshotPlaces(sections: WireMap, snapshotCount: number): Set<numbe
   return used;
 }
 
+/** Implements the `ownAssignment` helper in the routing module. */
 function ownAssignment(sections: WireMap, entry: WireMap): WireMap | null {
   for (const item of assignmentItems(sections)) {
     if (item instanceof Map && item.get(1) === entry) return item;
@@ -103,6 +111,7 @@ function ownAssignment(sections: WireMap, entry: WireMap): WireMap | null {
   return null;
 }
 
+/** Implements the `usedAssignmentPlaces` helper in the routing module. */
 function usedAssignmentPlaces(sections: WireMap, own: WireMap): Set<number> {
   const used = new Set<number>();
   for (const item of assignmentItems(sections)) {
@@ -111,6 +120,7 @@ function usedAssignmentPlaces(sections: WireMap, own: WireMap): Set<number> {
   return used;
 }
 
+/** Implements the `assignmentItems` helper in the routing module. */
 function assignmentItems(sections: WireMap): unknown[] {
   const table = sections.get(ASSIGNMENTS_SECTION);
   if (!Array.isArray(table)) return [];
@@ -148,6 +158,7 @@ export function snapshotGainPlace(
   return { place, added };
 }
 
+/** Adds the snapshot controller. */
 function addSnapshotController(sections: WireMap, dsp: number, params: readonly SessionModelParam[]): void {
   const ok = setController(sections, dsp, OUTPUT_GRID, OUTPUT_GAIN_PARAM, params, SNAPSHOTS_SOURCE, {
     min: OUTPUT_GAIN_MIN,
@@ -156,6 +167,7 @@ function addSnapshotController(sections: WireMap, dsp: number, params: readonly 
   if (!ok) throw new LevelError(`Could not put path ${dsp + 1}’s output Level on snapshots.`);
 }
 
+/** Resolves the place. */
 function resolvePlace(
   sections: WireMap,
   match: ParsedAssignment,
@@ -175,12 +187,14 @@ function resolvePlace(
   return place;
 }
 
+/** Adds the place rows. */
 function addPlaceRows(sections: WireMap, snapshotCount: number, place: number, value: number): void {
   for (let index = 0; index < snapshotCount; index++) {
     addSnapshotRow(snapshotRows(sections, index), place, value);
   }
 }
 
+/** Implements the `gainRows` helper in the routing module. */
 export function gainRows(sections: WireMap, place: number, snapshotCount: number, current: number): number[] {
   const rows: number[] = [];
   for (let index = 0; index < snapshotCount; index++) {
@@ -190,6 +204,7 @@ export function gainRows(sections: WireMap, place: number, snapshotCount: number
   return rows;
 }
 
+/** Sets the snapshot gain. */
 export function setSnapshotGain(sections: WireMap, snapshotIndex: number, place: number, value: number): void {
   if (!setSnapshotValue(sections, snapshotIndex, place, value)) {
     throw new LevelError(`The preset has no snapshot value row ${place}.`);
@@ -199,12 +214,14 @@ export function setSnapshotGain(sections: WireMap, snapshotIndex: number, place:
   }
 }
 
+/** Restores the output controller. */
 export function restoreOutputController(sections: WireMap, dsp: number, params: readonly SessionModelParam[]): void {
   if (!setController(sections, dsp, OUTPUT_GRID, OUTPUT_GAIN_PARAM, params, 0)) {
     throw new LevelError(`Could not restore path ${dsp + 1}’s output Level controller.`);
   }
 }
 
+/** Implements the `clampTrim` helper in the routing module. */
 export function clampTrim(level: number, change: number): number {
   return Math.max(OUTPUT_GAIN_MIN, Math.min(OUTPUT_GAIN_MAX, Math.round((level + change) * 10) / 10)) + 0;
 }

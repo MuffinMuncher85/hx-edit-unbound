@@ -22,12 +22,14 @@ export interface BlockPicker {
   pickBlock: (block: Block, added?: boolean) => void;
 }
 
+/** Implements the `settlePicker` helper in the workbench facade picker module. */
 function settlePicker(block: Block, added: boolean | undefined, inspectorService: InspectorService): void {
   const ipick = inspectorService.picking;
   if (ipick && ipick.empty && added && ipick.adding) inspectorService.noteAddedPick(block);
   else if (ipick && ipick.empty) inspectorService.clearEmptyPicker();
 }
 
+/** Implements the `markLocalPick` helper in the workbench facade picker module. */
 function markLocalPick(
   pick: WorkbenchPickState,
   server: ServerSnapshot,
@@ -45,6 +47,7 @@ function markLocalPick(
   armTimer(WORKBENCH_PICK_HOLD_MS + 100);
 }
 
+/** Publishes the pick. */
 function publishPick(deps: BlockPickerDeps): void {
   const { server, inspectorService, chainService, layoutService } = deps;
   if (layoutService.view.half === "level" && !layoutService.view.full) {
@@ -74,6 +77,7 @@ export function createBlockPicker(deps: BlockPickerDeps): BlockPicker {
   const { server, inspectorService, ask, render } = deps;
   const pick: WorkbenchPickState = { localPick: null, hxSelected: null, hxShown: null };
   let pickTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Implements the `armTimer` helper in the workbench facade picker module. */
   const armTimer = (ms: number): void => {
     if (pickTimer) clearTimeout(pickTimer);
     pickTimer = setTimeout(() => {
@@ -83,6 +87,7 @@ export function createBlockPicker(deps: BlockPickerDeps): BlockPicker {
       render();
     }, ms);
   };
+  /** Picks the block. */
   const pickBlock = (block: Block, added?: boolean): void => {
     // (added: the block just added, picked once HX Edit has it: its "Adding ..." card stays until it shows; settleAdding)
     settlePicker(block, added, inspectorService);

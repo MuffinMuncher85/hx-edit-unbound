@@ -45,8 +45,10 @@ interface CapturesCatalog {
 }
 
 export class BlockFactsService {
+  /** Initializes the BlockFactsService instance and its dependencies. */
   constructor(private readonly server: ServerSnapshot) {}
 
+  /** Implements the `model` helper in the block facts service module. */
   model(block: Block): ModelFacts {
     const models = this.server.catalog?.models;
     const found = models && block.model ? models[block.model] : undefined;
@@ -62,28 +64,34 @@ export class BlockFactsService {
     );
   }
 
+  /** Checks whether the value is a NAM block. */
   isNam(block: Block): boolean {
     const nam = this.server.catalog?.nam;
     return Array.isArray(nam) && !!block.model && nam.includes(block.model);
   }
 
+  /** Checks whether the value is a chain. */
   isChain(block: Block): boolean {
     return /^block\d{1,2}$/.test(block.id);
   }
 
+  /** Checks whether the value is a end. */
   isEnd(block: Block): boolean {
     return /^(input|output)[AB]$/.test(block.id);
   }
 
+  /** Checks whether the value is an IR block. */
   isIr(block: Block): boolean {
     return /^HD2_ImpulseResponse\d{3,4}[A-Za-z]*$/.test(block.model || "");
   }
 
+  /** Implements the `namKinds` helper in the block facts service module. */
   namKinds(): NamKind[] {
     const catalog = this.server.catalog as { nam_kinds?: NamKind[] } | null;
     return catalog?.nam_kinds && catalog.nam_kinds.length ? catalog.nam_kinds : [{ name: "NAM", gears: [] }];
   }
 
+  /** Implements the `namKind` helper in the block facts service module. */
   namKind(taken: CaptureFacts | null): string {
     const kinds = this.namKinds();
     const last = kinds[kinds.length - 1];
@@ -91,6 +99,7 @@ export class BlockFactsService {
     return found?.name || "NAM";
   }
 
+  /** Implements the `capture` helper in the block facts service module. */
   capture(block: Block): CaptureFacts | null {
     if (!this.isNam(block) || !Number.isInteger(block.slot)) return null;
     const state = this.server.state as {
@@ -109,21 +118,25 @@ export class BlockFactsService {
     );
   }
 
+  /** Implements the `captureUrls` helper in the block facts service module. */
   captureUrls(capture: CaptureFacts | null | undefined): string[] {
     if (!capture || !capture.icon) return [];
     return this.capturePictures().map((url) => url.replace("{icon}", encodeURIComponent(capture.icon as string)));
   }
 
+  /** Implements the `pictures` helper in the block facts service module. */
   pictures(block: Block): string[] {
     const taken = this.capture(block);
     const own = this.model(block).pictures || [];
     return taken && taken.icon ? this.captureUrls(taken).concat(own) : own;
   }
 
+  /** Implements the `tint` helper in the block facts service module. */
   tint(block: Block): number[] {
     return this.isNam(block) ? NAM_TINT : this.model(block).tint || NEUTRAL;
   }
 
+  /** Implements the `title` helper in the block facts service module. */
   title(block: Block): string {
     const taken = this.capture(block);
     if (taken) return taken.name || "";
@@ -133,18 +146,21 @@ export class BlockFactsService {
     return this.model(block).name || "";
   }
 
+  /** Implements the `irOn` helper in the block facts service module. */
   irOn(block: Block): IrFacts | null {
     if (!/^HD2_ImpulseResponse/.test(block.model || "") || !Number.isInteger(block.slot)) return null;
     const state = this.server.state as { irs?: IrFacts[] } | null;
     return (Array.isArray(state?.irs) ? state.irs : []).find((entry) => entry.slot === block.slot) || null;
   }
 
+  /** Implements the `slotLabel` helper in the block facts service module. */
   slotLabel(value: number): string {
     const block = this.current();
     const ir = block && this.irOn({ ...block, slot: Math.round(value) });
     return ir ? Math.round(value) + ": " + (ir.name || "") : "";
   }
 
+  /** Implements the `kindOf` helper in the block facts service module. */
   kindOf(block: Block): string {
     if (this.irOn(block)) return this.model(block).name || "";
     const taken = this.capture(block);
@@ -155,6 +171,7 @@ export class BlockFactsService {
     return this.model(block).category || "";
   }
 
+  /** Returns the end name. */
   endName(block: Block): string {
     const catalog = this.server.catalog;
     return block.id.startsWith("input")
@@ -162,22 +179,26 @@ export class BlockFactsService {
       : workbenchName(catalog?.outputs, block.output);
   }
 
+  /** Implements the `current` helper in the block facts service module. */
   current(): Block | null {
     const state = this.server.state;
     if (!state || !state.selected) return null;
     return state.blocks.find((block) => block.dsp === state.selected?.dsp && block.id === state.selected?.id) || null;
   }
 
+  /** Implements the `stereoBlock` helper in the block facts service module. */
   stereoBlock(block: Block): boolean {
     return block.stereo === true;
   }
 
+  /** Implements the `stereoSwitch` helper in the block facts service module. */
   stereoSwitch(symbol: string | undefined): boolean {
     if (!symbol) return false;
     const models = this.server.catalog?.models;
     return !!((models && models[symbol]) as ModelFacts | undefined)?.stereo;
   }
 
+  /** Implements the `stereoWord` helper in the block facts service module. */
   stereoWord(block: Block): string {
     if (!this.isChain(block)) return "";
     const symbol = block.model || "";
@@ -186,6 +207,7 @@ export class BlockFactsService {
     return Number.isFinite(Number(loadsStereo[symbol])) ? "stereo" : "mono";
   }
 
+  /** Implements the `blockStatus` helper in the block facts service module. */
   blockStatus(block: Block): string {
     const model = this.model(block);
     const taken = this.capture(block);
@@ -198,10 +220,12 @@ export class BlockFactsService {
       .join(" · ");
   }
 
+  /** Implements the `unitShare` helper in the block facts service module. */
   unitShare(units: number): number {
     return Math.round((units / 75) * 100);
   }
 
+  /** Implements the `costOf` helper in the block facts service module. */
   costOf(key: string, stereo?: boolean): number {
     const symbol = String(key).split("#")[0] as string;
     const loads = this.server.catalog?.loads || {};
@@ -214,11 +238,13 @@ export class BlockFactsService {
     return Number.isFinite(own) && own > 0 ? own : declared;
   }
 
+  /** Implements the `declaredCost` helper in the block facts service module. */
   declaredCost(block: Block): boolean {
     const nam = this.server.catalog?.nam;
     return Array.isArray(nam) && !!block.model && nam.includes(block.model);
   }
 
+  /** Implements the `admitOf` helper in the block facts service module. */
   admitOf(symbol: string, stereo?: boolean): number {
     const wide = stereo ? Number((this.server.catalog?.loadsStereo || {})[symbol]) : NaN;
     if (Number.isFinite(wide)) return wide;
@@ -226,12 +252,14 @@ export class BlockFactsService {
     return Number.isFinite(declared) ? declared : this.costOf(symbol, stereo);
   }
 
+  /** Returns the capture key. */
   captureKey(capture: CaptureFacts | null | undefined): string {
     const nam = this.server.catalog?.nam || [];
     const engine = nam[0] || "";
     return capture && /^[0-9a-f]{64}$/.test(String(capture.id || "")) ? engine + "#" + String(capture.id) : engine;
   }
 
+  /** Returns the cost key. */
   costKey(block: Block): string {
     const state = this.server.state as { captures?: CaptureFacts[] } | null;
     const captures = Array.isArray(state?.captures) ? state.captures : [];
@@ -242,6 +270,7 @@ export class BlockFactsService {
       : String(block.model);
   }
 
+  /** Implements the `capturePictures` helper in the block facts service module. */
   private capturePictures(): string[] {
     const catalog = this.server.catalog as (typeof this.server.catalog & { captures?: CapturesCatalog }) | null;
     return catalog?.captures?.pictures || [];

@@ -14,6 +14,7 @@ export interface LayoutFrameHost {
   view: WorkbenchViewState;
 }
 
+/** Implements the `workbenchPathsFor` helper in the layout frame service module. */
 function workbenchPathsFor(deps: LayoutViewDeps, state: NonNullable<ServerSnapshot["state"]>): ChainPath[] {
   return workbenchPaths(
     deps.chainService.shownBlocks(),
@@ -22,6 +23,7 @@ function workbenchPathsFor(deps: LayoutViewDeps, state: NonNullable<ServerSnapsh
   );
 }
 
+/** Implements the `rowBlocks` helper in the layout frame service module. */
 function rowBlocks(path: ChainPath): Block[] {
   const blocks: Block[] = [];
   for (let k = 0; k < 8; k++) blocks.push(...([path.a?.[k], path.b?.[k]].filter(Boolean) as Block[]));
@@ -32,6 +34,7 @@ export class LayoutFrameService {
   private shownFrame = "";
   private shownMini = "";
 
+  /** Initializes the LayoutFrameService instance and its dependencies. */
   constructor(
     private readonly deps: LayoutViewDeps,
     private readonly things: Record<string, ThingInfo>,
@@ -39,16 +42,19 @@ export class LayoutFrameService {
     private readonly tool: LayoutToolService,
   ) {}
 
+  /** Implements the `reset` operation. */
   reset(): void {
     this.shownFrame = "";
   }
 
+  /** Implements the `miniRows` helper in the layout frame service module. */
   miniRows(): Array<{ dsp: number; blocks: Block[] }> {
     const state = this.deps.server.state;
     if (!state) return [];
     return workbenchPathsFor(this.deps, state).map((path) => ({ dsp: path.dsp, blocks: rowBlocks(path) }));
   }
 
+  /** Publishes the mini. */
   publishMini(): void {
     const state = this.deps.server.state;
     if (!this.deps.server.catalog || !state) return;
@@ -60,11 +66,13 @@ export class LayoutFrameService {
     this.deps.dispatch({ type: "ui", patch: { mini: built.model } });
   }
 
+  /** Implements the `dispatchViewHeader` helper in the layout frame service module. */
   dispatchViewHeader(full: string | null | undefined, sub?: string): void {
     const action = buildViewHeaderAction(this.things, this.host.layout, full, sub);
     if (action) this.deps.dispatch(action);
   }
 
+  /** Synchronizes the frames. */
   syncFrames(): void {
     const places = workbenchPlaces(this.host.layout, this.host.view);
     this.deps.dispatch({
@@ -89,6 +97,7 @@ export class LayoutFrameService {
     else if (places.half) this.showHalf(places.half);
   }
 
+  /** Shows the full. */
   private showFull(full: string): void {
     this.dispatchViewHeader(full);
     this.shownMini = "";
@@ -103,11 +112,13 @@ export class LayoutFrameService {
     }
   }
 
+  /** Shows the half. */
   private showHalf(half: string): void {
     if (half === "look") this.showLook();
     if (half === "level") this.deps.levelsService.viewChanged();
   }
 
+  /** Shows the look. */
   private showLook(): void {
     this.deps.lookService.resetShown();
     this.deps.lookService.publish();

@@ -31,25 +31,30 @@ export interface UsbDetectedDevice {
 
 export type UsbTrace = (message: string) => void;
 
+/** Implements the `usbMap` helper in the types module. */
 export function usbMap(entries: readonly (readonly [UsbValue, UsbValue])[] = []): UsbMap {
   const map: UsbMap = new Map();
   for (const [key, value] of entries) map.set(key, value);
   return map;
 }
 
+/** Checks whether the value is a USB map. */
 export function isUsbMap(value: unknown): value is UsbMap {
   return value instanceof Map;
 }
 
+/** Maps the get. */
 export function mapGet(map: UsbMap, key: UsbValue): UsbValue | undefined {
   return map.get(key);
 }
 
+/** Maps the number. */
 export function mapNumber(map: UsbMap, key: UsbValue, fallback = 0): number {
   const value = map.get(key);
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
 
+/** Maps the bool. */
 export function mapBool(map: UsbMap, key: UsbValue, fallback = false): boolean {
   const value = map.get(key);
   return typeof value === "boolean" ? value : fallback;

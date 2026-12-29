@@ -18,6 +18,7 @@ export interface BackAskTries {
   count: number;
 }
 
+/** Implements the `workbenchBackAsk` helper in the setlists module. */
 export function workbenchBackAsk(s: BackAskInput): { ask: boolean; tries: BackAskTries } {
   const tries: BackAskTries = s.tries && typeof s.tries === "object" ? s.tries : { word: "", count: 0 };
   if (s.looking !== null && s.looking !== undefined) return { ask: false, tries };
@@ -32,12 +33,14 @@ export function workbenchBackAsk(s: BackAskInput): { ask: boolean; tries: BackAs
   return { ask: true, tries: { word, count: mine.count + 1 } };
 }
 
+/** Returns the workbench setlist name. */
 export function workbenchSetlistName(names: unknown, index: unknown): string {
   const name =
     Array.isArray(names) && typeof names[index as number] === "string" ? (names[index as number] as string).trim() : "";
   return name || (Number.isInteger(index) ? `Setlist ${(index as number) + 1}` : "");
 }
 
+/** Returns the workbench setlist count. */
 export function workbenchSetlistCount(names: unknown): string {
   if (!Array.isArray(names) || !names.length) return "";
   const used = names.filter((name) => !/^new preset$/i.test(String(name || "").trim())).length;

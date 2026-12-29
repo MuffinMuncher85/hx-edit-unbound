@@ -15,6 +15,7 @@ export interface InspectorPickFilterPatch {
   query?: string;
 }
 
+/** Applies the pick filter. */
 export function applyPickFilter(state: InspectorPickState, patch: InspectorPickFilterPatch | null | undefined): void {
   if (!patch) return;
   if (patch.category !== undefined) {
@@ -40,6 +41,7 @@ export function applyPickFilter(state: InspectorPickState, patch: InspectorPickF
   if (patch.query !== undefined) state.pickQuery = String(patch.query || "");
 }
 
+/** Opens the place picker. */
 export function openPlacePicker(host: InspectorPickHost, dsp: number, lane: number, place: number): void {
   if (host.picking && host.picking.adding) host.deps.chainService.addFollow = null;
   host.picking = { empty: true, dsp, lane, place };
@@ -52,6 +54,7 @@ export function openPlacePicker(host: InspectorPickHost, dsp: number, lane: numb
   host.publish();
 }
 
+/** Opens the endpoint picker. */
 export function openEndpointPicker(host: InspectorPickHost): void {
   const block = host.deps.blockFacts.current();
   if (!block || !host.deps.blockFacts.isEnd(block)) return;
@@ -61,6 +64,7 @@ export function openEndpointPicker(host: InspectorPickHost): void {
   host.publish();
 }
 
+/** Opens the picker. */
 export function openPicker(host: InspectorPickHost, tab: string): void {
   const block = host.deps.blockFacts.current();
   if (!block || !host.deps.blockFacts.isChain(block)) return;
@@ -71,6 +75,7 @@ export function openPicker(host: InspectorPickHost, tab: string): void {
   host.publish();
 }
 
+/** Closes the picker. */
 export function closePicker(host: InspectorPickHost): void {
   host.lined = null;
   host.replaced = null;
@@ -81,6 +86,7 @@ export function closePicker(host: InspectorPickHost): void {
   if (place) host.deps.chainService.publish(true);
 }
 
+/** Implements the `settleAdding` helper in the inspector picker flow module. */
 export function settleAdding(host: InspectorPickHost): boolean {
   const picking = host.picking || {};
   const adding = picking.empty && picking.adding ? picking.adding : null;
@@ -98,6 +104,7 @@ export function settleAdding(host: InspectorPickHost): boolean {
   return true;
 }
 
+/** Implements the `settleReplaced` helper in the inspector picker flow module. */
 export function settleReplaced(host: InspectorPickHost): void {
   if (!host.replaced || !host.deps.server.state) return;
   const state = host.deps.server.state;
@@ -125,6 +132,7 @@ export function settleReplaced(host: InspectorPickHost): void {
   if (!holds || state.undoAt !== replaced.at) host.replaced = null;
 }
 
+/** Implements the `reconcilePicking` helper in the inspector picker flow module. */
 export function reconcilePicking(host: InspectorPickHost): void {
   const state = host.deps.server.state;
   const current = host.deps.blockFacts.current();

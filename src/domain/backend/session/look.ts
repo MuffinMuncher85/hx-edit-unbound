@@ -28,6 +28,7 @@ export interface PresetLook {
 export type SceneSet = Readonly<Record<string, unknown>>;
 export type ModelMap = Readonly<Record<string, UnknownRecord>>;
 
+/** Checks whether two values refer to the same value. */
 function sameValue(left: unknown, right: unknown): boolean {
   if (left === right) return true;
   if (Array.isArray(left) || Array.isArray(right)) {
@@ -40,6 +41,7 @@ function sameValue(left: unknown, right: unknown): boolean {
   return leftKeys.every((key) => Object.prototype.hasOwnProperty.call(right, key) && sameValue(left[key], right[key]));
 }
 
+/** Checks whether the value is a block key. */
 function isBlockKey(key: unknown): key is string {
   if (typeof key !== "string") return false;
   const slot = SLOT_KEY.exec(key);
@@ -50,6 +52,7 @@ function isBlockKey(key: unknown): key is string {
   return MODEL_KEY.test(key);
 }
 
+/** Implements the `keepChoice` helper in the look module. */
 function keepChoice(value: unknown): LookChoice {
   if (!isRecord(value)) return {};
   const kept: LookChoice = {};
@@ -72,6 +75,7 @@ export function presetLooks(settings: unknown): Record<string, PresetLook> {
   return looks;
 }
 
+/** Implements the `storedLook` helper in the look module. */
 function storedLook(value: UnknownRecord): PresetLook | null {
   const blocks = isRecord(value.blocks) ? value.blocks : {};
   const entry: PresetLook = {
@@ -88,6 +92,7 @@ function storedLook(value: UnknownRecord): PresetLook | null {
   return entry;
 }
 
+/** Implements the `kindScene` helper in the look module. */
 function kindScene(assign: FocusAssignment, kind: string, scenes: SceneSet): string | null {
   const chosen = assign.category[kind];
   if (chosen && chosen in scenes) return chosen;
@@ -109,6 +114,7 @@ export function tidyLooks(
   return looks;
 }
 
+/** Implements the `tidyEntry` helper in the look module. */
 function tidyEntry(entry: PresetLook, assign: FocusAssignment, scenes: SceneSet, models: ModelMap): boolean {
   const whole = entry.scene && entry.scene in scenes ? entry.scene : null;
   for (const block of Object.keys(entry.blocks)) {
@@ -121,6 +127,7 @@ function tidyEntry(entry: PresetLook, assign: FocusAssignment, scenes: SceneSet,
   return entry.scene !== undefined || Object.keys(entry.blocks).length > 0;
 }
 
+/** Implements the `sceneAssignment` helper in the look module. */
 function sceneAssignment(choice: unknown, known: readonly string[]): Record<string, unknown> {
   const source = isRecord(choice) ? choice : {};
   const set = new Set(known);
@@ -148,10 +155,12 @@ export function lookView(settings: unknown): Record<string, unknown> {
   };
 }
 
+/** Implements the `sceneChoice` helper in the look module. */
 function sceneChoice(value: unknown, scenes: SceneSet): string | null {
   return typeof value === "string" && SCENE_ID.test(value) && value in scenes ? value : null;
 }
 
+/** Implements the `changeDefault` helper in the look module. */
 function changeDefault(
   settings: UnknownRecord,
   change: UnknownRecord,
@@ -176,6 +185,7 @@ function changeDefault(
 
 type LookKeeper = (extra?: Record<string, unknown>) => Record<string, unknown>;
 
+/** Implements the `presetTarget` helper in the look module. */
 function presetTarget(change: UnknownRecord, preset: unknown): { key: string; name: string } | null {
   if (!isRecord(preset) || !isRecord(change.preset)) return null;
   const setlist = preset.setlist;
@@ -195,6 +205,7 @@ function presetTarget(change: UnknownRecord, preset: unknown): { key: string; na
   return { key: `${setlist}:${number}`, name: String(preset.name ?? "").slice(0, 32) };
 }
 
+/** Implements the `changePreset` helper in the look module. */
 function changePreset(
   change: UnknownRecord,
   preset: unknown,
@@ -231,6 +242,7 @@ function changePreset(
   return kept();
 }
 
+/** Implements the `changeBlock` helper in the look module. */
 function changeBlock(
   entry: PresetLook,
   change: UnknownRecord,
@@ -275,6 +287,7 @@ export function lookChange(
   if (!isRecord(change)) return {};
   const before = presetLooks(current);
   const looks = tidyLooks(presetLooks(current), focusAssignment(current), scenes, models);
+  /** Implements the `kept` helper in the look module. */
   const kept: LookKeeper = (extra) => {
     const changed = { ...(extra ?? {}) };
     const after = tidyLooks(looks, focusAssignment({ ...current, ...changed }), scenes, models);

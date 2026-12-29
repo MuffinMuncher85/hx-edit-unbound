@@ -37,6 +37,7 @@ export interface PickerViewState {
   replaced: Replaced | null;
 }
 
+/** Returns the choice view. */
 function choiceView(
   block: Block,
   space: PickSpace | null,
@@ -53,6 +54,7 @@ function choiceView(
   };
 }
 
+/** Implements the `pickerCategories` helper in the inspector picker models module. */
 function pickerCategories(s: PickChoices, state: PickerViewState): Array<Record<string, unknown>> {
   return s.lists.map((group) => ({
     name: group.name,
@@ -61,6 +63,7 @@ function pickerCategories(s: PickChoices, state: PickerViewState): Array<Record<
   }));
 }
 
+/** Implements the `pickerTabs` helper in the inspector picker models module. */
 function pickerTabs(s: PickChoices, state: PickerViewState, facts: BlockFactsService): Array<Record<string, unknown>> {
   const kinds = facts.namKinds();
   if (state.pickedTab === "all") {
@@ -82,6 +85,7 @@ function pickerTabs(s: PickChoices, state: PickerViewState, facts: BlockFactsSer
   }));
 }
 
+/** Implements the `pickerItems` helper in the inspector picker models module. */
 function pickerItems(
   raw: Array<Record<string, unknown>>,
   block: Block,
@@ -96,6 +100,7 @@ function pickerItems(
   });
 }
 
+/** Implements the `pickerLined` helper in the inspector picker models module. */
 function pickerLined(
   block: Block,
   state: PickerViewState,
@@ -108,12 +113,14 @@ function pickerLined(
   return choiceView(block, space, item, state, ctx);
 }
 
+/** Implements the `pickerSearchPlaceholder` helper in the inspector picker models module. */
 function pickerSearchPlaceholder(state: PickerViewState): string {
   if (state.pickedTab === "all" && state.pickedKind) return state.pickedKind;
   if (state.pickedTab === "all") return "captures";
   return (state.pickedCategory || "models").toLowerCase();
 }
 
+/** Builds the picker model. */
 export function buildPickerModel(
   block: Block,
   s: PickChoices,

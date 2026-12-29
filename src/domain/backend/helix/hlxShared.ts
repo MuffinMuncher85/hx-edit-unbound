@@ -3,6 +3,7 @@
 import type { ParamKind } from "./hlxModels";
 
 export class HlxConvertError extends Error {
+  /** Initializes the HlxConvertError instance and its dependencies. */
   constructor(message: string) {
     super(message);
     this.name = "HlxConvertError";
@@ -68,10 +69,12 @@ export interface HlxSnapshot {
   enabled: (boolean | null)[];
 }
 
+/** Returns the error text. */
 export function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** Implements the `f32` helper in the HLX shared module. */
 export function f32(value: number): number {
   const rounded = Math.fround(value);
   if (Number.isFinite(value) && !Number.isFinite(rounded)) {
@@ -80,16 +83,19 @@ export function f32(value: number): number {
   return rounded;
 }
 
+/** Implements the `uint` helper in the HLX shared module. */
 export function uint(value: unknown): number | null {
   return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null;
 }
 
+/** Implements the `numberOrNull` helper in the HLX shared module. */
 export function numberOrNull(value: unknown): number | null {
   if (typeof value === "boolean") return value ? 1.0 : 0.0;
   if (typeof value === "number") return f32(value);
   return null;
 }
 
+/** Reads the values. */
 export function readValues(array: unknown): number[] {
   const values = array instanceof Map ? array.get(K_VALUES_ARRAY) : null;
   if (!Array.isArray(values)) return [];
@@ -102,6 +108,7 @@ export function readValues(array: unknown): number[] {
   return out;
 }
 
+/** Implements the `whole` helper in the HLX shared module. */
 export function whole(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value);
 }

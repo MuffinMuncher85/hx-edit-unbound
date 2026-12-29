@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { WorkbenchActions } from "../../../WorkbenchFacade";
 import type { LibraryCaptureRow, LibraryDialogState, LibraryExpandedModel, LibraryReplaceEntry } from "./libraryTypes";
 
+/** Implements the `ReplacePicker` helper in the library floor actions module. */
 function ReplacePicker({
   taken,
   busy,
@@ -65,6 +66,7 @@ function ReplacePicker({
   );
 }
 
+/** Implements the `LibraryFloorActions` helper in the library floor actions module. */
 export default function LibraryFloorActions({
   row,
   data,

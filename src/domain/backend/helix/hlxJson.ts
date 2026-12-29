@@ -4,15 +4,18 @@
 import { isRecord } from "./wireMsgpack";
 
 export class PyFloat {
+  /** Initializes the PyFloat instance and its dependencies. */
   constructor(readonly value: number) {}
 }
 
+/** Implements the `exponentOf` helper in the HLX JSON module. */
 function exponentOf(value: number): number {
   const text = value.toExponential();
   const at = text.indexOf("e");
   return Number(text.slice(at + 1));
 }
 
+/** Formats a number in scientific notation with a signed, two-digit exponent. */
 function formatScientific(value: number, exponent: number): string {
   const text = value.toExponential();
   const mantissa = text.slice(0, text.indexOf("e"));
@@ -21,11 +24,13 @@ function formatScientific(value: number, exponent: number): string {
   return `${mantissa}e${sign}${digits}`;
 }
 
+/** Formats the fixed. */
 function formatFixed(value: number): string {
   const text = value.toString();
   return text.includes(".") || text.includes("e") ? text : text + ".0";
 }
 
+/** Formats the python float. */
 export function formatPythonFloat(value: number): string {
   if (Number.isNaN(value)) return "NaN";
   if (value === Infinity) return "Infinity";
@@ -40,6 +45,7 @@ export function formatPythonFloat(value: number): string {
   return sign + formatFixed(absolute);
 }
 
+/** Writes the array. */
 function writeArray(value: readonly unknown[], indent: number): string {
   if (value.length === 0) return "[]";
   const child = " ".repeat(indent + 2);
@@ -47,6 +53,7 @@ function writeArray(value: readonly unknown[], indent: number): string {
   return `[\n${lines.join(",\n")}\n${" ".repeat(indent)}]`;
 }
 
+/** Writes the object. */
 function writeObject(value: Record<string, unknown>, indent: number): string {
   const keys = Object.keys(value).sort();
   if (keys.length === 0) return "{}";
@@ -59,6 +66,7 @@ function writeObject(value: Record<string, unknown>, indent: number): string {
   return `{\n${lines.join(",\n")}\n${" ".repeat(indent)}}`;
 }
 
+/** Writes the value. */
 function writeValue(value: unknown, indent: number): string {
   if (value instanceof PyFloat) return formatPythonFloat(value.value);
   if (value === null) return "null";
@@ -72,6 +80,7 @@ function writeValue(value: unknown, indent: number): string {
   throw new Error("cannot serialize " + Object.prototype.toString.call(value));
 }
 
+/** Implements the `serializePythonJson` helper in the HLX JSON module. */
 export function serializePythonJson(value: unknown): string {
   return writeValue(value, 0);
 }

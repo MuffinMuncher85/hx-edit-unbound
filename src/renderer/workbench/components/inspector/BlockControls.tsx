@@ -1,3 +1,5 @@
+// Renders parameter and snapshot controls for the selected block.
+
 import { positions } from "../../../shared/controls/format";
 import { useParamDrag } from "../../../shared/controls/useParamDrag";
 import type { Block } from "../../../../shared/types/preset";
@@ -6,7 +8,9 @@ import type { InspectorAsk, InspectorCatalog, InspectorParam, InspectorState } f
 const ARC_FROM = -225,
   ARC_TO = 45,
   RING = 38;
+/** Implements the `arc` helper in the block controls module. */
 const arc = (from: number, to: number): string => {
+  /** Implements the `pt` helper in the block controls module. */
   const pt = (deg: number): [number, number] => [
     46 + RING * Math.cos((deg * Math.PI) / 180),
     46 + RING * Math.sin((deg * Math.PI) / 180),
@@ -16,6 +20,7 @@ const arc = (from: number, to: number): string => {
   return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${RING} ${RING} 0 ${to - from > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
 };
 
+/** Implements the `choicesOf` helper in the block controls module. */
 export function choicesOf(
   catalog: InspectorCatalog | null,
   state: InspectorState | null,
@@ -35,6 +40,7 @@ export function choicesOf(
   const low = typeof p.min === "number" ? p.min : 0;
   return (positions(catalog, p) || []).map((name, index): [number, string] => [low + index, name]);
 }
+/** Checks whether the value is a list param. */
 export const isListParam = (catalog: InspectorCatalog | null, block: Block | null, p: InspectorParam): boolean =>
   (p.id === "Index" && block && /^HD2_ImpulseResponse/.test(block.model || "")) ||
   (p.kind !== "switch" && !p.sync && (positions(catalog, p) || []).length > 2);
@@ -47,6 +53,7 @@ interface ControlProps {
   ask: InspectorAsk;
 }
 
+/** Implements the `Dial` helper in the block controls module. */
 const Dial = ({ p, block, catalog, state, ask }: ControlProps) => {
   const drag = useParamDrag({ catalog, state, ask, param: p, block });
   const value = drag.value;
@@ -81,6 +88,7 @@ const Dial = ({ p, block, catalog, state, ask }: ControlProps) => {
   }
   const t = Math.min(1, Math.max(0, drag.position || 0));
   const angle = ARC_FROM + 270 * t;
+  /** Implements the `at` helper in the block controls module. */
   const at = (r: number): [number, number] => [
     46 + r * Math.cos((angle * Math.PI) / 180),
     46 + r * Math.sin((angle * Math.PI) / 180),
@@ -117,6 +125,7 @@ const Dial = ({ p, block, catalog, state, ask }: ControlProps) => {
   );
 };
 
+/** Implements the `ParamSlider` helper in the block controls module. */
 export function ParamSlider({
   p,
   block,
@@ -202,6 +211,7 @@ interface BlockControlsProps {
   slider?: boolean;
 }
 
+/** Implements the `BlockControls` helper in the block controls module. */
 export default function BlockControls({ params = [], block, catalog, state, ask, slider = false }: BlockControlsProps) {
   return (
     <div className={slider ? "sliders" : "knobs" + (params.length > 9 ? " s" : "")}>

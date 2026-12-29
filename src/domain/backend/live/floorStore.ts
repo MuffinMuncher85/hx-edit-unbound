@@ -82,6 +82,7 @@ export function assignment(choice: unknown, knownScenes: Iterable<string>): Floo
   return { scenes: used, default: fallback, category, preset: {} };
 }
 
+/** Implements the `chosenCategory` helper in the floor store module. */
 function chosenCategory(value: unknown, known: ReadonlySet<string>): Record<string, string> {
   const out: Record<string, string> = {};
   if (!isRecord(value)) return out;

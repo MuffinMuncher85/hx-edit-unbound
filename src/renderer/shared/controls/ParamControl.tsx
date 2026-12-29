@@ -1,3 +1,5 @@
+// Reusable parameter knob or slider control with drag interaction and formatted value display.
+
 import type { CSSProperties } from "react";
 import { positions } from "./format";
 import type { FormatCatalog } from "./format";

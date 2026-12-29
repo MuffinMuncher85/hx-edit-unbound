@@ -26,14 +26,17 @@ const UTF8 = new TextDecoder("utf-8", { fatal: true });
 
 export type VersionQuality = "same" | "different" | "unknown";
 
+/** Implements the `textOrEmpty` helper in the rules module. */
 function textOrEmpty(value: unknown): string {
   return value === undefined || value === null || value === false || value === 0 || value === "" ? "" : String(value);
 }
 
+/** Decodes the JSON. */
 function decodeJson(text: string): unknown {
   return JSON.parse(text.replace(/^\uFEFF/, "")) as unknown;
 }
 
+/** Decodes the utf8. */
 function decodeUtf8(data: Uint8Array): string {
   return UTF8.decode(data);
 }
@@ -87,6 +90,7 @@ export function checkNam(data: Uint8Array): void {
   }
 }
 
+/** Checks whether the value is a capture identity. */
 export function isCaptureIdentity(value: unknown): value is string {
   return typeof value === "string" && IDENTITY_PATTERN.test(value);
 }
@@ -107,12 +111,14 @@ export function asciiName(stem: string): string {
   return kept.split(/\s+/).filter(Boolean).join(" ") || "Preview";
 }
 
+/** Implements the `stripEnd` helper in the rules module. */
 function stripEnd(value: string, characters: string): string {
   let end = value.length;
   while (end > 0 && characters.includes(value[end - 1] ?? "")) end -= 1;
   return value.slice(0, end);
 }
 
+/** Implements the `stripStart` helper in the rules module. */
 function stripStart(value: string, characters: string): string {
   let start = 0;
   while (start < value.length && characters.includes(value[start] ?? "")) start += 1;

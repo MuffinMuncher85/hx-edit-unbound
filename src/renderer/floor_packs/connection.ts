@@ -4,6 +4,7 @@ import { when } from "./words";
 import type { FirmwareInfo, FloorState, SheetView } from "./types";
 
 export const VIA: Record<string, string> = { identify: " its identify query", emmc: " through its memory" };
+/** Implements the `firmwareWords` helper in the connection module. */
 export function firmwareWords(fw: FirmwareInfo | null | undefined): string {
   // what the last reading said of the firmware (artPacks null: the Floor tools here are too old to say)
   if (!fw) return "Not read yet.";
@@ -20,6 +21,7 @@ export function firmwareWords(fw: FirmwareInfo | null | undefined): string {
   );
 }
 
+/** Returns the sheet view. */
 export function sheetView(s: FloorState): SheetView {
   const c = s.connection || {},
     last = c.last;
@@ -29,6 +31,7 @@ export function sheetView(s: FloorState): SheetView {
     busy: "HX Edit had the link",
     error: "the Floor didn’t answer",
   };
+  /** Implements the `whenLast` helper in the connection module. */
   function whenLast(): string {
     if (!last) return "None yet.";
     const read = when(last.at);

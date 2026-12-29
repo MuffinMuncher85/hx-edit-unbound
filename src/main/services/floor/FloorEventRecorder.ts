@@ -6,10 +6,12 @@ import type { FloorToolAction, FloorToolResult } from "./FloorToolRunner";
 import type { FloorFiles } from "./FloorFiles";
 import { restartAfterLook, seenAfterLook, seenFromDone, seenFromStatus } from "./FloorSeen";
 
+/** Implements the `failureEvent` helper in the floor event recorder module. */
 function failureEvent(message: string): FloorToolEvent {
   return { event: "error", message, why: "error" };
 }
 
+/** Returns the record tool result. */
 export async function recordToolResult(
   files: FloorFiles,
   action: FloorToolAction,

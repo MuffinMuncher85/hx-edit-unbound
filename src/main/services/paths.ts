@@ -23,10 +23,12 @@ export interface PlatformOptions {
   env?: NodeJS.ProcessEnv;
 }
 
+/** Returns the default resources path. */
 function defaultResourcesPath(): string {
   return (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath ?? "";
 }
 
+/** Implements the `repoRoot` helper in the paths module. */
 export function repoRoot(): string {
   return path.resolve(__dirname, "..", "..", "..");
 }
@@ -127,6 +129,7 @@ export function resourceCandidates({
   home = os.homedir(),
 }: PlatformOptions = {}): string[] {
   const candidates: string[] = [];
+  /** Implements the `add` operation. */
   const add = (value: string | undefined): void => {
     if (value && !candidates.includes(value)) candidates.push(value);
   };
@@ -147,6 +150,7 @@ export function resourceCandidates({
   return candidates;
 }
 
+/** Adds the program files. */
 function addProgramFiles(env: NodeJS.ProcessEnv, add: (value: string | undefined) => void): void {
   for (const variable of ["ProgramFiles(x86)", "ProgramFiles"]) {
     if (env[variable]) add(path.join(env[variable] as string, "Line6", "HX Edit", "res"));

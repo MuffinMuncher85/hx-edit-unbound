@@ -1,6 +1,7 @@
 // TONE3000's user-facing failures (tone3000.ToneError).
 
 export class ToneError extends Error {
+  /** Initializes the ToneError instance and its dependencies. */
   constructor(message: string) {
     super(message);
     this.name = "ToneError";

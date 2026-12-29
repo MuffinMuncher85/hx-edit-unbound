@@ -1,5 +1,6 @@
 // The shared "n of 128 slots used" meter for both library tabs.
 
+/** Renders the shared capture and IR slot-usage meter. */
 export default function LibraryMeter({ captures, irs, caption }: { captures: number; irs: number; caption: string }) {
   const used = captures + irs;
   return (

@@ -13,10 +13,12 @@ export interface LevelInput {
 
 type StateLike = Pick<LivePresetState, "blocks" | "topology">;
 
+/** Implements the `blockAt` helper in the analysis module. */
 function blockAt(state: StateLike, dsp: number, id: string): SessionBlock | undefined {
   return state.blocks.find((block) => block.dsp === dsp && block.id === id);
 }
 
+/** Implements the `routeOf` helper in the analysis module. */
 function routeOf(block: SessionBlock | undefined): number | null {
   return typeof block?.input === "number" ? block.input : typeof block?.output === "number" ? block.output : null;
 }
@@ -38,6 +40,7 @@ export function finalOutputs(state: StateLike): number[] {
   return outputs;
 }
 
+/** Implements the `activeInputs` helper in the analysis module. */
 export function activeInputs(state: StateLike): LevelInput[] {
   const inputs: LevelInput[] = [];
   for (const block of state.blocks) {
@@ -84,6 +87,7 @@ export function applyTargetReason(state: StateLike): string | null {
   return finalOutputs(state).length === 0 ? "This preset has no final output to level." : null;
 }
 
+/** Implements the `snapshotNumbers` helper in the analysis module. */
 export function snapshotNumbers(count: number, mode: "all" | number | null | undefined): number[] {
   if (mode === "all" || mode === null || mode === undefined) {
     return Array.from({ length: count }, (_, index) => index + 1);

@@ -24,6 +24,7 @@ export interface DemoPresetDocument {
   assignments: Record<string, DemoAssignment>;
 }
 
+/** Implements the `presetDocument` helper in the demo JSON module. */
 export function presetDocument(ctx: DemoContext): DemoPresetDocument {
   const identities = new Set(
     ctx.state.blocks.filter((block) => String(block.id).startsWith("block")).map((block) => `${block.dsp}:${block.id}`),
@@ -53,6 +54,7 @@ export function presetDocument(ctx: DemoContext): DemoPresetDocument {
   };
 }
 
+/** Implements the `validSnapshots` helper in the demo JSON module. */
 function validSnapshots(value: unknown): value is string[] {
   return (
     Array.isArray(value) &&
@@ -62,6 +64,7 @@ function validSnapshots(value: unknown): value is string[] {
   );
 }
 
+/** Checks the document shape. */
 function checkDocumentShape(document: UnknownRecord): string | null {
   const preset = document.preset;
   const name = isRecord(preset) ? preset.name : undefined;
@@ -80,6 +83,7 @@ function checkDocumentShape(document: UnknownRecord): string | null {
   return null;
 }
 
+/** Implements the `importedSettingsOf` helper in the demo JSON module. */
 function importedSettingsOf(rawSettings: UnknownRecord): UnknownRecord {
   const imported: UnknownRecord = {};
   for (const key of ["floorLook", "presetLooks"]) {
@@ -88,11 +92,13 @@ function importedSettingsOf(rawSettings: UnknownRecord): UnknownRecord {
   return imported;
 }
 
+/** Implements the `replaceSettings` helper in the demo JSON module. */
 function replaceSettings(settings: UnknownRecord, imported: UnknownRecord): void {
   for (const key of Object.keys(settings)) delete settings[key];
   Object.assign(settings, imported);
 }
 
+/** Builds the values. */
 function buildValues(
   ctx: DemoContext,
   blocks: SessionBlock[],
@@ -112,6 +118,7 @@ function buildValues(
   return { values: base };
 }
 
+/** Imports the document. */
 export function importDocument(ctx: DemoContext, document: unknown): ServerMessage[] {
   if (!isRecord(document) || document.format !== PRESET_FORMAT || document.version !== 1) {
     return ctx.notice("Unsupported JSON: import a preset exported by the Workbench demo.");

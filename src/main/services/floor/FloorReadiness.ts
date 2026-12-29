@@ -21,6 +21,7 @@ export interface FloorReadinessOptions {
 const LIVE_MISSING =
   'the small ".live.json" file the firmware builder gave you with your firmware (its "Developer file (.live.json)")';
 
+/** Checks whether the value is a file. */
 function isFile(file: string): boolean {
   try {
     return statSync(file).isFile();
@@ -29,6 +30,7 @@ function isFile(file: string): boolean {
   }
 }
 
+/** Checks whether the value is a folder. */
 function isFolder(folder: string): boolean {
   try {
     return statSync(folder).isDirectory();
@@ -37,6 +39,7 @@ function isFolder(folder: string): boolean {
   }
 }
 
+/** Implements the `contractAt` helper in the floor readiness module. */
 function contractAt(root: string): number {
   try {
     const text = readFileSync(join(root, "helix-floor", "floor", "store_input.py"), "utf8");
@@ -47,6 +50,7 @@ function contractAt(root: string): number {
   }
 }
 
+/** Implements the `toolRoot` helper in the floor readiness module. */
 function toolRoot(options: FloorReadinessOptions): string | null {
   const candidates = [options.settings.floorTools, options.env.HX_UNBOUND_FLOOR, ...(options.toolRoots ?? [])];
   for (const candidate of candidates) {
@@ -57,6 +61,7 @@ function toolRoot(options: FloorReadinessOptions): string | null {
   return null;
 }
 
+/** Implements the `liveJson` helper in the floor readiness module. */
 function liveJson(
   settings: FloorLookSettings,
   env: Record<string, string | undefined>,
@@ -78,6 +83,7 @@ function liveJson(
   }
 }
 
+/** Implements the `floorReadiness` helper in the floor readiness module. */
 export function floorReadiness(options: FloorReadinessOptions): FloorReadiness {
   const root = toolRoot(options);
   const contract = root ? contractAt(root) : 0;
@@ -114,6 +120,7 @@ export function floorReadiness(options: FloorReadinessOptions): FloorReadiness {
   };
 }
 
+/** Implements the `floorToolScript` helper in the floor readiness module. */
 export function floorToolScript(readiness: FloorReadiness): string | null {
   return readiness.toolRoot ? join(readiness.toolRoot, "helix-floor", "floor", "auto", "floor_look.py") : null;
 }

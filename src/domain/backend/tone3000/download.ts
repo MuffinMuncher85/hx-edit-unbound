@@ -43,10 +43,12 @@ interface RequestState {
 
 const MAX_REDIRECTS = 10;
 
+/** Implements the `formBody` helper in the download module. */
 function formBody(form: ToneForm): string {
   return form instanceof URLSearchParams ? form.toString() : new URLSearchParams(form).toString();
 }
 
+/** Creates a copy without authorization. */
 function withoutAuthorization(headers: Record<string, string>): Record<string, string> {
   const next: Record<string, string> = {};
   for (const [name, value] of Object.entries(headers)) {
@@ -55,14 +57,17 @@ function withoutAuthorization(headers: Record<string, string>): Record<string, s
   return next;
 }
 
+/** Implements the `redirectStatus` helper in the download module. */
 function redirectStatus(status: number): boolean {
   return status === 301 || status === 302 || status === 303 || status === 307 || status === 308;
 }
 
+/** Requires the success. */
 function requireSuccess(status: number): void {
   if (status < 200 || status >= 300) throw httpErrorForStatus(status);
 }
 
+/** Resolves the location. */
 function resolveLocation(location: string, base: string): string {
   try {
     return new URL(location, base).toString();
@@ -71,6 +76,7 @@ function resolveLocation(location: string, base: string): string {
   }
 }
 
+/** Implements the `redirectRequest` helper in the download module. */
 function redirectRequest(state: RequestState, status: number, location: string | null): RequestState {
   if (!location) throw httpErrorForStatus(status);
   const url = resolveLocation(location, state.url);
@@ -84,6 +90,7 @@ function redirectRequest(state: RequestState, status: number, location: string |
   };
 }
 
+/** Implements the `send` operation. */
 async function send(fetchImpl: ToneFetch, state: RequestState, signal?: AbortSignal): Promise<ToneFetchResponse> {
   try {
     return await fetchImpl(state.url, {
@@ -99,6 +106,7 @@ async function send(fetchImpl: ToneFetch, state: RequestState, signal?: AbortSig
   }
 }
 
+/** Reads the bytes. */
 async function readBytes(response: ToneFetchResponse): Promise<Uint8Array> {
   try {
     const raw = await response.arrayBuffer();
@@ -108,6 +116,7 @@ async function readBytes(response: ToneFetchResponse): Promise<Uint8Array> {
   }
 }
 
+/** Reads the final. */
 async function readFinal(response: ToneFetchResponse, limit: number): Promise<Uint8Array> {
   requireSuccess(response.status);
   const data = await readBytes(response);

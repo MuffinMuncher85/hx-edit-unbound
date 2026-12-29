@@ -19,6 +19,7 @@ export interface LiveSlotDeviceOptions {
   trace?: (message: string) => void;
 }
 
+/** Returns the error text. */
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -30,29 +31,37 @@ export class LiveSlotDevice {
   synced = false;
   error = "";
 
+  /** Initializes the LiveSlotDevice instance and its dependencies. */
   constructor(private readonly options: LiveSlotDeviceOptions) {}
 
+  /** Returns the names value. */
   get names(): ReadonlyMap<number, string> {
     return this.namesMap;
   }
+  /** Returns the content value. */
   get content(): ReadonlyMap<number, string> {
     return this.contentMap;
   }
 
+  /** Implements the `slots` helper in the live slot device module. */
   slots(): [number, string][] {
     return [...this.namesMap.entries()].sort(([left], [right]) => left - right);
   }
 
+  /** Implements the `occupied` helper in the live slot device module. */
   occupied(slot: number): boolean {
     return this.namesMap.has(slot);
   }
+  /** Implements the `nameOf` helper in the live slot device module. */
   nameOf(slot: number): string | undefined {
     return this.namesMap.get(slot);
   }
+  /** Implements the `contentOf` helper in the live slot device module. */
   contentOf(slot: number): string | undefined {
     return this.contentMap.get(slot);
   }
 
+  /** Reads the slot. */
   readSlot(slot: number): SlotSnapshot | null {
     const found = this.options.editor.readIr(slot - 1);
     if (!found) return null;
@@ -60,6 +69,7 @@ export class LiveSlotDevice {
     return { name: String(name), samples: [...samples], contentId: contentIdOfSamples(samples) };
   }
 
+  /** Implements the `slotSnapshot` helper in the live slot device module. */
   slotSnapshot(slot: number): SlotSnapshot | null {
     if (!this.occupied(slot)) return null;
     const read = this.readSlot(slot);
@@ -67,6 +77,7 @@ export class LiveSlotDevice {
     return read;
   }
 
+  /** Writes the slot. */
   writeSlot(slot: number, payload: SlotPayload): void {
     this.options.editor.uploadIr(slot - 1, payload.name, payload.samples);
     const read = this.readSlot(slot);
@@ -77,12 +88,14 @@ export class LiveSlotDevice {
     this.contentMap.set(slot, read.contentId);
   }
 
+  /** Clears the slot. */
   clearSlot(slot: number): void {
     this.options.editor.clearIr(slot - 1);
     this.namesMap.delete(slot);
     this.contentMap.delete(slot);
   }
 
+  /** Restores the slot. */
   restoreSlot(slot: number, previous: SlotSnapshot | null): void {
     if (previous === null) {
       this.restoreEmpty(slot);
@@ -103,6 +116,7 @@ export class LiveSlotDevice {
     this.contentMap.delete(slot);
   }
 
+  /** Restores the empty. */
   private restoreEmpty(slot: number): void {
     try {
       this.options.editor.clearIr(slot - 1);
@@ -113,6 +127,7 @@ export class LiveSlotDevice {
     this.contentMap.delete(slot);
   }
 
+  /** Implements the `sync` operation. */
   sync(): boolean {
     try {
       const listed = this.options.editor.irSlots();
@@ -133,6 +148,7 @@ export class LiveSlotDevice {
     }
   }
 
+  /** Reads the listed. */
   private readListed(names: Map<number, string>, content: Map<number, string>): string {
     let failure = "";
     for (const slot of [...names.keys()].sort((left, right) => left - right)) {
@@ -143,6 +159,7 @@ export class LiveSlotDevice {
     return failure;
   }
 
+  /** Reads the into inventory. */
   private readIntoInventory(slot: number, names: Map<number, string>, content: Map<number, string>): string {
     try {
       const found = this.options.editor.readIr(slot - 1);
@@ -155,6 +172,7 @@ export class LiveSlotDevice {
     }
   }
 
+  /** Implements the `storeInventory` helper in the live slot device module. */
   private storeInventory(content: ReadonlyMap<number, string>): void {
     const entries = [...content.entries()].filter(([slot]) => slot < 128).sort(([left], [right]) => left - right);
     try {
@@ -169,6 +187,7 @@ export class LiveSlotDevice {
     }
   }
 
+  /** Synchronizes the quietly. */
   syncQuietly(): void {
     try {
       this.sync();

@@ -5,6 +5,7 @@ import { clampTrim } from "./routing";
 
 export const MAX_TRIM = 12;
 
+/** Implements the `validPresetNumbers` helper in the plan module. */
 export function validPresetNumbers(value: unknown): number[] {
   if (!Array.isArray(value)) return [];
   return value.filter(
@@ -18,6 +19,7 @@ export function trimValue(level: number, change: number): number | null {
   return clampTrim(level, change);
 }
 
+/** Parses the trims. */
 export function parseTrims(value: unknown): Record<number, number> | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
   const out: Record<number, number> = {};
@@ -29,6 +31,7 @@ export function parseTrims(value: unknown): Record<number, number> | null {
   return out;
 }
 
+/** Applies the rows. */
 export function applyRows(rows: LevelRow[], preset: number, trims: Record<number, number>): LevelRow[] {
   return rows.map((row) => {
     if (row.preset !== preset) return row;
@@ -42,6 +45,7 @@ export function applyRows(rows: LevelRow[], preset: number, trims: Record<number
   });
 }
 
+/** Implements the `undoRows` helper in the plan module. */
 export function undoRows(rows: LevelRow[], preset: number): LevelRow[] {
   return rows.map((row) => {
     if (row.preset !== preset || !row.applied) return row;
@@ -55,6 +59,7 @@ export function undoRows(rows: LevelRow[], preset: number): LevelRow[] {
   });
 }
 
+/** Returns the undo view. */
 export function undoView(record: LevelUndoRecord | null): LevelUndoView | null {
   if (!record) return null;
   return {
@@ -82,6 +87,7 @@ export function normalizeUndoRecord(value: unknown): LevelUndoRecord | null {
   };
 }
 
+/** Normalizes the preset. */
 function normalizePreset(item: RawUndoPreset): LevelUndoPreset[] {
   const ref = item.preset;
   if (!ref || typeof ref.preset !== "number") return [];
@@ -97,6 +103,7 @@ function normalizePreset(item: RawUndoPreset): LevelUndoPreset[] {
   ];
 }
 
+/** Normalizes the outputs. */
 function normalizeOutputs(value: RawUndoPreset["outputs"]): LevelUndoOutput[] {
   if (Array.isArray(value)) return value.flatMap((output) => normalizeOutput(output, null));
   if (value && typeof value === "object") {
@@ -105,6 +112,7 @@ function normalizeOutputs(value: RawUndoPreset["outputs"]): LevelUndoOutput[] {
   return [];
 }
 
+/** Normalizes the output. */
 function normalizeOutput(value: unknown, dsp: number | null): LevelUndoOutput[] {
   if (typeof value !== "object" || value === null) return [];
   const row = value as { dsp?: unknown; place?: unknown; added?: unknown; old?: unknown; current?: unknown };
@@ -121,6 +129,7 @@ function normalizeOutput(value: unknown, dsp: number | null): LevelUndoOutput[] 
   ];
 }
 
+/** Implements the `round` helper in the plan module. */
 export function round(value: number, places: number): number {
   const scale = 10 ** places;
   return Math.round(value * scale) / scale + 0;

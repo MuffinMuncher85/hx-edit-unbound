@@ -23,6 +23,7 @@ import { gridIndexOf } from "./liveBlobRead";
 
 const DEFAULT_CONTROL: ParameterControl = { controller: 0, min: 0.0, max: 1.0, cc: 0 };
 
+/** Applies the assignment state. */
 export function applyAssignmentState(ctx: AssignmentContext): void {
   const host = ctx.host;
   const assignment = host.state.assign;
@@ -39,6 +40,7 @@ export function applyAssignmentState(ctx: AssignmentContext): void {
   host.state.assign = assignment;
 }
 
+/** Reads the controls. */
 function readControls(
   params: SessionModelParam[],
   controls: Map<number, ParameterControl>,
@@ -57,6 +59,7 @@ function readControls(
   return result;
 }
 
+/** Reads the snapshots. */
 function readSnapshots(host: LiveHost, block: SessionBlock): DemoAssignment["snapshots"] {
   const identity = host.identity(block);
   return host.snapshotValues.map((row) => {
@@ -71,6 +74,7 @@ function readSnapshots(host: LiveHost, block: SessionBlock): DemoAssignment["sna
   });
 }
 
+/** Sets the bypass source. */
 function setBypassSource(footswitch: FootswitchAssignment, source: number, cc: number | null): void {
   const number = footswitchForSource(source);
   if (number !== null) {
@@ -81,6 +85,7 @@ function setBypassSource(footswitch: FootswitchAssignment, source: number, cc: n
   if (source === MIDI_CC_SOURCE) footswitch.cc = cc ?? 0;
 }
 
+/** Reads the footswitch. */
 function readFootswitch(ctx: AssignmentContext, flat: number): FootswitchAssignment {
   const footswitch: FootswitchAssignment = {
     index: null,

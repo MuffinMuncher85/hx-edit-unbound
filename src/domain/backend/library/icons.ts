@@ -50,21 +50,25 @@ export interface IconRules {
   readonly iconGroups: ReadonlyArray<{ id: string; group: string }>;
 }
 
+/** Implements the `words` helper in the icons module. */
 function words(text: string, camel = true): string {
   const split = camel ? text.replace(/(?<=[a-z])(?=[A-Z])/g, " ") : text;
   return ` ${split.toLowerCase().replace(/[^a-z0-9.+]+/g, " ")} `;
 }
 
+/** Implements the `escapeRegExp` helper in the icons module. */
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/** Implements the `keywordPattern` helper in the icons module. */
 function keywordPattern(keyword: string): RegExp {
   const text = escapeRegExp(words(keyword).trim());
   const tail = /\d$/.test(keyword) ? "(?![0-9])" : "(?![a-z])";
   return new RegExp(`(?<![a-z0-9])${text}${tail}`);
 }
 
+/** Implements the `compileIconRules` helper in the icons module. */
 function compileIconRules(icon: UnknownRecord, weak: ReadonlySet<string>): IconRule[] {
   const id = icon["id"];
   const group = icon["group"];
@@ -108,22 +112,27 @@ export function parseIconRules(data: unknown): IconRules {
   return { rules, generic, iconIds, iconGroups };
 }
 
+/** Implements the `rotl` helper in the icons module. */
 function rotl(value: number, bits: number): number {
   return ((value << bits) | (value >>> (32 - bits))) >>> 0;
 }
 
+/** Implements the `choose` operation. */
 function choose(b: number, c: number, d: number): number {
   return (b & c) | (~b & d);
 }
+/** Implements the `parity` helper in the icons module. */
 function parity(b: number, c: number, d: number): number {
   return b ^ c ^ d;
 }
+/** Implements the `majority` helper in the icons module. */
 function majority(b: number, c: number, d: number): number {
   return (b & c) | (b & d) | (c & d);
 }
 const SHA1_ROUNDS = [choose, parity, majority, parity] as const;
 const SHA1_CONSTANTS = [0x5a827999, 0x6ed9eba1, 0x8f1bbcdc, 0xca62c1d6] as const;
 
+/** Implements the `sha1Hex` helper in the icons module. */
 function sha1Hex(text: string): string {
   const input = new TextEncoder().encode(text);
   const bitLength = input.length * 8;

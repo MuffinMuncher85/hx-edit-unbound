@@ -31,6 +31,7 @@ export class NamSidecarProcess {
   private readonly stderrTail: string[] = [];
   private child: ChildProcess | null = null;
 
+  /** Initializes the NamSidecarProcess instance and its dependencies. */
   constructor(options: NamSidecarOptions, handlers: NamSidecarProcessHandlers) {
     this.command = options.command;
     this.args = options.args ?? [];
@@ -42,10 +43,12 @@ export class NamSidecarProcess {
     this.handlers = handlers;
   }
 
+  /** Returns the current child value. */
   get currentChild(): ChildProcess | null {
     return this.child;
   }
 
+  /** Ensures the child. */
   ensureChild(): ChildProcess {
     if (this.child) return this.child;
     const child = this.spawnProcess(this.command, [...this.args, this.script], {
@@ -64,6 +67,7 @@ export class NamSidecarProcess {
     return child;
   }
 
+  /** Implements the `write` operation. */
   write(child: ChildProcess, message: object): void {
     const stdin = child.stdin;
     if (!stdin || stdin.destroyed || !stdin.writable) {
@@ -72,6 +76,7 @@ export class NamSidecarProcess {
     stdin.write(`${JSON.stringify(message)}\n`, "utf8");
   }
 
+  /** Implements the `stop` operation. */
   async stop(): Promise<void> {
     const child = this.child;
     if (!child) return;
@@ -95,11 +100,13 @@ export class NamSidecarProcess {
     if (this.child === child) this.child = null;
   }
 
+  /** Waits the for close. */
   private waitForClose(child: ChildProcess): Promise<void> {
     if (child.exitCode !== null || child.signalCode !== null) return Promise.resolve();
     return new Promise((resolveClose) => child.once("close", () => resolveClose()));
   }
 
+  /** Implements the `kill` helper in the NAM sidecar process module. */
   private kill(child: ChildProcess): void {
     try {
       child.kill("SIGKILL");
@@ -108,6 +115,7 @@ export class NamSidecarProcess {
     }
   }
 
+  /** Handles the child error event. */
   private onChildError(child: ChildProcess, error: Error): void {
     if (this.child !== child) return;
     this.child = null;
@@ -116,6 +124,7 @@ export class NamSidecarProcess {
     );
   }
 
+  /** Handles the child close event. */
   private onChildClose(
     child: ChildProcess,
     stdout: LineReader,
@@ -136,6 +145,7 @@ export class NamSidecarProcess {
     );
   }
 
+  /** Handles the stderr line event. */
   private onStderrLine(line: string): void {
     this.stderrTail.push(line);
     if (this.stderrTail.length > LOG_TAIL) this.stderrTail.shift();
@@ -146,6 +156,7 @@ export class NamSidecarProcess {
     }
   }
 
+  /** Implements the `notes` helper in the NAM sidecar process module. */
   private notes(): string {
     return this.stderrTail.length ? `\n${this.stderrTail.join("\n")}` : "";
   }

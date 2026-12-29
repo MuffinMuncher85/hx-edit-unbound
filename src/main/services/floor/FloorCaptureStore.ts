@@ -6,10 +6,12 @@ import path from "node:path";
 
 import type { FloorStoreOptions } from "./FloorStoreBuilder";
 
+/** Implements the `shaShort` helper in the floor capture store module. */
 function shaShort(data: Uint8Array): string {
   return createHash("sha256").update(data).digest("hex").slice(0, 12);
 }
 
+/** Implements the `captureIds` helper in the floor capture store module. */
 export function captureIds(capturesFolder: string | undefined): string[] {
   if (!capturesFolder) return [];
   try {
@@ -22,6 +24,7 @@ export function captureIds(capturesFolder: string | undefined): string[] {
   }
 }
 
+/** Implements the `captureSetOf` helper in the floor capture store module. */
 export function captureSetOf(folder: string | undefined, ids: readonly string[]): Record<string, string> {
   if (!folder || ids.length === 0) return {};
   const out: Record<string, string> = {};
@@ -32,6 +35,7 @@ export function captureSetOf(folder: string | undefined, ids: readonly string[])
   return Object.keys(out).length === ids.length ? out : {};
 }
 
+/** Implements the `slotsOf` helper in the floor capture store module. */
 export function slotsOf(
   options: FloorStoreOptions,
   ids: readonly string[],

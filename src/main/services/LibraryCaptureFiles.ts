@@ -5,6 +5,7 @@ import { dirname, join, resolve } from "node:path";
 
 import { isCaptureIdentity, isVersionKey, versionFileName, type CatalogEntry } from "../../domain/backend/library";
 
+/** Returns the real path. */
 export function realPath(target: string): string {
   try {
     return realpathSync(target);
@@ -13,6 +14,7 @@ export function realPath(target: string): string {
   }
 }
 
+/** Checks whether the value is a symlink. */
 export function isSymlink(path: string): boolean {
   try {
     return lstatSync(path).isSymbolicLink();
@@ -21,6 +23,7 @@ export function isSymlink(path: string): boolean {
   }
 }
 
+/** Checks whether the value is a file not symlink. */
 function isFileNotSymlink(path: string): boolean {
   try {
     const status = lstatSync(path);
@@ -33,6 +36,7 @@ function isFileNotSymlink(path: string): boolean {
 export class LibraryCaptureFiles {
   readonly folder: string;
 
+  /** Initializes the LibraryCaptureFiles instance and its dependencies. */
   constructor(folder: string) {
     this.folder = folder;
   }
@@ -72,6 +76,7 @@ export class LibraryCaptureFiles {
   }
 }
 
+/** Exports the destination. */
 export function exportDestination(directory: string, fileName: string): string {
   const folder = realPath(directory);
   const destination = join(folder, fileName);

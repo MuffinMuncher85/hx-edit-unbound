@@ -1,3 +1,5 @@
+// Handles drag-and-drop file routing and renders the active Workbench side drawer.
+
 import { useRef, useState } from "react";
 import type { DragEvent } from "react";
 import { useWorkbench } from "../../WorkbenchContext";
@@ -8,11 +10,13 @@ import IrDrawer from "./IrDrawer";
 
 const FILE_DRAWERS = new Set(["captures", "irs"]);
 
+/** Implements the `draggingFiles` helper in the workbench side module. */
 function draggingFiles(event: DragEvent<HTMLElement>): boolean {
   const types = event.dataTransfer && event.dataTransfer.types;
   return !!types && Array.from(types).includes("Files");
 }
 
+/** Implements the `WorkbenchSide` helper in the workbench side module. */
 export default function WorkbenchSide() {
   const { ui, actions } = useWorkbench();
   const drawer = (ui.view && ui.view.drawer) || "";
@@ -25,21 +29,25 @@ export default function WorkbenchSide() {
   else if (drawer === "irs" && ui.drawer) content = <IrDrawer data={ui.drawer} actions={actions} />;
   const handlers = accepts
     ? {
+        /** Handles the drag enter event. */
         onDragEnter(event: DragEvent<HTMLDivElement>) {
           if (!draggingFiles(event)) return;
           event.preventDefault();
           depth.current += 1;
           setOver(true);
         },
+        /** Handles the drag over event. */
         onDragOver(event: DragEvent<HTMLDivElement>) {
           if (!draggingFiles(event)) return;
           event.preventDefault();
           if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
         },
+        /** Handles the drag leave event. */
         onDragLeave() {
           depth.current = Math.max(0, depth.current - 1);
           if (!depth.current) setOver(false);
         },
+        /** Handles the drop event. */
         onDrop(event: DragEvent<HTMLDivElement>) {
           if (!draggingFiles(event)) return;
           event.preventDefault();

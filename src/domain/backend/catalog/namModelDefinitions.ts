@@ -10,11 +10,13 @@ export interface ModelLoadFigures {
   loadStereo: number | null;
 }
 
+/** Implements the `modelParams` helper in the NAM model definitions module. */
 function modelParams(model: UnknownRecord): UnknownRecord[] {
   const params = recordValue(model, "params");
   return Array.isArray(params) ? params.filter(isRecord) : [];
 }
 
+/** Implements the `figure` helper in the NAM model definitions module. */
 function figure(value: unknown): number | null {
   return typeof value === "number" ? value : null;
 }

@@ -24,10 +24,12 @@ export interface NamToolsProbeOptions {
 const FIT_FILES = ["nam_refine.py", "nam_pedal.py", "nam2ir.py"] as const;
 const MARKER = "hx-edit-unbound-tools.json";
 
+/** Checks whether the value is a record. */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** Checks whether the value is a file. */
 function isFile(path: string): boolean {
   try {
     return statSync(path).isFile();
@@ -36,6 +38,7 @@ function isFile(path: string): boolean {
   }
 }
 
+/** Checks whether the value is a directory. */
 function isDirectory(path: string): boolean {
   try {
     return statSync(path).isDirectory();
@@ -44,6 +47,7 @@ function isDirectory(path: string): boolean {
   }
 }
 
+/** Implements the `normalized` helper in the NAM tools probe module. */
 function normalized(data: Buffer): Buffer {
   return Buffer.from(data.toString("latin1").replace(/\r\n/g, "\n"), "latin1");
 }
@@ -55,6 +59,7 @@ export class NamToolsProbe {
   private readonly homeDir: string;
   private readonly platform: NodeJS.Platform;
 
+  /** Initializes the NamToolsProbe instance and its dependencies. */
   constructor(options: NamToolsProbeOptions = {}) {
     this.converter = options.converter;
     this.requirementsPath = options.requirementsPath;
@@ -63,30 +68,36 @@ export class NamToolsProbe {
     this.platform = options.platform ?? process.platform;
   }
 
+  /** Implements the `home` helper in the NAM tools probe module. */
   home(): string {
     const base = this.env["LOCALAPPDATA"] || join(this.homeDir, "AppData", "Local");
     return join(base, "HX Edit NAM");
   }
 
+  /** Implements the `venv` helper in the NAM tools probe module. */
   venv(): string {
     return join(this.home(), "train-venv");
   }
 
+  /** Implements the `venvPython` helper in the NAM tools probe module. */
   private venvPython(): string {
     return this.platform === "win32" ? join(this.venv(), "Scripts", "python.exe") : join(this.venv(), "bin", "python");
   }
 
+  /** Implements the `ownPython` helper in the NAM tools probe module. */
   private ownPython(): string {
     const named = this.env["HX_EDIT_NAM_TRAIN_PYTHON"] || "";
     return named && isFile(named) ? named : "";
   }
 
+  /** Implements the `scriptsReady` helper in the NAM tools probe module. */
   private scriptsReady(): boolean {
     if (!this.converter) return false;
     const tools = join(dirname(resolve(this.converter)), "helix-lt-nam-fit", "tools");
     return FIT_FILES.every((name) => isFile(join(tools, name)));
   }
 
+  /** Implements the `requirementsHash` helper in the NAM tools probe module. */
   private requirementsHash(): string {
     if (!this.requirementsPath) return "";
     try {
@@ -97,6 +108,7 @@ export class NamToolsProbe {
     }
   }
 
+  /** Returns the python state. */
   private pythonState(): NamToolsView["python"] {
     if (this.ownPython()) return "ready";
     let kept: unknown;
@@ -110,6 +122,7 @@ export class NamToolsProbe {
     return kept["requirements"] === this.requirementsHash() ? "ready" : "update";
   }
 
+  /** Implements the `view` helper in the NAM tools probe module. */
   view(): NamToolsView {
     const scripts = this.scriptsReady();
     const python = this.pythonState();
@@ -121,6 +134,7 @@ export class NamToolsProbe {
     };
   }
 
+  /** Implements the `remove` operation. */
   remove(): void {
     const target = this.venv();
     if (isDirectory(target)) rmSync(target, { recursive: true, force: true });

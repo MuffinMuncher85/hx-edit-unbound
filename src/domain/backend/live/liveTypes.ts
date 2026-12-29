@@ -196,6 +196,7 @@ export interface LiveDeviceStatus {
 }
 
 export class LiveError extends Error {
+  /** Initializes the LiveError instance and its dependencies. */
   constructor(message: string) {
     super(message);
     this.name = "LiveError";

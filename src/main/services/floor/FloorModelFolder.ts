@@ -16,6 +16,7 @@ interface ModelIcon {
   full?: unknown;
 }
 
+/** Checks whether two values refer to the same file. */
 function sameFile(source: string, target: string): boolean {
   try {
     const from = statSync(source);
@@ -26,6 +27,7 @@ function sameFile(source: string, target: string): boolean {
   }
 }
 
+/** Copies the if changed. */
 function copyIfChanged(source: string, target: string): boolean {
   if (sameFile(source, target)) return true;
   try {
@@ -36,6 +38,7 @@ function copyIfChanged(source: string, target: string): boolean {
   }
 }
 
+/** Builds the model folder. */
 export function buildModelFolder(options: FloorModelFolderOptions): string | null {
   const root = join(options.rendererRoot, "images", "helix_model_icons");
   let icons: Record<string, ModelIcon>;
@@ -66,6 +69,7 @@ export function buildModelFolder(options: FloorModelFolderOptions): string | nul
   return target;
 }
 
+/** Implements the `modelFolderFor` helper in the floor model folder module. */
 export function modelFolderFor(dataFolder: string, realGear?: string | null): string {
   const variant = realGear ? basename(realGear) : "3d";
   return join(dataFolder, "floor-art", `models-${variant}`);

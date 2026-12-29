@@ -1,3 +1,5 @@
+// Shared modal confirmation dialog rendered through a React portal.
+
 import { createPortal } from "react-dom";
 import type { CSSProperties, ReactNode } from "react";
 
@@ -16,6 +18,7 @@ export interface ConfirmDialogProps {
   wide?: boolean;
 }
 
+/** Implements the `ConfirmDialog` helper in the confirm dialog module. */
 export default function ConfirmDialog({
   open = true,
   title = "",

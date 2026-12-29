@@ -1,3 +1,5 @@
+// Dialog that asks how to handle unsaved changes when leaving the Workbench or switching context.
+
 import { createPortal } from "react-dom";
 import type { CSSProperties } from "react";
 import { useWorkbench } from "../WorkbenchContext";
@@ -7,6 +9,7 @@ export default function WorkbenchLeaveDialog() {
   const { ui, actions } = useWorkbench();
   const leave = ui.leave;
   if (!leave) return null;
+  /** Implements the `answer` helper in the workbench leave dialog module. */
   const answer = (value: string): void => actions.leaveAnswer(value);
   return createPortal(
     <div

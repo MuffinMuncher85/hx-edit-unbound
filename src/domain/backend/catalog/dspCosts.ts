@@ -48,6 +48,7 @@ export interface DspCostsOptions {
   store?: DspCostsStore;
 }
 
+/** Implements the `sortedRecord` helper in the DSP costs module. */
 function sortedRecord<T>(record: Record<string, T>): Record<string, T> {
   const out: Record<string, T> = {};
   for (const key of Object.keys(record).sort()) out[key] = record[key] as T;
@@ -68,6 +69,7 @@ export class DspCosts {
   private quietUntil: number | null = null;
   private heldByModel: Record<string, number> = {};
 
+  /** Initializes the DspCosts instance and its dependencies. */
   constructor(options: DspCostsOptions = {}) {
     this.store = options.store;
     for (const [key, value] of Object.entries(options.declared ?? {})) {
@@ -79,6 +81,7 @@ export class DspCosts {
     this.adoptFirmware(was, stale);
   }
 
+  /** Reads the stored DSP costs and firmware stamp. */
   private readStored(): { costs: Record<string, number>; was: unknown; stale: boolean } {
     if (!this.store) return { costs: {}, was: null, stale: false };
     try {
@@ -93,6 +96,7 @@ export class DspCosts {
     }
   }
 
+  /** Implements the `adoptFirmware` helper in the DSP costs module. */
   private adoptFirmware(was: unknown, stale: boolean): void {
     if (this.firmware === null) {
       this.firmware = isRecord(was) ? was : null;
@@ -104,12 +108,14 @@ export class DspCosts {
     if (stale && !this.dropped) this.save();
   }
 
+  /** Implements the `costOf` helper in the DSP costs module. */
   costOf(key: unknown): number | null {
     const symbol = base(key);
     if (isNam(key)) return this.declared[symbol] ?? null;
     return Object.prototype.hasOwnProperty.call(this.costs, symbol) ? (this.costs[symbol] ?? null) : null;
   }
 
+  /** Implements the `observe` helper in the DSP costs module. */
   observe(state: unknown, dsp: unknown, now: number): [string, number][] {
     const found: [string, number][] = [];
     this.held = [];
@@ -133,11 +139,13 @@ export class DspCosts {
     return kept;
   }
 
+  /** Updates the dead. */
   private updateDead(index: 0 | 1, reading: PathReading, last: CurrentReading | null): void {
     if (reading.used === null || reading.chain === 0 || reading.used > 0) this.dead[index] = false;
     if (reading.used === 0 && reading.chain > 0 && last !== null && (last.used ?? 0) > 0) this.dead[index] = true;
   }
 
+  /** Updates the current. */
   private updateCurrent(index: 0 | 1, reading: PathReading, now: number): CurrentReading {
     const current = this.readings[index];
     if (current !== null && sameReading(current, reading)) return current;
@@ -146,6 +154,7 @@ export class DspCosts {
     return updated;
   }
 
+  /** Handles the measurement. */
   private handleMeasurement(
     index: 0 | 1,
     measured: "same" | "wait" | [string, number] | null,
@@ -170,6 +179,7 @@ export class DspCosts {
     if (now - current.since >= SETTLE) this.settled[index] = reading;
   }
 
+  /** Implements the `measure` operation. */
   private measure(before: PathReading | null, after: PathReading): "same" | "wait" | [string, number] | null {
     if (before === null || before.preset === null || !samePreset(before.preset, after.preset)) return null;
     if (before.used === null || after.used === null) return null;
@@ -194,6 +204,7 @@ export class DspCosts {
     return null;
   }
 
+  /** Implements the `keep` helper in the DSP costs module. */
   private keep(found: [string, number][]): [string, number][] {
     const kept: [string, number][] = [];
     for (const [model, cost] of found) {
@@ -216,6 +227,7 @@ export class DspCosts {
     return kept;
   }
 
+  /** Implements the `lost` helper in the DSP costs module. */
   lost(now: number): void {
     this.quietUntil = now + LOST_QUIET;
     this.readings[0] = null;
@@ -224,6 +236,7 @@ export class DspCosts {
     this.settled[1] = null;
   }
 
+  /** Implements the `save` operation. */
   private save(): void {
     if (!this.store) return;
     const data: DspCostsSnapshot = { costs: sortedRecord(this.costs) };

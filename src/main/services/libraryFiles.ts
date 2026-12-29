@@ -24,21 +24,25 @@ export const DROPPED_FILES: Record<DropKind, DroppedFileKind> = {
   irs: { route: "/api/library/ir", extension: ".wav", label: ".wav IRs" },
 };
 
+/** Implements the `notice` helper in the library files module. */
 export function notice(text: string): ServerMessage[] {
   return [{ type: "notice", text }];
 }
 
+/** Implements the `messagesFrom` helper in the library files module. */
 export function messagesFrom(value: unknown): ServerMessage[] {
   return Array.isArray(value)
     ? (value as ServerMessage[])
     : notice("Unexpected reply from the local Workbench server.");
 }
 
+/** Returns the attachment name. */
 export function attachmentName(header: string | null | undefined): string | null {
   const match = /filename="?([^";]+)"?/i.exec(header || "");
   return match ? (match[1] ?? null) : null;
 }
 
+/** Collects the NAM files. */
 export async function collectNamFiles(
   folder: string,
   found: string[] = [],

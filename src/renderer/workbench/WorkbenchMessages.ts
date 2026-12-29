@@ -62,10 +62,12 @@ export interface WorkbenchMessageDeps {
   render: () => void;
 }
 
+/** Returns the floor state. */
 function floorState(server: ServerSnapshot, floor: ServerSnapshot["floor"]): void {
   server.floor = floor;
 }
 
+/** Resolves the local pick. */
 function resolveLocalPick(deps: WorkbenchMessageDeps): void {
   const { pick, server } = deps;
   if (!pick.localPick || !server.state) return;
@@ -77,6 +79,7 @@ function resolveLocalPick(deps: WorkbenchMessageDeps): void {
   server.state.assign = null;
 }
 
+/** Implements the `settleAddedBlock` helper in the workbench messages module. */
 function settleAddedBlock(deps: WorkbenchMessageDeps): void {
   const { chainService, server } = deps;
   if (!chainService.addFollow || !server.catalog || !server.catalog.nam?.[0]) return;
@@ -90,6 +93,7 @@ function settleAddedBlock(deps: WorkbenchMessageDeps): void {
   if (next.select) deps.pickBlock(next.select as unknown as Block, true);
 }
 
+/** Creates the workbench receiver. */
 export function createWorkbenchReceiver(deps: WorkbenchMessageDeps): (input: ServerMessage) => void {
   const {
     server,

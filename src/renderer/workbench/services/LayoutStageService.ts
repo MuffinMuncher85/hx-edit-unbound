@@ -22,16 +22,20 @@ export class LayoutStageService {
   private sceneTrack: { key: string; sig: string; since: number } | null = null;
   private sceneTimer: ReturnType<typeof setTimeout> | null = null;
 
+  /** Initializes the LayoutStageService instance and its dependencies. */
   constructor(private readonly deps: LayoutStageDeps) {}
 
+  /** Implements the `scenePinned` helper in the layout stage service module. */
   scenePinned(): boolean {
     return this.deps.server.options.scenePin !== false;
   }
 
+  /** Returns the stage key. */
   stageKey(): unknown[] {
     return [this.stageScene(), !!this.deps.server.look, this.scenePinned()];
   }
 
+  /** Implements the `stageScene` helper in the layout stage service module. */
   stageScene(): string | null {
     const look = this.deps.server.look as { presets?: Record<string, { scene?: string }> } | null;
     const mine = look && this.deps.lookService.presetLook();
@@ -64,6 +68,7 @@ export class LayoutStageService {
     return name;
   }
 
+  /** Synchronizes the stage. */
   syncStage(): void {
     const on = this.deps.getLayout() === "stage" && !!this.deps.server.catalog;
     if (!on) {
@@ -88,6 +93,7 @@ export class LayoutStageService {
     });
   }
 
+  /** Toggles the scene pin. */
   toggleScenePin(): void {
     const pinned = this.scenePinned();
     this.frozenScene = pinned ? null : { key: this.sceneKey(), name: this.stageScene() || "" };
@@ -98,11 +104,13 @@ export class LayoutStageService {
     this.syncStage();
   }
 
+  /** Returns the scene key. */
   private sceneKey(): string {
     const preset = this.deps.server.state?.preset;
     return JSON.stringify(preset ? [preset.setlist, preset.number, preset.name] : null);
   }
 
+  /** Implements the `followScene` helper in the layout stage service module. */
   private followScene(): string | null {
     const now = this.deps.blockFacts.current();
     if (this.deps.server.look)

@@ -64,30 +64,39 @@ export class LiveFloorService implements LiveFloorPort {
   private lastDownloadDone: string | null = null;
   private closed = false;
 
+  /** Initializes the LiveFloorService instance and its dependencies. */
   constructor(private readonly options: LiveFloorServiceOptions) {
     this.files = new FloorFiles(options.library.repository.folder);
     this.usbReady = options.usbReady ?? probeUsb(options.runtime?.command ?? null);
     this.launchedAt = options.launchedAt ?? Date.now();
     this.downloads = new FloorPackDownloads({
       dataFolder: options.dataFolder,
+      /** Implements the `captureIcons` helper in the live floor service module. */
       captureIcons: () => captureIds(options.folders.captures),
+      /** Handles the update event. */
       onUpdate: (state) => this.downloadUpdated(state),
     });
     this.transfer = new FloorTransferRunner({
       ...(options.lease ? { lease: options.lease } : {}),
       ...(options.spawnProcess ? { spawnProcess: options.spawnProcess } : {}),
+      /** Handles the event event. */
       onEvent: (event) => this.toolEvent(event),
+      /** Handles the finished event. */
       onFinished: (job, result) => this.finished(job, result),
+      /** Handles the idle event. */
       onIdle: () => this.announce(),
+      /** Handles the error event. */
       onError: (message) => this.emitNotice(message),
     });
   }
 
+  /** Implements the `messages` helper in the live floor service module. */
   messages(_fresh?: boolean): ServerMessage[] {
     this.lastState = this.state();
     return floorMessage(this.lastState);
   }
 
+  /** Implements the `handle` operation. */
   async handle(value: unknown): Promise<ServerMessage[]> {
     if (!isRecord(value) || typeof value["do"] !== "string") return this.notice("Unknown Art packs request.");
     const doing = value["do"];
@@ -102,6 +111,7 @@ export class LiveFloorService implements LiveFloorPort {
     return this.notice("Unknown Art packs request.");
   }
 
+  /** Saves the look. */
   async saveLook(discard = false): Promise<ServerMessage[]> {
     if (this.transfer.busy) return this.notice("The Floor is busy with a transfer. Wait for it to finish.");
     if (this.downloads.state()?.running) return this.notice("Finish or stop the Art pack download first.");
@@ -118,6 +128,7 @@ export class LiveFloorService implements LiveFloorPort {
     return this.startTransfer("look", discard);
   }
 
+  /** Implements the `close` operation. */
   async close(): Promise<void> {
     this.closed = true;
     this.downloads.cancel();
@@ -125,6 +136,7 @@ export class LiveFloorService implements LiveFloorPort {
     await this.transfer.close();
   }
 
+  /** Implements the `state` helper in the live floor service module. */
   private state(): FloorPackState {
     return serviceState(
       this.options,
@@ -138,22 +150,26 @@ export class LiveFloorService implements LiveFloorPort {
     );
   }
 
+  /** Implements the `refresh` helper in the live floor service module. */
   private refresh(): ServerMessage[] {
     refreshSlots(this.options.currentSlots());
     return this.messages(true);
   }
 
+  /** Implements the `use` operation. */
   private use(choice: unknown): ServerMessage[] {
     if (!useGearChoice(this.options, choice)) return this.notice("That gear choice is not available.");
     this.saveSettings();
     return this.messages(true);
   }
 
+  /** Implements the `restarted` helper in the live floor service module. */
   private async restarted(): Promise<ServerMessage[]> {
     await this.files.clearRestart();
     return this.messages(true);
   }
 
+  /** Starts the download. */
   private startDownload(variant: unknown): ServerMessage[] {
     if (variant !== "named" && variant !== "plain" && variant !== "captures") {
       return this.notice("Unknown Art pack.");
@@ -164,11 +180,13 @@ export class LiveFloorService implements LiveFloorPort {
     return this.messages(true);
   }
 
+  /** Stops the download. */
   private stopDownload(): ServerMessage[] {
     this.downloads.cancel();
     return this.messages(true);
   }
 
+  /** Implements the `downloadUpdated` helper in the live floor service module. */
   private downloadUpdated(state: FloorPackDownload): void {
     if (this.closed) return;
     const done = downloadCompleted(this.options, state, this.lastDownloadDone);
@@ -179,6 +197,7 @@ export class LiveFloorService implements LiveFloorPort {
     this.announce();
   }
 
+  /** Starts the transfer. */
   private async startTransfer(action: FloorToolAction, discard = false): Promise<ServerMessage[]> {
     if (this.transfer.busy) return this.notice("The Floor is already busy with a transfer.");
     if (this.downloads.state()?.running) return this.notice("Finish or stop the Art pack download first.");
@@ -212,30 +231,36 @@ export class LiveFloorService implements LiveFloorPort {
     return floorMessage(this.lastState);
   }
 
+  /** Implements the `toolEvent` helper in the live floor service module. */
   private toolEvent(event: FloorToolEvent): void {
     if (event.message) this.emitNotice(event.message);
     this.announce();
   }
 
+  /** Implements the `finished` helper in the live floor service module. */
   private async finished(job: FloorTransferJob, result: FloorToolResult): Promise<void> {
     await recordToolResult(this.files, job.action, result);
     if (result.cancelled) this.emitNotice("The Floor transfer was cancelled.");
     else if (result.error) this.emitNotice(`Floor: ${result.error}`);
   }
 
+  /** Implements the `announce` helper in the live floor service module. */
   private announce(): void {
     if (this.closed) return;
     this.options.emit?.(this.messages());
   }
 
+  /** Implements the `emitNotice` helper in the live floor service module. */
   private emitNotice(text: string): void {
     this.options.emit?.(notice(text));
   }
 
+  /** Implements the `notice` helper in the live floor service module. */
   private notice(text: string): ServerMessage[] {
     return notice(text);
   }
 
+  /** Saves the settings. */
   private saveSettings(): void {
     try {
       this.options.saveSettings?.();

@@ -1,9 +1,12 @@
+// Renders the selected Floor look and Art preview inside Focus Mode.
+
 import { useMemo, useRef } from "react";
 import { createParamTools } from "../../shared/controls/useParamDrag";
 import { useFocus } from "../FocusContext";
 import { useFocusLook } from "../hooks/useFocusLook";
 import { useGearCutout } from "../hooks/useGearCutout";
 
+/** Implements the `FocusFloorPreview` helper in the focus floor preview module. */
 export default function FocusFloorPreview() {
   const { catalog, state, floorPreview, ask } = useFocus();
   const look = useFocusLook();
@@ -18,7 +21,9 @@ export default function FocusFloorPreview() {
   const tools = useMemo(
     () =>
       createParamTools({
+        /** Returns the catalog. */
         getCatalog: () => catalog,
+        /** Returns the state. */
         getState: () => state,
         ask,
       }),

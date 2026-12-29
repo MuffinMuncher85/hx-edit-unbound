@@ -20,6 +20,7 @@ export type SessionInput = Pick<
   "app" | "messageDialog" | "paths" | "configStore" | "logger" | "env" | "appName" | "toneKey" | "shell"
 >;
 
+/** Returns the host options. */
 function hostOptions(options: SessionInput) {
   return {
     app: options.app,
@@ -31,6 +32,7 @@ function hostOptions(options: SessionInput) {
     platform: process.platform,
     appName: options.appName,
     toneKey: options.toneKey,
+    /** Opens the browser. */
     openBrowser: async (url: string): Promise<boolean> => {
       try {
         await options.shell.openExternal(url);
@@ -42,6 +44,7 @@ function hostOptions(options: SessionInput) {
   };
 }
 
+/** Starts the ts demo. */
 async function startTsDemo(options: SessionInput, liveError?: string, liveFixture = false): Promise<StartedSession> {
   options.logger.log(liveFixture ? "ts live fixture: starting" : "ts demo: starting");
   const bootstrap = new TsDemoBootstrap({
@@ -54,6 +57,7 @@ async function startTsDemo(options: SessionInput, liveError?: string, liveFixtur
   return { localApi: started.api, liveClient: null, bootConfig: started.boot };
 }
 
+/** Starts the ts live. */
 async function startTsLive(options: SessionInput): Promise<StartedSession> {
   options.logger.log("ts live: starting");
   const bootstrap = new TsLiveBootstrap(hostOptions(options));
@@ -62,6 +66,7 @@ async function startTsLive(options: SessionInput): Promise<StartedSession> {
   return { localApi: started.api, liveClient: started.client, bootConfig: started.boot };
 }
 
+/** Detects the USB helix. */
 async function detectUsbHelix(): Promise<unknown | null> {
   const service = new UsbHardwareService();
   try {
@@ -71,6 +76,7 @@ async function detectUsbHelix(): Promise<unknown | null> {
   }
 }
 
+/** Starts the application session. */
 export async function startApplicationSession(options: SessionInput, liveFixture = false): Promise<StartedSession> {
   if (liveFixture || liveFixtureRequested(options.app.isPackaged, options.env)) {
     options.logger.log("live fixture: enabled in this unpackaged run");

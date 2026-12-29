@@ -36,6 +36,7 @@ export class LibraryRepository {
   private readonly versions: LibraryVersionMutations;
   private readonly listeners = new Set<() => void>();
 
+  /** Initializes the LibraryRepository instance and its dependencies. */
   constructor(folder: string, options: LibraryRepositoryOptions = {}) {
     this.folder = folder;
     this.catalog = new LibraryCatalogStore(folder);
@@ -44,18 +45,25 @@ export class LibraryRepository {
     this.files = new LibraryCaptureFiles(folder);
     this.pictures = new LibraryPictures(folder);
     this.exports = new LibraryExports(this.files, {
+      /** Implements the `entries` helper in the library repository module. */
       entries: () => this.entries(),
       inspectWavPayload: options.inspectWavPayload,
     });
     this.entryState = new LibraryEntryState({
+      /** Reads the catalog. */
       readCatalog: () => this.readCatalog(),
+      /** Returns the original path. */
       originalPath: (identity, entry) => this.files.originalPath(identity, entry),
+      /** Implements the `changed` helper in the library repository module. */
       changed: () => this.changed(),
     });
     const mutationOptions = {
       files: this.files,
+      /** Reads the catalog. */
       readCatalog: (forWrite?: boolean) => this.readCatalog(forWrite),
+      /** Writes the catalog. */
       writeCatalog: (entries: UnknownRecord) => this.writeCatalog(entries),
+      /** Implements the `changed` helper in the library repository module. */
       changed: () => this.changed(),
       now: options.now ?? (() => new Date()),
     };
@@ -67,6 +75,7 @@ export class LibraryRepository {
     this.versions = new LibraryVersionMutations(mutationOptions);
   }
 
+  /** Implements the `subscribe` helper in the library repository module. */
   subscribe(callback: () => void): () => void {
     this.listeners.add(callback);
     return () => {
@@ -74,6 +83,7 @@ export class LibraryRepository {
     };
   }
 
+  /** Implements the `changed` helper in the library repository module. */
   changed(): void {
     for (const callback of [...this.listeners]) {
       try {
@@ -84,12 +94,15 @@ export class LibraryRepository {
     }
   }
 
+  /** Reads the catalog. */
   readCatalog(forWrite = false): UnknownRecord {
     return this.catalog.read(forWrite);
   }
+  /** Implements the `catalogProblem` helper in the library repository module. */
   catalogProblem(): string | null {
     return this.catalog.problem();
   }
+  /** Writes the catalog. */
   writeCatalog(entries: UnknownRecord): void {
     this.catalog.write(entries);
   }
@@ -99,52 +112,64 @@ export class LibraryRepository {
     return this.entryState.entries();
   }
 
+  /** Returns the source path. */
   sourcePath(identity: string, entry: CatalogEntry): { path: string; extension: ".nam" | ".wav" } {
     return this.files.sourcePath(identity, entry);
   }
 
+  /** Returns the original path. */
   originalPath(identity: string, entry?: CatalogEntry): string | null {
     if (entry) return this.files.originalPath(identity, entry);
     const value = this.readCatalog()[identity];
     return isRecord(value) ? this.files.originalPath(identity, value as CatalogEntry) : null;
   }
 
+  /** Returns the version path. */
   versionPath(identity: string, key: string): string {
     return this.files.versionPath(identity, key);
   }
 
+  /** Implements the `add` operation. */
   add(capturePath: string, options: AddCaptureOptions = {}): { identity: string; isNew: boolean } {
     return this.captures.add(capturePath, options);
   }
 
+  /** Adds the data. */
   addData(data: Uint8Array, fileName: string, options: AddCaptureOptions = {}): { identity: string; isNew: boolean } {
     return this.captures.addData(data, fileName, options);
   }
 
+  /** Implements the `update` operation. */
   update(identity: string, change: { gear?: string | null; name?: string | null }): void {
     this.captures.update(identity, change);
   }
 
+  /** Resets the gear. */
   resetGear(identity: string): void {
     this.captures.resetGear(identity);
   }
 
+  /** Sets the instrument. */
   setInstrument(identity: string, instrument: string | null | undefined): void {
     this.captures.setInstrument(identity, instrument);
   }
 
+  /** Sets the icon. */
   setIcon(identity: string, icon: string | null | undefined): void {
     this.captures.setIcon(identity, icon);
   }
 
+  /** Adds the picture. */
   addPicture(data: Uint8Array): string {
     return this.captures.addPicture(data);
   }
 
+  /** Removes the picture. */
   removePicture(identity: string): number {
     return this.captures.removePicture(identity);
   }
 
+  /** Implements the `uploadedPictures` helper in the library repository module. */
   uploadedPictures(): string[] {
     return this.captures.uploadedPictures();
   }
@@ -164,18 +189,22 @@ export class LibraryRepository {
     this.entryState.registerPayloadId(identity, payload);
   }
 
+  /** Sets the default. */
   setDefault(identity: string, key: string | null | undefined): void {
     this.versions.setDefault(identity, key);
   }
 
+  /** Implements the `defaultVersion` helper in the library repository module. */
   defaultVersion(identity: string): string {
     return this.versions.defaultVersion(identity);
   }
 
+  /** Adds the version. */
   addVersion(identity: string, key: string, made: string, options: VersionOptions = {}): VersionKey {
     return this.versions.addVersion(identity, key, made, options);
   }
 
+  /** Removes the version. */
   removeVersion(identity: string, key: string): boolean {
     return this.versions.removeVersion(identity, key);
   }

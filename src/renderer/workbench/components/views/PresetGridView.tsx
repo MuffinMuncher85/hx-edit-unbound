@@ -1,3 +1,5 @@
+// Renders the preset grid view for browsing and launching presets.
+
 import type { CSSProperties } from "react";
 import FallbackImage from "../../../shared/components/FallbackImage";
 import { useOptionalWorkbench } from "../../WorkbenchContext";
@@ -12,6 +14,7 @@ interface PresetGridViewProps {
   actions?: Partial<WorkbenchActions>;
 }
 
+/** Returns the preset grid view. */
 export default function PresetGridView(props: PresetGridViewProps = {}) {
   const context = useOptionalWorkbench();
   const grid = props.grid || (context?.ui.presetGrid as PresetGridModel | null | undefined);

@@ -5,6 +5,7 @@ import type { WorkbenchActions } from "../../../WorkbenchFacade";
 import type { LibraryDialogState, LibraryResolvedModel, LibrarySlotView } from "./libraryTypes";
 import { number3 } from "./libraryModel";
 
+/** Implements the `SlotHeroUsedBy` helper in the library slot hero module. */
 function SlotHeroUsedBy({ slot }: { slot: LibrarySlotView }) {
   return (
     <ul>
@@ -19,6 +20,7 @@ function SlotHeroUsedBy({ slot }: { slot: LibrarySlotView }) {
   );
 }
 
+/** Implements the `SlotHeroBody` helper in the library slot hero module. */
 function SlotHeroBody({ slot }: { slot: LibrarySlotView }) {
   return (
     <div className="body">
@@ -53,6 +55,7 @@ function SlotHeroBody({ slot }: { slot: LibrarySlotView }) {
   );
 }
 
+/** Implements the `SlotHeroFoot` helper in the library slot hero module. */
 function SlotHeroFoot({
   slot,
   act,
@@ -86,6 +89,7 @@ function SlotHeroFoot({
   );
 }
 
+/** Implements the `SlotHeroEmpty` helper in the library slot hero module. */
 function SlotHeroEmpty() {
   return (
     <>
@@ -95,6 +99,7 @@ function SlotHeroEmpty() {
   );
 }
 
+/** Implements the `SlotHero` helper in the library slot hero module. */
 export default function SlotHero({
   selectedSlot,
   catalog,

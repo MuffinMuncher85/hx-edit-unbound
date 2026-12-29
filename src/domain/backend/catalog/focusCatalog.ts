@@ -79,20 +79,24 @@ export interface FocusCatalog {
 
 const PICTURE_ID = /^(?:model|capture):[A-Za-z0-9_. -]{1,80}$/;
 
+/** Implements the `nameOf` helper in the focus catalog module. */
 function nameOf(record: UnknownRecord): string {
   const name = record.name;
   return typeof name === "string" ? name : String(name || "");
 }
 
+/** Implements the `categoriesOf` helper in the focus catalog module. */
 function categoriesOf(tree: UnknownRecord): UnknownRecord[] {
   return Array.isArray(tree.categories) ? tree.categories.filter(isRecord) : [];
 }
 
+/** Implements the `foldersOf` helper in the focus catalog module. */
 function foldersOf(category: UnknownRecord): UnknownRecord[] {
   const subcategories = Array.isArray(category.subcategories) ? category.subcategories.filter(isRecord) : [];
   return subcategories.length > 0 ? subcategories : [category];
 }
 
+/** Implements the `listedModels` helper in the focus catalog module. */
 function listedModels(
   categories: readonly UnknownRecord[],
 ): Map<unknown, { category: UnknownRecord; entry: UnknownRecord }> {
@@ -108,6 +112,7 @@ function listedModels(
   return listed;
 }
 
+/** Adds the listed folder. */
 function addListedFolder(
   listed: Map<unknown, { category: UnknownRecord; entry: UnknownRecord }>,
   category: UnknownRecord,
@@ -120,6 +125,7 @@ function addListedFolder(
   }
 }
 
+/** Implements the `sceneFor` helper in the focus catalog module. */
 function sceneFor(key: string, assignment: FocusAssignment, scenes: Record<string, UnknownRecord>): string | null {
   const own = Object.prototype.hasOwnProperty.call(assignment.category, key)
     ? assignment.category[key]
@@ -128,6 +134,7 @@ function sceneFor(key: string, assignment: FocusAssignment, scenes: Record<strin
   return Object.prototype.hasOwnProperty.call(scenes, assignment.default) ? assignment.default : null;
 }
 
+/** Implements the `picturesOf` helper in the focus catalog module. */
 function picturesOf(
   image: string,
   render: { render?: string; full?: string } | undefined,
@@ -148,6 +155,7 @@ function picturesOf(
   return pictures;
 }
 
+/** Implements the `modelEntry` helper in the focus catalog module. */
 function modelEntry(
   symbol: string,
   model: UnknownRecord,
@@ -173,6 +181,7 @@ function modelEntry(
     gallery[own] = { name: title, group: label, urls: [...pictures] };
   }
   const modelParams = Array.isArray(model.params) ? model.params : [];
+  /** Checks the `hasParam` condition. */
   const hasParam = (id: string): boolean => modelParams.some((param) => isRecord(param) && param.symbolicID === id);
   return {
     name: title,
@@ -188,6 +197,7 @@ function modelEntry(
   };
 }
 
+/** Builds the models. */
 function buildModels(
   definitions: readonly unknown[],
   listed: Map<unknown, { category: UnknownRecord; entry: UnknownRecord }>,
@@ -208,6 +218,7 @@ function buildModels(
   return models;
 }
 
+/** Builds the lists. */
 function buildLists(
   categories: readonly UnknownRecord[],
   models: Record<string, FocusModel>,
@@ -227,6 +238,7 @@ function buildLists(
   return lists;
 }
 
+/** Implements the `folderTiles` helper in the focus catalog module. */
 function folderTiles(folder: UnknownRecord): Map<unknown, UnknownRecord> {
   const byId = new Map<unknown, UnknownRecord>();
   for (const entry of Array.isArray(folder.models) ? folder.models : []) {
@@ -235,12 +247,14 @@ function folderTiles(folder: UnknownRecord): Map<unknown, UnknownRecord> {
   return byId;
 }
 
+/** Implements the `tilesOf` helper in the focus catalog module. */
 function tilesOf(folders: readonly UnknownRecord[]): Map<unknown, Map<unknown, UnknownRecord>> {
   const tiles = new Map<unknown, Map<unknown, UnknownRecord>>();
   for (const folder of folders) tiles.set(folder.id, folderTiles(folder));
   return tiles;
 }
 
+/** Implements the `shelfSymbols` helper in the focus catalog module. */
 function shelfSymbols(
   folder: UnknownRecord,
   tiles: Map<unknown, Map<unknown, UnknownRecord>>,
@@ -264,6 +278,7 @@ function shelfSymbols(
   return symbols;
 }
 
+/** Implements the `shelvesOf` helper in the focus catalog module. */
 function shelvesOf(
   category: UnknownRecord,
   folders: readonly UnknownRecord[],
@@ -281,6 +296,7 @@ function shelvesOf(
   return shelves;
 }
 
+/** Implements the `tileOf` helper in the focus catalog module. */
 function tileOf(
   entry: UnknownRecord,
   tiles: Map<unknown, Map<unknown, UnknownRecord>>,

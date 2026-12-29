@@ -24,6 +24,7 @@ interface LibraryEntryStateOptions {
   changed: () => void;
 }
 
+/** Implements the `defaultSlotInventory` helper in the library entry state module. */
 function defaultSlotInventory(): SlotInventory {
   return { generation: -1, state: "unverified", entries: [], remembered: new Set() };
 }
@@ -36,18 +37,21 @@ export class LibraryEntryState {
   private readonly originalPath: (identity: string, entry: CatalogEntry) => string | null;
   private readonly changed: () => void;
 
+  /** Initializes the LibraryEntryState instance and its dependencies. */
   constructor(options: LibraryEntryStateOptions) {
     this.readCatalog = options.readCatalog;
     this.originalPath = options.originalPath;
     this.changed = options.changed;
   }
 
+  /** Implements the `storedPayload` helper in the library entry state module. */
   private storedPayload(key: string, version: unknown): StoredPayload | null {
     if (!isVersionKey(key) || VERSIONS[key].extension !== ".nam" || !isRecord(version)) return null;
     const payload = version["payload"];
     return typeof payload === "string" && VERSION_PAYLOAD_PATTERN.test(payload) ? { key, payload } : null;
   }
 
+  /** Collects the version payloads. */
   private collectVersionPayloads(
     identity: string,
     versions: UnknownRecord,
@@ -59,6 +63,7 @@ export class LibraryEntryState {
     }
   }
 
+  /** Implements the `versionPayloads` helper in the library entry state module. */
   private versionPayloads(catalog: UnknownRecord): Map<string, { identity: string; key: VersionKey }> {
     const found = new Map<string, { identity: string; key: VersionKey }>();
     for (const [identity, value] of Object.entries(catalog)) {
@@ -69,6 +74,7 @@ export class LibraryEntryState {
     return found;
   }
 
+  /** Implements the `decorationFor` helper in the library entry state module. */
   private decorationFor(
     identity: string,
     entry: CatalogEntry,

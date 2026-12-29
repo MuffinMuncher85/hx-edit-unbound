@@ -52,11 +52,13 @@ npm run build              # tsc (main + preload) + Vite (renderer)
 ## Code Style & Standards
 
 - **Strict TypeScript** (`allowJs: false`, `noUncheckedIndexedAccess: true`, no `any`).
-- **Shape ceilings** (`npm run audit:shape`): ≤ 350 lines/file (≤ 250 for `src/main/services/`, `src/main/app/`,
-  `src/renderer/workbench/services/`), ≤ 35 lines/function, max nesting depth 2 (use guard clauses).
+- **Shape ceilings** (`npm run audit:shape`): ≤ 350 code lines/file (≤ 250 for `src/main/services/`,
+  `src/main/app/`, `src/renderer/workbench/services/`), ≤ 35 code lines/function, max nesting depth 2 (use guard
+  clauses). Comments and blank lines are excluded from the count.
 - **Formatting**: Prettier (`npm run format`, 120 columns, double quotes). Python and `sidecar/nam/vendor/` are
   excluded from Prettier.
 - **Line endings**: `.gitattributes` pins LF for `*.sh`/`*.yml` and CRLF for `*.bat`/`*.cmd`/`*.ps1`/`*.iss`.
+- **Comments**: Every TSX/Typescript file a detailed purpose comment section at the top of the file to explain what it does. Each function/method needs a 1-2 line comment to briefly state it's purpose and functionality.
 
 ## Project Structure
 

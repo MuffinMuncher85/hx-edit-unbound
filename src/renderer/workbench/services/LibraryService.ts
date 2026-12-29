@@ -34,8 +34,10 @@ export interface LibraryServiceDeps {
 export class LibraryService {
   private readonly filters: LibraryFilterState = createLibraryFilters();
 
+  /** Initializes the LibraryService instance and its dependencies. */
   constructor(private readonly deps: LibraryServiceDeps) {}
 
+  /** Implements the `publish` operation. */
   publish(): void {
     const view = this.deps.getView();
     if (view.full !== "library" || !this.deps.server.catalog || !this.deps.server.state) return;
@@ -51,12 +53,14 @@ export class LibraryService {
     );
   }
 
+  /** Sets the filter. */
   setFilter(patch: LibraryFilterPatch | null | undefined): void {
     if (!patch) return;
     applyLibraryFilter(this.filters, patch);
     this.publish();
   }
 
+  /** Toggles the check. */
   toggleCheck(slot: number): void {
     const checked = this.filters.slotChecked;
     if (checked.has(slot)) checked.delete(slot);
@@ -64,6 +68,7 @@ export class LibraryService {
     this.publish();
   }
 
+  /** Implements the `clear` operation. */
   clear(slots: Iterable<number> | null | undefined): boolean {
     const list = Array.from(slots || []);
     if (!list.length) return false;
@@ -73,6 +78,7 @@ export class LibraryService {
     return true;
   }
 
+  /** Shows the capture. */
   showCapture(id: string | null | undefined): void {
     if (!id) return;
     this.filters.tab = "captures";
@@ -85,14 +91,17 @@ export class LibraryService {
     this.publish();
   }
 
+  /** Implements the `picture` helper in the library service module. */
   picture(row: unknown): void {
     this.deps.dispatch({ type: "picture-picker", row });
   }
 
+  /** Implements the `libAsk` helper in the library service module. */
   libAsk(doing: string, row: LibraryRow | null | undefined, value?: unknown): void {
     this.deps.ask("library", { do: doing, id: row ? row.id : null, value });
   }
 
+  /** Implements the `put` helper in the library service module. */
   put(kind: LibraryKind, capture: LibraryRow): void {
     const block = this.deps.blockFacts.current();
     if (!block || !this.deps.blockFacts.isChain(block) || (!this.deps.demo() && !kind.fits(block))) {
@@ -102,6 +111,7 @@ export class LibraryService {
     if (block.slot !== capture.slot) kind.swap(block, capture);
   }
 
+  /** Implements the `dragInfo` helper in the library service module. */
   dragInfo(which: string, kind: LibraryKind, capture: LibraryRow): Record<string, unknown> {
     return {
       which,
@@ -114,6 +124,7 @@ export class LibraryService {
     };
   }
 
+  /** Implements the `drop` helper in the library service module. */
   drop(kind: LibraryKind, capture: LibraryRow, target: LibraryDragTarget | null): void {
     if (!target) return;
     if (target.kind === "tile") {
@@ -125,6 +136,7 @@ export class LibraryService {
     kind.add({ dsp: target.dsp, lane: target.lane as number, place: target.place as number }, capture);
   }
 
+  /** Builds the library data. */
   private buildLibraryData(): Record<string, unknown> {
     const state = this.deps.server.state;
     const all = allLibraryRows(this.deps.server.library);

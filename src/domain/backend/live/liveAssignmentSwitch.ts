@@ -17,12 +17,14 @@ import {
 } from "./liveAssignmentShared";
 import type { LiveHost } from "./liveTypes";
 
+/** Implements the `switchField` helper in the live assignment switch module. */
 export function switchField(ctx: AssignmentContext, value: Record<string, unknown>): ServerMessage[] {
   if (value.field === "fsMomentary") return momentaryField(ctx, value);
   if (value.field === "fsLabel") return labelField(ctx, value);
   return colourField(ctx, value);
 }
 
+/** Implements the `footswitchNumber` helper in the live assignment switch module. */
 function footswitchNumber(host: LiveHost): number | null {
   const footswitch = host.state.assign?.footswitch;
   if (!isRecord(footswitch)) return null;
@@ -30,10 +32,12 @@ function footswitchNumber(host: LiveHost): number | null {
   return typeof index === "number" && Number.isInteger(index) ? index : null;
 }
 
+/** Implements the `selectedRecord` helper in the live assignment switch module. */
 function selectedRecord(host: LiveHost): Record<string, unknown> | null {
   return isRecord(host.state.selected) ? { ...host.state.selected } : null;
 }
 
+/** Implements the `momentaryField` helper in the live assignment switch module. */
 function momentaryField(ctx: AssignmentContext, value: Record<string, unknown>): ServerMessage[] {
   const number = footswitchNumber(ctx.host);
   if (number === null || typeof value.value !== "boolean") {
@@ -50,6 +54,7 @@ function momentaryField(ctx: AssignmentContext, value: Record<string, unknown>):
   );
 }
 
+/** Implements the `labelField` helper in the live assignment switch module. */
 function labelField(ctx: AssignmentContext, value: Record<string, unknown>): ServerMessage[] {
   const number = footswitchNumber(ctx.host);
   if (number === null) return ctx.host.notice("Choose a footswitch first.");
@@ -69,6 +74,7 @@ function labelField(ctx: AssignmentContext, value: Record<string, unknown>): Ser
   return switchOp(ctx, SWITCH_LABEL_CLEAR_OP, usbMap([[K_SWITCH, number - 1]]), selectedRecord(ctx.host));
 }
 
+/** Implements the `labelFits` helper in the live assignment switch module. */
 function labelFits(text: string): boolean {
   if (text.length > 16) return false;
   for (const character of text) {
@@ -78,6 +84,7 @@ function labelFits(text: string): boolean {
   return true;
 }
 
+/** Implements the `colourField` helper in the live assignment switch module. */
 function colourField(ctx: AssignmentContext, value: Record<string, unknown>): ServerMessage[] {
   const number = footswitchNumber(ctx.host);
   if (number === null) return ctx.host.notice("Choose a footswitch first.");
@@ -100,6 +107,7 @@ function colourField(ctx: AssignmentContext, value: Record<string, unknown>): Se
   );
 }
 
+/** Implements the `switchOp` helper in the live assignment switch module. */
 function switchOp(
   ctx: AssignmentContext,
   opcode: number,
@@ -117,6 +125,7 @@ function switchOp(
   return rereadAfterSwitch(ctx, selected);
 }
 
+/** Implements the `rereadAfterSwitch` helper in the live assignment switch module. */
 function rereadAfterSwitch(ctx: AssignmentContext, selected: Record<string, unknown> | null): ServerMessage[] {
   const host = ctx.host;
   try {

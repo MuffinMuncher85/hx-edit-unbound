@@ -6,10 +6,12 @@ import type { BlockFactsService, CaptureFacts, ModelFacts } from "./BlockFactsSe
 import type { CatalogWithLists, InspectorPickItem, InspectorViewContext, PickSpace } from "./InspectorTypes";
 import { itemVersion } from "./InspectorLookups";
 
+/** Returns the share text. */
 function shareText(space: PickSpace | null, cost: number): string {
   return space && Number.isFinite(cost) ? Math.round((100 * cost) / space.budget) + "%" : "";
 }
 
+/** Implements the `needNote` helper in the inspector choice facts module. */
 function needNote(block: Block, space: PickSpace | null, need: number): string {
   return (
     "HX Edit needs " +
@@ -22,6 +24,7 @@ function needNote(block: Block, space: PickSpace | null, need: number): string {
   );
 }
 
+/** Implements the `symbolChoiceFacts` helper in the inspector choice facts module. */
 function symbolChoiceFacts(
   block: Block,
   space: PickSpace | null,
@@ -55,6 +58,7 @@ function symbolChoiceFacts(
   };
 }
 
+/** Implements the `captureChoiceFacts` helper in the inspector choice facts module. */
 function captureChoiceFacts(
   block: Block,
   space: PickSpace | null,
@@ -91,6 +95,7 @@ function captureChoiceFacts(
   };
 }
 
+/** Builds the choice facts. */
 export function buildChoiceFacts(
   block: Block,
   space: PickSpace | null,

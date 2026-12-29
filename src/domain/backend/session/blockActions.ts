@@ -23,11 +23,13 @@ export const SPLIT_MODELS = new Set([
 export const JOIN_MODEL = "HD2_AppDSPFlowJoin";
 const ALLOWED_CONTROLLERS = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 18, 19]);
 
+/** Selects the matches. */
 function selectMatches(ctx: DemoContext, block: SessionBlock): boolean {
   const selected = ctx.state.selected;
   return isRecord(selected) && selected.dsp === block.dsp && selected.id === block.id;
 }
 
+/** Applies the value. */
 function applyValue(
   context: DemoContext,
   block: SessionBlock,
@@ -66,6 +68,7 @@ function applyValue(
   return null;
 }
 
+/** Sets the value. */
 function setValue(ctx: DemoContext, value: unknown): ServerMessage[] {
   const block = ctx.findBlock(value, true);
   if (!block) return ctx.notice("The block is not in the demo preset.");
@@ -82,10 +85,12 @@ function setValue(ctx: DemoContext, value: unknown): ServerMessage[] {
   return ctx.messages();
 }
 
+/** Implements the `modelNames` helper in the block actions module. */
 function modelNames(ctx: DemoContext, symbol: string): boolean {
   return ctx.offeredModels().has(symbol);
 }
 
+/** Implements the `modelAction` helper in the block actions module. */
 export function modelAction(ctx: DemoContext, value: unknown): ServerMessage[] {
   const block = ctx.findBlock(value, true);
   if (!block) return ctx.notice("The block is not in the demo preset.");
@@ -114,10 +119,12 @@ export function modelAction(ctx: DemoContext, value: unknown): ServerMessage[] {
   return ctx.messages();
 }
 
+/** Sets the action. */
 export function setAction(ctx: DemoContext, value: unknown): ServerMessage[] {
   return setValue(ctx, value);
 }
 
+/** Implements the `snapValueAction` helper in the block actions module. */
 export function snapValueAction(ctx: DemoContext, value: unknown): ServerMessage[] {
   if (!isRecord(value) || !isWholeNumber(value.snapshot)) return ctx.notice("Invalid snapshot value.");
   const index = value.snapshot;
@@ -151,6 +158,7 @@ export function snapValueAction(ctx: DemoContext, value: unknown): ServerMessage
   return ctx.messages();
 }
 
+/** Implements the `clampParam` helper in the block actions module. */
 function clampParam(param: SessionModelParam, value: number): ParamValue {
   if (typeof param.min === "number" && typeof param.max === "number") {
     return Math.min(param.max, Math.max(param.min, value));
@@ -158,10 +166,12 @@ function clampParam(param: SessionModelParam, value: number): ParamValue {
   return value;
 }
 
+/** Applies the if current. */
 function applyIfCurrent(ctx: DemoContext, index: number): void {
   if (index === ctx.state.snapshot) ctx.applySnapshot();
 }
 
+/** Implements the `captureAction` helper in the block actions module. */
 export function captureAction(ctx: DemoContext, value: unknown): ServerMessage[] {
   const block = ctx.findBlock(value, true);
   const slot = isRecord(value) ? value.slot : undefined;
@@ -184,6 +194,7 @@ export function captureAction(ctx: DemoContext, value: unknown): ServerMessage[]
   return ctx.messages();
 }
 
+/** Implements the `irAction` helper in the block actions module. */
 export function irAction(ctx: DemoContext, value: unknown): ServerMessage[] {
   const block = ctx.findBlock(value, true);
   const slot = isRecord(value) ? value.slot : undefined;
@@ -205,6 +216,7 @@ export function irAction(ctx: DemoContext, value: unknown): ServerMessage[] {
   return ctx.messages();
 }
 
+/** Implements the `assignmentError` helper in the block actions module. */
 function assignmentError(
   assignment: DemoAssignment,
   field: string,
@@ -248,11 +260,13 @@ function assignmentError(
   return "That assignment is not available in demo mode.";
 }
 
+/** Returns the footswitch number message. */
 function footswitchNumberMessage(field: string): string {
   if (field === "fsIndex") return "Choose a demo footswitch between 1 and 12.";
   return field === "fsColor" ? "Invalid LED color." : "Invalid CC number.";
 }
 
+/** Applies the footswitch number. */
 function applyFootswitchNumber(
   assignment: DemoAssignment,
   field: string,
@@ -269,6 +283,7 @@ function applyFootswitchNumber(
   return null;
 }
 
+/** Implements the `controllerError` helper in the block actions module. */
 function controllerError(field: string): string {
   if (field === "controller") return "Invalid demo controller.";
   if (field === "min" || field === "max") return "Invalid control value.";
@@ -276,6 +291,7 @@ function controllerError(field: string): string {
   return "That assignment is not available in demo mode.";
 }
 
+/** Implements the `prepareAssignment` helper in the block actions module. */
 function prepareAssignment(
   ctx: DemoContext,
   value: unknown,
@@ -301,6 +317,7 @@ function prepareAssignment(
   return { block, assignment: copied };
 }
 
+/** Implements the `assignAction` helper in the block actions module. */
 export function assignAction(ctx: DemoContext, value: unknown): ServerMessage[] {
   const prepared = prepareAssignment(ctx, value);
   if (Array.isArray(prepared)) return prepared;

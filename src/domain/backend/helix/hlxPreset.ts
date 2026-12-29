@@ -40,6 +40,7 @@ import { asMap } from "./wireMsgpack";
 const textDecoder = new TextDecoder();
 
 export class Slot {
+  /** Initializes the Slot instance and its dependencies. */
   constructor(
     readonly index: number,
     readonly dsp: number,
@@ -47,19 +48,23 @@ export class Slot {
     readonly raw: unknown,
   ) {}
 
+  /** Implements the `rawMap` helper in the HLX preset module. */
   private rawMap(): WireMap {
     return asMap(this.raw) ?? new Map();
   }
 
+  /** Returns the kind value. */
   get kind(): number {
     const value = this.rawMap().get(K_KIND);
     return whole(value) ? value : -1;
   }
 
+  /** Implements the `body` helper in the HLX preset module. */
   body(): WireMap | null {
     return asMap(this.rawMap().get(K_BODY));
   }
 
+  /** Implements the `junctionBody` helper in the HLX preset module. */
   junctionBody(): WireMap | null {
     const body = this.body();
     if (this.kind === 2) return asMap(body?.get(K_SPLIT_BODY));
@@ -67,10 +72,12 @@ export class Slot {
     return null;
   }
 
+  /** Implements the `modelBody` helper in the HLX preset module. */
   private modelBody(): WireMap | null {
     return this.kind === 2 || this.kind === 3 ? this.junctionBody() : this.body();
   }
 
+  /** Implements the `modelId` helper in the HLX preset module. */
   modelId(): number | null {
     const body = this.modelBody();
     if (!body) return null;
@@ -81,12 +88,14 @@ export class Slot {
     return uint(body.get(K_INLINE_MODEL));
   }
 
+  /** Implements the `pairedId` helper in the HLX preset module. */
   pairedId(): number | null {
     const body = this.body();
     const reference = asMap(body?.get(K_MODEL_REF));
     return reference ? uint(reference.get(K_PAIRED_MODEL)) : null;
   }
 
+  /** Implements the `values` helper in the HLX preset module. */
   values(): number[] {
     const body = this.body();
     if (!body) return [];
@@ -94,11 +103,13 @@ export class Slot {
     return readValues(array);
   }
 
+  /** Implements the `pairedValues` helper in the HLX preset module. */
   pairedValues(): number[] {
     const body = this.body();
     return body ? readValues(body.get(K_PAIRED_VALUES)) : [];
   }
 
+  /** Implements the `enabled` helper in the HLX preset module. */
   enabled(): boolean {
     const body = this.body();
     if (!body) return false;
@@ -107,6 +118,7 @@ export class Slot {
 }
 
 export class Lane {
+  /** Initializes the Lane instance and its dependencies. */
   constructor(
     readonly branch: number,
     readonly blocks: number[],
@@ -124,6 +136,7 @@ export class Path {
   lanes: Lane[] = [];
   tail: number[] = [];
 
+  /** Implements the `rowBase` helper in the HLX preset module. */
   rowBase(branch: number): number | null {
     if (branch > 0) {
       const lane = this.lanes.find((item) => item.branch === branch);
@@ -141,6 +154,7 @@ export class HlxPreset {
   readonly paths: Path[];
   private readonly bases = new Map<number, number>();
 
+  /** Initializes the HlxPreset instance and its dependencies. */
   constructor(sections: WireMap) {
     this.sections = sections;
     let offset = 0;
@@ -160,6 +174,7 @@ export class HlxPreset {
     this.paths = this.buildLayout();
   }
 
+  /** Builds the layout. */
   private buildLayout(): Path[] {
     const paths: Path[] = [];
     const main: number[][] = [];
@@ -207,16 +222,19 @@ export class HlxPreset {
     return paths;
   }
 
+  /** Implements the `junction` helper in the HLX preset module. */
   private junction(position: unknown): WireMap | null {
     if (!whole(position) || position < 0 || position >= this.slots.length) return null;
     return this.slots[position]?.junctionBody() ?? null;
   }
 
+  /** Implements the `localAttachOf` helper in the HLX preset module. */
   localAttachOf(position: number): number | null {
     const body = this.junction(position);
     return body ? uint(body.get(K_ATTACH)) : null;
   }
 
+  /** Attaches the of. */
   attachOf(position: number): number | null {
     const local = this.localAttachOf(position);
     if (local === null) return null;
@@ -227,22 +245,26 @@ export class HlxPreset {
     return base + local;
   }
 
+  /** Returns the junction model. */
   junctionModel(position: number): number | null {
     const body = this.junction(position);
     return body ? uint(body.get(K_JUNCTION_MODEL)) : null;
   }
 
+  /** Implements the `junctionSwitchable` helper in the HLX preset module. */
   junctionSwitchable(position: number): boolean {
     const body = this.junction(position);
     return body ? body.get(K_JUNCTION_SNAPSHOTS) === true : false;
   }
 
+  /** Implements the `slotOf` helper in the HLX preset module. */
   slotOf(pathNumber: number, branch: number, position: number): number | null {
     if (!whole(pathNumber) || pathNumber < 0 || pathNumber >= this.paths.length) return null;
     const base = this.paths[pathNumber]?.rowBase(branch) ?? null;
     return base !== null ? base + position : null;
   }
 
+  /** Implements the `positionOf` helper in the HLX preset module. */
   positionOf(pathNumber: number, slot: number): [number, number] | null {
     if (!whole(pathNumber) || pathNumber < 0 || pathNumber >= this.paths.length) return null;
     const path = this.paths[pathNumber]!;
@@ -255,6 +277,7 @@ export class HlxPreset {
     return base !== null && slot >= base ? [0, slot - base] : null;
   }
 
+  /** Implements the `tempo` helper in the HLX preset module. */
   tempo(): number | null {
     const section = asMap(this.sections.get(K_SETTINGS));
     const value = section?.get(K_TEMPO);
@@ -262,6 +285,7 @@ export class HlxPreset {
     return f32(value);
   }
 
+  /** Implements the `snapshots` helper in the HLX preset module. */
   snapshots(): HlxSnapshot[] {
     const section = asMap(this.sections.get(K_SNAPSHOT_SECTION));
     const entries = section?.get(K_SNAPSHOTS);
@@ -269,6 +293,7 @@ export class HlxPreset {
     return entries.map((entry) => this.snapshotOf(entry));
   }
 
+  /** Implements the `snapshotOf` helper in the HLX preset module. */
   private snapshotOf(entry: unknown): HlxSnapshot {
     if (!(entry instanceof Map)) {
       return { name: "", tempo: null, valid: false, named: false, enabled: [] };
@@ -295,6 +320,7 @@ export class HlxPreset {
   }
 }
 
+/** Decodes the preset. */
 export function decodePreset(blob: Uint8Array, template: boolean): HlxPreset {
   try {
     return new HlxPreset(decode(blob).sections);

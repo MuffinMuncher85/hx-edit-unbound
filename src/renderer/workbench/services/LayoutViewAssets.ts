@@ -50,14 +50,18 @@ export const LAYOUT_NAMES: Record<string, string> = {
   classic: "Classic",
 };
 
+/** Implements the `layoutThumb` helper in the layout view assets module. */
 export function layoutThumb(kind: string): string {
+  /** Implements the `r` helper in the layout view assets module. */
   const r = (x: number, y: number, w: number, h: number, f: string, o = 1): string =>
     `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.5" fill="${f}" opacity="${o}"/>`;
+  /** Implements the `dots` helper in the layout view assets module. */
   const dots = (y: number, n: number, x0: number, gap: number, f: string): string =>
     Array.from(
       { length: n },
       (_, i) => `<rect x="${x0 + gap * i}" y="${y}" width="7" height="7" rx="1.5" fill="${f}"/>`,
     ).join("");
+  /** Implements the `rings` helper in the layout view assets module. */
   const rings = (n: number, x0: number, y: number, f: string, rr: number): string =>
     Array.from(
       { length: n },

@@ -51,6 +51,7 @@ export class MenuBuilder {
   private readonly devTools: boolean;
   private readonly appName: string;
 
+  /** Initializes the MenuBuilder instance and its dependencies. */
   constructor({ actions, isMac, devTools, appName }: MenuBuilderOptions) {
     this.actions = actions;
     this.isMac = isMac;
@@ -58,6 +59,7 @@ export class MenuBuilder {
     this.appName = appName;
   }
 
+  /** Implements the `build` operation. */
   build(): MenuItem[] {
     return [
       ...(this.isMac ? [this.appMenu()] : []),
@@ -70,9 +72,11 @@ export class MenuBuilder {
     ];
   }
 
+  /** Implements the `item` helper in the menu builder module. */
   private item(label: string, action: MenuActionName, extra: Partial<MenuItem> = {}): MenuItem {
     return {
       label,
+      /** Implements the `click` helper in the menu builder module. */
       click: () => {
         void this.actions[action]();
       },
@@ -80,10 +84,12 @@ export class MenuBuilder {
     };
   }
 
+  /** Implements the `separator` helper in the menu builder module. */
   private separator(): MenuItem {
     return { type: "separator" };
   }
 
+  /** Implements the `appMenu` helper in the menu builder module. */
   private appMenu(): MenuItem {
     return {
       label: this.appName,
@@ -101,6 +107,7 @@ export class MenuBuilder {
     };
   }
 
+  /** Implements the `fileMenu` helper in the menu builder module. */
   private fileMenu(): MenuItem {
     return {
       label: "File",
@@ -120,6 +127,7 @@ export class MenuBuilder {
     };
   }
 
+  /** Implements the `editMenu` helper in the menu builder module. */
   private editMenu(): MenuItem {
     return {
       label: "Edit",
@@ -135,6 +143,7 @@ export class MenuBuilder {
     };
   }
 
+  /** Implements the `workbenchMenu` helper in the menu builder module. */
   private workbenchMenu(): MenuItem {
     return {
       label: "Workbench",
@@ -149,6 +158,7 @@ export class MenuBuilder {
     };
   }
 
+  /** Implements the `viewMenu` helper in the menu builder module. */
   private viewMenu(): MenuItem {
     return {
       label: "View",
@@ -170,6 +180,7 @@ export class MenuBuilder {
     };
   }
 
+  /** Implements the `windowMenu` helper in the menu builder module. */
   private windowMenu(): MenuItem {
     return {
       label: "Window",
@@ -179,6 +190,7 @@ export class MenuBuilder {
     };
   }
 
+  /** Implements the `helpMenu` helper in the menu builder module. */
   private helpMenu(): MenuItem {
     return {
       label: "Help",

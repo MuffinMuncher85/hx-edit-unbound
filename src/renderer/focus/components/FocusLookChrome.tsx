@@ -11,6 +11,7 @@ interface LookPanelHeaderProps {
   dispatch: Dispatch<FocusAction>;
 }
 
+/** Implements the `LookPanelHeader` helper in the focus look chrome module. */
 export function LookPanelHeader({ floor, floorAsk, dispatch }: LookPanelHeaderProps) {
   return (
     <header>
@@ -40,6 +41,7 @@ interface LookScopeTabsProps {
   dispatch: Dispatch<FocusAction>;
 }
 
+/** Implements the `LookScopeTabs` helper in the focus look chrome module. */
 export function LookScopeTabs({ lookTab, floor, dispatch }: LookScopeTabsProps) {
   return (
     <div className="scope" role="tablist">
@@ -68,6 +70,7 @@ export function LookScopeTabs({ lookTab, floor, dispatch }: LookScopeTabsProps) 
   );
 }
 
+/** Implements the `LookPanelFooter` helper in the focus look chrome module. */
 export function LookPanelFooter({ note, ask }: { note: string; ask: (name: string, value?: unknown) => void }) {
   return (
     <footer>

@@ -8,6 +8,7 @@ import { sessionMessage, stateMessage } from "../../domain/backend/session/messa
 import type { LiveSlotService } from "./LiveSlotService";
 import { errorText } from "./LiveSlotActionSupport";
 
+/** Implements the `liveSlotStateFields` helper in the live slot view module. */
 export function liveSlotStateFields(slots: LiveSlotService): Record<string, unknown> {
   const entries = slots.library.repository.entries();
   const icons = new Map<string, string>();
@@ -15,12 +16,15 @@ export function liveSlotStateFields(slots: LiveSlotService): Record<string, unkn
   const fields: SlotStateFields = slotStateFields({
     entries,
     names: slots.device.names,
+    /** Implements the `iconFor` helper in the live slot view module. */
     iconFor: (identity) => icons.get(identity) ?? "",
+    /** Implements the `versionSlots` helper in the live slot view module. */
     versionSlots: (identity, key) => slots.payloads.versionSlots(identity, key, slots.device.content),
   });
   return { ...fields };
 }
 
+/** Implements the `liveSlotStatus` helper in the live slot view module. */
 export function liveSlotStatus(slots: LiveSlotService): Record<string, unknown> {
   const block = slots.selectedBlock();
   return {
@@ -39,6 +43,7 @@ export function liveSlotStatus(slots: LiveSlotService): Record<string, unknown> 
   };
 }
 
+/** Implements the `liveSlotReplaceList` helper in the live slot view module. */
 export function liveSlotReplaceList(slots: LiveSlotService): unknown[] {
   if (!slots.pending) return [];
   if (slots.pending.kind === "preview" && slots.device.occupied(PREVIEW_SLOT)) {
@@ -51,6 +56,7 @@ export function liveSlotReplaceList(slots: LiveSlotService): unknown[] {
     .map(([slot, name]) => [slot, name, []]);
 }
 
+/** Implements the `liveSlotEndPreview` helper in the live slot view module. */
 export function liveSlotEndPreview(slots: LiveSlotService): ServerMessage[] {
   const preview = slots.preview;
   slots.preview = null;
@@ -76,6 +82,7 @@ export function liveSlotEndPreview(slots: LiveSlotService): ServerMessage[] {
   return messages;
 }
 
+/** Implements the `liveSlotFailure` helper in the live slot view module. */
 export function liveSlotFailure(slots: LiveSlotService, error: unknown): ServerMessage[] {
   const text = errorText(error);
   slots.sync();
@@ -84,18 +91,22 @@ export function liveSlotFailure(slots: LiveSlotService, error: unknown): ServerM
   return slots.notice(text);
 }
 
+/** Returns the live slot state message. */
 export function liveSlotStateMessage(slots: LiveSlotService): ServerMessage[] {
   return [stateMessage(clone(slots.host.state))];
 }
 
+/** Implements the `liveSlotSessionStatus` helper in the live slot view module. */
 export function liveSlotSessionStatus(slots: LiveSlotService): ServerMessage[] {
   return [sessionMessage("status", slots.status())];
 }
 
+/** Returns the live slot library messages. */
 export function liveSlotLibraryMessages(slots: LiveSlotService): ServerMessage[] {
   return slots.library.messages();
 }
 
+/** Implements the `liveSlotIsHardwareBusy` helper in the live slot view module. */
 export function liveSlotIsHardwareBusy(slots: LiveSlotService): boolean {
   return slots.busy || slots.levels.isBusy() || slots.optimize.isBusy();
 }

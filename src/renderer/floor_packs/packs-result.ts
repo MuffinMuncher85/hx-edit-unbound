@@ -18,6 +18,7 @@ export interface PacksResultInput {
   downloading: boolean;
 }
 
+/** Returns the packs result. */
 export function packsResult(input: PacksResultInput): PacksView {
   const floorHead = provenance(input.f);
   const tableRows: ViewRow[] = input.rows.map((row) => {

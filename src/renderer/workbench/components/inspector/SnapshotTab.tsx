@@ -1,3 +1,5 @@
+// Renders snapshot values, controller assignments, and snapshot editing controls.
+
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ownValueAt, positions, shown, turn } from "../../../shared/controls/format";
@@ -21,9 +23,12 @@ const CONTROLLERS: Record<number, string> = {
   18: "MIDI CC",
   19: "Snapshots",
 };
+/** Returns the controller name. */
 const controllerName = (code: number | undefined): string =>
   (code !== undefined ? CONTROLLERS[code] : undefined) || "controller " + code;
+/** Implements the `assigned` helper in the snapshot tab module. */
 const assigned = (c: InspectorAssignControl): boolean => c.controller !== undefined && c.controller !== 0;
+/** Returns the tree text. */
 function treeText(value: unknown): string {
   if (value && typeof value === "object" && "unsupportedType" in value)
     return "(kind " + String(value.unsupportedType) + ")";
@@ -39,6 +44,7 @@ interface SnapshotTabProps {
   ask: InspectorAsk;
 }
 
+/** Implements the `SnapshotTab` helper in the snapshot tab module. */
 export default function SnapshotTab({ block, params = [], catalog, state, ask }: SnapshotTabProps) {
   const held = useRef(new Map<string, unknown>());
   const [, redraw] = useState(0);
@@ -57,12 +63,15 @@ export default function SnapshotTab({ block, params = [], catalog, state, ask }:
     );
   const names = (state.snapshots || []).slice(0, 8),
     count = Math.max(1, names.length);
+  /** Implements the `keyOf` helper in the snapshot tab module. */
   const keyOf = (snapshot: number, key: string): string => block.dsp + ":" + block.id + ":" + snapshot + ":" + key;
+  /** Implements the `change` helper in the snapshot tab module. */
   const change = (snapshot: number, key: string, value: unknown): void => {
     held.current.set(keyOf(snapshot, key), value);
     ask("snapValue", { dsp: block.dsp, id: block.id, snapshot, key, value });
     redraw((value) => value + 1);
   };
+  /** Implements the `recorded` helper in the snapshot tab module. */
   const recorded = (snapshot: number, key: string, tree: unknown): unknown => {
     if (snapshot === state.snapshot) {
       held.current.delete(keyOf(snapshot, key));
@@ -77,6 +86,7 @@ export default function SnapshotTab({ block, params = [], catalog, state, ask }:
     }
     return mine;
   };
+  /** Implements the `movedBy` helper in the snapshot tab module. */
   const movedBy = (p: InspectorParam): boolean => {
     const control: InspectorAssignControl = a.controls[p.id] || {};
     return control.controller === 19;
@@ -222,6 +232,7 @@ export default function SnapshotTab({ block, params = [], catalog, state, ask }:
   );
 }
 
+/** Implements the `SnapSlider` helper in the snapshot tab module. */
 function SnapSlider({
   p,
   value,

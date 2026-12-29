@@ -42,8 +42,10 @@ export interface StartedTsDemo {
 }
 
 export class TsDemoBootstrap {
+  /** Initializes the TsDemoBootstrap instance and its dependencies. */
   constructor(private readonly options: TsDemoBootstrapOptions) {}
 
+  /** Implements the `start` operation. */
   async start(): Promise<StartedTsDemo> {
     const config = this.options.configStore.load();
     const resources = await new ResourceSetup({
@@ -81,6 +83,7 @@ export class TsDemoBootstrap {
   }
 }
 
+/** Creates the NAM converter. */
 export function createNamConverter(options: TsDemoBootstrapOptions): NamSidecarConverter | undefined {
   const packaged = options.app.isPackaged;
   const runtime = (

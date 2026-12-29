@@ -18,10 +18,12 @@ const FLOOR = {
   connection: { tools: true, live: true, hx_edit: true, usb: true, can_read: true },
 };
 
+/** Implements the `liveFixtureRequested` helper in the live fixture module. */
 export function liveFixtureRequested(isPackaged: boolean, env: NodeJS.ProcessEnv): boolean {
   return !isPackaged && env[LIVE_FIXTURE_ENV] === "1";
 }
 
+/** Implements the `liveFixtureBoot` helper in the live fixture module. */
 export function liveFixtureBoot(messages: ServerMessage[]): ServerMessage[] {
   return [
     ...messages.map((message) =>
@@ -31,9 +33,11 @@ export function liveFixtureBoot(messages: ServerMessage[]): ServerMessage[] {
   ];
 }
 
+/** Implements the `liveFixtureHost` helper in the live fixture module. */
 export function liveFixtureHost(): Pick<DemoHostOptions, "bootConfig" | "liveStatus" | "bootTransform"> {
   return {
     bootConfig: TS_LIVE_BOOT,
+    /** Implements the `liveStatus` helper in the live fixture module. */
     liveStatus: () => ({ live: true, name: "Fixture Floor", changed: false }),
     bootTransform: liveFixtureBoot,
   };

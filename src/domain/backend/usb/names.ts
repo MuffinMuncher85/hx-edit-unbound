@@ -4,6 +4,7 @@ import { UsbArgumentError } from "./errors";
 
 const textDecoder = new TextDecoder();
 
+/** Decodes the name. */
 export function decodeName(value: unknown): string {
   if (value instanceof Uint8Array) {
     const end = value.indexOf(0);
@@ -16,12 +17,14 @@ export function decodeName(value: unknown): string {
   return value ? String(value) : "";
 }
 
+/** Returns the IR text. */
 export function irText(value: unknown): string | null {
   if (typeof value === "string") return value;
   if (value instanceof Uint8Array) return decodeName(value);
   return null;
 }
 
+/** Implements the `asciiField` helper in the names module. */
 export function asciiField(name: string, width = 16): Uint8Array {
   const bytes = new Uint8Array(Math.max(width, name.length));
   for (let index = 0; index < name.length; index++) {
@@ -32,6 +35,7 @@ export function asciiField(name: string, width = 16): Uint8Array {
   return bytes;
 }
 
+/** Checks whether the value is a byte array. */
 export function isByteArray(value: unknown): value is Uint8Array {
   return value instanceof Uint8Array;
 }

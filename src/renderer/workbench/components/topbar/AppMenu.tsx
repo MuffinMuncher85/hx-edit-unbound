@@ -1,3 +1,5 @@
+// Renders the application menu button and recursive menu entries for layouts, views, and commands.
+
 import { useWorkbench } from "../../WorkbenchContext";
 
 const TICK =
@@ -11,6 +13,7 @@ interface MenuItemModel {
   on?: boolean;
 }
 
+/** Implements the `MenuItem` helper in the app menu module. */
 function MenuItem({ item, onClick }: { item: MenuItemModel; onClick: () => void }) {
   return (
     <button onClick={onClick}>
@@ -23,6 +26,7 @@ function MenuItem({ item, onClick }: { item: MenuItemModel; onClick: () => void 
   );
 }
 
+/** Implements the `AppMenu` helper in the app menu module. */
 export default function AppMenu() {
   const { ui, actions } = useWorkbench();
   const menu = ui.appMenu;

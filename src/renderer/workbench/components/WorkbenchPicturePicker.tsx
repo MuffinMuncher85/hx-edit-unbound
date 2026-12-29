@@ -1,3 +1,5 @@
+// Picker dialog for choosing the picture associated with a model or capture.
+
 import { Fragment } from "react";
 import { createPortal } from "react-dom";
 import { useWorkbench } from "../WorkbenchContext";
@@ -11,6 +13,7 @@ interface PictureGroup {
   uploaded?: boolean;
 }
 
+/** Implements the `pictureUrls` helper in the workbench picture picker module. */
 function pictureUrls(library: LibraryState | null, catalog: Catalog | null, ident: string | undefined): string[] {
   if (!ident) return [];
   const pictures = library?.pictures as Record<string, string> | undefined;
@@ -26,9 +29,11 @@ export default function WorkbenchPicturePicker() {
   const { ui, dispatch, ask, library, catalog, confirm } = useWorkbench();
   const row = ui.picturePicker;
   if (!row) return null;
+  /** Implements the `close` operation. */
   const close = (): void => {
     dispatch({ type: "picture-picker", row: null });
   };
+  /** Implements the `libAsk` helper in the workbench picture picker module. */
   const libAsk = (doing: string, value: unknown): void => ask("library", { do: doing, id: row.id, value });
   const groups = ((library && library.groups) || []) as PictureGroup[];
   return createPortal(

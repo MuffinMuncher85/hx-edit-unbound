@@ -22,6 +22,7 @@ export interface PresetBarInput {
   edited: boolean;
 }
 
+/** Builds the preset bar. */
 export function buildPresetBar(input: PresetBarInput): Record<string, unknown> {
   return {
     hasPreset: !!input.state.preset,
@@ -34,6 +35,7 @@ export function buildPresetBar(input: PresetBarInput): Record<string, unknown> {
   };
 }
 
+/** Builds the transport model. */
 export function buildTransportModel(
   state: State,
   can: { undo?: boolean; redo?: boolean },
@@ -49,6 +51,7 @@ export function buildTransportModel(
   };
 }
 
+/** Builds the snapshots model. */
 export function buildSnapshotsModel(
   state: State,
   snapGroup: number | null,

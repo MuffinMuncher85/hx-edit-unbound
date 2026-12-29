@@ -1,3 +1,5 @@
+// Renders the classic edit-area tabs and chain/model controls for the Classic+ layout.
+
 import BlockCard from "./BlockCard";
 import BlockControls from "./BlockControls";
 import BypassTab from "./BypassTab";
@@ -18,6 +20,7 @@ const TABS: Array<[string, string]> = [
   ["snaps", "Snapshot values"],
 ];
 
+/** Implements the `Tabs` helper in the classic edit area module. */
 function Tabs({ active, actions, disabled }: { active: string; actions: WorkbenchActions; disabled?: boolean }) {
   return (
     <div className="tabs">
@@ -37,6 +40,7 @@ function Tabs({ active, actions, disabled }: { active: string; actions: Workbenc
   );
 }
 
+/** Implements the `SwapLine` helper in the classic edit area module. */
 function SwapLine({
   picker,
   actions,
@@ -82,6 +86,7 @@ function SwapLine({
   return null;
 }
 
+/** Implements the `ParamsBox` helper in the classic edit area module. */
 function ParamsBox({
   view,
   picker,
@@ -178,6 +183,7 @@ function ParamsBox({
   );
 }
 
+/** Implements the `ClassicEditArea` helper in the classic edit area module. */
 export default function ClassicEditArea({
   data,
   actions,

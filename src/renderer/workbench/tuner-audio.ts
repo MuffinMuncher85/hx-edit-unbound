@@ -1,3 +1,5 @@
+// Pitch detection and audio helpers for the Workbench tuner, including RMS, note naming, and pitch estimation.
+
 const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const WINDOW = 2048;
 
@@ -8,6 +10,7 @@ export interface Pitch {
   cents: number;
 }
 
+/** Implements the `rmsOf` helper in the tuner audio module. */
 export function rmsOf(input: Float32Array): number {
   let sum = 0;
   for (let i = 0; i < input.length; i++) sum += input[i]! * input[i]!;
@@ -37,6 +40,7 @@ export function findPitch(input: Float32Array, rate: number): Pitch | null {
   return null;
 }
 
+/** Implements the `pitchAt` helper in the tuner audio module. */
 function pitchAt(diff: Float32Array, tau: number, rate: number): Pitch | null {
   const a = diff[tau - 1] ?? 0;
   const b = diff[tau] ?? 0;

@@ -12,17 +12,20 @@ import type { FloorStoreResult } from "./FloorStoreBuilder";
 import type { LiveSlotService } from "../LiveSlotService";
 import type { FloorInstalled } from "./FloorState";
 
+/** Implements the `stringEnv` helper in the floor service support module. */
 export function stringEnv(env: Record<string, string | undefined>): NodeJS.ProcessEnv {
   const out: NodeJS.ProcessEnv = {};
   for (const [key, value] of Object.entries(env)) if (typeof value === "string") out[key] = value;
   return out;
 }
 
+/** Implements the `probeUsb` helper in the floor service support module. */
 export function probeUsb(command: string | null): boolean {
   if (!command) return false;
   return spawnSync(command, ["-c", "import usb, libusb_package"], { stdio: "ignore", timeout: 5000 }).status === 0;
 }
 
+/** Returns the png count. */
 function pngCount(folder: string): number {
   try {
     return readdirSync(folder).filter((name) => name.toLowerCase().endsWith(".png")).length;
@@ -31,6 +34,7 @@ function pngCount(folder: string): number {
   }
 }
 
+/** Returns the folder state. */
 function folderState(folder: string): { installed: boolean; date?: string; count?: number } {
   const count = pngCount(folder);
   if (count === 0) return { installed: false };
@@ -41,6 +45,7 @@ function folderState(folder: string): { installed: boolean; date?: string; count
   }
 }
 
+/** Implements the `markGear` helper in the floor service support module. */
 function markGear(named: { installed: boolean }, plain: { installed: boolean }, store: FloorStoreResult): void {
   if (!store.gearFolder || pngCount(store.gearFolder) === 0) return;
   const variant = basename(store.gearFolder);
@@ -56,6 +61,7 @@ function markGear(named: { installed: boolean }, plain: { installed: boolean }, 
   if (store.choice === "real-plain") plain.installed = true;
 }
 
+/** Implements the `markOverlay` helper in the floor service support module. */
 function markOverlay(
   named: { installed: boolean },
   plain: { installed: boolean },
@@ -65,6 +71,7 @@ function markOverlay(
   if (overlay?.["variant"] === "plain") plain.installed = true;
 }
 
+/** Implements the `captureInstalled` helper in the floor service support module. */
 function captureInstalled(dataFolder: string, store: FloorStoreResult): FloorInstalled["captures"] {
   const folder = join(dataFolder, "art", "nam-gear-art", "full");
   return {
@@ -76,6 +83,7 @@ function captureInstalled(dataFolder: string, store: FloorStoreResult): FloorIns
   };
 }
 
+/** Implements the `installedOf` helper in the floor service support module. */
 export function installedOf(dataFolder: string, store: FloorStoreResult): FloorInstalled {
   const root = join(dataFolder, "art", "real-gear");
   const named = folderState(join(root, "named"));
@@ -87,6 +95,7 @@ export function installedOf(dataFolder: string, store: FloorStoreResult): FloorI
   return { named, plain, captures: captureInstalled(dataFolder, store) };
 }
 
+/** Implements the `lookStore` helper in the floor service support module. */
 export function lookStore(store: Record<string, unknown>, sent: FloorRecord | null): Record<string, unknown> {
   const captures = isRecord(sent?.["captures"]) ? sent["captures"] : null;
   if (isRecord(captures?.["set"])) return store;
@@ -96,10 +105,12 @@ export function lookStore(store: Record<string, unknown>, sent: FloorRecord | nu
   return { ...store, nam };
 }
 
+/** Returns the floor message. */
 export function floorMessage(state: FloorPackState): ServerMessage[] {
   return [{ type: "floor", floor: state as unknown as FloorLookState }];
 }
 
+/** Returns the floor error state. */
 export function floorErrorState(message: string, pending: boolean): FloorPackState {
   return {
     rows: [],
@@ -111,6 +122,7 @@ export function floorErrorState(message: string, pending: boolean): FloorPackSta
   };
 }
 
+/** Sets the gear choice. */
 export function setGearChoice(settings: FloorLookSettings, choice: string, dataFolder: string): void {
   settings.showGearAs = choice;
   settings.realNames = choice !== "helix-3d";
@@ -125,6 +137,7 @@ export function setGearChoice(settings: FloorLookSettings, choice: string, dataF
   };
 }
 
+/** Implements the `refreshSlots` helper in the floor service support module. */
 export function refreshSlots(slots: LiveSlotService | null): void {
   if (!slots) return;
   try {

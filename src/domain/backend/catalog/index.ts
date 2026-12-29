@@ -1,3 +1,5 @@
+// Public barrel for the pure HX Edit catalog layer: model definitions, resource discovery, and renderer asset URLs.
+
 export * from "./helixCatalog";
 export * from "./catalogRecord";
 export * from "./hxResources";

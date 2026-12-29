@@ -6,6 +6,7 @@ import FallbackImage from "../../../shared/components/FallbackImage";
 import type { ChainDragState } from "../../hooks/useChainDrag";
 import type { LibraryDragModel } from "../../models";
 
+/** Implements the `BlockDragGhost` helper in the workbench board ghosts module. */
 export function BlockDragGhost({ drag }: { drag: Extract<ChainDragState, { kind: "block" }> }) {
   return createPortal(
     <div
@@ -24,6 +25,7 @@ export function BlockDragGhost({ drag }: { drag: Extract<ChainDragState, { kind:
   );
 }
 
+/** Implements the `LibraryDragGhost` helper in the workbench board ghosts module. */
 export function LibraryDragGhost({ drag }: { drag: LibraryDragModel }) {
   return createPortal(
     <div

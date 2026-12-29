@@ -19,6 +19,7 @@ import type { LiveAssignmentsPort, LiveDeferredPorts, LiveHost } from "./liveTyp
 const CONTROLLER_FIELDS = new Set(["controller", "min", "max", "cc"]);
 const SWITCH_FIELDS = new Set(["fsMomentary", "fsLabel", "fsColor"]);
 
+/** Creates a copy with assignments. */
 export function withAssignments(host: LiveHost, ports: LiveDeferredPorts | undefined): LiveDeferredPorts {
   const resolved = { ...ports };
   if (!resolved.assignments) resolved.assignments = new LiveAssignments(host);
@@ -29,18 +30,22 @@ export class LiveAssignments implements LiveAssignmentsPort {
   private readonly host: LiveHost;
   private readonly switches = new Map<string, SwitchConfig>();
 
+  /** Initializes the LiveAssignments instance and its dependencies. */
   constructor(host: LiveHost) {
     this.host = host;
   }
 
+  /** Implements the `forget` helper in the live assignments module. */
   forget(): void {
     this.switches.clear();
   }
 
+  /** Applies the to state. */
   applyToState(): void {
     applyAssignmentState(this.context());
   }
 
+  /** Implements the `handle` operation. */
   handle(value: unknown): ServerMessage[] {
     if (!isRecord(value)) return this.host.notice("Invalid assignment request.");
     const block = assignmentBlock(this.host);
@@ -54,10 +59,12 @@ export class LiveAssignments implements LiveAssignmentsPort {
     return this.writeValue(value, block, flat, grid);
   }
 
+  /** Implements the `context` helper in the live assignments module. */
   private context(): AssignmentContext {
     return { host: this.host, switches: this.switches };
   }
 
+  /** Writes the value. */
   private writeValue(value: Record<string, unknown>, block: SessionBlock, flat: number, grid: number): ServerMessage[] {
     const field = value.field;
     const ctx = this.context();

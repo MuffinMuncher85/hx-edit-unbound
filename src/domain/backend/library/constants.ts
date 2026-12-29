@@ -70,14 +70,17 @@ export const IDENTITY_PATTERN = /^[0-9a-f]{64}$/;
 export const UPLOADED_PATTERN = /^u_[0-9a-f]{16}$/;
 export const VERSION_PAYLOAD_PATTERN = /^[0-9a-f]{64}$/;
 
+/** Checks whether the value is a gear name. */
 export function isGearName(value: unknown): value is GearName {
   return typeof value === "string" && Object.prototype.hasOwnProperty.call(GEARS, value);
 }
 
+/** Checks whether the value is a instrument name. */
 export function isInstrumentName(value: unknown): value is InstrumentName {
   return typeof value === "string" && Object.prototype.hasOwnProperty.call(INSTRUMENTS, value);
 }
 
+/** Checks whether the value is a version key. */
 export function isVersionKey(value: unknown): value is VersionKey {
   return typeof value === "string" && Object.prototype.hasOwnProperty.call(VERSIONS, value);
 }

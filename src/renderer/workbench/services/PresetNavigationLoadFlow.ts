@@ -26,10 +26,12 @@ interface LoadInfo {
   other: boolean;
 }
 
+/** Loads the target number. */
 function loadTargetNumber(target: LoadTarget, other: boolean): number | string {
   return other ? (target as { number: number }).number : (target as number | string);
 }
 
+/** Loads the names. */
 function loadNames(
   state: NonNullable<ServerSnapshot["state"]>,
   ctx: PresetFlowContext,
@@ -43,6 +45,7 @@ function loadNames(
   );
 }
 
+/** Loads the there. */
 function loadThere(
   state: NonNullable<ServerSnapshot["state"]>,
   target: LoadTarget,
@@ -58,6 +61,7 @@ function loadThere(
     : "the " + String(target) + " preset";
 }
 
+/** Saves the then load. */
 function saveThenLoad(ctx: PresetFlowContext, info: LoadInfo): void {
   const from = presetWordOf(info.state);
   if (info.other)
@@ -71,6 +75,7 @@ function saveThenLoad(ctx: PresetFlowContext, info: LoadInfo): void {
   });
 }
 
+/** Implements the `leaveAnswerHandler` helper in the preset navigation load flow module. */
 function leaveAnswerHandler(ctx: PresetFlowContext, info: LoadInfo, stop: () => void): (answer: string | null) => void {
   return (answer: string | null): void => {
     stop();
@@ -82,6 +87,7 @@ function leaveAnswerHandler(ctx: PresetFlowContext, info: LoadInfo, stop: () => 
   };
 }
 
+/** Implements the `leaveKeys` helper in the preset navigation load flow module. */
 function leaveKeys(done: (answer: string | null) => void): (event: { key: string; stopPropagation(): void }) => void {
   return (event) => {
     if (event.key === "Escape") {
@@ -94,6 +100,7 @@ function leaveKeys(done: (answer: string | null) => void): (event: { key: string
   };
 }
 
+/** Implements the `leaveDialog` helper in the preset navigation load flow module. */
 function leaveDialog(
   id: number,
   now: { number?: number; name?: string } | null | undefined,
@@ -111,6 +118,7 @@ function leaveDialog(
   };
 }
 
+/** Implements the `presetLoad` helper in the preset navigation load flow module. */
 export function presetLoad(ctx: PresetFlowContext, target: LoadTarget): void {
   const state = ctx.deps.server.state;
   if (ctx.state.leaving || !state) return;
@@ -125,6 +133,7 @@ export function presetLoad(ctx: PresetFlowContext, target: LoadTarget): void {
   const number = loadTargetNumber(target, other);
   const names = loadNames(state, ctx, target, other);
   const there = loadThere(state, target, number, names, other);
+  /** Implements the `stop` operation. */
   let stop = (): void => {};
   const done = leaveAnswerHandler(ctx, { state, target, there, other }, () => stop());
   const saveLabel = "Save, then load " + (Number.isInteger(number) ? number3(number as number) : "it");

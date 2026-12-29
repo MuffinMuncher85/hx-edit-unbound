@@ -1,3 +1,5 @@
+// Application entry point: creates the host bridge and mounts FocusPage or WorkbenchPage into the page container.
+
 import { createRoot } from "react-dom/client";
 import FocusPage from "./focus/FocusPage";
 import WorkbenchPage from "./workbench/WorkbenchPage";

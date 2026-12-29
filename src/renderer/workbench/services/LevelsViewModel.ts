@@ -15,12 +15,14 @@ export type { LevelsModelInput } from "./LevelsViewModelTypes";
 export { signed1 } from "./LevelsViewRows";
 export type { DomainPlanRow };
 
+/** Implements the `setlistLabel` helper in the levels view model module. */
 function setlistLabel(input: LevelsModelInput): string {
   return input.stateSetlist !== null && Number.isInteger(input.stateSetlist)
     ? "in " + input.setlistName(input.stateSetlist as number)
     : "";
 }
 
+/** Implements the `viewFields` helper in the levels view model module. */
 function viewFields(
   input: LevelsModelInput,
   target: { value: number | null; why: string },
@@ -49,6 +51,7 @@ function viewFields(
   };
 }
 
+/** Builds the levels model. */
 export function buildLevelsModel(input: LevelsModelInput): Record<string, unknown> {
   if (!input.leveling) return { waiting: input.levelText || "Opening Levels…", full: input.full };
   const leveling = input.leveling;

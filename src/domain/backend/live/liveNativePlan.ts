@@ -13,6 +13,7 @@ export interface CheckedPlan {
   warnings: string[];
 }
 
+/** Checks the plan. */
 export function checkPlan(plan: unknown, symbols: readonly { symbol: string }[]): CheckedPlan | { error: string } {
   const shape = planShape(plan);
   if (!shape) {
@@ -31,6 +32,7 @@ export function checkPlan(plan: unknown, symbols: readonly { symbol: string }[])
   };
 }
 
+/** Implements the `planShape` helper in the live native plan module. */
 function planShape(plan: unknown): {
   steps: unknown[];
   skipped: unknown[];
@@ -42,6 +44,7 @@ function planShape(plan: unknown): {
   return { steps, skipped, warnings };
 }
 
+/** Implements the `skippedError` helper in the live native plan module. */
 function skippedError(skipped: readonly unknown[]): string {
   const text = skipped
     .map((item) => String(item))
@@ -50,6 +53,7 @@ function skippedError(skipped: readonly unknown[]): string {
   return `The .hlx file would lose content the converter could not place: ${text}`;
 }
 
+/** Implements the `warningList` helper in the live native plan module. */
 function warningList(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
   return raw
@@ -58,6 +62,7 @@ function warningList(raw: unknown): string[] {
     .slice(0, MAX_WARNINGS);
 }
 
+/** Implements the `validStep` helper in the live native plan module. */
 function validStep(step: unknown, symbols: readonly { symbol: string }[]): boolean {
   if (!isRecord(step)) return false;
   const block = step["block"];
@@ -73,6 +78,7 @@ function validStep(step: unknown, symbols: readonly { symbol: string }[]): boole
   );
 }
 
+/** Implements the `symbolAt` helper in the live native plan module. */
 function symbolAt(symbols: readonly { symbol: string }[], model: number): string {
   if (model < 0 || model >= symbols.length) return "";
   return symbols[model]?.symbol ?? "";

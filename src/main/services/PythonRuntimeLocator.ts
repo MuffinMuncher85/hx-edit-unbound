@@ -49,10 +49,12 @@ interface Candidate {
   source: PythonRuntimeSource;
 }
 
+/** Returns the default resources path. */
 function defaultResourcesPath(): string {
   return (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath ?? "";
 }
 
+/** Implements the `stringEnv` helper in the python runtime locator module. */
 function stringEnv(env: Record<string, string | undefined> | undefined): NodeJS.ProcessEnv {
   const out: NodeJS.ProcessEnv = {};
   for (const [key, value] of Object.entries(env ?? {})) {
@@ -61,10 +63,12 @@ function stringEnv(env: Record<string, string | undefined> | undefined): NodeJS.
   return out;
 }
 
+/** Implements the `executableNames` helper in the python runtime locator module. */
 function executableNames(platform: NodeJS.Platform): string[] {
   return platform === "win32" ? ["python.exe"] : ["python3.13", "python3"];
 }
 
+/** Implements the `venvNames` helper in the python runtime locator module. */
 function venvNames(platform: NodeJS.Platform): string[] {
   return platform === "win32" ? ["Scripts/python.exe"] : ["bin/python3.13", "bin/python3"];
 }
@@ -73,11 +77,13 @@ export class PythonRuntimeLocator {
   private readonly options: PythonRuntimeLocatorOptions;
   private readonly exists: (candidate: string) => boolean;
 
+  /** Initializes the PythonRuntimeLocator instance and its dependencies. */
   constructor(options: PythonRuntimeLocatorOptions = {}) {
     this.options = options;
     this.exists = options.exists ?? existsSync;
   }
 
+  /** Implements the `resolve` operation. */
   resolve(): PythonRuntimeResolution {
     const env = stringEnv(this.options.env);
     const platform = this.options.platform ?? process.platform;
@@ -112,6 +118,7 @@ export class PythonRuntimeLocator {
     };
   }
 
+  /** Implements the `paths` helper in the python runtime locator module. */
   private paths(): PythonRuntimePaths {
     return (
       this.options.paths ?? {
@@ -122,6 +129,7 @@ export class PythonRuntimeLocator {
     );
   }
 
+  /** Implements the `bundleRoot` helper in the python runtime locator module. */
   private bundleRoot(env: NodeJS.ProcessEnv): string | null {
     if (env.HX_EDIT_UNBOUND_BACKEND) return path.resolve(env.HX_EDIT_UNBOUND_BACKEND);
     if (this.options.backendRoot && this.isBundle(this.options.backendRoot)) {
@@ -131,6 +139,7 @@ export class PythonRuntimeLocator {
     return path.join(this.options.resourcesPath ?? defaultResourcesPath(), "backend");
   }
 
+  /** Checks whether the value is a bundle. */
   private isBundle(folder: string): boolean {
     return (
       this.exists(path.join(folder, "sidecar", "nam", "server.py")) ||
@@ -139,6 +148,7 @@ export class PythonRuntimeLocator {
     );
   }
 
+  /** Implements the `candidates` helper in the python runtime locator module. */
   private candidates(
     env: NodeJS.ProcessEnv,
     root: string,
@@ -146,6 +156,7 @@ export class PythonRuntimeLocator {
     bundleRoot: string | null,
   ): Candidate[] {
     const candidates: Candidate[] = [];
+    /** Implements the `add` operation. */
     const add = (command: string, source: PythonRuntimeSource): void => {
       if (command && !candidates.some((item) => item.command === command)) candidates.push({ command, source });
     };
@@ -161,6 +172,7 @@ export class PythonRuntimeLocator {
     return candidates;
   }
 
+  /** Implements the `script` helper in the python runtime locator module. */
   private script(root: string, bundleRoot: string | null): string {
     if (bundleRoot) return path.join(bundleRoot, "sidecar", "nam", "server.py");
     return this.paths().namSidecarScript({
@@ -170,6 +182,7 @@ export class PythonRuntimeLocator {
     });
   }
 
+  /** Implements the `converter` helper in the python runtime locator module. */
   private converter(root: string, bundleRoot: string | null): string {
     if (bundleRoot) return path.join(bundleRoot, "sidecar", "nam", "vendor", "helix-lt-nam", "nam2ir.py");
     return this.paths().namConverterScript({
@@ -179,6 +192,7 @@ export class PythonRuntimeLocator {
     });
   }
 
+  /** Implements the `requirements` helper in the python runtime locator module. */
   private requirements(root: string, bundleRoot: string | null): string {
     const candidates = bundleRoot
       ? [
@@ -193,6 +207,7 @@ export class PythonRuntimeLocator {
   }
 }
 
+/** Resolves the python runtime. */
 export function resolvePythonRuntime(options: PythonRuntimeLocatorOptions = {}): PythonRuntimeResolution {
   return new PythonRuntimeLocator(options).resolve();
 }

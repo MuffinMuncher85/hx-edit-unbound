@@ -27,6 +27,7 @@ interface LookModelParts {
   adoptName: string;
 }
 
+/** Builds the look model. */
 export function buildLookModel(ctx: FloorLookContext): Record<string, unknown> {
   const block = lookBlock(ctx);
   const mine = presetLook(ctx);
@@ -35,6 +36,7 @@ export function buildLookModel(ctx: FloorLookContext): Record<string, unknown> {
   return lookModelResult(ctx, block, mine, parts);
 }
 
+/** Implements the `lookModelParts` helper in the floor look model module. */
 function lookModelParts(ctx: FloorLookContext, block: Block | null, whole: string | null | false): LookModelParts {
   const say: Record<string, unknown>[] = [];
   const topActions: Record<string, unknown>[] = [];
@@ -59,6 +61,7 @@ function lookModelParts(ctx: FloorLookContext, block: Block | null, whole: strin
   return blockModelParts(ctx, block, say, topActions, foot, whole);
 }
 
+/** Implements the `presetModelParts` helper in the floor look model module. */
 function presetModelParts(
   ctx: FloorLookContext,
   say: Record<string, unknown>[],
@@ -70,6 +73,7 @@ function presetModelParts(
   return { say, topActions, foot, what: result.what, grid: result.grid, adoptName: result.adoptName };
 }
 
+/** Implements the `blockModelParts` helper in the floor look model module. */
 function blockModelParts(
   ctx: FloorLookContext,
   block: Block,
@@ -84,6 +88,7 @@ function blockModelParts(
   return { say, topActions, foot, what: result.what, grid: result.grid, adoptName: "" };
 }
 
+/** Returns the look model result. */
 function lookModelResult(
   ctx: FloorLookContext,
   block: Block | null,
@@ -114,6 +119,7 @@ function lookModelResult(
   };
 }
 
+/** Implements the `lookScene` helper in the floor look model module. */
 function lookScene(
   ctx: FloorLookContext,
   block: Block | null,
@@ -125,6 +131,7 @@ function lookScene(
   return (mine && usableScene(ctx, mine.scene)) || defaultSceneOf(ctx, "default");
 }
 
+/** Implements the `lookStagePicture` helper in the floor look model module. */
 function lookStagePicture(
   ctx: FloorLookContext,
   block: Block | null,
@@ -136,6 +143,7 @@ function lookStagePicture(
   return { urls: [], name: "" };
 }
 
+/** Implements the `lookCaptures` helper in the floor look model module. */
 function lookCaptures(ctx: FloorLookContext): Array<{ icon?: string; slot?: number; name?: string }> {
   const raw = ((ctx.deps.server.state?.captures as unknown[] | undefined) || []) as Array<{
     icon?: string;
@@ -145,6 +153,7 @@ function lookCaptures(ctx: FloorLookContext): Array<{ icon?: string; slot?: numb
   return raw.filter((capture) => capture.icon);
 }
 
+/** Implements the `lookStage` helper in the floor look model module. */
 function lookStage(
   ctx: FloorLookContext,
   block: Block | null,
@@ -162,6 +171,7 @@ function lookStage(
   };
 }
 
+/** Implements the `lookCapturePictures` helper in the floor look model module. */
 function lookCapturePictures(
   ctx: FloorLookContext,
   captures: Array<{ icon?: string; slot?: number; name?: string }>,

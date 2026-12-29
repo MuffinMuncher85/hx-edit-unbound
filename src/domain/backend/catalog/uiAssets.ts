@@ -9,10 +9,12 @@ export interface UiAssetCandidateOptions {
   moduleDir: string;
 }
 
+/** Checks whether the value is a windows path. */
 function isWindowsPath(path: string): boolean {
   return /^[A-Za-z]:[\\/]/.test(path) || (path.includes("\\") && !path.includes("/"));
 }
 
+/** Joins the path. */
 function joinPath(base: string, ...parts: string[]): string {
   const separator = isWindowsPath(base) ? "\\" : "/";
   let out = base;

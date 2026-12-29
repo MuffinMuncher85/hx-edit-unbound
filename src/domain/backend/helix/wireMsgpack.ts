@@ -14,25 +14,30 @@ class Reader {
   private readonly view: DataView;
   private offset: number;
 
+  /** Initializes the Reader instance and its dependencies. */
   constructor(bytes: Uint8Array, offset: number) {
     this.bytes = bytes;
     this.view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     this.offset = offset;
   }
 
+  /** Implements the `end` helper in the wire msgpack module. */
   end(): number {
     return this.offset;
   }
 
+  /** Implements the `need` helper in the wire msgpack module. */
   private need(count: number): void {
     if (this.offset + count > this.bytes.length) throw new Error("incomplete MessagePack data");
   }
 
+  /** Implements the `u8` helper in the wire msgpack module. */
   private u8(): number {
     this.need(1);
     return this.bytes[this.offset++]!;
   }
 
+  /** Implements the `u16` helper in the wire msgpack module. */
   private u16(): number {
     this.need(2);
     const value = this.view.getUint16(this.offset, false);
@@ -40,6 +45,7 @@ class Reader {
     return value;
   }
 
+  /** Implements the `u32` helper in the wire msgpack module. */
   private u32(): number {
     this.need(4);
     const value = this.view.getUint32(this.offset, false);
@@ -47,6 +53,7 @@ class Reader {
     return value;
   }
 
+  /** Reads the value. */
   readValue(): { value: unknown; isFloat: boolean } {
     const head = this.u8();
     if (head <= 0x7f) return { value: head, isFloat: false };
@@ -57,6 +64,7 @@ class Reader {
     return this.readTagged(head);
   }
 
+  /** Reads the tagged. */
   private readTagged(head: number): { value: unknown; isFloat: boolean } {
     if (head === 0xc0) return { value: null, isFloat: false };
     if (head === 0xc2) return { value: false, isFloat: false };
@@ -81,6 +89,7 @@ class Reader {
     return this.readBinary(head);
   }
 
+  /** Reads the binary. */
   private readBinary(head: number): { value: unknown; isFloat: boolean } {
     if (head === 0xc4) return { value: this.readBytes(this.u8()), isFloat: false };
     if (head === 0xc5) return { value: this.readBytes(this.u16()), isFloat: false };
@@ -88,6 +97,7 @@ class Reader {
     throw new Error("unsupported MessagePack type 0x" + head.toString(16));
   }
 
+  /** Reads the bytes. */
   private readBytes(length: number): Uint8Array {
     this.need(length);
     const value = this.bytes.slice(this.offset, this.offset + length);
@@ -95,10 +105,12 @@ class Reader {
     return value;
   }
 
+  /** Reads the string. */
   private readString(length: number): string {
     return textDecoder.decode(this.readBytes(length));
   }
 
+  /** Reads the array. */
   private readArray(count: number): unknown[] {
     const array: unknown[] = [];
     for (let index = 0; index < count; index++) {
@@ -109,6 +121,7 @@ class Reader {
     return array;
   }
 
+  /** Reads the map. */
   private readMap(count: number): WireMap {
     const map: WireMap = new Map();
     for (let index = 0; index < count; index++) {
@@ -120,6 +133,7 @@ class Reader {
     return map;
   }
 
+  /** Reads the float. */
   private readFloat(size: 4 | 8): number {
     this.need(size);
     const value = size === 4 ? this.view.getFloat32(this.offset, false) : this.view.getFloat64(this.offset, false);
@@ -127,6 +141,7 @@ class Reader {
     return value;
   }
 
+  /** Reads the signed. */
   private readSigned(size: 1 | 2 | 4): number {
     this.need(size);
     const value =
@@ -139,6 +154,7 @@ class Reader {
     return value;
   }
 
+  /** Reads the big int. */
   private readBigInt(signed: boolean): number {
     this.need(8);
     const value = signed
@@ -149,12 +165,14 @@ class Reader {
   }
 }
 
+/** Decodes the message pack at. */
 export function decodeMessagePackAt(bytes: Uint8Array, offset: number): { value: unknown; end: number } {
   const reader = new Reader(bytes, offset);
   const decoded = reader.readValue();
   return { value: decoded.value, end: reader.end() };
 }
 
+/** Decodes the message pack. */
 export function decodeMessagePack(bytes: Uint8Array): unknown {
   return decodeMessagePackAt(bytes, 0).value;
 }

@@ -4,10 +4,12 @@ import { make } from "./dom";
 import { chipView } from "./chip-view";
 import type { ChipLocal, FloorChipApi, FloorChipOptions, FloorSend, MadeElement } from "./types";
 
+/** Implements the `FloorChip` helper in the floor chip module. */
 export function FloorChip(send: FloorSend, options?: FloorChipOptions): FloorChipApi {
   const opts = options || {};
   const el = make("span", "fchip");
   const local: ChipLocal = { applyAsk: false };
+  /** Implements the `draw` helper in the floor chip module. */
   function draw(): void {
     const v = chipView(api.state, local);
     el.hidden = !v;
@@ -54,6 +56,7 @@ export function FloorChip(send: FloorSend, options?: FloorChipOptions): FloorChi
   const api: FloorChipApi = {
     el,
     state: null,
+    /** Implements the `set` operation. */
     set: (state) => {
       api.state = state || null;
       const key = state && state.chip ? state.chip.key : undefined;

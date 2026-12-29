@@ -20,6 +20,7 @@ interface VersionTarget {
   entry: CatalogEntry;
 }
 
+/** Resolves the version. */
 function resolveVersion(
   slots: LiveSlotService,
   identityValue: unknown,
@@ -32,11 +33,13 @@ function resolveVersion(
   return { identity, key, entry: slots.entry(identity) ?? {} };
 }
 
+/** Implements the `versionPlaces` helper in the live slot version actions module. */
 function versionPlaces(slots: LiveSlotService, target: VersionTarget): number[] {
   if (target.key === "original") return numberSlots(target.entry.irSlots);
   return slots.payloads.versionSlots(target.identity, target.key, slots.device.content);
 }
 
+/** Implements the `versionDefaultAction` helper in the live slot version actions module. */
 export function versionDefaultAction(
   slots: LiveSlotService,
   identityValue: unknown,
@@ -55,6 +58,7 @@ export function versionDefaultAction(
   return [...slots.libraryMessages(), ...slots.sessionStatus()];
 }
 
+/** Implements the `versionRemoveAction` helper in the live slot version actions module. */
 export function versionRemoveAction(
   slots: LiveSlotService,
   identityValue: unknown,
@@ -73,6 +77,7 @@ export function versionRemoveAction(
   return [...slots.libraryMessages(), ...slots.stateMessage(), ...slots.sessionStatus()];
 }
 
+/** Provides the React hook state and behavior for version action. */
 export async function useVersionAction(
   slots: LiveSlotService,
   identityValue: unknown,
@@ -92,6 +97,7 @@ export async function useVersionAction(
   return installVersion(slots, block, resolved, places, place);
 }
 
+/** Installs the version. */
 async function installVersion(
   slots: LiveSlotService,
   block: SessionBlock,
@@ -122,6 +128,7 @@ async function installVersion(
   return [...result, ...slots.stateMessage(), ...slots.libraryMessages(), ...slots.sessionStatus()];
 }
 
+/** Implements the `floorRemoveAction` helper in the live slot version actions module. */
 export function floorRemoveAction(slots: LiveSlotService, identityValue: unknown, keyValue: unknown): ServerMessage[] {
   const resolved = resolveVersion(slots, identityValue, keyValue);
   if ("messages" in resolved) return resolved.messages;

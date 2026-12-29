@@ -19,6 +19,7 @@ interface SlotFactContext {
   all: LibraryRow[];
 }
 
+/** Implements the `decorateSlotRow` helper in the library slot facts module. */
 function decorateSlotRow(row: LibrarySlotFact, context: SlotFactContext): void {
   row.users = workbenchSlotUsers(context.usage, row.slot, context.loaded);
   row.here = context.here.has(row.slot);
@@ -39,6 +40,7 @@ function decorateSlotRow(row: LibrarySlotFact, context: SlotFactContext): void {
   row.version = version ? String(version.version) : row.libRow ? "original" : null;
 }
 
+/** Builds the slot facts. */
 export function buildSlotFacts(
   state: ServerSnapshot["state"],
   usage: unknown,

@@ -21,6 +21,7 @@ export interface WorkbenchEventDeps {
   blockFacts: BlockFactsService;
 }
 
+/** Starts the workbench timers. */
 export function startWorkbenchTimers(deps: WorkbenchEventDeps): void {
   const { server, host, ask, presetService } = deps;
   setInterval(() => {
@@ -32,6 +33,7 @@ export function startWorkbenchTimers(deps: WorkbenchEventDeps): void {
   setInterval(() => presetService.holdSave(), 250);
 }
 
+/** Binds the menu actions. */
 function bindMenuActions(deps: WorkbenchEventDeps): void {
   const { host, dispatch, ask, presetService } = deps;
   if (!host || typeof host.onMenuAction !== "function") return;
@@ -44,6 +46,7 @@ function bindMenuActions(deps: WorkbenchEventDeps): void {
   });
 }
 
+/** Binds the pointer dismiss. */
 function bindPointerDismiss(deps: WorkbenchEventDeps): void {
   const { presetService, layoutService } = deps;
   addEventListener("pointerdown", (e: PointerEvent) => {
@@ -53,6 +56,7 @@ function bindPointerDismiss(deps: WorkbenchEventDeps): void {
   });
 }
 
+/** Handles the remove key. */
 function handleRemoveKey(e: KeyboardEvent, deps: WorkbenchEventDeps): boolean {
   const { server, inspectorService, blockFacts } = deps;
   const target = e.target as Element | null;
@@ -66,6 +70,7 @@ function handleRemoveKey(e: KeyboardEvent, deps: WorkbenchEventDeps): boolean {
   return true;
 }
 
+/** Handles the rename key. */
 function handleRenameKey(e: KeyboardEvent, deps: WorkbenchEventDeps): boolean {
   const target = e.target as Element | null;
   if (e.key !== "F2" || !deps.server.visible || target?.closest("input, textarea")) return false;
@@ -108,6 +113,7 @@ function handleSaveKey(e: KeyboardEvent, deps: WorkbenchEventDeps): boolean {
   return true;
 }
 
+/** Handles the escape key. */
 function handleEscapeKey(e: KeyboardEvent, deps: WorkbenchEventDeps): void {
   if (e.key !== "Escape" || !deps.server.visible) return;
   const { presetService, layoutService, inspectorService } = deps;
@@ -126,6 +132,7 @@ function handleEscapeKey(e: KeyboardEvent, deps: WorkbenchEventDeps): void {
   if (layoutService.view.full || layoutService.view.half) layoutService.setView("escape");
 }
 
+/** Binds the workbench events. */
 export function bindWorkbenchEvents(deps: WorkbenchEventDeps): void {
   bindMenuActions(deps);
   bindPointerDismiss(deps);
@@ -138,6 +145,7 @@ export function bindWorkbenchEvents(deps: WorkbenchEventDeps): void {
   });
 }
 
+/** Binds the board resize. */
 export function bindBoardResize(deps: WorkbenchEventDeps): void {
   const { server, chainService, layoutService } = deps;
   let resizing = 0;

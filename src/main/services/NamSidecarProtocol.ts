@@ -36,6 +36,7 @@ export interface NamPingResult {
 export class NamSidecarError extends Error {
   readonly code: string;
 
+  /** Initializes the NamSidecarError instance and its dependencies. */
   constructor(code: string, message: string) {
     super(message);
     this.name = "NamSidecarError";
@@ -46,8 +47,10 @@ export class NamSidecarError extends Error {
 export class LineReader {
   private buffer = "";
 
+  /** Initializes the LineReader instance and its dependencies. */
   constructor(private readonly onLine: (line: string) => void) {}
 
+  /** Implements the `push` helper in the NAM sidecar protocol module. */
   push(chunk: Buffer): void {
     this.buffer += chunk.toString("utf8");
     let cut = this.buffer.indexOf("\n");
@@ -59,6 +62,7 @@ export class LineReader {
     }
   }
 
+  /** Implements the `flush` helper in the NAM sidecar protocol module. */
   flush(): void {
     const line = this.buffer.replace(/\r$/, "");
     this.buffer = "";
@@ -66,23 +70,28 @@ export class LineReader {
   }
 }
 
+/** Checks whether the value is a record. */
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** Returns the message text. */
 export function messageText(value: unknown, fallback: string): string {
   return typeof value === "string" && value ? value : fallback;
 }
 
+/** Implements the `defaultScript` helper in the NAM sidecar protocol module. */
 export function defaultScript(): string {
   const root = typeof __dirname === "string" ? resolve(__dirname, "../../..") : process.cwd();
   return resolve(root, "sidecar", "nam", "server.py");
 }
 
+/** Implements the `delay` helper in the NAM sidecar protocol module. */
 export function delay(ms: number): Promise<void> {
   return new Promise((resolveDelay) => setTimeout(resolveDelay, ms));
 }
 
+/** Implements the `describe` operation. */
 export function describe(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }

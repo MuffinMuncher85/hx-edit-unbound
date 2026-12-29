@@ -21,6 +21,7 @@ interface Reply {
   body: Uint8Array;
 }
 
+/** Implements the `requestFrame` helper in the channel module. */
 function requestFrame(svc: number, payloadLength: number): Uint8Array {
   return concatBytes(uint16Le(1), uint16Le(svc), uint32Le(payloadLength));
 }
@@ -29,6 +30,7 @@ export class Channel {
   readonly stream: Stream;
   sequence = 0;
 
+  /** Initializes the Channel instance and its dependencies. */
   constructor(
     private readonly port: Port,
     local: number,
@@ -46,10 +48,12 @@ export class Channel {
     }
   }
 
+  /** Implements the `streams` helper in the channel module. */
   private streams(): Stream[] {
     return this.port.streams;
   }
 
+  /** Implements the `open` operation. */
   private open(local: number, remote: number): Stream {
     for (let attempt = 0; attempt < 4; attempt++) {
       const stream = this.tryOpen(local, remote, attempt);
@@ -58,6 +62,7 @@ export class Channel {
     throw new FloorUsbError("the service stream did not open");
   }
 
+  /** Implements the `tryOpen` helper in the channel module. */
   private tryOpen(local: number, remote: number, attempt: number): Stream | null {
     try {
       const stream = new Stream(this.port, local, remote, true);
@@ -69,6 +74,7 @@ export class Channel {
     }
   }
 
+  /** Implements the `write` operation. */
   write(data: Uint8Array, timeout = this.timeout): void {
     const limit = (this.stream.peerMtu || 512) - 16;
     for (let at = 0; at < data.length; at += limit) {
@@ -76,6 +82,7 @@ export class Channel {
     }
   }
 
+  /** Reads the message. */
   private readMessage(timeout: number): Reply {
     const header = this.stream.read(8, timeout);
     const source = header[0]! | (header[1]! << 8);
@@ -93,6 +100,7 @@ export class Channel {
     return { source, svc, body: concatBytes(...chunks) };
   }
 
+  /** Implements the `request` helper in the channel module. */
   request(command: number, params: UsbValue = null, options: RequestOptions = {}): UsbValue | Pending {
     const timeout = options.timeout ?? this.timeout;
     this.sequence = (this.sequence + 1) & 0xffff;
@@ -116,12 +124,14 @@ export class Channel {
     return mapGet(reply, K_RESULT) ?? null;
   }
 
+  /** Implements the `reply` helper in the channel module. */
   private reply(reply: Reply, command: number): UsbMap {
     const decoded = decodeUsbMessagePack(reply.body);
     if (!isUsbMap(decoded)) throw new ProtocolError(commandHex(command) + ": reply is not a map");
     return decoded;
   }
 
+  /** Waits the for reply. */
   private waitForReply(timeout: number, pendingWait: number): Reply | null {
     const end = Date.now() / 1000 + pendingWait;
     while (Date.now() / 1000 < end && this.stream.rx.length < 8) {
@@ -131,6 +141,7 @@ export class Channel {
     return this.readMessage(timeout);
   }
 
+  /** Implements the `refusal` helper in the channel module. */
   private refusal(command: number, reply: UsbMap): FloorUsbError {
     const result = mapGet(reply, K_RESULT);
     const error = isUsbMap(result) ? mapGet(result, K_ERR) : null;
@@ -138,6 +149,7 @@ export class Channel {
     return new FloorUsbError(commandHex(command) + " refused: status " + String(status) + ", error " + String(error));
   }
 
+  /** Implements the `drain` helper in the channel module. */
   drain(seconds: number): UsbValue[] {
     const got: UsbValue[] = [];
     const end = Date.now() / 1000 + seconds;
@@ -156,10 +168,12 @@ export class Channel {
     return got;
   }
 
+  /** Implements the `idle` helper in the channel module. */
   idle(seconds: number): void {
     this.stream.sleep(seconds);
   }
 
+  /** Implements the `close` operation. */
   close(): void {
     const index = this.port.streams.indexOf(this.stream);
     if (index >= 0) this.port.streams.splice(index, 1);
@@ -172,14 +186,17 @@ export class Channel {
   }
 }
 
+/** Implements the `commandHex` helper in the channel module. */
 function commandHex(command: number): string {
   return "command 0x" + command.toString(16).padStart(2, "0");
 }
 
+/** Describes the bytes. */
 function describeBytes(bytes: Uint8Array): string {
   return "0x" + Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
+/** Checks whether the value is a retryable. */
 function isRetryable(error: unknown, attempt: number): boolean {
   return error instanceof ProtocolError && attempt < 3;
 }

@@ -39,6 +39,7 @@ export interface HttpToneClientOptions {
   select: ToneClient["select"];
 }
 
+/** Parses the JSON. */
 function parseJson(data: Uint8Array): unknown {
   try {
     return JSON.parse(new TextDecoder("utf-8").decode(data)) as unknown;
@@ -47,20 +48,24 @@ function parseJson(data: Uint8Array): unknown {
   }
 }
 
+/** Reads the JSON. */
 async function readJson(fetchImpl: ToneFetch, url: string, token: string): Promise<unknown> {
   return parseJson(await readToneUrl(fetchImpl, url, { token }));
 }
 
+/** Checks whether the value is a a2 entry. */
 function isA2Entry(model: unknown): boolean {
   if (!isRecord(model)) return false;
   const version = model["architecture_version"];
   return version === 2 || version === "2";
 }
 
+/** Implements the `pageModels` helper in the client module. */
 function pageModels(fetchImpl: ToneFetch, toneId: number, token: string, page: number): Promise<unknown> {
   return readJson(fetchImpl, `${API}/models?${modelsQuery(toneId, page)}`, token);
 }
 
+/** Implements the `modelPage` helper in the client module. */
 function modelPage(batch: unknown): { models: unknown[]; totalPages: number } {
   if (!isRecord(batch) || !Array.isArray(batch["data"])) {
     throw new ToneError("TONE3000 returned an invalid model list.");
@@ -72,6 +77,7 @@ function modelPage(batch: unknown): { models: unknown[]; totalPages: number } {
   return { models: batch["data"].filter(isA2Entry), totalPages: total };
 }
 
+/** Implements the `fetchToneModels` helper in the client module. */
 async function fetchToneModels(fetchImpl: ToneFetch, toneId: number, token: string): Promise<unknown[]> {
   const models: unknown[] = [];
   for (let page = 1; page <= 10; page += 1) {
@@ -106,7 +112,9 @@ export function createToneClient(options: HttpToneClientOptions): ToneClient {
   const { fetch: fetchImpl, select } = options;
   return {
     select,
+    /** Returns the tone. */
     getTone: (toneId, token) => fetchTone(fetchImpl, toneId, token),
+    /** Implements the `download` helper in the client module. */
     download: (url, token) => readToneUrl(fetchImpl, url, { token }),
   };
 }

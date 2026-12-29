@@ -21,6 +21,7 @@ export function liveHlxSources(readText: (name: string) => string | undefined): 
   return sources;
 }
 
+/** Implements the `decoded` helper in the live resources module. */
 function decoded(bytes: Uint8Array): string {
   return decoder.decode(bytes).split("\0")[0] ?? "";
 }
@@ -33,6 +34,7 @@ export function textKeys(value: unknown): unknown {
   return value;
 }
 
+/** Implements the `textKeyMap` helper in the live resources module. */
 function textKeyMap(value: Map<unknown, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [key, item] of value) {
@@ -70,6 +72,7 @@ export function symbolTable(entries: readonly SymbolEntry[], identity?: unknown)
   return table;
 }
 
+/** Implements the `declaredModels` helper in the live resources module. */
 function declaredModels(identity: unknown): Set<number> {
   const declared = new Set<number>();
   const normalized = textKeys(identity);
@@ -81,6 +84,7 @@ function declaredModels(identity: unknown): Set<number> {
   return declared;
 }
 
+/** Implements the `defaultParam` helper in the live resources module. */
 function defaultParam(value: unknown): ParamValue {
   if (typeof value === "number" || typeof value === "string" || typeof value === "boolean" || value === null) {
     return value;
@@ -99,11 +103,13 @@ export function modelDefaults(definitions: unknown): ModelDefaults {
   return out;
 }
 
+/** Implements the `modelSymbol` helper in the live resources module. */
 function modelSymbol(model: unknown): string {
   if (!isRecord(model) || typeof model.symbolicID !== "string") return "";
   return model.symbolicID;
 }
 
+/** Implements the `modelParams` helper in the live resources module. */
 function modelParams(model: Record<string, unknown>): Record<string, ParamValue> {
   const params: Record<string, ParamValue> = {};
   if (!Array.isArray(model.params)) return params;

@@ -1,3 +1,5 @@
+// Renders the selected block's summary card with picture, model, bypass, and replace actions.
+
 import { BlockPicture, POWER, SWAP, TRASH } from "../picker/ModelCapturePicker";
 import type { WorkbenchActions } from "../../WorkbenchFacade";
 import type { InspectorAsk, InspectorBlockView, InspectorPickerModel } from "../../models";
@@ -9,6 +11,7 @@ interface BlockCardProps {
   pickerModel?: InspectorPickerModel | null;
 }
 
+/** Implements the `BlockCard` helper in the block card module. */
 export default function BlockCard({ view, actions, ask, pickerModel = null }: BlockCardProps) {
   if (!view) return null;
   const block = view.block;

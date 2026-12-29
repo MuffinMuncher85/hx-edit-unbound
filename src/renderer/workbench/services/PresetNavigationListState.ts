@@ -40,6 +40,7 @@ export interface PresetGridQuery {
   hideBlank: boolean;
 }
 
+/** Returns the preset list state. */
 export function presetListState(deps: PresetNavigationDeps, source: PresetViewDeps): PresetListState {
   const state = deps.server.state;
   const lookAt = source.getLookAt();
@@ -54,6 +55,7 @@ export function presetListState(deps: PresetNavigationDeps, source: PresetViewDe
   return { state, lookAt, word, lists, shown, read, names, at, top, setlistOf };
 }
 
+/** Implements the `presetGridInput` helper in the preset navigation list state module. */
 export function presetGridInput(
   deps: PresetNavigationDeps,
   source: PresetViewDeps,
@@ -78,13 +80,20 @@ export function presetGridInput(
     hideBlank: query.hideBlank,
     unsaved: unsavedOf(state, list.word, source.getSavedMark()),
     dsp: deps.server.dsp,
+    /** Checks whether the value is a pinned. */
     isPinned: (number, owner) => source.isPinned(number, owner),
+    /** Returns the setlist name. */
     setlistName: (index) => setlistNameOf(state, index),
     lookingAt: lookAt,
+    /** Implements the `pendingRow` helper in the preset navigation list state module. */
     pendingRow: (index, names) => pendingRowOf(index, names, state, lookAt, pending),
+    /** Returns the preset shown name. */
     presetShownName: () => presetShownNameOf(state, pending),
+    /** Implements the `pendingHere` helper in the preset navigation list state module. */
     pendingHere: () => !!pending,
+    /** Implements the `changedHere` helper in the preset navigation list state module. */
     changedHere: () => changedHereOf(state, list.word, source.getSavedMark(), source.getPendingName()),
+    /** Implements the `toneTarget` helper in the preset navigation list state module. */
     toneTarget: () => deps.toneService.toneTarget(),
   };
 }

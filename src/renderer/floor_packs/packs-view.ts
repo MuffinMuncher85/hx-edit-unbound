@@ -29,12 +29,15 @@ export function packsView(s?: FloorState | null, local?: ArtLocal | null): Packs
   const choice = s.choice || "helix-3d",
     want = choice === "real-named" ? "named" : choice === "real-plain" ? "plain" : null;
   const sends: SendsState = s.sends || {};
+  /** Implements the `row` helper in the packs view module. */
   function row(id: string): PackRow {
     return rows.find((r) => r.id === id) || { id: "" };
   }
+  /** Implements the `pcRow` helper in the packs view module. */
   function pcRow(id: string): PcPack {
     return row(id).pc || {};
   }
+  /** Implements the `floorRow` helper in the packs view module. */
   function floorRow(id: string): FloorPack {
     return row(id).floor || {};
   }
@@ -51,6 +54,7 @@ export function packsView(s?: FloorState | null, local?: ArtLocal | null): Packs
     sub: capReady ? sendTime(sends.minutes) : "Download Gear art for captures first",
     disabled: !canSend || !capReady,
   };
+  /** Implements the `what` helper in the packs view module. */
   function what(): string {
     const o = sends.overlay,
       parts = [o ? GEAR[o.variant || ""] + (o.count ? " (" + o.count + " pictures)" : "") : "3D renders"];
@@ -58,6 +62,7 @@ export function packsView(s?: FloorState | null, local?: ArtLocal | null): Packs
     if (sends.scenes) parts.push(plural(sends.scenes, "scene"));
     return list(parts);
   }
+  /** Implements the `missing` helper in the packs view module. */
   function missing(): string[] {
     const bits: string[] = [];
     if (h.set)

@@ -28,6 +28,7 @@ export interface LiveSlotPayloadsOptions {
   trace?: (message: string) => void;
 }
 
+/** Returns the error text. */
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -38,6 +39,7 @@ export class LiveSlotPayloads {
   private readonly converter?: NamConverterPort;
   private readonly trace?: (message: string) => void;
 
+  /** Initializes the LiveSlotPayloads instance and its dependencies. */
   constructor(options: LiveSlotPayloadsOptions) {
     this.repository = options.repository;
     this.converter = options.converter;
@@ -45,6 +47,7 @@ export class LiveSlotPayloads {
     this.cacheFolder = options.cacheFolder ?? join(dirname(options.repository.folder), "workbench", "payloads");
   }
 
+  /** Implements the `quickIndex` helper in the live slot payloads module. */
   quickIndex(): void {
     let entries: Record<string, CatalogEntry>;
     try {
@@ -61,6 +64,7 @@ export class LiveSlotPayloads {
     }
   }
 
+  /** Implements the `indexEntry` helper in the live slot payloads module. */
   private indexEntry(identity: string, entry: CatalogEntry): void {
     if (entry.format === ".wav") {
       const source = this.repository.sourcePath(identity, entry);
@@ -73,6 +77,7 @@ export class LiveSlotPayloads {
     this.repository.registerPayloadId(identity, inspectPayload(readFileSync(cached)).contentId);
   }
 
+  /** Implements the `nameFor` helper in the live slot payloads module. */
   nameFor(identity: string, key?: string): string {
     const entries = this.repository.entries();
     const entry = entries[identity];
@@ -84,6 +89,7 @@ export class LiveSlotPayloads {
     return names[identity] || (typeof entry.irName === "string" ? entry.irName : "") || String(entry.name || "Capture");
   }
 
+  /** Implements the `payloadFor` helper in the live slot payloads module. */
   async payloadFor(identity: string, key?: string): Promise<SlotPayload> {
     const chosen = key === undefined || key === "" ? "original" : key;
     if (chosen !== "original" && !isVersionKey(chosen)) throw new SlotError("Unknown capture version.");
@@ -93,6 +99,7 @@ export class LiveSlotPayloads {
     return this.versionPayload(identity, entry, chosen);
   }
 
+  /** Implements the `originalPayload` helper in the live slot payloads module. */
   private async originalPayload(identity: string, entry: CatalogEntry): Promise<SlotPayload> {
     const cache = join(this.cacheFolder, `${identity}.wav`);
     const wav = existsSync(cache) ? readFileSync(cache) : await this.sourceWav(identity, entry, cache);
@@ -101,6 +108,7 @@ export class LiveSlotPayloads {
     return { name: this.nameFor(identity), samples: samplesFromWav(wav), contentId: found.contentId };
   }
 
+  /** Implements the `sourceWav` helper in the live slot payloads module. */
   private async sourceWav(identity: string, entry: CatalogEntry, cache: string): Promise<Uint8Array> {
     const source = this.repository.sourcePath(identity, entry);
     if (!existsSync(source.path)) throw new SlotError("The capture file is missing from the NAM library.");
@@ -108,6 +116,7 @@ export class LiveSlotPayloads {
     return this.convertToCache(source.path, cache);
   }
 
+  /** Implements the `versionPayload` helper in the live slot payloads module. */
   private async versionPayload(identity: string, entry: CatalogEntry, key: string): Promise<SlotPayload> {
     const sourcePath = this.repository.versionPath(identity, key);
     if (!existsSync(sourcePath)) throw new SlotError("That version has not been made yet.");
@@ -120,12 +129,14 @@ export class LiveSlotPayloads {
     return { name, samples: samplesFromWav(wav), contentId: found.contentId };
   }
 
+  /** Implements the `versionWav` helper in the live slot payloads module. */
   private async versionWav(identity: string, key: string, sourcePath: string): Promise<Uint8Array> {
     const cache = join(this.cacheFolder, `${identity}.${key}.wav`);
     if (existsSync(cache)) return readFileSync(cache);
     return this.convertToCache(sourcePath, cache);
   }
 
+  /** Converts the to cache. */
   private async convertToCache(sourcePath: string, cache: string): Promise<Uint8Array> {
     if (!this.converter || !this.converter.available()) {
       throw new SlotError(
@@ -140,6 +151,7 @@ export class LiveSlotPayloads {
     return wav;
   }
 
+  /** Registers the version payload. */
   private registerVersionPayload(identity: string, key: string, kind: string, payload: string): void {
     try {
       if (kind !== "nam") throw new Error("Converted version is not a NAM payload");
@@ -152,6 +164,7 @@ export class LiveSlotPayloads {
     }
   }
 
+  /** Implements the `versionContentId` helper in the live slot payloads module. */
   versionContentId(identity: string, key: string): string | null {
     if (!isVersionKey(key)) return null;
     if (VERSIONS[key].extension === ".wav") return this.installedVersionContent(identity, key);
@@ -164,6 +177,7 @@ export class LiveSlotPayloads {
     return isCaptureIdentity(version.payload) ? version.payload : null;
   }
 
+  /** Implements the `installedVersionContent` helper in the live slot payloads module. */
   private installedVersionContent(identity: string, key: string): string | null {
     try {
       const path = this.repository.versionPath(identity, key);
@@ -174,6 +188,7 @@ export class LiveSlotPayloads {
     }
   }
 
+  /** Implements the `versionSlots` helper in the live slot payloads module. */
   versionSlots(identity: string, key: string, content: ReadonlyMap<number, string>): number[] {
     const wanted = this.versionContentId(identity, key);
     if (!wanted) return [];

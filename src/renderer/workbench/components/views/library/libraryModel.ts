@@ -43,23 +43,30 @@ export const VERSION_INFO: Record<string, LibraryVersionInfo> = {
 };
 export const DOWNLOAD = "about 300 MB";
 
+/** Implements the `dateOf` helper in the library model module. */
 export const dateOf = (when?: string | null): string => {
   const date = new Date(String(when) + "T12:00:00");
   return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString(undefined, { day: "numeric", month: "short" });
 };
+/** Handles the floor event. */
 export const onFloor = (row: { irSlots?: number[] }): boolean => (row.irSlots || []).length > 0;
+/** Creates a value from words. */
 export const fromWords = (row: { source?: string }): string => {
   const source = String(row.source || "");
   if (/^https:\/\/(www\.)?tone3000\.com\//.test(source)) return "tone3000";
   return source === "file" ? "file" : source ? "other" : "";
 };
+/** Implements the `number3` helper in the library model module. */
 export const number3 = (value: unknown): string => String(value).padStart(3, "0");
+/** Implements the `unitShare` helper in the library model module. */
 export const unitShare = (units: number): number => Math.round((units / 75) * 100);
 
+/** Implements the `versionInfo` helper in the library model module. */
 export function versionInfo(key: string | null | undefined): LibraryVersionInfo | undefined {
   return key ? VERSION_INFO[key] : undefined;
 }
 
+/** Implements the `pictureUrls` helper in the library model module. */
 export function pictureUrls(library: LibraryLibrary, catalog: LibraryCatalog, icon?: string | null): string[] {
   if (!icon) return [];
   const picture = library.pictures?.[icon];
@@ -69,10 +76,12 @@ export function pictureUrls(library: LibraryLibrary, catalog: LibraryCatalog, ic
   );
 }
 
+/** Loads the or. */
 export function loadOr(value: number | undefined, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
 
+/** Implements the `versionNotYet` helper in the library model module. */
 export function versionNotYet(fs: LibraryFloorStatus, key: string): string {
   if (key === "pedal" && !fs.pedal_block) return "Needs the pedal firmware";
   if (key === "light16" && fs.lite16_block !== true) return "Needs a firmware that skips layers";
@@ -80,11 +89,13 @@ export function versionNotYet(fs: LibraryFloorStatus, key: string): string {
   return "";
 }
 
+/** Implements the `versionShare` helper in the library model module. */
 export function versionShare(fs: LibraryFloorStatus, key: string): string {
   const namLoad = loadOr(fs.nam_load, 36);
   const pedalLoad = loadOr(fs.pedal_load, 7.5);
   const lite16Load = loadOr(fs.lite16_load, 27.5);
   const lite14Load = loadOr(fs.lite14_load, 25.5);
+  /** Implements the `share1` helper in the library model module. */
   const share1 = (units: number): string => unitShare(units) + "% of a DSP";
   if (key === "light14") {
     return fs.lite14_block === true
@@ -98,6 +109,7 @@ export function versionShare(fs: LibraryFloorStatus, key: string): string {
     : "~" + unitShare((namLoad * 29) / 36) + "% after a firmware update";
 }
 
+/** Implements the `versionVerdict` helper in the library model module. */
 export function versionVerdict(key: string, version?: LibraryVersion): string {
   if (key === "original") return "as it came";
   if (version?.quality === "same") return "sounds the same";
@@ -105,16 +117,19 @@ export function versionVerdict(key: string, version?: LibraryVersion): string {
   return "not compared";
 }
 
+/** Implements the `loadedPresetOf` helper in the library model module. */
 export function loadedPresetOf(state: LibraryStateView | null | undefined): { setlist: number; number: number } | null {
   return state && state.preset ? { setlist: state.preset.setlist, number: state.preset.number } : null;
 }
 
+/** Implements the `blockSlotsOf` helper in the library model module. */
 export function blockSlotsOf(state: LibraryStateView | null | undefined): number[] {
   return ((state && state.blocks) || [])
     .map((block) => block.slot)
     .filter((slot): slot is number => Number.isInteger(slot));
 }
 
+/** Implements the `versionPlace` helper in the library model module. */
 export function versionPlace(
   row: LibraryCaptureRow,
   key: string,
@@ -130,6 +145,7 @@ export function versionPlace(
   );
 }
 
+/** Builds the library slot rows. */
 export function buildLibrarySlotRows(
   state: LibraryStateView,
   catalog: LibraryCatalog,
@@ -173,6 +189,7 @@ export function buildLibrarySlotRows(
   });
 }
 
+/** Implements the `slotCounting` helper in the library model module. */
 export function slotCounting(state: LibraryStateView): { captures: number; irs: number; used: number } {
   const slotCount = workbenchSlotCount(state.captures, state.irs, state.otherCaptures);
   return {
@@ -182,8 +199,10 @@ export function slotCounting(state: LibraryStateView): { captures: number; irs: 
   };
 }
 
+/** Implements the `lightWords` helper in the library model module. */
 export function lightWords(light: LibraryLightStatus | null | undefined): string {
   if (!light) return "";
+  /** Implements the `pct` helper in the library model module. */
   const pct = (value?: number | null): string =>
     typeof value === "number" && Number.isFinite(value) ? (100 * value).toFixed(2) + "%" : "";
   if (light.running) {
@@ -205,6 +224,7 @@ export function lightWords(light: LibraryLightStatus | null | undefined): string
   return "";
 }
 
+/** Deletes the capture message. */
 export function deleteCaptureMessage(row: LibraryCaptureRow): string {
   return (
     "Delete “" +

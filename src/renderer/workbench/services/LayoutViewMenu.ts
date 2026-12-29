@@ -5,6 +5,7 @@ import { LAYOUT_NAMES } from "./LayoutViewAssets";
 import type { LayoutViewDeps } from "./LayoutViewTypes";
 import { modeWord } from "./LayoutViewWords";
 
+/** Builds the app menu. */
 export function buildAppMenu(
   deps: LayoutViewDeps,
   layout: string,

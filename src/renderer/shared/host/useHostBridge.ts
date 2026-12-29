@@ -19,6 +19,7 @@ export interface HostBridge {
 
 const HostBridgeContext = createContext<HostBridge | null>(null);
 
+/** Creates the host bridge. */
 export function createHostBridge(
   host: WorkbenchApi | null | undefined = typeof window !== "undefined" ? window.hxApi || window.hxWebview : null,
 ): HostBridge {
@@ -27,10 +28,12 @@ export function createHostBridge(
   let listener: ((event: HostMessageEvent) => void) | null = null;
   const queue: ServerMessage[] = [];
 
+  /** Implements the `deliver` helper in the use host bridge module. */
   const deliver = (message: ServerMessage): void => {
     if (typeof receiver === "function") receiver(message);
     else queue.push(message);
   };
+  /** Sets the receiver. */
   const setReceiver = (next: ((message: ServerMessage) => void) | null): (() => void) => {
     receiver = typeof next === "function" ? next : null;
     if (receiver) {
@@ -41,27 +44,32 @@ export function createHostBridge(
       if (receiver === next) receiver = null;
     };
   };
+  /** Implements the `ask` helper in the use host bridge module. */
   const ask = (name: string, value?: unknown): void => {
     if (host && typeof host.postMessage === "function") {
       host.postMessage(JSON.stringify({ name, value: value ?? null }));
     }
   };
+  /** Implements the `liveStatus` helper in the use host bridge module. */
   const liveStatus = (): Promise<LiveStatus> => {
     if (!host || typeof host.liveStatus !== "function")
       return Promise.reject(new Error("The live status is not available."));
     return host.liveStatus();
   };
+  /** Implements the `reloadBoot` helper in the use host bridge module. */
   const reloadBoot = (): Promise<ServerMessage[]> => {
     if (!host || typeof host.reloadBoot !== "function")
       return Promise.reject(new Error("The boot state is not available."));
     return host.reloadBoot();
   };
+  /** Implements the `connect` operation. */
   const connect = (): void => {
     if (connected || !host || typeof host.addEventListener !== "function") return;
     connected = true;
     listener = (event) => deliver(event && event.data !== undefined ? event.data : (event as unknown as ServerMessage));
     host.addEventListener("message", listener);
   };
+  /** Implements the `disconnect` helper in the use host bridge module. */
   const disconnect = (): void => {
     if (!connected) return;
     connected = false;
@@ -73,6 +81,7 @@ export function createHostBridge(
   return { ask, deliver, liveStatus, reloadBoot, setReceiver, connect, disconnect };
 }
 
+/** Implements the `HostBridgeProvider` helper in the use host bridge module. */
 export function HostBridgeProvider({ bridge, children }: { bridge?: HostBridge | null; children?: ReactNode }) {
   const [fallback] = useState<HostBridge>(() => bridge || createHostBridge());
   const value = bridge || fallback;
@@ -85,6 +94,7 @@ export function HostBridgeProvider({ bridge, children }: { bridge?: HostBridge |
   return createElement(HostBridgeContext.Provider, { value }, children);
 }
 
+/** Provides the React hook state and behavior for host bridge. */
 export function useHostBridge(): HostBridge {
   const bridge = useContext(HostBridgeContext);
   if (!bridge) throw new Error("useHostBridge must be used inside HostBridgeProvider");

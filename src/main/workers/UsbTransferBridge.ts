@@ -20,6 +20,7 @@ interface TransferRequest {
   timeoutMs?: number;
 }
 
+/** Returns the default transfer worker path. */
 function defaultTransferWorkerPath(): string {
   return join(__dirname, "usb-transfer.worker.js");
 }
@@ -30,20 +31,25 @@ export class UsbTransferBridge implements UsbLinkLike {
   private linkProduct: number | undefined;
   private lastError: string | null = null;
 
+  /** Initializes the UsbTransferBridge instance and its dependencies. */
   constructor(private readonly workerPath = defaultTransferWorkerPath()) {}
 
+  /** Returns the mtu value. */
   get mtu(): number {
     return this.linkMtu;
   }
 
+  /** Returns the product value. */
   get product(): number | undefined {
     return this.linkProduct;
   }
 
+  /** Handles the worker error. */
   private handleWorkerError(error: Error): void {
     this.lastError = error.message;
   }
 
+  /** Starts the worker. */
   private startWorker(): Worker {
     const worker = new Worker(this.workerPath);
     worker.on("error", (error: Error) => this.handleWorkerError(error));
@@ -54,6 +60,7 @@ export class UsbTransferBridge implements UsbLinkLike {
     return worker;
   }
 
+  /** Implements the `connect` operation. */
   connect(): void {
     if (this.worker !== null) return;
     const worker = this.startWorker();
@@ -78,6 +85,7 @@ export class UsbTransferBridge implements UsbLinkLike {
     this.linkProduct = view.getUint32(4, true);
   }
 
+  /** Implements the `read` operation. */
   read(timeoutMs = 100): Uint8Array {
     if (this.worker === null) throw new ProtocolError("the USB link is not open");
     const transfer = createSharedTransfer(this.linkMtu);
@@ -89,6 +97,7 @@ export class UsbTransferBridge implements UsbLinkLike {
     return result.timedOut ? new Uint8Array(0) : result.data;
   }
 
+  /** Implements the `write` operation. */
   write(data: Uint8Array): void {
     if (this.worker === null) throw new ProtocolError("the USB link is not open");
     const transfer = createSharedTransfer(data.length);
@@ -104,11 +113,13 @@ export class UsbTransferBridge implements UsbLinkLike {
     if (!result.ok) throw new ProtocolError(this.writeFailure(result.error));
   }
 
+  /** Implements the `purge` helper in the USB transfer bridge module. */
   purge(seconds = 1.0): void {
     const end = Date.now() + seconds * 1000;
     while (Date.now() < end) this.read(50);
   }
 
+  /** Implements the `close` operation. */
   close(): void {
     const worker = this.worker;
     if (worker === null) return;
@@ -118,6 +129,7 @@ export class UsbTransferBridge implements UsbLinkLike {
     this.abortWorker();
   }
 
+  /** Implements the `abortWorker` helper in the USB transfer bridge module. */
   private abortWorker(): void {
     const worker = this.worker;
     this.worker = null;
@@ -125,10 +137,12 @@ export class UsbTransferBridge implements UsbLinkLike {
     if (worker !== null) void worker.terminate();
   }
 
+  /** Reads the failure. */
   private readFailure(reason: string): string {
     return "the USB read failed: " + (this.lastError ?? reason);
   }
 
+  /** Writes the failure. */
   private writeFailure(reason: string): string {
     return "the USB write failed: " + (this.lastError ?? reason);
   }

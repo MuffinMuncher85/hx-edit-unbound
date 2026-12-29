@@ -39,10 +39,12 @@ export interface DemoApiOptions {
 
 class BodyError extends Error {}
 
+/** Implements the `notice` helper in the demo API service module. */
 function notice(text: string): ServerMessage[] {
   return [{ type: "notice", text }];
 }
 
+/** Implements the `jsonResponse` helper in the demo API service module. */
 function jsonResponse(value: unknown, status = 200, attachment?: string): Response {
   const headers: Record<string, string> = {
     "Content-Type": "application/json; charset=utf-8",
@@ -52,24 +54,29 @@ function jsonResponse(value: unknown, status = 200, attachment?: string): Respon
   return new Response(JSON.stringify(value, null, 2), { status, headers });
 }
 
+/** Returns the attachment name. */
 function attachmentName(name: string): string {
   return path.basename(name).replace(/[^A-Za-z0-9._ -]/g, "_");
 }
 
+/** Implements the `fileResponse` helper in the demo API service module. */
 function fileResponse(data: Uint8Array, contentType: string, attachment?: string): Response {
   const headers: Record<string, string> = { "Content-Type": contentType, "Cache-Control": "no-store" };
   if (attachment) headers["Content-Disposition"] = `attachment; filename="${attachmentName(attachment)}"`;
   return new Response(new Uint8Array(data), { status: 200, headers });
 }
 
+/** Implements the `notFound` helper in the demo API service module. */
 function notFound(): Response {
   return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
 }
 
+/** Implements the `contentTypeOf` helper in the demo API service module. */
 function contentTypeOf(file: string): string {
   return TYPES.get(path.extname(file).toLowerCase()) ?? "application/octet-stream";
 }
 
+/** Implements the `insideFolder` helper in the demo API service module. */
 function insideFolder(folder: string, relative: string): string | null {
   let decoded: string;
   try {
@@ -83,6 +90,7 @@ function insideFolder(folder: string, relative: string): string | null {
   return inside && inside !== ".." && !inside.startsWith(`..${path.sep}`) && !path.isAbsolute(inside) ? file : null;
 }
 
+/** Reads the bytes. */
 async function readBytes(request: Request, limit: number, message: string): Promise<Uint8Array> {
   let bytes: Uint8Array;
   try {
@@ -94,6 +102,7 @@ async function readBytes(request: Request, limit: number, message: string): Prom
   return bytes;
 }
 
+/** Reads the JSON bytes. */
 function readJsonBytes(bytes: Uint8Array, message: string): unknown {
   try {
     return JSON.parse(new TextDecoder("utf-8").decode(bytes)) as unknown;
@@ -111,6 +120,7 @@ export class DemoApiService {
   private readonly liveStatus: () => unknown | Promise<unknown>;
   private readonly bootTransform?: (messages: ServerMessage[]) => ServerMessage[];
 
+  /** Initializes the DemoApiService instance and its dependencies. */
   constructor(options: DemoApiOptions) {
     this.session = options.session;
     this.folders = options.folders;
@@ -121,6 +131,7 @@ export class DemoApiService {
     this.bootTransform = options.bootTransform;
   }
 
+  /** Implements the `handle` operation. */
   async handle(request: Request): Promise<Response> {
     try {
       const url = new URL(request.url);
@@ -135,6 +146,7 @@ export class DemoApiService {
     }
   }
 
+  /** Returns the route. */
   private async getRoute(url: URL): Promise<Response> {
     if (url.pathname === "/api/boot") {
       const messages = await this.session.bootMessages();
@@ -152,6 +164,7 @@ export class DemoApiService {
     return notFound();
   }
 
+  /** Exports the native. */
   private async exportNative(): Promise<Response> {
     const found = await this.session.exportNativeData(".hls");
     if (!found) {
@@ -160,6 +173,7 @@ export class DemoApiService {
     return fileResponse(found[1], "application/octet-stream", found[0]);
   }
 
+  /** Exports the NAM. */
   private async exportNam(identity: string): Promise<Response> {
     const session = this.session;
     if (!session.exportNamData) return notFound();
@@ -168,6 +182,7 @@ export class DemoApiService {
     return fileResponse(found[1], "application/octet-stream", found[0]);
   }
 
+  /** Implements the `postRoute` helper in the demo API service module. */
   private async postRoute(url: URL, request: Request): Promise<Response> {
     try {
       return await this.postRouteUnchecked(url, request);
@@ -177,6 +192,7 @@ export class DemoApiService {
     }
   }
 
+  /** Implements the `postRouteUnchecked` helper in the demo API service module. */
   private async postRouteUnchecked(url: URL, request: Request): Promise<Response> {
     const name = url.searchParams.get("name");
     switch (url.pathname) {
@@ -221,6 +237,7 @@ export class DemoApiService {
     }
   }
 
+  /** Implements the `asset` helper in the demo API service module. */
   private async asset(pathname: string): Promise<Response> {
     const match = /^\/assets\/([^/]+)\/(.+)$/.exec(pathname);
     if (!match) return notFound();

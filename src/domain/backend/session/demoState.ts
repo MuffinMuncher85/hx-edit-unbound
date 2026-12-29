@@ -2,6 +2,7 @@
 
 import type { DemoPresetState, ParamValue, SessionBlock, SessionCatalog } from "./types";
 
+/** Implements the `defaultValues` helper in the demo state module. */
 export function defaultValues(
   model: { params?: { id?: string; default?: ParamValue }[] } | undefined,
 ): Record<string, ParamValue> {
@@ -13,6 +14,7 @@ export function defaultValues(
   return values;
 }
 
+/** Implements the `modelFor` helper in the demo state module. */
 export function modelFor(catalog: SessionCatalog, preferred: string, kind: string): string | null {
   const models = catalog.models ?? {};
   if (preferred in models) return preferred;
@@ -20,6 +22,7 @@ export function modelFor(catalog: SessionCatalog, preferred: string, kind: strin
   return found ? found[0] : null;
 }
 
+/** Implements the `endpointBlocks` helper in the demo state module. */
 function endpointBlocks(catalog: SessionCatalog): SessionBlock[] {
   const models = catalog.models ?? {};
   const blocks: SessionBlock[] = [];
@@ -32,6 +35,7 @@ function endpointBlocks(catalog: SessionCatalog): SessionBlock[] {
   return blocks;
 }
 
+/** Implements the `chainBlocks` helper in the demo state module. */
 function chainBlocks(catalog: SessionCatalog, preferredAmp: string): SessionBlock[] {
   const amp = modelFor(catalog, preferredAmp, "amp");
   if (!amp) throw new Error("The HX Edit catalog has no amp model to build the demo preset.");
@@ -56,6 +60,7 @@ function chainBlocks(catalog: SessionCatalog, preferredAmp: string): SessionBloc
   return blocks;
 }
 
+/** Implements the `insertEndpoints` helper in the demo state module. */
 function insertEndpoints(blocks: SessionBlock[], catalog: SessionCatalog): SessionBlock[] {
   const endpoints = endpointBlocks(catalog);
   const input = endpoints.find((block) => block.id === "inputA");
@@ -63,6 +68,7 @@ function insertEndpoints(blocks: SessionBlock[], catalog: SessionCatalog): Sessi
   return [...(input ? [input] : []), ...blocks, ...(output ? [output] : [])];
 }
 
+/** Returns the demo state. */
 export function demoState(catalog: SessionCatalog, presetNumber = 0): DemoPresetState {
   const preferredAmp = presetNumber === 1 ? "HD2_AmpGermanMahadeva" : "HD2_AmpUSDeluxeVib";
   const blocks = insertEndpoints(chainBlocks(catalog, preferredAmp), catalog);
@@ -88,6 +94,7 @@ export function demoState(catalog: SessionCatalog, presetNumber = 0): DemoPreset
   };
 }
 
+/** Implements the `modelDefaults` helper in the demo state module. */
 function modelDefaults(catalog: SessionCatalog, symbol: string): Record<string, ParamValue> {
   return defaultValues(catalog.models?.[symbol]);
 }

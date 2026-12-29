@@ -22,16 +22,19 @@ const CRC_TABLE = ((): Uint32Array => {
   return table;
 })();
 
+/** Implements the `crc32` helper in the native container adapter module. */
 function crc32(bytes: Uint8Array): number {
   let crc = 0xffffffff;
   for (const byte of bytes) crc = (CRC_TABLE[(crc ^ byte) & 0xff] ?? 0) ^ (crc >>> 8);
   return (crc ^ 0xffffffff) >>> 0;
 }
 
+/** Implements the `stemOf` helper in the native container adapter module. */
 function stemOf(filename: string): string {
   return path.basename(filename, path.extname(filename));
 }
 
+/** Implements the `textOf` helper in the native container adapter module. */
 function textOf(bytes: Uint8Array): string {
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
@@ -40,6 +43,7 @@ function textOf(bytes: Uint8Array): string {
   }
 }
 
+/** Parses the JSON. */
 function parseJson(text: string, errorMessage: string): unknown {
   try {
     return JSON.parse(text) as unknown;
@@ -48,6 +52,7 @@ function parseJson(text: string, errorMessage: string): unknown {
   }
 }
 
+/** Implements the `firstPresetOf` helper in the native container adapter module. */
 function firstPresetOf(document: UnknownRecord): UnknownRecord | null {
   if (isRecord(document.tone) && isRecord(document.meta)) return document;
   if (Array.isArray(document.presets)) {
@@ -64,11 +69,13 @@ function firstPresetOf(document: UnknownRecord): UnknownRecord | null {
   return null;
 }
 
+/** Implements the `nameOfPreset` helper in the native container adapter module. */
 function nameOfPreset(preset: UnknownRecord): string {
   const meta = isRecord(preset.meta) ? preset.meta : {};
   return typeof meta.name === "string" ? meta.name : "";
 }
 
+/** Implements the `directContainer` helper in the native container adapter module. */
 function directContainer(raw: unknown, filename: string): NativeContainer | null {
   if (!isRecord(raw) || "encoded_data" in raw) return null;
   if (raw.schema !== "L6Preset" || !isRecord(raw.data) || !isRecord(raw.data.tone)) return null;
@@ -78,6 +85,7 @@ function directContainer(raw: unknown, filename: string): NativeContainer | null
   return { payload: raw.data, wrapper, name: name || stemOf(filename) };
 }
 
+/** Implements the `encodedContainer` helper in the native container adapter module. */
 function encodedContainer(raw: unknown, filename: string): NativeContainer {
   if (!isRecord(raw) || !("encoded_data" in raw)) {
     throw new Error("The Helix container has no encoded_data field");
@@ -106,16 +114,19 @@ function encodedContainer(raw: unknown, filename: string): NativeContainer {
   return { payload: document, wrapper, name: preset ? nameOfPreset(preset) || stemOf(filename) : stemOf(filename) };
 }
 
+/** Implements the `containerSchema` helper in the native container adapter module. */
 function containerSchema(suffix: string): string {
   return SCHEMAS[suffix.toLowerCase()] ?? "L6Setlist";
 }
 
+/** Implements the `wrapperVersion` helper in the native container adapter module. */
 function wrapperVersion(wrapper: unknown): number {
   if (!isRecord(wrapper) || wrapper.version === undefined) return 2;
   const version = Number(wrapper.version);
   return Number.isFinite(version) ? Math.trunc(version) : 2;
 }
 
+/** Implements the `encodedWrapper` helper in the native container adapter module. */
 function encodedWrapper(payload: UnknownRecord, wrapper: unknown, schema: string): Uint8Array {
   const payloadBytes = Buffer.from(JSON.stringify(payload), "utf8");
   const meta: UnknownRecord = isRecord(wrapper) && isRecord(wrapper.meta) ? { ...wrapper.meta } : {};
@@ -136,6 +147,7 @@ function encodedWrapper(payload: UnknownRecord, wrapper: unknown, schema: string
 /** The native-container port backed by node:zlib; the caller supplies the bytes, not a temp file. */
 export function createNativeContainerAdapter(): NativeContainerPort {
   return {
+    /** Implements the `read` operation. */
     read(data: Uint8Array, filename: string): NativeContainer | null {
       if (!(path.extname(filename).toLowerCase() in SCHEMAS)) throw new Error("Expected .hlx, .hls or .hlb");
       const text = textOf(data).replace(/^\uFEFF/, "");
@@ -145,6 +157,7 @@ export function createNativeContainerAdapter(): NativeContainerPort {
       const decoded = encodedContainer(raw, filename);
       return firstPresetOf(decoded.payload) ? decoded : null;
     },
+    /** Implements the `write` operation. */
     write(payload: UnknownRecord, wrapper: unknown, suffix: string, _name: string): Uint8Array {
       return encodedWrapper(payload, wrapper, containerSchema(suffix));
     },

@@ -15,6 +15,7 @@ import { dateOf, deleteCaptureMessage, fromWords, lightWords, pictureUrls } from
 import LibraryFloorActions from "./LibraryFloorActions";
 import LibraryVersions from "./LibraryVersions";
 
+/** Implements the `CaptureGearSelect` helper in the library capture detail module. */
 function CaptureGearSelect({
   row,
   library,
@@ -39,6 +40,7 @@ function CaptureGearSelect({
   );
 }
 
+/** Implements the `CaptureInstrumentSelect` helper in the library capture detail module. */
 function CaptureInstrumentSelect({
   row,
   library,
@@ -63,6 +65,7 @@ function CaptureInstrumentSelect({
   );
 }
 
+/** Implements the `CaptureKindSelects` helper in the library capture detail module. */
 function CaptureKindSelects({
   row,
   library,
@@ -80,6 +83,7 @@ function CaptureKindSelects({
   );
 }
 
+/** Implements the `CaptureFrom` helper in the library capture detail module. */
 function CaptureFrom({ source, row, act }: { source: string; row: LibraryCaptureRow; act: Partial<WorkbenchActions> }) {
   return (
     <dd>
@@ -101,6 +105,7 @@ function CaptureFrom({ source, row, act }: { source: string; row: LibraryCapture
   );
 }
 
+/** Implements the `CaptureFloorPlace` helper in the library capture detail module. */
 function CaptureFloorPlace({ row }: { row: LibraryCaptureRow }) {
   return (
     <dd>
@@ -126,6 +131,7 @@ function CaptureFloorPlace({ row }: { row: LibraryCaptureRow }) {
   );
 }
 
+/** Implements the `captureVersionsData` helper in the library capture detail module. */
 function captureVersionsData(model: LibraryResolvedModel): LibraryVersionsData {
   const fs = model.floorStatus || {};
   return {
@@ -142,6 +148,7 @@ function captureVersionsData(model: LibraryResolvedModel): LibraryVersionsData {
   };
 }
 
+/** Implements the `CaptureDetailHero` helper in the library capture detail module. */
 function CaptureDetailHero({
   row,
   model,
@@ -166,6 +173,7 @@ function CaptureDetailHero({
   );
 }
 
+/** Implements the `CaptureDetailFacts` helper in the library capture detail module. */
 function CaptureDetailFacts({
   row,
   model,
@@ -192,6 +200,7 @@ function CaptureDetailFacts({
   );
 }
 
+/** Implements the `CaptureDetailBody` helper in the library capture detail module. */
 function CaptureDetailBody({
   row,
   model,
@@ -218,6 +227,7 @@ function CaptureDetailBody({
   );
 }
 
+/** Implements the `CaptureDetailFoot` helper in the library capture detail module. */
 function CaptureDetailFoot({
   row,
   send,
@@ -253,6 +263,7 @@ function CaptureDetailFoot({
   );
 }
 
+/** Implements the `CaptureDetail` helper in the library capture detail module. */
 export default function CaptureDetail({
   row,
   model,

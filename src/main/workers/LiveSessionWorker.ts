@@ -58,8 +58,10 @@ export class LiveSessionWorker {
   private leaseState: LeaseState = "held";
   private closing = false;
 
+  /** Initializes the LiveSessionWorker instance and its dependencies. */
   constructor(private readonly browser?: LiveWorkerBrowser) {}
 
+  /** Implements the `answer` helper in the live session worker module. */
   async answer(request: LiveWorkerRequest): Promise<LiveWorkerResponse> {
     try {
       const payload = await this.dispatch(request);
@@ -69,6 +71,7 @@ export class LiveSessionWorker {
     }
   }
 
+  /** Implements the `dispatch` helper in the live session worker module. */
   private async dispatch(request: LiveWorkerRequest): Promise<unknown> {
     switch (request.method) {
       case "open":
@@ -111,6 +114,7 @@ export class LiveSessionWorker {
     }
   }
 
+  /** Implements the `ask` helper in the live session worker module. */
   private ask(request: unknown): ServerMessage[] | Promise<ServerMessage[]> {
     if (isRecord(request) && request["name"] === "poll") return this.pollEvents();
     if (this.session === null) {
@@ -119,6 +123,7 @@ export class LiveSessionWorker {
     return this.session.handle(request);
   }
 
+  /** Implements the `pollEvents` helper in the live session worker module. */
   private pollEvents(): ServerMessage[] {
     const messages = this.session !== null ? this.session.pollMessages() : [];
     if (this.events.length > 0) messages.push(...this.events.splice(0, this.events.length));
@@ -126,24 +131,29 @@ export class LiveSessionWorker {
     return messages;
   }
 
+  /** Implements the `pushEvents` helper in the live session worker module. */
   private pushEvents(messages: ServerMessage[]): void {
     this.events.push(...messages);
   }
 
+  /** Requires the session. */
   private requireSession(): LiveSessionService {
     if (this.session === null) throw new Error("The live session is not open.");
     return this.session;
   }
 
+  /** Requires the editable. */
   private requireEditable(): LiveSessionService {
     return this.requireSession();
   }
 
+  /** Requires the library. */
   private requireLibrary(): LiveLibraryService {
     if (this.library === null) throw new Error("The live library is not open.");
     return this.library;
   }
 
+  /** Implements the `open` operation. */
   private async open(options: LiveWorkerOpenOptions): Promise<LiveWorkerOpenResult> {
     await this.close();
     this.closing = false;
@@ -179,6 +189,7 @@ export class LiveSessionWorker {
     }
   }
 
+  /** Creates the floor service. */
   private createFloorService(
     options: LiveWorkerOpenOptions,
     loaded: Awaited<ReturnType<typeof loadDemoCatalog>>,
@@ -196,19 +207,27 @@ export class LiveSessionWorker {
       folders: floorFolders(loaded),
       toolRoots: floorToolRoots(options),
       runtime,
+      /** Implements the `currentHost` helper in the live session worker module. */
       currentHost: () => this.session,
+      /** Implements the `currentSlots` helper in the live session worker module. */
       currentSlots: () => this.slots,
       lease: {
+        /** Implements the `acquire` helper in the live session worker module. */
         acquire: () => this.acquireFloor(),
+        /** Implements the `started` helper in the live session worker module. */
         started: () => this.markToolRunning(),
+        /** Implements the `release` helper in the live session worker module. */
         release: () => this.releaseFloor(),
       },
+      /** Implements the `emit` helper in the live session worker module. */
       emit: (messages) => this.pushEvents(messages),
+      /** Saves the settings. */
       saveSettings: () => this.settingsStore?.save(settings),
       launchedAt: Date.now(),
     });
   }
 
+  /** Starts the hardware. */
   private async startHardware(): Promise<LiveWorkerOpenResult> {
     const loaded = this.loaded;
     const library = this.library;
@@ -222,6 +241,7 @@ export class LiveSessionWorker {
       tone,
       floor,
       converter: this.converter,
+      /** Saves the settings. */
       saveSettings: (value) => this.settingsStore?.save(value),
     });
     this.session = opened.session;
@@ -233,6 +253,7 @@ export class LiveSessionWorker {
     return { folders: this.folders, boot: this.boot };
   }
 
+  /** Stops the hardware. */
   private async stopHardware(): Promise<void> {
     const session = this.session;
     const slots = this.slots;
@@ -265,10 +286,12 @@ export class LiveSessionWorker {
     }
   }
 
+  /** Implements the `markToolRunning` helper in the live session worker module. */
   private markToolRunning(): void {
     if (!this.closing) this.leaseState = "tool-running";
   }
 
+  /** Implements the `acquireFloor` helper in the live session worker module. */
   private async acquireFloor(): Promise<void> {
     if (this.floorLease) throw new Error("The Floor is already using the USB link.");
     if (this.slots?.isHardwareBusy()) throw new Error("A Level or optimizer job is still running.");
@@ -283,6 +306,7 @@ export class LiveSessionWorker {
     }
   }
 
+  /** Implements the `releaseFloor` helper in the live session worker module. */
   private async releaseFloor(): Promise<void> {
     try {
       if (this.closing || (!this.floorLease && this.leaseState !== "failed")) return;
@@ -297,6 +321,7 @@ export class LiveSessionWorker {
     }
   }
 
+  /** Implements the `close` operation. */
   private async close(): Promise<void> {
     this.closing = true;
     const floor = this.floor;

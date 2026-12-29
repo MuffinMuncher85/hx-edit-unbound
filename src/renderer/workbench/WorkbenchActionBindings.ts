@@ -33,6 +33,7 @@ export interface WorkbenchActionBindingDeps {
   chainService: ChainService;
 }
 
+/** Binds the workbench actions. */
 export function bindWorkbenchActions(deps: WorkbenchActionBindingDeps): void {
   const {
     actions,

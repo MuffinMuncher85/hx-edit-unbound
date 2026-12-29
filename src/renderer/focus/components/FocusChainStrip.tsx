@@ -1,8 +1,11 @@
+// Renders the compact block strip used to navigate the signal chain in Focus Mode.
+
 import type { CSSProperties } from "react";
 import FallbackImage from "../../shared/components/FallbackImage";
 import { useFocus } from "../FocusContext";
 import { useFocusLook } from "../hooks/useFocusLook";
 
+/** Implements the `FocusChainStrip` helper in the focus chain strip module. */
 export default function FocusChainStrip() {
   const { catalog, state, ask } = useFocus();
   const look = useFocusLook();

@@ -6,11 +6,13 @@ import type { PresetFlowContext } from "./PresetNavigationFlowTypes";
 import { flowNow } from "./PresetNavigationFlowTypes";
 import { SAVE_WAIT_MS } from "./PresetNavigationTypes";
 
+/** Implements the `presetLeaveAnswer` helper in the preset navigation leave save flow module. */
 export function presetLeaveAnswer(ctx: PresetFlowContext, answer: string | null | undefined): void {
   if (!ctx.state.leaveRequest) return;
   ctx.state.leaveRequest.accept(answer === "stay" ? null : (answer ?? null));
 }
 
+/** Implements the `presetConfirmSave` helper in the preset navigation leave save flow module. */
 export function presetConfirmSave(ctx: PresetFlowContext): void {
   const state = ctx.deps.server.state;
   if (ctx.state.saveConfirming || ctx.state.saveHeld || !state || !state.preset) return;
@@ -30,6 +32,7 @@ export function presetConfirmSave(ctx: PresetFlowContext): void {
   });
 }
 
+/** Implements the `presetSave` helper in the preset navigation leave save flow module. */
 export function presetSave(ctx: PresetFlowContext, then?: (() => void) | null): void {
   const callback = typeof then === "function" ? then : null;
   const state = ctx.deps.server.state;
@@ -59,6 +62,7 @@ export function presetSave(ctx: PresetFlowContext, then?: (() => void) | null): 
   ctx.deps.toast("Ending the preview first (the block gets its own capture back), then saving…");
 }
 
+/** Implements the `presetHoldSave` helper in the preset navigation leave save flow module. */
 export function presetHoldSave(ctx: PresetFlowContext): void {
   if (!ctx.state.saveHeld) return;
   const held = ctx.state.saveHeld;
@@ -86,6 +90,7 @@ export function presetHoldSave(ctx: PresetFlowContext): void {
   if (held.then) held.then();
 }
 
+/** Implements the `contextGiveUpNote` helper in the preset navigation leave save flow module. */
 function contextGiveUpNote(ctx: PresetFlowContext, held: NonNullable<PresetFlowContext["state"]["saveHeld"]>): void {
   const why = String(
     (held.on === "library"
@@ -99,6 +104,7 @@ function contextGiveUpNote(ctx: PresetFlowContext, held: NonNullable<PresetFlowC
   ctx.views.drawBar();
 }
 
+/** Implements the `presetPreviewOn` helper in the preset navigation leave save flow module. */
 function presetPreviewOn(ctx: PresetFlowContext): string {
   return workbenchPreviewOn(
     ctx.deps.server.state as unknown as { previewing?: boolean } | null,
@@ -107,6 +113,7 @@ function presetPreviewOn(ctx: PresetFlowContext): string {
   );
 }
 
+/** Implements the `presetSaveNow` helper in the preset navigation leave save flow module. */
 function presetSaveNow(ctx: PresetFlowContext): void {
   const state = ctx.deps.server.state;
   if (state && state.preset && typeof state.undoAt === "number")

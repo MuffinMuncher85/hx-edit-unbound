@@ -1,3 +1,5 @@
+// Renders the main signal-chain board, including tiles, drop slots, wiring, previews, and drag ghosts.
+
 import type { CSSProperties, ReactNode } from "react";
 import FallbackImage from "../../../shared/components/FallbackImage";
 import { WORKBENCH_NOTE_GAP, workbenchNoteRoom } from "../../../../domain/workbench/index";
@@ -12,6 +14,7 @@ import { BlockDragGhost, LibraryDragGhost } from "./WorkbenchBoardGhosts";
 
 const R = 14;
 
+/** Implements the `PreviewBanner` helper in the workbench board module. */
 function PreviewBanner({
   preview,
   actions,
@@ -71,13 +74,16 @@ interface WorkbenchBoardProps {
   ask?: (name: string, value?: unknown) => void;
 }
 
+/** Implements the `WorkbenchBoard` helper in the workbench board module. */
 export default function WorkbenchBoard({ data: given, actions, ask }: WorkbenchBoardProps = {}) {
   const context = useOptionalWorkbench();
   const model = given || (context?.ui.board as BoardModel | null | undefined);
   const act: Partial<WorkbenchActions> = actions || context?.actions || {};
   const send: (name: string, value?: unknown) => void = ask || context?.ask || (() => {});
   const { drag, beginBlock, beginNode, justDragged } = useChainDrag({
+    /** Handles the move event. */
     onMove: (block, target) => act.chainMove && act.chainMove(block, target),
+    /** Handles the move node event. */
     onMoveNode: (dsp, id, gap) => act.chainMoveNode && act.chainMoveNode(dsp, id, gap),
   });
   const libraryDrag: LibraryDragModel | null | undefined = context ? context.ui.libraryDrag : null;
@@ -89,6 +95,7 @@ export default function WorkbenchBoard({ data: given, actions, ask }: WorkbenchB
   const nowKey = data.nowKey;
   const dragging = !!drag || !!libraryDrag;
 
+  /** Implements the `tile` helper in the workbench board module. */
   const tile = (block: BoardTile | null, place: number, y: number, lane: number): ReactNode => {
     if (!block) return null;
     const on = block.block.dsp + "|" + block.block.id === nowKey;
@@ -143,6 +150,7 @@ export default function WorkbenchBoard({ data: given, actions, ask }: WorkbenchB
     );
   };
 
+  /** Implements the `slot` helper in the workbench board module. */
   const slot = (place: number, y: number, lane: number, path: BoardPath, offered = false): ReactNode => {
     const pick = data.pickingPlace;
     const picked = pick && pick.dsp === path.dsp && pick.lane === lane && pick.place === place;
@@ -192,6 +200,7 @@ export default function WorkbenchBoard({ data: given, actions, ask }: WorkbenchB
     );
   };
 
+  /** Implements the `io` helper in the workbench board module. */
   const io = (end: BoardEndpoint | null, y: number, right: boolean): ReactNode => {
     if (!end) return null;
     return (
@@ -211,6 +220,7 @@ export default function WorkbenchBoard({ data: given, actions, ask }: WorkbenchB
     );
   };
 
+  /** Implements the `node` helper in the workbench board module. */
   const node = (block: BoardNode | null, which: "split" | "join", p: BoardPath, x: number, y: number): ReactNode => {
     if (!block) return null;
     return (
@@ -230,6 +240,7 @@ export default function WorkbenchBoard({ data: given, actions, ask }: WorkbenchB
     );
   };
 
+  /** Implements the `note` helper in the workbench board module. */
   const note = (block: BoardNode | null, which: "split" | "join", p: BoardPath, x: number, y: number): ReactNode => {
     if (!block) return null;
     const room = workbenchNoteRoom(which, g.gap(x), width, sizes.TAG);

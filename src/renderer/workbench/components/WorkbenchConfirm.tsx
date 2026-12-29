@@ -1,3 +1,5 @@
+// Renders the pending confirmation prompt for destructive or state-changing Workbench actions.
+
 import { useEffect, useState } from "react";
 import ConfirmDialog from "../../shared/components/ConfirmDialog";
 import { useWorkbench } from "../WorkbenchContext";
@@ -14,6 +16,7 @@ export default function WorkbenchConfirm() {
 
   useEffect(() => {
     if (!pending) return undefined;
+    /** Implements the `key` helper in the workbench confirm module. */
     const key = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (event.key === "Escape") {

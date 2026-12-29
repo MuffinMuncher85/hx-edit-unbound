@@ -1,3 +1,5 @@
+// Renders the preset drawer with search, pinned presets, and preset loading.
+
 import { useEffect, useRef } from "react";
 import type { WorkbenchActions } from "../../WorkbenchFacade";
 import type { PresetDrawerModel, PresetDrawerRowModel } from "../../models";
@@ -5,6 +7,7 @@ import type { PresetDrawerModel, PresetDrawerRowModel } from "../../models";
 const SEARCH =
   '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>';
 
+/** Implements the `Row` helper in the preset drawer module. */
 function Row({ row, onChoose }: { row: PresetDrawerRowModel; onChoose: (index: number) => void }) {
   return (
     <button
@@ -18,6 +21,7 @@ function Row({ row, onChoose }: { row: PresetDrawerRowModel; onChoose: (index: n
   );
 }
 
+/** Implements the `PresetDrawer` helper in the preset drawer module. */
 export default function PresetDrawer({ data, actions }: { data?: PresetDrawerModel; actions?: WorkbenchActions } = {}) {
   const listRef = useRef<HTMLDivElement | null>(null);
   const act = actions;
@@ -30,6 +34,7 @@ export default function PresetDrawer({ data, actions }: { data?: PresetDrawerMod
     list.scrollTop = Math.max(0, top - (list.clientHeight - row.offsetHeight) / 2);
   }, [data && data.center]);
   if (!data) return null;
+  /** Implements the `choose` operation. */
   const choose = (index: number): void => {
     act?.presetDrawerChoose(index);
   };

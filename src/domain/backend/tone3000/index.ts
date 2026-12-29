@@ -1,3 +1,5 @@
+// Public barrel for TONE3000 OAuth, link, download, and session helpers.
+
 export * from "./constants";
 export * from "./errors";
 export * from "./urls";

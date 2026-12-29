@@ -2,6 +2,7 @@
 
 import type { ArtLocal, CardModel } from "./types";
 
+/** Implements the `confirmationCard` helper in the packs confirm module. */
 export function confirmationCard(local: ArtLocal, what: string, minutes: number | undefined): CardModel | null {
   if (local.applyAsk) {
     return {

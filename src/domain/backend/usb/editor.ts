@@ -68,11 +68,13 @@ export interface SetBlockParamOptions {
   float?: boolean;
 }
 
+/** Requires the value. */
 function requireValue(reply: UsbValue | Pending, label: string): UsbValue {
   if (reply === PENDING) throw new ProtocolError(label + " was answered as pending");
   return reply;
 }
 
+/** Implements the `pendingAcknowledged` helper in the editor module. */
 function pendingAcknowledged(reply: UsbValue | Pending): boolean {
   return reply !== PENDING && reply !== null;
 }
@@ -86,11 +88,13 @@ export class Editor {
   private readonly trace: UsbTrace;
   private readonly ir: IrOperations;
 
+  /** Initializes the Editor instance and its dependencies. */
   constructor(options: EditorOptions) {
     this.timeout = options.timeout ?? 3.0;
     this.trace = options.trace ?? (() => undefined);
     this.port = new Port(options.link, this.trace);
     this.ir = new IrOperations({
+      /** Implements the `channel` helper in the editor module. */
       channel: () => this.librarian,
       timeout: this.timeout,
       pollSeconds: options.irPollSeconds,
@@ -106,6 +110,7 @@ export class Editor {
         : new Channel(this.port, NOTIFY.local, NOTIFY.remote, NOTIFY.svc, this.timeout, this.trace);
   }
 
+  /** Returns the librarian value. */
   get librarian(): Channel {
     this.librarianChannel ??= new Channel(
       this.port,
@@ -118,16 +123,19 @@ export class Editor {
     return this.librarianChannel;
   }
 
+  /** Implements the `settle` helper in the editor module. */
   private settle(seconds: number): void {
     if (seconds <= 0) return;
     if (this.notify !== null) this.notify.drain(Math.max(seconds, 1.0));
     else this.editor.idle(seconds);
   }
 
+  /** Implements the `traceReply` helper in the editor module. */
   private traceReply(label: string, reply: UsbValue | Pending): void {
     if (pendingAcknowledged(reply)) this.trace("floor usb: " + label + " answered " + String(reply));
   }
 
+  /** Implements the `current` helper in the editor module. */
   current(): CurrentPreset {
     const reply = requireValue(this.editor.request(CMD_GET_CURRENT, usbMap()), "the current preset reply");
     if (!isUsbMap(reply)) throw new FloorUsbError("the current preset reply was not a map");
@@ -139,6 +147,7 @@ export class Editor {
     };
   }
 
+  /** Implements the `info` helper in the editor module. */
   info(): UsbMap | null {
     try {
       const reply = this.editor.request(INFO_COMMAND, usbMap(), { timeout: Math.max(this.timeout, 4) });
@@ -149,6 +158,7 @@ export class Editor {
     }
   }
 
+  /** Implements the `editBuffer` helper in the editor module. */
   editBuffer(): Uint8Array {
     const reply = requireValue(
       this.editor.request(CMD_GET_EDITBUF, usbMap(), { timeout: Math.max(this.timeout, 5) }),
@@ -159,6 +169,7 @@ export class Editor {
     return blob.slice();
   }
 
+  /** Sets the edit buffer. */
   setEditBuffer(blob: Uint8Array, settle = 0.5): void {
     const reply = this.editor.request(CMD_SET_EDITBUF, usbMap([[K_PBLOB, blob]]), {
       timeout: Math.max(this.timeout, 10),
@@ -167,6 +178,7 @@ export class Editor {
     this.settle(settle);
   }
 
+  /** Selects the block. */
   selectBlock(block: number): void {
     const slot = assertBlock(block);
     this.editor.request(
@@ -178,12 +190,14 @@ export class Editor {
     );
   }
 
+  /** Clears the block. */
   clearBlock(block: number): void {
     const slot = assertBlock(block);
     this.selectBlock(slot);
     this.editor.request(CMD_CLEAR_BLOCK, usbMap([[K_BLOCK, slot]]));
   }
 
+  /** Sets the block model. */
   setBlockModel(block: number, model: number, paired: number | null = null): void {
     const slot = assertBlock(block);
     const chosen = assertModelNumber(model);
@@ -205,6 +219,7 @@ export class Editor {
     );
   }
 
+  /** Sets the block param. */
   setBlockParam(block: number, index: number, value: boolean | number, options: SetBlockParamOptions = {}): void {
     const slot = assertBlock(block);
     const param = assertParamIndex(index);
@@ -223,6 +238,7 @@ export class Editor {
     );
   }
 
+  /** Sets the block enabled. */
   setBlockEnabled(block: number, enabled: boolean): void {
     const slot = assertBlock(block);
     this.editor.request(
@@ -234,6 +250,7 @@ export class Editor {
     );
   }
 
+  /** Saves the preset. */
   savePreset(setlist = 0, preset = 0, name = "", settle = 0.75): void {
     const reply = this.editor.request(
       CMD_SAVE_PRESET,
@@ -247,6 +264,7 @@ export class Editor {
     this.settle(settle);
   }
 
+  /** Implements the `renamePreset` helper in the editor module. */
   renamePreset(setlist: number, preset: number, name: string, settle = 0.75): void {
     const args = usbMap([
       [K_SETLIST, setlist],
@@ -264,6 +282,7 @@ export class Editor {
     this.settle(settle);
   }
 
+  /** Loads the preset. */
   loadPreset(preset: number, setlist = 0, settle = 0.6): CurrentPreset {
     this.editor.request(
       CMD_LOAD_PRESET,
@@ -277,6 +296,7 @@ export class Editor {
     return this.current();
   }
 
+  /** Implements the `presetNames` helper in the editor module. */
   presetNames(setlist = 0): string[] {
     const reply = requireValue(
       this.librarian.request(CMD_LIB_PRESET_LIST, usbMap([[K_SETLIST, setlist]]), {
@@ -287,6 +307,7 @@ export class Editor {
     return Array.isArray(reply) ? presetNamesFromReply(reply) : [];
   }
 
+  /** Implements the `setlistNames` helper in the editor module. */
   setlistNames(): string[] {
     const reply = requireValue(
       this.librarian.request(OP_LIST_SETLISTS, null, { timeout: Math.max(this.timeout, 5) }),
@@ -295,34 +316,42 @@ export class Editor {
     return Array.isArray(reply) ? setlistNamesFromReply(reply) : [];
   }
 
+  /** Implements the `irSlots` helper in the editor module. */
   irSlots(): [number, string][] {
     return this.ir.slots();
   }
 
+  /** Implements the `irDescriptor` helper in the editor module. */
   irDescriptor(slot: number): [string, number | null] | null {
     return this.ir.descriptor(slot);
   }
 
+  /** Implements the `irSamples` helper in the editor module. */
   irSamples(slot: number): number[] | null {
     return this.ir.samples(slot);
   }
 
+  /** Reads the IR. */
   readIr(slot: number): [string, number[]] | null {
     return this.ir.read(slot);
   }
 
+  /** Implements the `uploadIr` helper in the editor module. */
   uploadIr(slot: number, name: string, samples: readonly number[], options: UploadIrOptions = {}): void {
     this.ir.upload(slot, name, samples, options);
   }
 
+  /** Implements the `renameIr` helper in the editor module. */
   renameIr(slot: number, name: string): void {
     this.ir.rename(slot, name);
   }
 
+  /** Clears the IR. */
   clearIr(slot: number): void {
     this.ir.clear(slot);
   }
 
+  /** Implements the `close` operation. */
   close(): void {
     this.port.stopHeartbeat();
     if (this.notify !== null) {

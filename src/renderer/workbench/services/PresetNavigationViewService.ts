@@ -51,44 +51,53 @@ export class PresetNavigationViewService {
   private presetQueryText = "";
   private shownPresetDrawer = "";
 
+  /** Initializes the PresetNavigationViewService instance and its dependencies. */
   constructor(private readonly source: PresetViewDeps) {}
 
+  /** Returns the deps value. */
   private get deps(): PresetNavigationDeps {
     return this.source.deps;
   }
 
+  /** Resets the presets list. */
   resetPresetsList(): void {
     this.shownPresets = "";
   }
 
+  /** Implements the `invalidateLists` helper in the preset navigation view service module. */
   invalidateLists(): void {
     this.shownPresets = "";
     this.shownGrid = "";
     this.shownPresetDrawer = "";
   }
 
+  /** Clears the drawer query. */
   clearDrawerQuery(): void {
     this.presetQuery = "";
     this.presetQueryText = "";
   }
 
+  /** Sets the preset drawer query. */
   setPresetDrawerQuery(text: string): void {
     this.presetQueryText = String(text || "");
     this.presetQuery = this.presetQueryText.trim().toLowerCase();
     this.drawPresetDrawer();
   }
 
+  /** Sets the grid query. */
   setGridQuery(text: string): void {
     this.gridQueryText = String(text || "");
     this.gridQuery = this.gridQueryText.trim().toLowerCase();
     this.drawPresetGrid();
   }
 
+  /** Toggles the hide blank. */
   toggleHideBlank(): void {
     this.hideBlank = !this.hideBlank;
     this.drawPresetGrid();
   }
 
+  /** Implements the `drawBar` helper in the preset navigation view service module. */
   drawBar(): void {
     const state = this.deps.server.state;
     if (!state) return;
@@ -116,6 +125,7 @@ export class PresetNavigationViewService {
     this.dispatchTransport(state);
   }
 
+  /** Implements the `dispatchTransport` helper in the preset navigation view service module. */
   private dispatchTransport(state: NonNullable<ServerSnapshot["state"]>): void {
     const can = this.deps.historyService.offers(state as unknown as { undo?: unknown; redo?: unknown });
     this.deps.dispatch({
@@ -135,6 +145,7 @@ export class PresetNavigationViewService {
     });
   }
 
+  /** Fills the presets. */
   fillPresets(): void {
     if (!this.source.isPresetListOpen()) return;
     const list = presetListState(this.deps, this.source);
@@ -148,6 +159,7 @@ export class PresetNavigationViewService {
       read: list.read,
       seenNames: this.source.getSeenNames(),
       left: this.deps.presetButtonLeft(),
+      /** Implements the `pendingRow` helper in the preset navigation view service module. */
       pendingRow: (index, names) =>
         pendingRowOf(
           index,
@@ -156,6 +168,7 @@ export class PresetNavigationViewService {
           lookingAtOf(list.lookAt, list.setlistOf),
           pendingHereOf(this.source.getPendingName(), list.word),
         ),
+      /** Returns the setlist name. */
       setlistName: (index) => setlistNameOf(list.state, index),
     });
     if (built.key === this.shownPresets) return;
@@ -163,6 +176,7 @@ export class PresetNavigationViewService {
     this.deps.dispatch({ type: "preset-list", list: built.list });
   }
 
+  /** Implements the `drawPresetDrawer` helper in the preset navigation view service module. */
   drawPresetDrawer(): void {
     const list = presetListState(this.deps, this.source);
     const lookAt = lookingAtOf(list.lookAt, list.setlistOf);
@@ -176,14 +190,17 @@ export class PresetNavigationViewService {
       read: list.read,
       seenNames: this.source.getSeenNames(),
       left: this.deps.presetButtonLeft(),
+      /** Implements the `pendingRow` helper in the preset navigation view service module. */
       pendingRow: (index, names) =>
         pendingRowOf(index, names, list.state, lookAt, pendingHereOf(this.source.getPendingName(), list.word)),
+      /** Returns the setlist name. */
       setlistName: (index) => setlistNameOf(list.state, index),
       query: this.presetQuery,
       queryText: this.presetQueryText,
       pins: this.deps.server.pins,
       preset: list.state?.preset,
       lookingAt: lookAt,
+      /** Checks whether the value is a pinned. */
       isPinned: (number, setlist) => this.source.isPinned(number, setlist),
       canExpandPresets: this.deps.canExpandPresets,
       expandIcon: this.deps.expandIcon,
@@ -193,6 +210,7 @@ export class PresetNavigationViewService {
     this.deps.dispatch({ type: "preset-drawer", drawer: built.data });
   }
 
+  /** Implements the `drawPresetGrid` helper in the preset navigation view service module. */
   drawPresetGrid(): void {
     const state = this.deps.server.state;
     const view = this.deps.getView();

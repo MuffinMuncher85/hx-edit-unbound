@@ -18,6 +18,7 @@ export interface PickItemsState {
   pickQuery: string;
 }
 
+/** Implements the `capturePickItems` helper in the inspector pick items module. */
 function capturePickItems(
   s: PickItemsSource,
   state: PickItemsState,
@@ -51,6 +52,7 @@ function capturePickItems(
   return list.map((capture) => ({ capture }));
 }
 
+/** Implements the `modelPickItems` helper in the inspector pick items module. */
 function modelPickItems(
   s: PickItemsSource,
   state: PickItemsState,
@@ -77,6 +79,7 @@ function modelPickItems(
   return symbols.slice(0, 240).map((symbol) => (version === null ? { symbol } : { symbol, stereo: version }));
 }
 
+/** Builds the pick items. */
 export function buildPickItems(
   block: Block,
   s: PickItemsSource,

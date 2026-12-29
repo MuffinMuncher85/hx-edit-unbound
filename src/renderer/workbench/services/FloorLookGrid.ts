@@ -26,6 +26,7 @@ interface SceneGridExtra {
   mark?: string;
 }
 
+/** Implements the `sceneGridData` helper in the floor look grid module. */
 export function sceneGridData(
   ctx: FloorLookContext,
   now: string | null | undefined,
@@ -49,6 +50,7 @@ export function sceneGridData(
   };
 }
 
+/** Implements the `sceneCell` helper in the floor look grid module. */
 function sceneCell(
   ctx: FloorLookContext,
   name: string,
@@ -67,6 +69,7 @@ function sceneCell(
   };
 }
 
+/** Implements the `blockSceneGrid` helper in the floor look grid module. */
 export function blockSceneGrid(
   ctx: FloorLookContext,
   block: Block,
@@ -87,6 +90,7 @@ export function blockSceneGrid(
   return grid;
 }
 
+/** Implements the `blockPictureGrid` helper in the floor look grid module. */
 export function blockPictureGrid(
   ctx: FloorLookContext,
   block: Block,
@@ -111,6 +115,7 @@ export function blockPictureGrid(
   return grid;
 }
 
+/** Implements the `kindPicture` helper in the floor look grid module. */
 export function kindPicture(ctx: FloorLookContext, key: string): { urls: string[]; name: string } {
   const now = lookBlock(ctx);
   const mine = now && kindFor(ctx, now) === key ? now : blocksOfKind(ctx, key)[0];

@@ -3,6 +3,7 @@
 import type { FloorLookContext, FloorLookOp } from "./FloorLookContext";
 import { lookBlock, lookBlockKey, ownPictureId, presetRef } from "./FloorLookQueries";
 
+/** Runs the look op. */
 export function runLookOp(ctx: FloorLookContext, op: FloorLookOp | null | undefined): void {
   if (!op) return;
   if (op.kind === "scene") {
@@ -16,6 +17,7 @@ export function runLookOp(ctx: FloorLookContext, op: FloorLookOp | null | undefi
   runPresetOp(ctx, op);
 }
 
+/** Runs the scene op. */
 function runSceneOp(ctx: FloorLookContext, op: FloorLookOp): void {
   if (op.scope === "block") {
     ctx.deps.ask("look", {
@@ -38,6 +40,7 @@ function runSceneOp(ctx: FloorLookContext, op: FloorLookOp): void {
     });
 }
 
+/** Runs the picture op. */
 function runPictureOp(ctx: FloorLookContext, op: FloorLookOp): void {
   const block = lookBlock(ctx);
   if (!block) return;
@@ -49,6 +52,7 @@ function runPictureOp(ctx: FloorLookContext, op: FloorLookOp): void {
   });
 }
 
+/** Runs the preset op. */
 function runPresetOp(ctx: FloorLookContext, op: FloorLookOp): void {
   if (op.kind === "adoptPreset") {
     ctx.deps.ask("look", { scope: "preset", preset: presetRef(ctx), adopt: true });

@@ -5,14 +5,17 @@ export interface StatusTrack {
   page: string;
 }
 
+/** Implements the `workbenchStatusOwner` helper in the notices module. */
 export function workbenchStatusOwner(track: StatusTrack | null | undefined, text: unknown, page: string): StatusTrack {
   const value = typeof text === "string" ? text : "";
   return track && track.text === value ? track : { text: value, page };
 }
 
+/** Implements the `workbenchStatusFor` helper in the notices module. */
 export const workbenchStatusFor = (track: StatusTrack | null | undefined, page: string): string =>
   track && track.page === page ? track.text : "";
 
+/** Implements the `workbenchLibraryWords` helper in the notices module. */
 export function workbenchLibraryWords(
   lib: unknown,
   total: number,
@@ -30,6 +33,7 @@ export function workbenchLibraryWords(
   return { trouble, empty: shown ? "" : total ? words.none : trouble ? "" : words.empty };
 }
 
+/** Implements the `workbenchFirmwareNote` helper in the notices module. */
 export function workbenchFirmwareNote(options: unknown, dismissed: unknown): string {
   const text =
     options &&

@@ -25,6 +25,7 @@ export interface LiveNamConverterOptions {
   packaged?: boolean;
 }
 
+/** Implements the `stringEnv` helper in the live library converter module. */
 function stringEnv(env: Record<string, string | undefined>): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(env)) {
@@ -33,6 +34,7 @@ function stringEnv(env: Record<string, string | undefined>): Record<string, stri
   return out;
 }
 
+/** Creates the live NAM converter. */
 export function createLiveNamConverter(options: LiveNamConverterOptions): LiveNamConverter | undefined {
   const env = options.env ?? {};
   const runtime = new PythonRuntimeLocator({
@@ -60,6 +62,7 @@ export function createLiveNamConverter(options: LiveNamConverterOptions): LiveNa
     converterPath: runtime.converter,
     requirementsPath: runtime.requirements,
     env: stringEnv(env),
+    /** Implements the `close` operation. */
     close: () => client.dispose(),
   };
 }

@@ -14,11 +14,13 @@ const baseUrl = pageOrigin && pageOrigin !== "null" ? pageOrigin : "hxapp://app"
 
 const bridge = createBridge({
   baseUrl,
+  /** Implements the `invoke` helper in the preload module. */
   invoke: (channel, payload) => ipcRenderer.invoke(channel, payload),
 });
 
 const menuListeners = new Set<MenuActionListener>();
 
+/** Returns the file path. */
 function filePath(file: File): string | null {
   try {
     return webUtils.getPathForFile(file) || null;
@@ -28,6 +30,7 @@ function filePath(file: File): string | null {
   }
 }
 
+/** Implements the `droppedPaths` helper in the preload module. */
 function droppedPaths(files: File[]): string[] {
   const paths: string[] = [];
   for (const file of Array.from(files || [])) {
@@ -37,6 +40,7 @@ function droppedPaths(files: File[]): string[] {
   return paths;
 }
 
+/** Exports the preset. */
 function exportPreset(): Promise<ServerMessage[]> {
   return Promise.resolve()
     .then(() => ipcRenderer.invoke(IPC_CHANNELS.savePreset) as Promise<unknown>)
@@ -51,6 +55,7 @@ function exportPreset(): Promise<ServerMessage[]> {
     );
 }
 
+/** Handles the menu action event. */
 function onMenuAction(listener: MenuActionListener): () => void {
   menuListeners.add(listener);
   return () => {
@@ -59,22 +64,28 @@ function onMenuAction(listener: MenuActionListener): () => void {
 }
 
 const api: WorkbenchApi = {
+  /** Adds the event listener. */
   addEventListener(type, callback) {
     bridge.webview.addEventListener(type, callback);
   },
+  /** Removes the event listener. */
   removeEventListener(type, callback) {
     bridge.webview.removeEventListener(type, callback);
   },
+  /** Returns the post message. */
   postMessage(raw) {
     bridge.webview.postMessage(raw);
   },
+  /** Imports the drop. */
   importDrop(kind, files) {
     return bridge.dropFiles(kind, droppedPaths(files));
   },
   exportPreset,
+  /** Implements the `liveStatus` helper in the preload module. */
   liveStatus() {
     return bridge.liveStatus();
   },
+  /** Implements the `reloadBoot` helper in the preload module. */
   reloadBoot() {
     return bridge.reloadBoot();
   },

@@ -16,11 +16,13 @@ import { number3 } from "./PresetNavigationViewShared";
 
 type State = NonNullable<ServerSnapshot["state"]>;
 
+/** Implements the `namesLength` helper in the preset navigation state flow module. */
 function namesLength(state: State): number {
   const setlists = state.setlists as { names?: unknown } | undefined;
   return setlists && Array.isArray(setlists.names) ? setlists.names.length : 0;
 }
 
+/** Implements the `presetLookAtSetlist` helper in the preset navigation state flow module. */
 export function presetLookAtSetlist(ctx: PresetFlowContext, index: number): void {
   const state = ctx.deps.server.state;
   if (!state || !Number.isInteger(index) || index < 0 || index >= namesLength(state)) return;
@@ -35,6 +37,7 @@ export function presetLookAtSetlist(ctx: PresetFlowContext, index: number): void
   if (ctx.isPresetListOpen()) ctx.views.fillPresets();
 }
 
+/** Implements the `presetSettleLook` helper in the preset navigation state flow module. */
 export function presetSettleLook(ctx: PresetFlowContext, now?: boolean): void {
   const state = ctx.deps.server.state;
   if (!state || !state.setlists) return;
@@ -55,6 +58,7 @@ export function presetSettleLook(ctx: PresetFlowContext, now?: boolean): void {
   }
 }
 
+/** Implements the `presetLetLookGo` helper in the preset navigation state flow module. */
 export function presetLetLookGo(ctx: PresetFlowContext): boolean {
   const view = ctx.deps.getView();
   if (ctx.state.lookAt === null || ctx.isPresetListOpen() || view.full === "presets" || view.drawer === "presets")
@@ -66,11 +70,13 @@ export function presetLetLookGo(ctx: PresetFlowContext): boolean {
   return true;
 }
 
+/** Implements the `presetTick` helper in the preset navigation state flow module. */
 export function presetTick(ctx: PresetFlowContext): void {
   presetLetLookGo(ctx);
   if (ctx.state.lookAt === null) presetSettleLook(ctx, false);
 }
 
+/** Applies the rename outcome. */
 function applyRenameOutcome(ctx: PresetFlowContext, state: State): void {
   const outcome = state.presetRename as PresetRenameOutcome | undefined;
   const asked = ctx.state.renameAsked;
@@ -90,6 +96,7 @@ function applyRenameOutcome(ctx: PresetFlowContext, state: State): void {
   ctx.views.invalidateLists();
 }
 
+/** Applies the setlist state. */
 function applySetlistState(ctx: PresetFlowContext, state: State): void {
   const setlist = setlistOfState(state);
   const presets = state.presets;
@@ -108,6 +115,7 @@ function applySetlistState(ctx: PresetFlowContext, state: State): void {
   }
 }
 
+/** Applies the saved mark. */
 function applySavedMark(ctx: PresetFlowContext, before: string, after: string, state: State): void {
   const mark = ctx.state.savedMark;
   const settled =
@@ -128,6 +136,7 @@ function applySavedMark(ctx: PresetFlowContext, before: string, after: string, s
   ) as SavedMark;
 }
 
+/** Returns the preset handle state. */
 export function presetHandleState(ctx: PresetFlowContext, before: string, after: string): void {
   const state = ctx.deps.server.state;
   if (!state) return;

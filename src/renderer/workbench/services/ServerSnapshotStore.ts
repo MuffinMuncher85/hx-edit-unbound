@@ -44,6 +44,7 @@ export interface ServerSnapshot {
 
 export type SnapshotListener = (snapshot: ServerSnapshot) => void;
 
+/** Implements the `emptySnapshot` helper in the server snapshot store module. */
 export function emptySnapshot(visible: boolean): ServerSnapshot {
   return {
     catalog: null,
@@ -69,14 +70,17 @@ export class ServerSnapshotStore {
   private snapshot: ServerSnapshot;
   private readonly listeners = new Set<SnapshotListener>();
 
+  /** Initializes the ServerSnapshotStore instance and its dependencies. */
   constructor(options: { visible: boolean }) {
     this.snapshot = emptySnapshot(options.visible);
   }
 
+  /** Returns the current value. */
   get current(): ServerSnapshot {
     return this.snapshot;
   }
 
+  /** Implements the `subscribe` helper in the server snapshot store module. */
   subscribe(listener: SnapshotListener): () => void {
     this.listeners.add(listener);
     return () => {
@@ -84,12 +88,14 @@ export class ServerSnapshotStore {
     };
   }
 
+  /** Applies the message. */
   applyMessage(message: unknown): void {
     if (!message || typeof message !== "object") return;
     this.apply(message as Partial<ServerMessage> & Record<string, unknown>);
     for (const listener of Array.from(this.listeners)) listener(this.snapshot);
   }
 
+  /** Implements the `apply` operation. */
   private apply(message: Record<string, unknown>): void {
     switch (message.type) {
       case "notice":
@@ -142,20 +148,24 @@ export class ServerSnapshotStore {
     }
   }
 
+  /** Applies the session. */
   private applySession(message: Record<string, unknown>): void {
     if (message.kind === "tone") this.snapshot.toneTray = (message.data as ToneTrayState | null) || null;
     else if (message.kind === "toneEnded") this.snapshot.toneTray = null;
   }
 }
 
+/** Implements the `stringList` helper in the server snapshot store module. */
 function stringList(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 }
 
+/** Implements the `array` helper in the server snapshot store module. */
 function array(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [];
 }
 
+/** Implements the `record` helper in the server snapshot store module. */
 function record(value: unknown): Record<string, number> {
   return value && typeof value === "object" ? (value as Record<string, number>) : {};
 }

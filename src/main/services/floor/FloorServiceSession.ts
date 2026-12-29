@@ -21,6 +21,7 @@ import type { LiveFloorServiceOptions } from "./LiveFloorService";
 export const NO_CAPTURE_ART =
   "Gear art for captures isn't on this PC, so the send waits: without its full-size pictures the Floor would get the small 128 px icons. Art packs downloads it (36 MB).";
 
+/** Implements the `serviceReadiness` helper in the floor service session module. */
 export function serviceReadiness(options: LiveFloorServiceOptions, usbReady: boolean): FloorReadiness {
   return floorReadiness({
     settings: options.settings,
@@ -32,6 +33,7 @@ export function serviceReadiness(options: LiveFloorServiceOptions, usbReady: boo
   });
 }
 
+/** Implements the `serviceStore` helper in the floor service session module. */
 export function serviceStore(options: LiveFloorServiceOptions, host: LiveHost, withModels: boolean): FloorStoreResult {
   return buildFloorStore({
     host,
@@ -45,6 +47,7 @@ export function serviceStore(options: LiveFloorServiceOptions, host: LiveHost, w
   });
 }
 
+/** Returns the service state. */
 export function serviceState(
   options: LiveFloorServiceOptions,
   files: FloorFiles,
@@ -66,6 +69,7 @@ export function serviceState(
   }
 }
 
+/** Implements the `pageOf` helper in the floor service session module. */
 function pageOf(
   options: LiveFloorServiceOptions,
   files: FloorFiles,
@@ -91,6 +95,7 @@ function pageOf(
   });
 }
 
+/** Implements the `prepareTransfer` helper in the floor service session module. */
 export async function prepareTransfer(
   options: LiveFloorServiceOptions,
   action: FloorToolAction,
@@ -120,6 +125,7 @@ export async function prepareTransfer(
   return { ...job, storePath: files.sendPath };
 }
 
+/** Provides the React hook state and behavior for gear choice. */
 export function useGearChoice(options: LiveFloorServiceOptions, choice: unknown): boolean {
   if (typeof choice !== "string" || !GEAR_CHOICES.includes(choice)) return false;
   setGearChoice(options.settings, choice, options.dataFolder);
@@ -128,6 +134,7 @@ export function useGearChoice(options: LiveFloorServiceOptions, choice: unknown)
   return true;
 }
 
+/** Implements the `downloadCompleted` helper in the floor service session module. */
 export function downloadCompleted(
   options: LiveFloorServiceOptions,
   state: {

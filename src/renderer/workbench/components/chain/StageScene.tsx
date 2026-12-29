@@ -1,7 +1,10 @@
+// Renders the scene backdrop and gear images for the Rig on stage Workbench layout.
+
 import { useEffect, useState } from "react";
 import { useWorkbench } from "../../WorkbenchContext";
 import type { StageModel } from "../../models";
 
+/** Implements the `StageScene` helper in the stage scene module. */
 export default function StageScene() {
   const { ui } = useWorkbench();
   const stage = ui.stage;

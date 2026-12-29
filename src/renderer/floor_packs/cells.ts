@@ -13,9 +13,11 @@ import type {
   ViewStatus,
 } from "./types";
 
+/** Implements the `variantOf` helper in the cells module. */
 export function variantOf(r: PackRow): string {
   return r.id === "capture-set" ? "captures" : r.id.slice(5); // (artGet: "named", "plain" or "captures")
 }
+/** Implements the `pcCell` helper in the cells module. */
 export function pcCell(r: PackRow): ViewStatus {
   const p = r.pc || {};
   switch (p.state) {
@@ -65,12 +67,15 @@ export function mineWords(m: MineState | undefined, o: FloorCellOptions): MineWo
   const n = (m && m.count) || 0;
   if (!m || !n || !m.state || m.state === "partial") return null;
   if (m.state === "unknown") return m.why === "no-art" ? { small: " · can’t compare your captures here" } : null;
+  /** Implements the `which` helper in the cells module. */
   function which(sl: readonly SlotId[]): string {
     return sl.length === 1 ? "slot " + sl[0] : plural(sl.length, "capture");
   }
+  /** Implements the `pictures` helper in the cells module. */
   function pictures(sl: readonly SlotId[]): string {
     return sl.length === 1 ? "slot " + sl[0] + "’s picture" : plural(sl.length, "capture") + "’ pictures";
   }
+  /** Implements the `linked` helper in the cells module. */
   function linked(k: number): string {
     return k === n
       ? n === 1
@@ -96,6 +101,7 @@ export function mineWords(m: MineState | undefined, o: FloorCellOptions): MineWo
     };
   return { small: linked(n) };
 }
+/** Implements the `floorCell` helper in the cells module. */
 export function floorCell(r: PackRow, f: FloorSide, o?: FloorCellOptions): ViewStatus {
   const options = o || {};
   let c: FloorPack = r.floor || {};

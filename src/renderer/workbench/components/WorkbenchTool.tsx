@@ -1,3 +1,5 @@
+// Lower-half tool area that selects between the level, look, and other tool cards and full views.
+
 import { useWorkbench } from "../WorkbenchContext";
 import type { WorkbenchActions } from "../WorkbenchFacade";
 import type { ToolCardModel } from "../models";
@@ -6,6 +8,7 @@ import FloorLookView from "./views/FloorLookView";
 import LevelsView from "./views/LevelsView";
 import type { LevelsViewModel, LookViewModel } from "../view-models";
 
+/** Implements the `Buttons` helper in the workbench tool module. */
 function Buttons({ data, actions }: { data: ToolCardModel; actions: WorkbenchActions }) {
   return (
     <div className="btnrow">
@@ -19,6 +22,7 @@ function Buttons({ data, actions }: { data: ToolCardModel; actions: WorkbenchAct
   );
 }
 
+/** Implements the `LookCard` helper in the workbench tool module. */
 function LookCard({ data, actions }: { data: ToolCardModel; actions: WorkbenchActions }) {
   const look = data.look;
   if (!look) return <ToolCard data={data} actions={actions} />;
@@ -41,6 +45,7 @@ function LookCard({ data, actions }: { data: ToolCardModel; actions: WorkbenchAc
   );
 }
 
+/** Implements the `ToolCard` helper in the workbench tool module. */
 function ToolCard({ data, actions }: { data: ToolCardModel; actions: WorkbenchActions }) {
   return (
     <>
@@ -59,6 +64,7 @@ function ToolCard({ data, actions }: { data: ToolCardModel; actions: WorkbenchAc
   );
 }
 
+/** Implements the `WorkbenchTool` helper in the workbench tool module. */
 export default function WorkbenchTool() {
   const { ui, actions } = useWorkbench();
   const tool = ui.tool;

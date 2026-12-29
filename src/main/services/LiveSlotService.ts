@@ -81,6 +81,7 @@ export class LiveSlotService implements LiveSlotsPort {
   page = "";
   prefs: SlotPrefs;
 
+  /** Initializes the LiveSlotService instance and its dependencies. */
   constructor(options: LiveSlotServiceOptions) {
     this.host = options.host;
     this.library = options.library;
@@ -106,17 +107,21 @@ export class LiveSlotService implements LiveSlotsPort {
       ...(options.now ? { now: options.now } : {}),
       ...(options.player ? { player: options.player } : {}),
       workspace: join(dirname(options.library.repository.folder), "workbench"),
+      /** Implements the `status` helper in the live slot service module. */
       status: () => this.status(),
+      /** Implements the `emit` helper in the live slot service module. */
       emit: (messages) => this.host.push(...messages),
     });
     this.levels = createSlotLevels(options, this);
     this.prefs = loadSlotPrefs(slotPrefsPath(this));
   }
 
+  /** Returns the synced value. */
   get synced(): boolean {
     return this.device.synced;
   }
 
+  /** Implements the `sync` operation. */
   sync(): boolean {
     this.payloads.quickIndex();
     const ok = this.device.sync();
@@ -124,19 +129,23 @@ export class LiveSlotService implements LiveSlotsPort {
     return ok;
   }
 
+  /** Implements the `stateFields` helper in the live slot service module. */
   stateFields(): Record<string, unknown> {
     return liveSlotStateFields(this);
   }
 
+  /** Applies the state. */
   applyState(): void {
     Object.assign(this.host.state, this.stateFields());
   }
 
+  /** Implements the `selectedBlock` helper in the live slot service module. */
   selectedBlock(): SessionBlock | null {
     const selected = this.host.state.selected;
     return selected ? this.host.findBlock(selected) : null;
   }
 
+  /** Checks the `canPut` condition. */
   canPut(): boolean {
     const block = this.selectedBlock();
     if (!block || !String(block.id ?? "").startsWith("block")) return false;
@@ -144,11 +153,13 @@ export class LiveSlotService implements LiveSlotsPort {
     return key === "amp" || key === "preamp";
   }
 
+  /** Checks the `canAudition` condition. */
   canAudition(): boolean {
     const block = this.selectedBlock();
     return block !== null && AUDITION_MODELS.has(String(block.model));
   }
 
+  /** Implements the `freeSlots` helper in the live slot service module. */
   freeSlots(): number[] {
     const free: number[] = [];
     for (let slot = 1; slot < PREVIEW_SLOT; slot += 1) {
@@ -157,59 +168,73 @@ export class LiveSlotService implements LiveSlotsPort {
     return free;
   }
 
+  /** Implements the `entry` helper in the live slot service module. */
   entry(identity: unknown): CatalogEntry | null {
     if (typeof identity !== "string") return null;
     return this.library.repository.entries()[identity] ?? null;
   }
 
+  /** Returns the capture name. */
   captureName(identity: string): string {
     return this.payloads.nameFor(identity);
   }
 
+  /** Implements the `putCapture` helper in the live slot service module. */
   putCapture(block: SessionBlock, slot: number, symbol?: string): ServerMessage[] {
     return putCaptureAction(this.host, block, slot, symbol);
   }
 
+  /** Installs the put. */
   installPut(slot: number, payload: SlotPayload, put: () => ServerMessage[]): ServerMessage[] {
     return installSlotPut(this, slot, payload, put);
   }
 
+  /** Installs the slot. */
   installSlot(slot: number, payload: SlotPayload): void {
     installSlotPayload(this, slot, payload);
   }
 
+  /** Implements the `failure` helper in the live slot service module. */
   failure(error: unknown): ServerMessage[] {
     return liveSlotFailure(this, error);
   }
 
+  /** Implements the `notice` helper in the live slot service module. */
   notice(text: string): ServerMessage[] {
     return this.host.notice(text);
   }
 
+  /** Returns the state message. */
   stateMessage(): ServerMessage[] {
     return liveSlotStateMessage(this);
   }
 
+  /** Implements the `sessionStatus` helper in the live slot service module. */
   sessionStatus(): ServerMessage[] {
     return liveSlotSessionStatus(this);
   }
 
+  /** Returns the library messages. */
   libraryMessages(): ServerMessage[] {
     return liveSlotLibraryMessages(this);
   }
 
+  /** Checks whether the value is a hardware busy. */
   isHardwareBusy(): boolean {
     return liveSlotIsHardwareBusy(this);
   }
 
+  /** Implements the `status` helper in the live slot service module. */
   status(): Record<string, unknown> {
     return liveSlotStatus(this);
   }
 
+  /** Implements the `endPreview` helper in the live slot service module. */
   endPreview(): ServerMessage[] {
     return liveSlotEndPreview(this);
   }
 
+  /** Implements the `handle` operation. */
   handle(action: LiveLibraryAction, value: unknown): ServerMessage[] | Promise<ServerMessage[]> {
     if (action === "levels") return levelsAction(this, value);
     if (action === "library") return libraryAction(this, value);
@@ -218,18 +243,22 @@ export class LiveSlotService implements LiveSlotsPort {
     return this.notice("That library action is not available.");
   }
 
+  /** Imports the capture. */
   importCapture(data: Uint8Array, filename: string): Promise<ServerMessage[]> {
     return importCaptureAction(this, data, filename);
   }
 
+  /** Imports the IR. */
   importIr(data: Uint8Array, filename: string): ServerMessage[] {
     return importIrAction(this, data, filename);
   }
 
+  /** Returns the boot messages. */
   bootMessages(): ServerMessage[] {
     return [prefsMessage({ ...this.prefs })];
   }
 
+  /** Implements the `close` operation. */
   async close(): Promise<void> {
     this.pending = null;
     this.preview = null;

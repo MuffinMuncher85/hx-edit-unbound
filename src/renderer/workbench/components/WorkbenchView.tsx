@@ -1,3 +1,5 @@
+// Switches the Workbench center pane between full, half, and empty views based on UI state.
+
 import { Fragment } from "react";
 import type { ReactNode } from "react";
 import { useWorkbench } from "../WorkbenchContext";
@@ -13,10 +15,12 @@ import type { LibraryViewModel } from "./views/library/libraryTypes";
 const boot =
   typeof window !== "undefined" ? window.__HX_BOOT__ || { demo: false, live: false } : { demo: false, live: false };
 
+/** Implements the `Waiting` helper in the workbench view module. */
 function Waiting({ children }: { children?: ReactNode }) {
   return <div className="waiting">{children}</div>;
 }
 
+/** Returns the workbench view. */
 export default function WorkbenchView() {
   const { ui, actions, ask, confirm, tone } = useWorkbench();
   const header = ui.viewHeader;

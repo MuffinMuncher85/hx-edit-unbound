@@ -20,6 +20,7 @@ export interface InspectorModelInput {
   endpoint: (block: Block) => Record<string, unknown>;
 }
 
+/** Implements the `inspectorMode` helper in the inspector models module. */
 function inspectorMode(input: InspectorModelInput): string {
   const { block, layout, picking, ctx } = input;
   if (picking && picking.empty && picking.adding) return "adding";
@@ -34,6 +35,7 @@ function inspectorMode(input: InspectorModelInput): string {
   return picking ? "picker" : "block";
 }
 
+/** Builds the inspector model. */
 export function buildInspectorModel(input: InspectorModelInput): Record<string, unknown> {
   const { block, target, layout, picking, ctx } = input;
   const mode = inspectorMode(input);
@@ -63,6 +65,7 @@ export function buildInspectorModel(input: InspectorModelInput): Record<string, 
   };
 }
 
+/** Builds the endpoint model. */
 export function buildEndpointModel(
   block: Block,
   state: { lined: Lined | null; replaced: Replaced | null },
@@ -97,6 +100,7 @@ export interface InspectorPickState {
   lastCategory: string;
 }
 
+/** Implements the `placeTargetOf` helper in the inspector models module. */
 export function placeTargetOf(picking: InspectorPicking | false): Block {
   const current = picking || {};
   return {
@@ -110,6 +114,7 @@ export function placeTargetOf(picking: InspectorPicking | false): Block {
   } as Block;
 }
 
+/** Sets the pick home. */
 export function setPickHome(block: Block, tab: string, state: InspectorPickState, ctx: InspectorViewContext): void {
   state.pickQuery = "";
   const taken = ctx.blockFacts.isNam(block) ? ctx.blockFacts.capture(block) : null;
@@ -118,6 +123,7 @@ export function setPickHome(block: Block, tab: string, state: InspectorPickState
   state.pickedTab = tab === "captures" || ctx.blockFacts.isNam(block) ? "all" : "";
 }
 
+/** Chooses the pick choices. */
 export function choosePickChoices(block: Block, state: InspectorPickState, ctx: InspectorViewContext): PickChoices {
   const facts = ctx.blockFacts;
   const catalog = (ctx.server.catalog || {}) as CatalogWithLists;

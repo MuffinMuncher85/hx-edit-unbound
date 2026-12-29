@@ -1,7 +1,10 @@
+// Renders input and output routing choices for the selected block.
+
 import { JACK } from "../picker/ModelCapturePicker";
 import type { WorkbenchActions } from "../../WorkbenchFacade";
 import type { InspectorEndpointModel } from "../../models";
 
+/** Implements the `EndpointPicker` helper in the endpoint picker module. */
 export default function EndpointPicker({
   endpoint,
   actions,

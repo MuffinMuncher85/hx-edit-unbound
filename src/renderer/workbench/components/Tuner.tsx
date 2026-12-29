@@ -1,12 +1,16 @@
+// Workbench tuner overlay that manages input selection, pitch readings, and close actions.
+
 import { useWorkbench } from "../WorkbenchContext";
 import { useTunerAudio } from "../hooks/useTunerAudio";
 
+/** Implements the `Tuner` helper in the tuner module. */
 export default function Tuner() {
   const { ui, dispatch } = useWorkbench();
   if (!ui.tunerOpen) return null;
   return <TunerPanel onClose={() => dispatch({ type: "ui", patch: { tunerOpen: false } })} />;
 }
 
+/** Implements the `TunerPanel` helper in the tuner module. */
 function TunerPanel({ onClose }: { onClose: () => void }) {
   const { device, inputs, reading, setDevice } = useTunerAudio(true);
   const cents = reading.cents as number | null;

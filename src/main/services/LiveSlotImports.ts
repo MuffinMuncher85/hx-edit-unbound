@@ -9,10 +9,12 @@ import { asciiName, checkNam, fileStem, keepEnd } from "../../domain/backend/lib
 import { samplesFromWav } from "../../domain/backend/ir";
 import type { LiveSlotService } from "./LiveSlotService";
 
+/** Returns the error text. */
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** Implements the `floorSlots` helper in the live slot imports module. */
 function floorSlots(value: unknown): number[] {
   if (!Array.isArray(value)) return [];
   return value.filter(
@@ -20,6 +22,7 @@ function floorSlots(value: unknown): number[] {
   );
 }
 
+/** Imports the capture action. */
 export async function importCaptureAction(
   slots: LiveSlotService,
   data: Uint8Array,
@@ -56,6 +59,7 @@ export async function importCaptureAction(
   return [...messages, ...(await installCapture(slots, identity, name))];
 }
 
+/** Installs the capture. */
 async function installCapture(slots: LiveSlotService, identity: string, sourceName: string): Promise<ServerMessage[]> {
   const free = slots.freeSlots();
   if (!free.length) return slots.notice("All 127 User IR slots are full. Clear a slot in the Library first.");
@@ -80,6 +84,7 @@ async function installCapture(slots: LiveSlotService, identity: string, sourceNa
   ];
 }
 
+/** Imports the IR action. */
 export function importIrAction(slots: LiveSlotService, data: Uint8Array, filename: string): ServerMessage[] {
   const name = basename(filename || "impulse.wav");
   if (!name.toLowerCase().endsWith(".wav") || data.length === 0) {
@@ -100,6 +105,7 @@ export function importIrAction(slots: LiveSlotService, data: Uint8Array, filenam
   return installIr(slots, { name, samples, contentId });
 }
 
+/** Installs the IR. */
 function installIr(
   slots: LiveSlotService,
   ir: { name: string; samples: number[]; contentId: string },

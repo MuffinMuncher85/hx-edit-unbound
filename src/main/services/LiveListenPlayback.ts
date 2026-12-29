@@ -3,10 +3,12 @@
 import { LISTEN_SIDES, type ListenRenders } from "./LiveListenSource";
 import type { LiveListenService } from "./LiveListenService";
 
+/** Returns the error text. */
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** Implements the `playListenPair` helper in the live listen playback module. */
 export function playListenPair(
   service: LiveListenService,
   identity: string,
@@ -19,6 +21,7 @@ export function playListenPair(
   service.track(runPlayback(service, token, identity, key, renders, cache));
 }
 
+/** Runs the playback. */
 async function runPlayback(
   service: LiveListenService,
   token: number,
@@ -38,6 +41,7 @@ async function runPlayback(
   }
 }
 
+/** Implements the `playSides` helper in the live listen playback module. */
 async function playSides(
   service: LiveListenService,
   token: number,

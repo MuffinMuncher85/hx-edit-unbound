@@ -27,6 +27,7 @@ import {
 } from "./helixAssignShared";
 import type { WireMap } from "./wireMsgpack";
 
+/** Implements the `parse` operation. */
 export function parse(sections: unknown): ParsedAssignment[] {
   const found: ParsedAssignment[] = [];
   if (!(sections instanceof Map)) return found;
@@ -42,6 +43,7 @@ export function parse(sections: unknown): ParsedAssignment[] {
   return found;
 }
 
+/** Parses the item. */
 function parseItem(item: unknown, source: number): ParsedAssignment | null {
   if (!(item instanceof Map)) return null;
   const inner = item.get(1);
@@ -76,6 +78,7 @@ function parseItem(item: unknown, source: number): ParsedAssignment | null {
   };
 }
 
+/** Implements the `assignmentKind` helper in the helix assign module. */
 function assignmentKind(
   inner: WireMap,
   target: unknown,
@@ -95,12 +98,14 @@ function assignmentKind(
   return null;
 }
 
+/** Implements the `forBlock` helper in the helix assign module. */
 export function forBlock(sections: unknown, flat: unknown): ParsedAssignment[] {
   const block = flatBlock(flat);
   if (block === null) return [];
   return parse(sections).filter((item) => item.block === block);
 }
 
+/** Implements the `controlsFor` helper in the helix assign module. */
 export function controlsFor(
   sections: unknown,
   dsp: unknown,

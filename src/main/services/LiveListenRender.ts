@@ -37,11 +37,13 @@ export interface ListenRenderRequest {
   key: string;
 }
 
+/** Returns the listen fitter path. */
 function listenFitterPath(converter: string): string {
   const pinned = join(dirname(resolve(converter)), "helix-lt-nam-fit", "tools", "nam_pedal.py");
   return existsSync(pinned) ? pinned : join(dirname(converter), "nam_pedal.py");
 }
 
+/** Renders the input. */
 function renderInput(args: RenderArgs, work: string): NamRenderInput {
   return {
     fitter: args.fitter,
@@ -55,6 +57,7 @@ function renderInput(args: RenderArgs, work: string): NamRenderInput {
   };
 }
 
+/** Starts the listen render. */
 export function startListenRender(service: LiveListenService, request: ListenRenderRequest): void {
   const jobId = service.nextJobId("listen");
   const token = service.generation;
@@ -75,6 +78,7 @@ export function startListenRender(service: LiveListenService, request: ListenRen
   );
 }
 
+/** Cancels the listen render. */
 export function cancelListenRender(service: LiveListenService): void {
   service.generation += 1;
   const jobId = service.renderJobId;
@@ -82,6 +86,7 @@ export function cancelListenRender(service: LiveListenService): void {
   if (jobId) service.processor?.cancel(jobId);
 }
 
+/** Runs the render. */
 async function runRender(service: LiveListenService, args: RenderArgs): Promise<void> {
   let work: string | null = null;
   try {
@@ -90,6 +95,7 @@ async function runRender(service: LiveListenService, args: RenderArgs): Promise<
     work = mkdtempSync(join(args.renders.folder, ".render-"));
     await args.processor.render(renderInput(args, work), {
       jobId: args.jobId,
+      /** Handles the progress event. */
       onProgress: (progress) => onRenderProgress(service, progress, args),
     });
     if (!current(service, args)) return;
@@ -102,6 +108,7 @@ async function runRender(service: LiveListenService, args: RenderArgs): Promise<
   }
 }
 
+/** Implements the `keepPair` helper in the live listen render module. */
 function keepPair(service: LiveListenService, args: RenderArgs, work: string): void {
   const target = join(args.renders.folder, args.cache);
   rmSync(target, { recursive: true, force: true });
@@ -114,6 +121,7 @@ function keepPair(service: LiveListenService, args: RenderArgs, work: string): v
   playListenPair(service, args.identity, args.key, args.renders, args.cache);
 }
 
+/** Handles the render progress event. */
 function onRenderProgress(service: LiveListenService, progress: NamJobProgress, args: RenderArgs): void {
   if (!current(service, args)) return;
   service.listening = {
@@ -127,6 +135,7 @@ function onRenderProgress(service: LiveListenService, progress: NamJobProgress, 
   service.notify();
 }
 
+/** Implements the `failRender` helper in the live listen render module. */
 function failRender(service: LiveListenService, args: RenderArgs, error: unknown): void {
   service.listening = {
     id: args.identity,
@@ -137,10 +146,12 @@ function failRender(service: LiveListenService, args: RenderArgs, error: unknown
   service.notify();
 }
 
+/** Implements the `current` helper in the live listen render module. */
 function current(service: LiveListenService, args: RenderArgs): boolean {
   return !service.closed && service.generation === args.token;
 }
 
+/** Returns the error text. */
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }

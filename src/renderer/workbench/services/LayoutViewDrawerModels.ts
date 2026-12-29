@@ -16,10 +16,12 @@ export interface DrawerBuildState {
   capQueryText: string;
 }
 
+/** Implements the `drawerGroupOf` helper in the layout view drawer models module. */
 function drawerGroupOf(deps: LayoutViewDeps, kind: DrawerKind, item: LibraryRow): string {
   return kind.kinds ? deps.blockFacts.namKind(item) : "";
 }
 
+/** Implements the `drawerGroups` helper in the layout view drawer models module. */
 function drawerGroups(
   deps: LayoutViewDeps,
   kind: DrawerKind,
@@ -34,6 +36,7 @@ function drawerGroups(
   return { groups, counts };
 }
 
+/** Implements the `drawerRow` helper in the layout view drawer models module. */
 function drawerRow(
   deps: LayoutViewDeps,
   drawer: string,
@@ -53,6 +56,7 @@ function drawerRow(
   };
 }
 
+/** Implements the `drawerSection` helper in the layout view drawer models module. */
 function drawerSection(
   deps: LayoutViewDeps,
   drawer: string,
@@ -67,6 +71,7 @@ function drawerSection(
     : null;
 }
 
+/** Implements the `drawerChips` helper in the layout view drawer models module. */
 function drawerChips(
   all: LibraryRow[],
   groups: string[],
@@ -81,6 +86,7 @@ function drawerChips(
   ];
 }
 
+/** Implements the `drawerData` helper in the layout view drawer models module. */
 function drawerData(
   deps: LayoutViewDeps,
   state: DrawerBuildState,
@@ -110,6 +116,7 @@ function drawerData(
   };
 }
 
+/** Builds the drawer model. */
 export function buildDrawerModel(
   deps: LayoutViewDeps,
   state: DrawerBuildState,

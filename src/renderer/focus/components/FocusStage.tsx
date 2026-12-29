@@ -1,3 +1,5 @@
+// Renders the Focus Mode stage with the gear cutout, scene, and current-block overlay.
+
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, RefObject } from "react";
 import { useFocus } from "../FocusContext";
@@ -5,6 +7,7 @@ import { useFocusLook } from "../hooks/useFocusLook";
 import { useGearCutout } from "../hooks/useGearCutout";
 import type { FocusScene } from "../models";
 
+/** Implements the `focusGearBox` helper in the focus stage module. */
 function focusGearBox(G: number, shape: number, widest: number): { w: number; h: number } {
   // {w, h} of the gear's box for a picture `shape` wide per high, where G is the height of tall gear.
   if (!(shape > 1)) return { w: G, h: G };
@@ -17,6 +20,7 @@ function focusGearBox(G: number, shape: number, widest: number): { w: number; h:
   return { w, h };
 }
 
+/** Implements the `FocusStage` helper in the focus stage module. */
 export default function FocusStage({ sceneRef }: { sceneRef: RefObject<HTMLElement | null> }) {
   const { catalog, state, picking, lookOpen, dispatch } = useFocus();
   const look = useFocusLook();
@@ -60,6 +64,7 @@ export default function FocusStage({ sceneRef }: { sceneRef: RefObject<HTMLEleme
   // Size and place the gear and each plate as the original Focus view did: the focus point of
   // the scene lands under the gear's base, and the open Look panel narrows the stage.
   useEffect(() => {
+    /** Implements the `place` helper in the focus stage module. */
     const place = () => {
       const scene = sceneRef.current;
       const gear = gearRef.current,
@@ -125,6 +130,7 @@ export default function FocusStage({ sceneRef }: { sceneRef: RefObject<HTMLEleme
     const scene = sceneRef.current;
     if (!scene) return undefined;
     const lean = { x: 0, y: 0, toX: 0, toY: 0, frame: 0 };
+    /** Implements the `step` helper in the focus stage module. */
     const step = () => {
       const rate = lean.toX === 0 && lean.toY === 0 ? 0.018 : 0.03;
       lean.x += (lean.toX - lean.x) * rate;
@@ -138,11 +144,13 @@ export default function FocusStage({ sceneRef }: { sceneRef: RefObject<HTMLEleme
       scene.style.setProperty("--py", lean.y.toFixed(4));
       lean.frame = there ? 0 : requestAnimationFrame(step);
     };
+    /** Implements the `leanTo` helper in the focus stage module. */
     const leanTo = (x: number, y: number): void => {
       lean.toX = x;
       lean.toY = y;
       if (!lean.frame) lean.frame = requestAnimationFrame(step);
     };
+    /** Implements the `move` operation. */
     const move = (event: PointerEvent): void => {
       const target = event.target as Element | null;
       if (target?.closest(".look, .picker, .floor")) {
@@ -152,6 +160,7 @@ export default function FocusStage({ sceneRef }: { sceneRef: RefObject<HTMLEleme
       const r = scene.getBoundingClientRect();
       leanTo(((event.clientX - r.left) / r.width) * 2 - 1, ((event.clientY - r.top) / r.height) * 2 - 1);
     };
+    /** Implements the `leave` helper in the focus stage module. */
     const leave = () => leanTo(0, 0);
     scene.addEventListener("pointermove", move);
     scene.addEventListener("pointerleave", leave);
@@ -164,6 +173,7 @@ export default function FocusStage({ sceneRef }: { sceneRef: RefObject<HTMLEleme
     };
   }, [sceneRef]);
 
+  /** Implements the `pick` operation. */
   const pick = (kind: string): void => {
     if (picking === kind) {
       dispatch({ type: "close-picker" });

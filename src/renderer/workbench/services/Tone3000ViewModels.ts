@@ -42,6 +42,7 @@ export interface ToneTray {
   [key: string]: unknown;
 }
 
+/** Checks whether two values refer to the same value. */
 export function same(
   a: { dsp?: number; id?: string } | null | undefined,
   b: { dsp?: number; id?: string } | null | undefined,
@@ -49,6 +50,7 @@ export function same(
   return !!a && !!b && a.dsp === b.dsp && a.id === b.id;
 }
 
+/** Implements the `ownBlockOf` helper in the TONE3000 view models module. */
 export function ownBlockOf(
   deps: Tone3000Deps,
   block: Block | null,
@@ -60,6 +62,7 @@ export function ownBlockOf(
   return c && Number.isInteger(c.own) && c.own !== 128 ? { ...block, slot: c.own } : block;
 }
 
+/** Returns the choice view. */
 export function choiceView(deps: Tone3000Deps, choice: ToneChoice, tray: ToneTray): Record<string, unknown> {
   const block = ownBlockOf(
     deps,
@@ -89,6 +92,7 @@ export function choiceView(deps: Tone3000Deps, choice: ToneChoice, tray: ToneTra
   };
 }
 
+/** Implements the `itemStatus` helper in the TONE3000 view models module. */
 function itemStatus(item: ToneItem): { sub: string; tag: string; tagClass: string } {
   if (item.state === "getting") {
     return { sub: "downloading and fitting it to the Floor", tag: "Getting ready", tagClass: "wait" };
@@ -110,12 +114,14 @@ function itemStatus(item: ToneItem): { sub: string; tag: string; tagClass: strin
   return { sub: item.kept ? "in your library" : "heard, not kept", tag: "", tagClass: "" };
 }
 
+/** Implements the `gearLabel` helper in the TONE3000 view models module. */
 function gearLabel(item: ToneItem, library: LibraryState | null): string {
   if (!item.gear) return "";
   const gears = (library as (LibraryState & { gears?: Record<string, string> }) | null)?.gears;
   return String(gears && gears[item.gear] ? gears[item.gear] : item.gear);
 }
 
+/** Returns the item view. */
 export function itemView(
   item: ToneItem,
   deps: Tone3000Deps,
@@ -139,6 +145,7 @@ export function itemView(
   };
 }
 
+/** Returns the tray empty text. */
 export function trayEmptyText(t: ToneTray, aim: Block | null, deps: Tone3000Deps): string {
   return (
     "Pick a tone on the site. It shows here while it gets ready; then you can load it on the Floor. " +

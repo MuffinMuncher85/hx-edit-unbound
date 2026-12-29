@@ -35,8 +35,10 @@ export interface StartedTsLive {
 }
 
 export class TsLiveBootstrap {
+  /** Initializes the TsLiveBootstrap instance and its dependencies. */
   constructor(private readonly options: TsLiveBootstrapOptions) {}
 
+  /** Implements the `start` operation. */
   async start(): Promise<StartedTsLive> {
     const config = this.options.configStore.load();
     const resources = await new ResourceSetup({
@@ -64,6 +66,7 @@ export class TsLiveBootstrap {
       session: client,
       folders: client.folders,
       bootConfig: TS_LIVE_BOOT,
+      /** Implements the `liveStatus` helper in the ts live bootstrap module. */
       liveStatus: () => client.deviceStatus(),
     });
     this.options.logger.log("ts live ready: USB session");

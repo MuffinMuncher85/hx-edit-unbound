@@ -15,6 +15,7 @@ export interface PresetDrawerInput extends PresetListInput {
   expandIcon: () => string;
 }
 
+/** Returns the drawer key. */
 function drawerKey(input: PresetDrawerInput): string {
   const { names, lists, shown, at, read, query, preset } = input;
   return JSON.stringify([
@@ -32,6 +33,7 @@ function drawerKey(input: PresetDrawerInput): string {
   ]);
 }
 
+/** Implements the `drawerRow` helper in the preset navigation drawer view module. */
 function drawerRow(index: number, input: PresetDrawerInput): Record<string, unknown> | null {
   const name = input.names[index] as string;
   const number = String(index).padStart(3, "0");
@@ -48,6 +50,7 @@ function drawerRow(index: number, input: PresetDrawerInput): Record<string, unkn
   };
 }
 
+/** Implements the `drawerStrip` helper in the preset navigation drawer view module. */
 function drawerStrip(input: PresetDrawerInput): Record<string, unknown> | null {
   const stripAt = input.lookingAt;
   if (stripAt === null || !input.preset) return null;
@@ -60,6 +63,7 @@ function drawerStrip(input: PresetDrawerInput): Record<string, unknown> | null {
   };
 }
 
+/** Implements the `drawerData` helper in the preset navigation drawer view module. */
 function drawerData(
   input: PresetDrawerInput,
   rows: Array<Record<string, unknown> | null>,
@@ -96,6 +100,7 @@ function drawerData(
   };
 }
 
+/** Builds the preset drawer. */
 export function buildPresetDrawer(input: PresetDrawerInput): { key: string; data: Record<string, unknown> } {
   const { names, lists, shown, read, preset } = input;
   const key = drawerKey(input);

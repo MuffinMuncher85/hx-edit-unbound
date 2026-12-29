@@ -16,6 +16,7 @@ export interface PresetListInput {
   setlistName: (index: number | null | undefined) => string;
 }
 
+/** Lists the key. */
 function listKey(input: PresetListInput): string {
   const { names, lists, shown, setlistOf, at, top, read, seenNames } = input;
   return JSON.stringify([
@@ -30,6 +31,7 @@ function listKey(input: PresetListInput): string {
   ]);
 }
 
+/** Lists the row. */
 function listRow(index: number, pinned: boolean, input: PresetListInput): Record<string, unknown> {
   return {
     index,
@@ -41,6 +43,7 @@ function listRow(index: number, pinned: boolean, input: PresetListInput): Record
   };
 }
 
+/** Implements the `setlistRows` helper in the preset navigation list view module. */
 function setlistRows(input: PresetListInput): Record<string, unknown>[] {
   const { lists, shown, setlistOf, seenNames } = input;
   return lists.map((_name, index) => ({
@@ -52,6 +55,7 @@ function setlistRows(input: PresetListInput): Record<string, unknown>[] {
   }));
 }
 
+/** Builds the preset list. */
 export function buildPresetList(input: PresetListInput): { key: string; list: Record<string, unknown> } {
   const { names, lists, shown, read } = input;
   const key = listKey(input);

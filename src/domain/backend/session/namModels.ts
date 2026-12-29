@@ -18,6 +18,7 @@ const NAM_COSTS: Readonly<Record<string, number>> = {
   HD2_AmpNAMLite14: 25.75,
 };
 
+/** Ensures the NAM models. */
 export function ensureNamModels(catalog: SessionCatalog): void {
   const models = catalog.models ?? (catalog.models = {});
   const loads = catalog.loads ?? (catalog.loads = {});
@@ -28,6 +29,7 @@ export function ensureNamModels(catalog: SessionCatalog): void {
   }
 }
 
+/** Adds the NAM model. */
 function addNamModel(models: Record<string, SessionCatalogModel>, symbol: string, amp: SessionCatalogModel): void {
   const model = clone(amp);
   Object.assign(model, {

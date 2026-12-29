@@ -5,10 +5,12 @@ import type { IToneKeyStore } from "../services/ToneKeyStore";
 import type { IIpcController, IpcRouter } from "./IpcRouter";
 
 export class ToneKeyIpcController implements IIpcController {
+  /** Initializes the ToneKeyIpcController instance and its dependencies. */
   constructor(
     private readonly live: Pick<IToneKeyStore, "keyFile" | "keySaved" | "validKey" | "writeKey" | "removeKey">,
   ) {}
 
+  /** Implements the `register` operation. */
   register(router: IpcRouter): void {
     router.handle(IPC_CHANNELS.keyStatus, (event) =>
       router.isFromKeyWindow(event) ? { file: this.live.keyFile(), saved: this.live.keySaved() } : null,

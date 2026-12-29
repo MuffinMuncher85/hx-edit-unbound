@@ -12,32 +12,38 @@ const MAX_CHANNELS = 32;
 const LANCZOS_RADIUS = 32;
 
 export class WavError extends Error {
+  /** Initializes the WavError instance and its dependencies. */
   constructor(message: string) {
     super(message);
     this.name = "WavError";
   }
 }
 
+/** Implements the `sinc` helper in the IR wav module. */
 function sinc(value: number): number {
   if (Math.abs(value) < 1e-12) return 1.0;
   const angle = Math.PI * value;
   return Math.sin(angle) / angle;
 }
 
+/** Implements the `finite` helper in the IR wav module. */
 function finite(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
 
+/** Implements the `ascii` helper in the IR wav module. */
 function ascii(bytes: Uint8Array): string {
   let text = "";
   for (const byte of bytes) text += String.fromCharCode(byte);
   return text;
 }
 
+/** Implements the `haveNum` helper in the IR wav module. */
 function haveNum(value: unknown): value is number {
   return typeof value === "number";
 }
 
+/** Reads the wav. */
 function readWav(raw: unknown): { rate: number; samples: number[] } {
   if (!(raw instanceof Uint8Array)) throw new WavError("a WAV is binary data");
   const data = raw;
@@ -76,6 +82,7 @@ function readWav(raw: unknown): { rate: number; samples: number[] } {
   return { rate: format.rate, samples: mixed };
 }
 
+/** Implements the `firstFormat` helper in the IR wav module. */
 function firstFormat(
   current: { encoding: number; channels: number; rate: number; align: number; bits: number } | null,
   body: Uint8Array,
@@ -84,16 +91,19 @@ function firstFormat(
   return readFormat(body);
 }
 
+/** Implements the `firstSamples` helper in the IR wav module. */
 function firstSamples(current: Uint8Array | null, body: Uint8Array): Uint8Array {
   if (current) throw new WavError("the WAV has more than one data chunk");
   return body;
 }
 
+/** Implements the `signed24` helper in the IR wav module. */
 function signed24(bytes: Uint8Array, at: number): number {
   const value = bytes[at]! | (bytes[at + 1]! << 8) | (bytes[at + 2]! << 16);
   return value & 0x800000 ? value - 0x1000000 : value;
 }
 
+/** Reads the format. */
 function readFormat(body: Uint8Array): {
   encoding: number;
   channels: number;
@@ -124,6 +134,7 @@ function readFormat(body: Uint8Array): {
   return { encoding, channels, rate, align, bits };
 }
 
+/** Decodes the samples. */
 function decodeSamples(bytes: Uint8Array, format: { encoding: number; bits: number }): number[] {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   if (format.encoding === 3) {
@@ -148,6 +159,7 @@ function decodeSamples(bytes: Uint8Array, format: { encoding: number; bits: numb
   return values;
 }
 
+/** Implements the `mixChannels` helper in the IR wav module. */
 function mixChannels(unscaled: number[], channels: number): number[] {
   if (channels === 1) return unscaled;
   const frames = Math.floor(unscaled.length / channels);
@@ -160,6 +172,7 @@ function mixChannels(unscaled: number[], channels: number): number[] {
   return mixed;
 }
 
+/** Implements the `resample` helper in the IR wav module. */
 function resample(samples: number[], sourceRate: number): number[] {
   if (sourceRate === SAMPLE_RATE) return samples.slice(0, MAX_SAMPLES);
   const wanted = Math.min(Math.floor((samples.length * SAMPLE_RATE + sourceRate - 1) / sourceRate), MAX_SAMPLES);
@@ -183,6 +196,7 @@ function resample(samples: number[], sourceRate: number): number[] {
   return out;
 }
 
+/** Implements the `samplesFromWav` helper in the IR wav module. */
 export function samplesFromWav(raw: unknown): number[] {
   const { rate, samples } = readWav(raw);
   if (!samples.length) throw new WavError("the WAV contains no audio frames");
@@ -190,6 +204,7 @@ export function samplesFromWav(raw: unknown): number[] {
   return resample(samples, rate);
 }
 
+/** Implements the `wavFromSamples` helper in the IR wav module. */
 export function wavFromSamples(samples: Iterable<number>, sampleRate: number = SAMPLE_RATE): Uint8Array {
   const values = Array.from(samples);
   if (!values.length || values.length > MAX_SAMPLES) {
@@ -225,6 +240,7 @@ export function wavFromSamples(samples: Iterable<number>, sampleRate: number = S
   return output;
 }
 
+/** Writes the ascii. */
 function writeAscii(target: Uint8Array, offset: number, text: string): void {
   for (let index = 0; index < text.length; index++) target[offset + index] = text.charCodeAt(index);
 }

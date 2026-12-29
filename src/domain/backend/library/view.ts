@@ -20,6 +20,7 @@ const UPDATE_KEYS: ReadonlySet<string> = new Set([
 
 const SORT_KEYS: ReadonlySet<string> = new Set(["name", "gear", "instrument", "irSlots", "added"]);
 
+/** Returns the default view state. */
 export function defaultViewState(): LibraryViewState {
   return {
     selected: null,
@@ -33,10 +34,12 @@ export function defaultViewState(): LibraryViewState {
   };
 }
 
+/** Implements the `validFilter` helper in the view module. */
 function validFilter(value: unknown): boolean {
   return value === "*" || (typeof value === "string" && Object.prototype.hasOwnProperty.call(GEARS, value));
 }
 
+/** Implements the `validInstrument` helper in the view module. */
 function validInstrument(value: unknown): boolean {
   return value === "*" || (typeof value === "string" && Object.prototype.hasOwnProperty.call(INSTRUMENTS, value));
 }
@@ -72,11 +75,13 @@ export interface ViewUpdate {
   keptChanged: boolean;
 }
 
+/** Checks the `hasIdentity` condition. */
 function hasIdentity(identities: ReadonlySet<string> | Readonly<UnknownRecord>, identity: string): boolean {
   if (identities instanceof Set) return identities.has(identity);
   return Object.prototype.hasOwnProperty.call(identities, identity);
 }
 
+/** Checks whether two values refer to the same except revision. */
 function sameExceptRevision(left: LibraryViewState, right: LibraryViewState): boolean {
   return (
     left.selected === right.selected &&

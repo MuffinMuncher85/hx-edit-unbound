@@ -9,6 +9,7 @@ class Writer {
   private buffer = new Uint8Array(256);
   private length = 0;
 
+  /** Implements the `ensure` operation. */
   private ensure(count: number): void {
     if (this.length + count <= this.buffer.length) return;
     let size = this.buffer.length * 2;
@@ -18,62 +19,74 @@ class Writer {
     this.buffer = next;
   }
 
+  /** Writes the byte. */
   writeByte(value: number): void {
     this.ensure(1);
     this.buffer[this.length++] = value & 0xff;
   }
 
+  /** Implements the `viewAt` helper in the wire encode module. */
   private viewAt(count: number): DataView {
     this.ensure(count);
     return new DataView(this.buffer.buffer, this.buffer.byteOffset, this.buffer.byteLength);
   }
 
+  /** Writes the u16. */
   writeU16(value: number): void {
     this.viewAt(2).setUint16(this.length, value, false);
     this.length += 2;
   }
 
+  /** Writes the u32. */
   writeU32(value: number): void {
     this.viewAt(4).setUint32(this.length, value, false);
     this.length += 4;
   }
 
+  /** Writes the i16. */
   writeI16(value: number): void {
     this.viewAt(2).setInt16(this.length, value, false);
     this.length += 2;
   }
 
+  /** Writes the i32. */
   writeI32(value: number): void {
     this.viewAt(4).setInt32(this.length, value, false);
     this.length += 4;
   }
 
+  /** Writes the raw. */
   writeRaw(bytes: Uint8Array): void {
     this.ensure(bytes.length);
     this.buffer.set(bytes, this.length);
     this.length += bytes.length;
   }
 
+  /** Writes the f32. */
   writeF32(value: number): void {
     this.viewAt(4).setFloat32(this.length, value, false);
     this.length += 4;
   }
 
+  /** Writes the u64. */
   writeU64(value: bigint): void {
     this.viewAt(8).setBigUint64(this.length, value, false);
     this.length += 8;
   }
 
+  /** Writes the i64. */
   writeI64(value: bigint): void {
     this.viewAt(8).setBigInt64(this.length, value, false);
     this.length += 8;
   }
 
+  /** Implements the `finish` helper in the wire encode module. */
   finish(): Uint8Array {
     return this.buffer.slice(0, this.length);
   }
 }
 
+/** Writes the array header. */
 function writeArrayHeader(writer: Writer, count: number): void {
   if (count < 16) {
     writer.writeByte(0x90 | count);
@@ -88,6 +101,7 @@ function writeArrayHeader(writer: Writer, count: number): void {
   writer.writeU32(count);
 }
 
+/** Writes the map header. */
 function writeMapHeader(writer: Writer, count: number): void {
   if (count < 16) {
     writer.writeByte(0x80 | count);
@@ -102,6 +116,7 @@ function writeMapHeader(writer: Writer, count: number): void {
   writer.writeU32(count);
 }
 
+/** Writes the string. */
 function writeString(writer: Writer, value: string): void {
   const bytes = textEncoder.encode(value);
   const length = bytes.length;
@@ -119,6 +134,7 @@ function writeString(writer: Writer, value: string): void {
   writer.writeRaw(bytes);
 }
 
+/** Writes the binary. */
 function writeBinary(writer: Writer, value: Uint8Array): void {
   const length = value.length;
   if (length < 0x100) {
@@ -134,6 +150,7 @@ function writeBinary(writer: Writer, value: Uint8Array): void {
   writer.writeRaw(value);
 }
 
+/** Writes the integer. */
 function writeInteger(writer: Writer, value: number): void {
   if (value >= 0) {
     writePositiveInteger(writer, value);
@@ -155,6 +172,7 @@ function writeInteger(writer: Writer, value: number): void {
   }
 }
 
+/** Writes the positive integer. */
 function writePositiveInteger(writer: Writer, value: number): void {
   if (value < 0x80) writer.writeByte(value);
   else if (value < 0x100) {
@@ -172,6 +190,7 @@ function writePositiveInteger(writer: Writer, value: number): void {
   }
 }
 
+/** Writes the number. */
 function writeNumber(writer: Writer, value: number, forceFloat: boolean): void {
   if (forceFloat) {
     writer.writeByte(0xca);
@@ -186,6 +205,7 @@ function writeNumber(writer: Writer, value: number, forceFloat: boolean): void {
   writer.writeF32(value);
 }
 
+/** Writes the array. */
 function writeArray(writer: Writer, value: unknown[]): void {
   writeArrayHeader(writer, value.length);
   const marks = floatMarks(value);
@@ -194,6 +214,7 @@ function writeArray(writer: Writer, value: unknown[]): void {
   });
 }
 
+/** Writes the map. */
 function writeMap(writer: Writer, value: WireMap): void {
   writeMapHeader(writer, value.size);
   const marks = floatMarks(value);
@@ -203,6 +224,7 @@ function writeMap(writer: Writer, value: WireMap): void {
   }
 }
 
+/** Writes the value. */
 function writeValue(writer: Writer, value: unknown, forceFloat: boolean): void {
   if (value === null || value === undefined) {
     writer.writeByte(0xc0);
@@ -235,6 +257,7 @@ function writeValue(writer: Writer, value: unknown, forceFloat: boolean): void {
   throw new Error("cannot encode " + Object.prototype.toString.call(value));
 }
 
+/** Encodes the message pack. */
 export function encodeMessagePack(value: unknown): Uint8Array {
   const writer = new Writer();
   writeValue(writer, value, false);

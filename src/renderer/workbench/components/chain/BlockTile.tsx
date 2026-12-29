@@ -1,3 +1,5 @@
+// Renders a single signal-chain block tile with its LED, picture, label, and selection state.
+
 import type { CSSProperties, ReactNode } from "react";
 import type { Block } from "../../../../shared/types/preset";
 
@@ -10,6 +12,7 @@ interface BlockTileProps {
   children?: ReactNode;
 }
 
+/** Implements the `BlockTile` helper in the block tile module. */
 export default function BlockTile({ block, name, tint, selected, onClick, children }: BlockTileProps) {
   const className =
     "blk" +

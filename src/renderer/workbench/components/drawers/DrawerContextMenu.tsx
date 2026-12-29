@@ -1,3 +1,5 @@
+// Renders the contextual action menu for capture and IR rows.
+
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
@@ -6,6 +8,7 @@ import type { DrawerMenuItem } from "../../models";
 const TRASH =
   '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h12M8 6V4h4v2M6 6l.7 10h6.6L14 6M9 9v4M11 9v4"/></svg>';
 
+/** Implements the `clampedPosition` helper in the drawer context menu module. */
 function clampedPosition(x: number, y: number, rect: DOMRect): { left: number; top: number } {
   return {
     left: Math.max(8, Math.min(x, window.innerWidth - rect.width - 8)),
@@ -13,6 +16,7 @@ function clampedPosition(x: number, y: number, rect: DOMRect): { left: number; t
   };
 }
 
+/** Implements the `DrawerContextMenu` helper in the drawer context menu module. */
 export default function DrawerContextMenu({
   menu,
   onClose,
@@ -28,11 +32,14 @@ export default function DrawerContextMenu({
     if (ref.current) setAt(clampedPosition(menu.x, menu.y, ref.current.getBoundingClientRect()));
   }, [menu]);
   useEffect(() => {
+    /** Implements the `inside` helper in the drawer context menu module. */
     const inside = (event: Event): boolean =>
       !!ref.current && event.target instanceof Node && ref.current.contains(event.target);
+    /** Implements the `outside` helper in the drawer context menu module. */
     const outside = (event: Event): void => {
       if (!inside(event)) onClose();
     };
+    /** Implements the `escape` helper in the drawer context menu module. */
     const escape = (event: KeyboardEvent): void => {
       if (event.key !== "Escape") return;
       event.stopPropagation();

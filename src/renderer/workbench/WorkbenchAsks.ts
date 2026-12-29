@@ -30,15 +30,21 @@ export interface WorkbenchAskTracker {
   editAskedAt: () => number;
 }
 
+/** Creates the workbench ask tracker. */
 export function createWorkbenchAskTracker(
   bridge: WorkbenchEngineBridge,
   chainService: ChainService,
 ): WorkbenchAskTracker {
   let editAskedAt = 0;
+  /** Implements the `ask` helper in the workbench asks module. */
   const ask = (name: string, value?: unknown): void => {
     if (EDIT_ASKS.has(name)) editAskedAt = Date.now();
     if (name === "undo" || name === "redo") chainService.addFollow = null; // (an add undone before it showed: nothing to pick)
     bridge.ask(name, value);
   };
-  return { ask, editAskedAt: () => editAskedAt };
+  return {
+    ask,
+    /** Returns the timestamp of the last edit ask. */
+    editAskedAt: () => editAskedAt,
+  };
 }

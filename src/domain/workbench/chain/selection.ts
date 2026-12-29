@@ -38,9 +38,11 @@ export interface PickHold {
   until: number;
 }
 
+/** Returns the workbench preset key. */
 export const workbenchPresetKey = (state: SelectionState | null | undefined): string =>
   state && state.preset ? `${state.preset.setlist}:${state.preset.number}` : "";
 
+/** Implements the `workbenchAddFollow` helper in the selection module. */
 export function workbenchAddFollow(add: AddRequest, state: SelectionState | null | undefined, now: number): AddFollow {
   return {
     dsp: add.dsp,
@@ -54,6 +56,7 @@ export function workbenchAddFollow(add: AddRequest, state: SelectionState | null
   };
 }
 
+/** Implements the `workbenchAddSelect` helper in the selection module. */
 export function workbenchAddSelect(
   follow: AddFollow | null | undefined,
   state: SelectionState | null | undefined,
@@ -76,6 +79,7 @@ export function workbenchAddSelect(
 
 export const WORKBENCH_PICK_HOLD_MS = 2500;
 
+/** Implements the `workbenchPicked` helper in the selection module. */
 export function workbenchPicked(
   pick: PickHold | null | undefined,
   selected: SelectionRef | null | undefined,
@@ -83,6 +87,7 @@ export function workbenchPicked(
   now: number,
 ): { pick: PickHold | null; selected: SelectionRef | null | undefined } {
   if (!pick) return { pick: null, selected };
+  /** Implements the `is` helper in the selection module. */
   const is = (a: SelectionRef | null | undefined, b: { dsp?: number; id?: unknown } | null | undefined): boolean =>
     !!a && !!b && a.dsp === b.dsp && a.id === b.id;
   const there = (Array.isArray(blocks) ? blocks : []).some((block) => is(pick, block));
@@ -91,6 +96,7 @@ export function workbenchPicked(
   return { pick, selected: { dsp: pick.dsp, id: pick.id } };
 }
 
+/** Implements the `workbenchPick` helper in the selection module. */
 export function workbenchPick(
   block: SelectionRef,
   held: PickHold | null | undefined,
@@ -115,6 +121,7 @@ export interface SceneTrack {
   since: number;
 }
 
+/** Implements the `workbenchSceneSettled` helper in the selection module. */
 export function workbenchSceneSettled(
   track: SceneTrack | null | undefined,
   key: string,
@@ -132,6 +139,7 @@ export interface ClickTrack {
   at: number;
 }
 
+/** Implements the `workbenchSecondClick` helper in the selection module. */
 export function workbenchSecondClick(
   last: ClickTrack | null | undefined,
   key: string,
@@ -156,6 +164,7 @@ export interface SwapChoice {
   slot?: number;
 }
 
+/** Implements the `workbenchSwapRepeat` helper in the selection module. */
 export function workbenchSwapRepeat(
   asked: SwapAsked | null | undefined,
   block: SelectionRef | null | undefined,

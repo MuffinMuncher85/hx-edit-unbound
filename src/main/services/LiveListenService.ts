@@ -60,6 +60,7 @@ export class LiveListenService {
   private counter = 0;
   closed = false;
 
+  /** Initializes the LiveListenService instance and its dependencies. */
   constructor(options: LiveListenServiceOptions) {
     this.library = options.library;
     this.processor = options.processor;
@@ -82,15 +83,18 @@ export class LiveListenService {
       });
   }
 
+  /** Implements the `statusFields` helper in the live listen service module. */
   statusFields(): Record<string, unknown> {
     if (this.listenSource === null) this.listenSource = this.resolveSourceName();
     return { listen: this.listening, listen_source: this.listenSource };
   }
 
+  /** Checks whether the value is a busy. */
   isBusy(): boolean {
     return this.listening?.["running"] === true;
   }
 
+  /** Implements the `listenAction` helper in the live listen service module. */
   listenAction(identityValue: unknown, keyValue: unknown): ServerMessage[] {
     const identity = identityText(identityValue);
     const entry = identity ? this.library.repository.entries()[identity] : undefined;
@@ -110,6 +114,7 @@ export class LiveListenService {
     return this.launch(identity, pair.key, pair.capture, pair.version, source);
   }
 
+  /** Implements the `stop` operation. */
   stop(): ServerMessage[] {
     cancelListenRender(this);
     this.playToken += 1;
@@ -119,6 +124,7 @@ export class LiveListenService {
     return [];
   }
 
+  /** Implements the `close` operation. */
   close(): void {
     this.closed = true;
     cancelListenRender(this);
@@ -127,6 +133,7 @@ export class LiveListenService {
     this.listening = null;
   }
 
+  /** Resolves the source name. */
   private resolveSourceName(): string {
     try {
       return pickListenSource(this.sourceOptions)?.name ?? "";
@@ -135,6 +142,7 @@ export class LiveListenService {
     }
   }
 
+  /** Implements the `pairFor` helper in the live listen service module. */
   private pairFor(identity: string, entry: CatalogEntry, key: string): PairResult {
     let capture: string | null;
     let version: string;
@@ -150,6 +158,7 @@ export class LiveListenService {
     return { capture, version, key };
   }
 
+  /** Implements the `launch` helper in the live listen service module. */
   private launch(
     identity: string,
     key: string,
@@ -178,6 +187,7 @@ export class LiveListenService {
     return [];
   }
 
+  /** Implements the `failStart` helper in the live listen service module. */
   private failStart(identity: string, key: string, error: unknown): ServerMessage[] {
     const text = errorText(error);
     this.listening = { id: identity, key, error: text, running: false };
@@ -185,6 +195,7 @@ export class LiveListenService {
     return notice(text);
   }
 
+  /** Implements the `nextJobId` helper in the live listen service module. */
   nextJobId(prefix: string): string {
     this.counter += 1;
     return `${prefix}-${this.counter}`;

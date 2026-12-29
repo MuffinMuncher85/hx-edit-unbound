@@ -15,14 +15,17 @@ import type { ServerSnapshot } from "./ServerSnapshotStore";
 
 type State = ServerSnapshot["state"];
 
+/** Implements the `folderStereo` helper in the inspector lookups module. */
 export function folderStereo(name: string): boolean | null {
   return name === "Stereo" ? true : name === "Mono" ? false : null;
 }
 
+/** Implements the `endpointNow` helper in the inspector lookups module. */
 export function endpointNow(block: Block): number | undefined {
   return block.id.startsWith("input") ? block.input : block.output;
 }
 
+/** Implements the `endpointChoices` helper in the inspector lookups module. */
 export function endpointChoices(catalog: CatalogWithLists, block: Block): EndpointChoice[] {
   const input = block.id.startsWith("input");
   const list = (input ? catalog.inputs : catalog.outputs) || [];
@@ -31,10 +34,12 @@ export function endpointChoices(catalog: CatalogWithLists, block: Block): Endpoi
     .filter((choice) => input || block.dsp === 0 || ![2, 3, 4].includes(choice.route));
 }
 
+/** Implements the `itemVersion` helper in the inspector lookups module. */
 export function itemVersion(blockFacts: BlockFactsService, item: InspectorPickItem): boolean | null {
   return item.stereo === undefined || !item.symbol || !blockFacts.stereoSwitch(item.symbol) ? null : item.stereo;
 }
 
+/** Returns the choice key. */
 export function choiceKey(item: InspectorPickItem, blockFacts: BlockFactsService): string {
   const version = itemVersion(blockFacts, item);
   return item.symbol
@@ -42,6 +47,7 @@ export function choiceKey(item: InspectorPickItem, blockFacts: BlockFactsService
     : "c:" + String(item.capture?.slot);
 }
 
+/** Checks whether the value is a lined item. */
 export function isLinedItem(
   lined: Lined | null,
   block: Block,
@@ -54,6 +60,7 @@ export function isLinedItem(
     : !!item.capture && lined.slot === item.capture.slot;
 }
 
+/** Builds the lined item. */
 export function buildLinedItem(lined: Lined | null, state: State, catalog: CatalogWithLists): InspectorPickItem | null {
   if (!lined) return null;
   if (lined.symbol) {
@@ -67,6 +74,7 @@ export function buildLinedItem(lined: Lined | null, state: State, catalog: Catal
   return capture ? { capture } : null;
 }
 
+/** Builds the category of. */
 export function buildCategoryOf(block: Block, ctx: InspectorViewContext): string {
   if (ctx.blockFacts.isNam(block)) return "";
   const name = ctx.blockFacts.model(block).category;
@@ -74,6 +82,7 @@ export function buildCategoryOf(block: Block, ctx: InspectorViewContext): string
   return lists.some((group) => group.name === name) ? String(name) : String((lists[0] || {}).name || "");
 }
 
+/** Builds the room. */
 export function buildRoom(block: Block, ctx: InspectorViewContext): PickSpace | null {
   const view = (ctx.server.dsp && ctx.server.dsp[block.dsp]) as { used?: number; budget?: number } | undefined;
   if (!view || typeof view.used !== "number" || typeof view.budget !== "number") return null;

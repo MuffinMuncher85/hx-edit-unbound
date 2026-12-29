@@ -3,6 +3,7 @@
 import type { WorkbenchActions } from "../../../WorkbenchFacade";
 import type { LibraryCaptureRow, LibraryDialogState, LibraryFloorStatus, LibraryVersionsData } from "./libraryTypes";
 
+/** Implements the `VersionTools` helper in the library version panels module. */
 export function VersionTools({
   data,
   fs,
@@ -28,6 +29,7 @@ export function VersionTools({
   );
 }
 
+/** Implements the `VersionMakers` helper in the library version panels module. */
 export function VersionMakers({
   row,
   fs,

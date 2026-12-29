@@ -48,6 +48,7 @@ export class LiveOptimizeService {
   private lastAsk = 0;
   closed = false;
 
+  /** Initializes the LiveOptimizeService instance and its dependencies. */
   constructor(options: LiveOptimizeServiceOptions) {
     this.library = options.library;
     this.processor = options.processor;
@@ -68,10 +69,15 @@ export class LiveOptimizeService {
       ...(options.processor ? { processor: options.processor } : {}),
       ...(options.converterPath ? { converterPath: options.converterPath } : {}),
       workspace,
+      /** Implements the `ready` helper in the live optimize service module. */
       ready: () => this.probe.view().ready,
+      /** Implements the `needTools` helper in the live optimize service module. */
       needTools: (doing, pending) => this.needTools(doing, pending),
+      /** Implements the `emit` helper in the live optimize service module. */
       emit: (messages) => this.emitMessages?.(messages),
+      /** Implements the `notify` operation. */
       notify: () => this.notifyStatus(),
+      /** Implements the `track` helper in the live optimize service module. */
       track: (task) => this.track(task),
     });
     this.listen = new LiveListenService({
@@ -83,14 +89,20 @@ export class LiveOptimizeService {
       ...(options.platform ? { platform: options.platform } : {}),
       ...(options.player ? { player: options.player } : {}),
       workspace,
+      /** Implements the `ready` helper in the live optimize service module. */
       ready: () => this.probe.view().ready,
+      /** Implements the `needTools` helper in the live optimize service module. */
       needTools: (doing, pending) => this.needTools(doing, pending),
+      /** Implements the `emit` helper in the live optimize service module. */
       emit: (messages) => this.emitMessages?.(messages),
+      /** Implements the `notify` operation. */
       notify: () => this.notifyStatus(),
+      /** Implements the `track` helper in the live optimize service module. */
       track: (task) => this.track(task),
     });
   }
 
+  /** Implements the `statusFields` helper in the live optimize service module. */
   statusFields(): Record<string, unknown> {
     const available = this.processor !== undefined && this.converterPath !== undefined;
     const view = this.probe.view();
@@ -109,6 +121,7 @@ export class LiveOptimizeService {
     };
   }
 
+  /** Implements the `handle` operation. */
   handle(value: unknown): ServerMessage[] | Promise<ServerMessage[]> {
     if (!isRecord(value)) return notice("Invalid library action.");
     const doing = typeof value.do === "string" ? value.do : "";
@@ -127,14 +140,17 @@ export class LiveOptimizeService {
     return notice("That library action is not available.");
   }
 
+  /** Checks whether the value is a busy. */
   isBusy(): boolean {
     return this.jobs.size > 0 || this.toolsJob !== null || this.versions.isBusy() || this.listen.isBusy();
   }
 
+  /** Implements the `settled` helper in the live optimize service module. */
   async settled(): Promise<void> {
     while (this.jobs.size) await Promise.all([...this.jobs]);
   }
 
+  /** Implements the `close` operation. */
   close(): void {
     this.closed = true;
     if (this.toolsJobId) this.processor?.cancel(this.toolsJobId);
@@ -144,6 +160,7 @@ export class LiveOptimizeService {
     this.versions.close();
   }
 
+  /** Implements the `needTools` helper in the live optimize service module. */
   private needTools(doing: "optimize" | "light" | "listen", pending: PendingJob): ServerMessage[] {
     const n = Math.max(Math.floor(this.now()), this.lastAsk + 1);
     this.lastAsk = n;
@@ -156,11 +173,13 @@ export class LiveOptimizeService {
     return notice(text);
   }
 
+  /** Implements the `nextJobId` helper in the live optimize service module. */
   nextJobId(prefix: string): string {
     this.counter += 1;
     return `${prefix}-${this.counter}`;
   }
 
+  /** Implements the `track` helper in the live optimize service module. */
   track(task: Promise<void>): void {
     this.jobs.add(task);
     void task.finally(() => {
@@ -168,12 +187,14 @@ export class LiveOptimizeService {
     });
   }
 
+  /** Notifies the status. */
   notifyStatus(): void {
     if (this.closed || !this.statusProvider || !this.emitMessages) return;
     this.emitMessages([sessionMessage("status", this.statusProvider())]);
   }
 }
 
+/** Checks whether the value is a record. */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }

@@ -1,3 +1,5 @@
+// Panel for browsing and triggering the built-in demo tones in the offline demo session.
+
 import { useState } from "react";
 import { useOptionalHostBridge } from "../host/useHostBridge";
 
@@ -11,6 +13,7 @@ interface DemoTonePanelProps {
   ask?: (name: string, value?: unknown) => void;
 }
 
+/** Implements the `DemoTonePanel` helper in the demo tone panel module. */
 export default function DemoTonePanel({ ask: askProp }: DemoTonePanelProps = {}) {
   const bridge = useOptionalHostBridge();
   const ask = askProp || bridge?.ask;

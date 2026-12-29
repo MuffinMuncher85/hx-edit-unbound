@@ -31,6 +31,7 @@ const CAPTURE_TABS: Readonly<Record<string, readonly string[]>> = {
   Dynamics: ["NAM Pedal"],
 };
 
+/** Implements the `captureIconIds` helper in the demo catalog loader module. */
 function captureIconIds(manifest: unknown): string[] {
   if (!isRecord(manifest) || !Array.isArray(manifest.icons)) return [];
   return manifest.icons
@@ -38,6 +39,7 @@ function captureIconIds(manifest: unknown): string[] {
     .map((icon) => String(icon.id));
 }
 
+/** Implements the `captureRules` helper in the demo catalog loader module. */
 function captureRules(manifest: unknown): IconRules | undefined {
   if (!isRecord(manifest) || !Array.isArray(manifest.icons)) return undefined;
   try {
@@ -47,11 +49,13 @@ function captureRules(manifest: unknown): IconRules | undefined {
   }
 }
 
+/** Formats the names. */
 function formatNames(spec: unknown): string[] {
   const format = isRecord(spec) && Array.isArray(spec.format) ? spec.format : [];
   return format.map((name) => String(name));
 }
 
+/** Implements the `routeNames` helper in the demo catalog loader module. */
 function routeNames(controls: unknown): { inputs: string[]; outputs: string[]; ledColors: string[] } {
   const source = isRecord(controls) ? controls : {};
   return {
@@ -61,10 +65,12 @@ function routeNames(controls: unknown): { inputs: string[]; outputs: string[]; l
   };
 }
 
+/** Implements the `iconsOf` helper in the demo catalog loader module. */
 function iconsOf(value: unknown): unknown {
   return isRecord(value) ? value : {};
 }
 
+/** Implements the `modelAssets` helper in the demo catalog loader module. */
 async function modelAssets(
   folders: Partial<Record<FocusHost, string>>,
   rendererRoot: string,
@@ -83,6 +89,7 @@ async function modelAssets(
   };
 }
 
+/** Implements the `assembleCatalog` helper in the demo catalog loader module. */
 function assembleCatalog(focus: FocusCatalog, definitions: unknown, controls: unknown): SessionCatalog {
   const catalog = {
     ...focus,
@@ -94,6 +101,7 @@ function assembleCatalog(focus: FocusCatalog, definitions: unknown, controls: un
   return localizeAssetUrls(catalog) as SessionCatalog;
 }
 
+/** Reads the catalog resources. */
 async function readCatalogResources(resources: string): Promise<{
   definitions: unknown;
   tree: unknown;
@@ -107,6 +115,7 @@ async function readCatalogResources(resources: string): Promise<{
   return { definitions, tree, controls };
 }
 
+/** Returns the session options. */
 function sessionOptions(captureManifest: unknown): DemoSessionOptions {
   const rules = captureRules(captureManifest);
   return {

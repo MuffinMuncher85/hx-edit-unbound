@@ -20,6 +20,7 @@ import {
 } from "./liveModels";
 import type { LiveHost } from "./liveTypes";
 
+/** Implements the `endpointAction` helper in the live routing actions module. */
 export function endpointAction(host: LiveHost, value: unknown): ServerMessage[] {
   const block = isRecord(value) ? host.findBlock(value, false) : null;
   const id = block?.id;
@@ -42,6 +43,7 @@ export function endpointAction(host: LiveHost, value: unknown): ServerMessage[] 
   return host.messages();
 }
 
+/** Sets the endpoint route. */
 function setEndpointRoute(
   host: LiveHost,
   block: SessionBlock,
@@ -66,6 +68,7 @@ function setEndpointRoute(
   void block;
 }
 
+/** Implements the `routeAction` helper in the live routing actions module. */
 export function routeAction(host: LiveHost, value: unknown): ServerMessage[] {
   if (!isRecord(value)) return host.notice("Invalid routing request.");
   const dsp = value.dsp;
@@ -88,6 +91,7 @@ export function routeAction(host: LiveHost, value: unknown): ServerMessage[] {
   return host.messages();
 }
 
+/** Implements the `routeUnchanged` helper in the live routing actions module. */
 function routeUnchanged(word: string, ident: string): boolean {
   if (ident === "split") return !word.startsWith("S");
   if (ident === "inputB") return word.startsWith("S");
@@ -95,6 +99,7 @@ function routeUnchanged(word: string, ident: string): boolean {
   return word.endsWith("J");
 }
 
+/** Applies the route. */
 function applyRoute(host: LiveHost, dsp: number, ident: string, bodies: ReturnType<typeof routingBodies>): void {
   if (ident === "split") {
     bodies.splitBody.set(ROUTE_BRANCH, false);
@@ -124,6 +129,7 @@ function applyRoute(host: LiveHost, dsp: number, ident: string, bodies: ReturnTy
   bodies.joinNode.set(13, BLOCKS_PER_LANE);
 }
 
+/** Implements the `fedFromPath1` helper in the live routing actions module. */
 function fedFromPath1(sections: Parameters<typeof grid>[0], dsp: number): boolean {
   if (dsp !== 1) return false;
   try {
@@ -135,6 +141,7 @@ function fedFromPath1(sections: Parameters<typeof grid>[0], dsp: number): boolea
   }
 }
 
+/** Splits the type action. */
 export function splitTypeAction(host: LiveHost, value: unknown): ServerMessage[] {
   if (!isRecord(value)) return host.notice("Invalid splitType parameter.");
   const dsp = value.dsp;
@@ -171,6 +178,7 @@ export function splitTypeAction(host: LiveHost, value: unknown): ServerMessage[]
   return host.messages();
 }
 
+/** Moves the split action. */
 export function moveSplitAction(host: LiveHost, value: unknown): ServerMessage[] {
   if (!isRecord(value)) return host.notice("Invalid moveSplit parameter.");
   const dsp = value.dsp;

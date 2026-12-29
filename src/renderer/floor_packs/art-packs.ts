@@ -13,10 +13,12 @@ import type {
   ViewRow,
 } from "./types";
 
+/** Implements the `ArtPacks` helper in the art packs module. */
 export function ArtPacks(send: FloorSend, options?: ArtPacksOptions): ArtPacksApi {
   const opts = options || {};
   const el = make("div", "apk");
   const local: ArtLocal = { confirm: false, applyAsk: false, sheet: false, changed: false, choice: null };
+  /** Implements the `btn` helper in the art packs module. */
   function btn(a: ActionModel | undefined, primary?: boolean): MadeElement {
     if (!a) throw new TypeError("Missing Art packs action");
     const cls = opts.button
@@ -28,6 +30,7 @@ export function ArtPacks(send: FloorSend, options?: ArtPacksOptions): ArtPacksAp
     b.onclick = () => act(a);
     return b;
   }
+  /** Implements the `act` helper in the art packs module. */
   function act(a: ActionModel): void {
     if (a.do === "confirm") {
       local.confirm = true;
@@ -80,6 +83,7 @@ export function ArtPacks(send: FloorSend, options?: ArtPacksOptions): ArtPacksAp
     }
     send(a.do);
   }
+  /** Returns the card view. */
   function cardView(v: PacksView): MadeElement {
     // the one sentence and its one button
     const card = make("div", "ap-card" + (v.card.calm ? " calm" : ""));
@@ -100,6 +104,7 @@ export function ArtPacks(send: FloorSend, options?: ArtPacksOptions): ArtPacksAp
     if (primary || quiet) card.append(actionsBox(v, primary, quiet));
     return card;
   }
+  /** Implements the `actionsBox` helper in the art packs module. */
   function actionsBox(v: PacksView, primary: ActionModel | undefined, quiet: ActionModel | undefined): MadeElement {
     const box = make("div", "ap-act");
     if (v.card.confirm) {
@@ -113,6 +118,7 @@ export function ArtPacks(send: FloorSend, options?: ArtPacksOptions): ArtPacksAp
     if (quiet) box.append(btn({ ghost: true, ...quiet }, false));
     return box;
   }
+  /** Returns the choice view. */
   function choiceView(v: PacksView): MadeElement {
     // Show gear as
     const choice = make("div", "ap-choice"),
@@ -130,6 +136,7 @@ export function ArtPacks(send: FloorSend, options?: ArtPacksOptions): ArtPacksAp
     choice.append(make("span", "", "Show gear as"), seg, make("span", "ap-hint", v.choice.hint));
     return choice;
   }
+  /** Implements the `noteLine` helper in the art packs module. */
   function noteLine(r: ViewRow): MadeElement {
     const quietLine = make("small", "ap-quiet", r.floor.note);
     const link = r.floor.link;
@@ -140,6 +147,7 @@ export function ArtPacks(send: FloorSend, options?: ArtPacksOptions): ArtPacksAp
     quietLine.append(linkButton);
     return quietLine;
   }
+  /** Implements the `packRow` helper in the art packs module. */
   function packRow(r: ViewRow): MadeElement {
     const row = make("div", "ap-row"),
       pack = make("div", "ap-pack"),
@@ -177,6 +185,7 @@ export function ArtPacks(send: FloorSend, options?: ArtPacksOptions): ArtPacksAp
     row.append(pack, pc, fl);
     return row;
   }
+  /** Returns the rows view. */
   function rowsView(v: PacksView): MadeElement {
     // every pack, on this PC and on the Floor
     const table = make("div", "ap-table"),
@@ -195,6 +204,7 @@ export function ArtPacks(send: FloorSend, options?: ArtPacksOptions): ArtPacksAp
     }
     return table;
   }
+  /** Returns the foot view. */
   function footView(v: PacksView): MadeElement {
     // the foot: where packs come from; reading the Floor again; what the connection needs
     const foot = make("div", "ap-foot"),
@@ -206,6 +216,7 @@ export function ArtPacks(send: FloorSend, options?: ArtPacksOptions): ArtPacksAp
     foot.append(make("span", "", v.foot), make("span", "ap-sp"), check, conn);
     return foot;
   }
+  /** Returns the sheet view. */
   function sheetView(v: PacksView): MadeElement | null {
     const sheetView = v.sheet;
     if (!sheetView) return null;
@@ -219,6 +230,7 @@ export function ArtPacks(send: FloorSend, options?: ArtPacksOptions): ArtPacksAp
     sheet.append(h, dl);
     return sheet;
   }
+  /** Implements the `draw` helper in the art packs module. */
   function draw(): void {
     const v = packsView(api.state || null, local);
     const parts: MadeElement[] = [];
@@ -232,12 +244,14 @@ export function ArtPacks(send: FloorSend, options?: ArtPacksOptions): ArtPacksAp
   const api: ArtPacksApi = {
     el,
     state: null,
+    /** Implements the `set` operation. */
     set: (state) => {
       if (state && api.state && state.choice !== api.state.choice) local.changed = true;
       if (state && state.choice === local.choice) local.choice = null;
       api.state = state || null;
       draw();
     },
+    /** Implements the `refresh` helper in the art packs module. */
     refresh: () => send("refresh"),
   };
   draw();

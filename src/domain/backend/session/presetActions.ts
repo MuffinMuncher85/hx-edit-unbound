@@ -7,6 +7,7 @@ import type { DemoContext, DemoPresetState, DemoAssignment, SnapshotValueRecord 
 
 type HistoryEntry = [DemoPresetState, SnapshotValueRecord[], Record<string, DemoAssignment>];
 
+/** Implements the `historyStep` helper in the preset actions module. */
 export function historyStep(ctx: DemoContext, undo: boolean): ServerMessage[] {
   const source: HistoryEntry[] = undo ? ctx.undoStack : ctx.redoStack;
   const target: HistoryEntry[] = undo ? ctx.redoStack : ctx.undoStack;
@@ -24,6 +25,7 @@ export function historyStep(ctx: DemoContext, undo: boolean): ServerMessage[] {
   return ctx.messages();
 }
 
+/** Implements the `renamePreset` helper in the preset actions module. */
 function renamePreset(ctx: DemoContext, name: unknown): ServerMessage[] {
   if (typeof name !== "string" || !name.trim() || name.length > 40) {
     return ctx.notice("Invalid preset name (1–40 characters).");
@@ -39,6 +41,7 @@ function renamePreset(ctx: DemoContext, name: unknown): ServerMessage[] {
   return ctx.messages();
 }
 
+/** Implements the `renameSnapshot` helper in the preset actions module. */
 function renameSnapshot(ctx: DemoContext, value: Record<string, unknown>): ServerMessage[] {
   const index = value.index;
   const name = value.name;
@@ -58,6 +61,7 @@ function renameSnapshot(ctx: DemoContext, value: Record<string, unknown>): Serve
   return ctx.messages();
 }
 
+/** Implements the `renameAction` helper in the preset actions module. */
 export function renameAction(ctx: DemoContext, value: unknown): ServerMessage[] {
   if (!isRecord(value)) return ctx.notice("Invalid rename.");
   if (value.what === "preset") return renamePreset(ctx, value.name);
@@ -65,6 +69,7 @@ export function renameAction(ctx: DemoContext, value: unknown): ServerMessage[] 
   return ctx.notice("Only preset and snapshot names can be changed in the demo.");
 }
 
+/** Implements the `tempoAction` helper in the preset actions module. */
 export function tempoAction(ctx: DemoContext, value: unknown): ServerMessage[] {
   if (!isFiniteNumber(value) || value < 20 || value > 300) {
     return ctx.notice("Invalid tempo: use a value between 20 and 300 BPM.");

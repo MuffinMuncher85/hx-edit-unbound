@@ -52,6 +52,7 @@ export const K_SNAPSHOT_PARAM_INDEX = 29;
 export const K_TEMPO = 16;
 
 export class BlobError extends Error {
+  /** Initializes the BlobError instance and its dependencies. */
   constructor(message: string) {
     super(message);
     this.name = "BlobError";
@@ -70,10 +71,12 @@ export interface RawSection {
 
 export type Place = ["input"] | ["output"] | ["split"] | ["join"] | ["block", 0 | 1, number];
 
+/** Returns the error text. */
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** Implements the `decode` operation. */
 export function decode(blob: Uint8Array): DecodedBlob {
   let magic: unknown;
   let sections: unknown;
@@ -97,6 +100,7 @@ export function decode(blob: Uint8Array): DecodedBlob {
   return { magic, sections: sections as WireMap };
 }
 
+/** Implements the `rawSections` helper in the helix blob module. */
 export function rawSections(blob: Uint8Array): Map<unknown, RawSection> {
   const magic = decodeMessagePackAt(blob, 0);
   const table = decodeMessagePackAt(blob, magic.end);
@@ -118,6 +122,7 @@ export function rawSections(blob: Uint8Array): Map<unknown, RawSection> {
   return out;
 }
 
+/** Implements the `valuesEqual` helper in the helix blob module. */
 function valuesEqual(left: unknown, right: unknown): boolean {
   if (left === right) return true;
   if (left instanceof Uint8Array && right instanceof Uint8Array) {
@@ -132,6 +137,7 @@ function valuesEqual(left: unknown, right: unknown): boolean {
   return false;
 }
 
+/** Implements the `mapsEqual` helper in the helix blob module. */
 function mapsEqual(left: Map<unknown, unknown>, right: Map<unknown, unknown>): boolean {
   if (left.size !== right.size) return false;
   for (const [key, value] of left) {
@@ -140,6 +146,7 @@ function mapsEqual(left: Map<unknown, unknown>, right: Map<unknown, unknown>): b
   return true;
 }
 
+/** Implements the `concatBytes` helper in the helix blob module. */
 function concatBytes(parts: Uint8Array[]): Uint8Array {
   const total = parts.reduce((sum, part) => sum + part.length, 0);
   const out = new Uint8Array(total);
@@ -151,6 +158,7 @@ function concatBytes(parts: Uint8Array[]): Uint8Array {
   return out;
 }
 
+/** Implements the `tableBytes` helper in the helix blob module. */
 function tableBytes(words: number[]): Uint8Array {
   const table = new Uint8Array(TABLE_BYTES);
   const view = new DataView(table.buffer);
@@ -158,6 +166,7 @@ function tableBytes(words: number[]): Uint8Array {
   return table;
 }
 
+/** Implements the `encode` operation. */
 export function encode(magic: string, sections: WireMap, like?: Uint8Array | null): Uint8Array {
   const raw = like ? rawSections(like) : new Map<unknown, RawSection>();
   const head = encodeMessagePack(magic);
@@ -182,6 +191,7 @@ export function encode(magic: string, sections: WireMap, like?: Uint8Array | nul
   return concatBytes([head, tableHeader, tableBytes(words), ...body]);
 }
 
+/** Implements the `grid` helper in the helix blob module. */
 export function grid(sections: WireMap, dsp: number): unknown[] {
   const section = asMap(sections.get(dsp));
   const entries = section?.get(K_GRID);
@@ -191,10 +201,12 @@ export function grid(sections: WireMap, dsp: number): unknown[] {
   return entries;
 }
 
+/** Implements the `whole` helper in the helix blob module. */
 function whole(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value);
 }
 
+/** Implements the `entryIndex` helper in the helix blob module. */
 export function entryIndex(lane: number, position: number): number {
   if ((lane !== 0 && lane !== 1) || !whole(position) || position < 0 || position >= BLOCKS_PER_LANE) {
     throw new BlobError(`no block at lane ${lane} position ${position}`);
@@ -202,6 +214,7 @@ export function entryIndex(lane: number, position: number): number {
   return LANES[lane][position]!;
 }
 
+/** Implements the `place` helper in the helix blob module. */
 export function place(index: number): Place {
   for (const [name, at] of Object.entries(ENDS)) {
     if (index === at) return [name as "input" | "output" | "split" | "join"];
@@ -214,6 +227,7 @@ export function place(index: number): Place {
   throw new BlobError(`no grid place at ${index}`);
 }
 
+/** Implements the `emptySlot` helper in the helix blob module. */
 export function emptySlot(): WireMap {
   return new Map<unknown, unknown>([
     [K_TYPE, TYPE_EMPTY],
@@ -221,10 +235,12 @@ export function emptySlot(): WireMap {
   ]);
 }
 
+/** Checks whether the value is a block. */
 export function isBlock(entry: unknown): entry is WireMap {
   return entry instanceof Map && entry.get(K_TYPE) === TYPE_BLOCK && entry.get(K_BODY) instanceof Map;
 }
 
+/** Returns the block model. */
 export function blockModel(entry: WireMap): number {
   const body = asMap(entry.get(K_BODY));
   const model = asMap(body?.get(K_BODY_MODEL));
@@ -233,24 +249,28 @@ export function blockModel(entry: WireMap): number {
   return id;
 }
 
+/** Implements the `blockKind` helper in the helix blob module. */
 export function blockKind(entry: WireMap): number {
   const body = asMap(entry.get(K_BODY));
   const value = body?.get(K_BODY_KIND);
   return Math.trunc(Number(value || 0));
 }
 
+/** Implements the `blockEnabled` helper in the helix blob module. */
 export function blockEnabled(entry: WireMap): boolean {
   const body = asMap(entry.get(K_BODY));
   if (!body) return true;
   return body.has(K_BODY_ENABLED) ? Boolean(body.get(K_BODY_ENABLED)) : true;
 }
 
+/** Sets the block enabled. */
 export function setBlockEnabled(entry: WireMap, enabled: boolean): void {
   const body = asMap(entry.get(K_BODY));
   if (!body) throw new BlobError("that entry is not a block");
   body.set(K_BODY_ENABLED, Boolean(enabled));
 }
 
+/** Implements the `blockValues` helper in the helix blob module. */
 export function blockValues(entry: WireMap): unknown[] {
   const body = asMap(entry.get(K_BODY));
   const values = asMap(body?.get(K_BODY_VALUES))?.get(K_VALUES);
@@ -258,6 +278,7 @@ export function blockValues(entry: WireMap): unknown[] {
   return values;
 }
 
+/** Sets the block value. */
 export function setBlockValue(entry: WireMap, index: number, value: unknown): void {
   const values = blockValues(entry);
   if (!whole(index) || index < 0 || index >= values.length) {
@@ -266,6 +287,7 @@ export function setBlockValue(entry: WireMap, index: number, value: unknown): vo
   values[index] = value;
 }
 
+/** Implements the `markedValues` helper in the helix blob module. */
 function markedValues(values: unknown[]): unknown[] {
   const copy = values.slice();
   markFloatKeys(
@@ -275,6 +297,7 @@ function markedValues(values: unknown[]): unknown[] {
   return copy;
 }
 
+/** Implements the `newBlock` helper in the helix blob module. */
 export function newBlock(modelId: number, kind: number, values: unknown[], enabled = true): WireMap {
   const count = values.length;
   const short = SHORT_COUNT_KINDS.has(kind) ? 1 : 0;
@@ -306,6 +329,7 @@ export function newBlock(modelId: number, kind: number, values: unknown[], enabl
   ]);
 }
 
+/** Implements the `dspUsed` helper in the helix blob module. */
 export function dspUsed(sections: WireMap, dsp: number): boolean {
   return grid(sections, dsp).some((entry) => isBlock(entry));
 }

@@ -35,6 +35,7 @@ export interface LiveLevelsServiceOptions {
   trace?: (line: string) => void;
 }
 
+/** Implements the `WAIT` helper in the live levels service module. */
 const WAIT = (milliseconds: number): Promise<void> =>
   new Promise((resolveWait) => setTimeout(resolveWait, milliseconds));
 
@@ -51,6 +52,7 @@ export class LiveLevelsService implements LevelsRuntime {
   private readonly statusProvider?: () => Record<string, unknown>;
   private readonly emitMessages?: (messages: ServerMessage[]) => void;
 
+  /** Initializes the LiveLevelsService instance and its dependencies. */
   constructor(options: LiveLevelsServiceOptions) {
     this.session = options.session;
     this.processor = options.processor;
@@ -77,18 +79,22 @@ export class LiveLevelsService implements LevelsRuntime {
     this.now = options.now ?? (() => new Date());
   }
 
+  /** Checks whether the value is a busy. */
   isBusy(): boolean {
     return this.state.running !== null;
   }
 
+  /** Implements the `settled` helper in the live levels service module. */
   settled(): Promise<void> {
     return this.state.task ?? Promise.resolve();
   }
 
+  /** Implements the `view` helper in the live levels service module. */
   view(): LevelView {
     return buildLevelView(this);
   }
 
+  /** Implements the `handle` operation. */
   handle(doing: string, value: unknown): ServerMessage[] | Promise<ServerMessage[]> {
     try {
       if (doing === "levelScan") return this.scan(readArgument(value));
@@ -103,23 +109,27 @@ export class LiveLevelsService implements LevelsRuntime {
     }
   }
 
+  /** Implements the `cancel` operation. */
   cancel(): ServerMessage[] {
     this.state.cancelRequested = true;
     if (this.state.jobId) this.processor?.cancel(this.state.jobId);
     return [];
   }
 
+  /** Implements the `close` operation. */
   async close(): Promise<void> {
     this.state.closed = true;
     this.cancel();
     await this.settled();
   }
 
+  /** Implements the `nextJobId` helper in the live levels service module. */
   nextJobId(prefix: string): string {
     this.state.counter += 1;
     return `${prefix}-${this.state.counter}`;
   }
 
+  /** Implements the `notify` operation. */
   notify(): void {
     if (!this.emitMessages) return;
     const messages = [...this.session.messages()];
@@ -128,6 +138,7 @@ export class LiveLevelsService implements LevelsRuntime {
     this.emitMessages(messages);
   }
 
+  /** Implements the `scan` helper in the live levels service module. */
   private scan(value: Record<string, unknown>): ServerMessage[] {
     if (this.state.closed) return notice("The live session is closed.");
     if (this.state.running) return notice("Levels is busy; wait for it or Cancel.");
@@ -140,6 +151,7 @@ export class LiveLevelsService implements LevelsRuntime {
     return this.start("scanning", "Scan", () => runScan(this, numbers, snapshots, source));
   }
 
+  /** Implements the `apply` operation. */
   private apply(value: Record<string, unknown>): ServerMessage[] {
     if (this.state.closed) return notice("The live session is closed.");
     if (this.state.running) return notice("Levels is busy; wait for it or Cancel.");
@@ -149,6 +161,7 @@ export class LiveLevelsService implements LevelsRuntime {
     return this.start("applying", "Apply", () => runApply(this, changes, changes.length > 1));
   }
 
+  /** Implements the `undoLast` helper in the live levels service module. */
   private undoLast(): ServerMessage[] {
     if (this.state.closed) return notice("The live session is closed.");
     if (this.state.running) return notice("Levels is busy; wait for it or Cancel.");
@@ -157,6 +170,7 @@ export class LiveLevelsService implements LevelsRuntime {
     return this.start("undoing", "Undo", () => runUndo(this, record));
   }
 
+  /** Implements the `record` helper in the live levels service module. */
   private record(name: string): ServerMessage[] {
     if (this.state.closed) return notice("The live session is closed.");
     if (this.state.running) return notice("Levels is busy; wait for it or Cancel.");
@@ -164,6 +178,7 @@ export class LiveLevelsService implements LevelsRuntime {
     return this.start("recording", "Recording", () => runRecord(this, name));
   }
 
+  /** Implements the `start` operation. */
   private start(kind: LevelStateName, label: string, work: () => Promise<void>): ServerMessage[] {
     const state = this.state;
     state.running = kind;
@@ -193,6 +208,7 @@ export class LiveLevelsService implements LevelsRuntime {
     return [];
   }
 
+  /** Implements the `failure` helper in the live levels service module. */
   private failure(error: unknown): ServerMessage[] {
     const text = errorText(error);
     this.state.error = text;
@@ -202,6 +218,7 @@ export class LiveLevelsService implements LevelsRuntime {
   }
 }
 
+/** Reads the argument. */
 function readArgument(value: unknown): Record<string, unknown> {
   if (typeof value === "string") {
     try {
@@ -214,6 +231,7 @@ function readArgument(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
+/** Reads the level changes. */
 function readLevelChanges(value: unknown): LevelChange[] {
   if (!value || typeof value !== "object" || Array.isArray(value)) return [];
   const out: LevelChange[] = [];

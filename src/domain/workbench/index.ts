@@ -1,3 +1,5 @@
+// Public barrel for the pure Workbench domain: chain, layout, history, Levels, presets, and library rules.
+
 export * from "./chain/chain";
 export * from "./chain/layout";
 export * from "./chain/selection";

@@ -15,6 +15,7 @@ export interface SceneGridProps {
   none?: string | null;
 }
 
+/** Implements the `SceneGrid` helper in the focus look parts module. */
 export function SceneGrid({ catalog, view, now, pick, marked = null, mark = "Default", none = null }: SceneGridProps) {
   return (
     <div className="scenes">
@@ -39,6 +40,7 @@ export function SceneGrid({ catalog, view, now, pick, marked = null, mark = "Def
   );
 }
 
+/** Implements the `LookHeading` helper in the focus look parts module. */
 export function LookHeading({
   text,
   note,
@@ -65,6 +67,7 @@ export interface LookBlockPartProps {
   dispatch: Dispatch<FocusAction>;
 }
 
+/** Implements the `ScenePartButton` helper in the focus look parts module. */
 export function ScenePartButton({ catalog, view, block, lookPart, dispatch }: LookBlockPartProps) {
   const from = view.sceneOf(block);
   return (
@@ -82,6 +85,7 @@ export function ScenePartButton({ catalog, view, block, lookPart, dispatch }: Lo
   );
 }
 
+/** Implements the `PicturePartButton` helper in the focus look parts module. */
 export function PicturePartButton({ catalog, view, block, lookPart, dispatch }: LookBlockPartProps) {
   const m = view.model(block),
     taken = view.capture(block),

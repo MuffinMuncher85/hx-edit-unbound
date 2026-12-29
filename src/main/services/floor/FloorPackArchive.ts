@@ -8,6 +8,7 @@ import { openPromise, type Entry, type ZipFile } from "yauzl";
 
 class PackStopped extends Error {}
 
+/** Implements the `pngParts` helper in the floor pack archive module. */
 function pngParts(name: string, inside: readonly string[]): string[] | null {
   const normalized = name.replace(/\\/g, "/");
   const parts = normalized.split("/").filter(Boolean);
@@ -17,16 +18,19 @@ function pngParts(name: string, inside: readonly string[]): string[] | null {
   return parts;
 }
 
+/** Writes the entry. */
 async function writeEntry(zip: ZipFile, entry: Entry, staging: string, parts: string[]): Promise<void> {
   await pipeline(await zip.openReadStreamPromise(entry), createWriteStream(join(staging, parts.at(-1)!)));
 }
 
+/** Verifies the captures. */
 function verifyCaptures(staging: string, captureIcons: (() => readonly string[]) | undefined): void {
   const found = new Set(readdirSync(staging).filter((name) => name.endsWith(".png")));
   const missing = (captureIcons?.() ?? []).filter((id) => !found.has(`${id}.png`));
   if (missing.length) throw new Error("The capture pictures came out incomplete. Try again.");
 }
 
+/** Reads the entries. */
 async function readEntries(
   zip: ZipFile,
   staging: string,
@@ -44,6 +48,7 @@ async function readEntries(
   return count;
 }
 
+/** Extracts the art pack. */
 export async function extractArtPack(
   zipPath: string,
   staging: string,
@@ -66,6 +71,7 @@ export async function extractArtPack(
   return count;
 }
 
+/** Installs the art pack. */
 export function installArtPack(staging: string, target: string): void {
   const previous = `${target}.old`;
   removePath(previous);
@@ -79,6 +85,7 @@ export function installArtPack(staging: string, target: string): void {
   removePath(previous);
 }
 
+/** Removes the path. */
 export function removePath(path: string): void {
   try {
     rmSync(path, { recursive: true, force: true });

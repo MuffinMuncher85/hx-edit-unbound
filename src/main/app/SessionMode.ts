@@ -10,6 +10,7 @@ export interface SessionModeChoice {
   reason: string;
 }
 
+/** Chooses the session mode. */
 export async function chooseSessionMode(
   env: NodeJS.ProcessEnv,
   detectHelix: () => Promise<unknown | null>,

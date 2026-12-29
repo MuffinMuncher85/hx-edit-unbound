@@ -7,6 +7,7 @@ import { dirname, join } from "node:path";
 import { isRecord, type UnknownRecord } from "../../domain/backend/catalog/catalogRecord";
 import { rememberToneLink, toneLinkForProfile } from "../../domain/backend/tone3000";
 
+/** Removes the temporary. */
 function removeTemporary(path: string | null): void {
   if (!path) return;
   try {
@@ -19,10 +20,12 @@ function removeTemporary(path: string | null): void {
 export class ToneLinkStore {
   readonly filePath: string;
 
+  /** Initializes the ToneLinkStore instance and its dependencies. */
   constructor(filePath: string) {
     this.filePath = filePath;
   }
 
+  /** Implements the `read` operation. */
   private read(): UnknownRecord | null {
     if (!existsSync(this.filePath)) return {};
     try {

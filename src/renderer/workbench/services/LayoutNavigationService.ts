@@ -22,11 +22,13 @@ export class LayoutNavigationService {
   private layoutAsked: { name: string; at: number } | null = null;
   private sideAuto = false;
 
+  /** Initializes the LayoutNavigationService instance and its dependencies. */
   constructor(
     private readonly deps: LayoutViewDeps,
     private readonly host: LayoutNavigationHost,
   ) {}
 
+  /** Sets the layout. */
   setLayout(name: string, mine?: boolean): void {
     const next = workbenchLayoutOf(name);
     if (mine) {
@@ -46,12 +48,14 @@ export class LayoutNavigationService {
     this.commitView(switched.view, true);
   }
 
+  /** Applies the server layout. */
   applyServerLayout(name: string): void {
     const asked = this.layoutAsked;
     if (asked && Date.now() - asked.at < 2000 && name !== asked.name) return;
     this.setLayout(name, false);
   }
 
+  /** Sets the view. */
   setView(action: string, name?: string): void {
     const next = workbenchView(this.view, action, name || "", this.layout);
     if (this.layout === "classicplus" && next.drawer !== this.view.drawer) this.sideAuto = false;
@@ -64,6 +68,7 @@ export class LayoutNavigationService {
     this.commitView(next);
   }
 
+  /** Commits the view. */
   commitView(next: WorkbenchViewState, relaid?: boolean): void {
     const before = this.view;
     this.view = next;
@@ -98,6 +103,7 @@ export class LayoutNavigationService {
   }
 }
 
+/** Implements the `levelsIn` helper in the layout navigation service module. */
 function levelsIn(view: WorkbenchViewState): boolean {
   return view.full === "level" || (!view.full && view.half === "level");
 }

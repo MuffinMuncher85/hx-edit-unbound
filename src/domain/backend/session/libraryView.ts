@@ -20,18 +20,23 @@ export interface LibraryViewOptions {
   uploadedPictures?: Record<string, string>;
 }
 
+/** Implements the `resolverFrom` helper in the library view module. */
 function resolverFrom(options: LibraryViewOptions): IconResolver | undefined {
   if (options.icons) return options.icons;
   const rules = options.iconRules;
   if (!rules) return undefined;
   const uploaded = options.uploadedIcons;
   return {
+    /** Implements the `iconFor` helper in the library view module. */
     iconFor: (entry) => iconFor(entry, rules, (id) => uploaded?.has(id) ?? false),
+    /** Implements the `iconAuto` helper in the library view module. */
     iconAuto: (name, gear) => pickIcon(name, gear, rules),
+    /** Implements the `iconChosen` helper in the library view module. */
     iconChosen: (entry, icon) => entry.icon === icon,
   };
 }
 
+/** Implements the `rowsOf` helper in the library view module. */
 function rowsOf(entries: Record<string, unknown>, icons: IconResolver | undefined): LibraryRow[] {
   const rows: LibraryRow[] = [];
   for (const [identity, value] of Object.entries(entries)) {
@@ -41,6 +46,7 @@ function rowsOf(entries: Record<string, unknown>, icons: IconResolver | undefine
   return rows;
 }
 
+/** Implements the `uploadedGroups` helper in the library view module. */
 function uploadedGroups(
   pictures: Record<string, string>,
   groups: { label: string; ids: string[] }[],
@@ -56,6 +62,7 @@ function uploadedGroups(
   };
 }
 
+/** Builds the library view. */
 export function buildLibraryView(entries: Record<string, unknown>, options: LibraryViewOptions = {}): DemoLibraryView {
   const icons = resolverFrom(options);
   const rows = rowsOf(entries, icons);

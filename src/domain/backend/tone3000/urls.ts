@@ -79,6 +79,7 @@ export function integerValue(value: unknown): number {
   throw new Error("invalid integer");
 }
 
+/** Checks whether the value is a TONE3000 https URL. */
 export function isTone3000HttpsUrl(url: unknown): url is string {
   if (typeof url !== "string") return false;
   const parts = splitUrl(url);
@@ -108,6 +109,7 @@ export function isModelDownloadUrl(url: unknown): url is string {
   return parts.scheme === "https" && API_HOSTS.has(parts.netloc) && parts.path.startsWith("/api/v1/");
 }
 
+/** Implements the `downloadHeaders` helper in the urls module. */
 export function downloadHeaders(url: string, token?: string | null): Record<string, string> {
   const headers: Record<string, string> = { "User-Agent": USER_AGENT };
   if (token) {
@@ -131,6 +133,7 @@ export function httpErrorForStatus(status: number): ToneError {
   return new ToneError(`TONE3000 returned HTTP ${status}.`);
 }
 
+/** Returns the network error message. */
 export function networkErrorMessage(): string {
   return "Could not reach TONE3000. Check your connection and try again.";
 }
@@ -175,10 +178,12 @@ export function tokenFormBody(request: {
   return form;
 }
 
+/** Implements the `toneApiUrl` helper in the urls module. */
 export function toneApiUrl(toneId: number): string {
   return `${API}/tones/${toneId}?architecture=2`;
 }
 
+/** Implements the `modelsQuery` helper in the urls module. */
 export function modelsQuery(toneId: number, page: number, pageSize = 100): string {
   const query = new URLSearchParams();
   query.set("tone_id", String(toneId));
@@ -216,6 +221,7 @@ export function exceedsDownloadLimit(bytes: number): boolean {
   return bytes > MAX_MODEL_BYTES;
 }
 
+/** Implements the `callbackTonePage` helper in the urls module. */
 export function callbackTonePage(toneId: number): string {
   return `${ORIGIN}/tones/${toneId}`;
 }
@@ -223,6 +229,7 @@ export function callbackTonePage(toneId: number): string {
 /** The tone-links record type: model ID string -> tone page URL. */
 export type ToneLinks = UnknownRecord;
 
+/** Implements the `linksRecord` helper in the urls module. */
 export function linksRecord(value: unknown): UnknownRecord {
   return isRecord(value) ? value : {};
 }

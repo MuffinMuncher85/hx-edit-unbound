@@ -12,10 +12,12 @@ export interface SlotPrefs {
   levels: Record<string, unknown>;
 }
 
+/** Returns the slot prefs path. */
 export function slotPrefsPath(slots: Pick<LiveSlotService, "library">): string {
   return join(dirname(slots.library.repository.folder), "workbench-prefs.json");
 }
 
+/** Loads the slot prefs. */
 export function loadSlotPrefs(path: string): SlotPrefs {
   try {
     const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
@@ -26,6 +28,7 @@ export function loadSlotPrefs(path: string): SlotPrefs {
   return { levels: {} };
 }
 
+/** Updates the slot prefs. */
 export function updateSlotPrefs(slots: LiveSlotService, value: unknown): ServerMessage[] {
   if (!isRecord(value) || !isRecord(value.levels)) return [];
   slots.prefs = { levels: clone(value.levels) as Record<string, unknown> };

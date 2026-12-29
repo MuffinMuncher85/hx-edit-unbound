@@ -1,7 +1,10 @@
+// Renders the selected block's parameter deck and controls in Focus Mode.
+
 import ParamControl from "../../shared/controls/ParamControl";
 import { useFocus } from "../FocusContext";
 import { useFocusLook } from "../hooks/useFocusLook";
 
+/** Implements the `FocusDeck` helper in the focus deck module. */
 export default function FocusDeck() {
   const { catalog, state, ask } = useFocus();
   const look = useFocusLook();

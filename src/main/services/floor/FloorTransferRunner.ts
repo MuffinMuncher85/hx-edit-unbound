@@ -30,6 +30,7 @@ export interface FloorTransferRunnerOptions {
   onError?: (message: string) => void;
 }
 
+/** Returns the failure result. */
 function failureResult(job: FloorTransferJob, message: string): FloorToolResult {
   return {
     action: job.action,
@@ -43,6 +44,7 @@ function failureResult(job: FloorTransferJob, message: string): FloorToolResult 
   };
 }
 
+/** Returns the error text. */
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -52,16 +54,20 @@ export class FloorTransferRunner {
   private activeRun: FloorToolRun | null = null;
   private current: FloorTransfer | null = null;
 
+  /** Initializes the FloorTransferRunner instance and its dependencies. */
   constructor(private readonly options: FloorTransferRunnerOptions) {}
 
+  /** Returns the busy value. */
   get busy(): boolean {
     return this.work !== null;
   }
 
+  /** Implements the `view` helper in the floor transfer runner module. */
   view(): FloorTransfer | null {
     return this.current ? { ...this.current } : null;
   }
 
+  /** Implements the `start` operation. */
   start(job: FloorTransferJob): boolean {
     if (this.work) return false;
     this.current = { action: job.action, state: "preparing", recordPath: job.recordPath };
@@ -69,6 +75,7 @@ export class FloorTransferRunner {
     return true;
   }
 
+  /** Implements the `close` operation. */
   async close(): Promise<void> {
     if (this.current?.state === "running" || this.current?.state === "waiting-for-link") {
       this.current = { ...this.current, state: "cancelling" };
@@ -78,6 +85,7 @@ export class FloorTransferRunner {
     if (work) await work.catch(() => undefined);
   }
 
+  /** Implements the `observe` helper in the floor transfer runner module. */
   private observe(event: FloorToolEvent): void {
     if (!this.current) return;
     if (event.event === "progress") {
@@ -91,11 +99,13 @@ export class FloorTransferRunner {
     if (event.event === "cancelled") this.current = { ...this.current, state: "cancelling" };
   }
 
+  /** Implements the `run` operation. */
   private async run(job: FloorTransferJob): Promise<void> {
     const result = await this.execute(job);
     await this.settle(job, result);
   }
 
+  /** Implements the `execute` operation. */
   private async execute(job: FloorTransferJob): Promise<FloorToolResult> {
     try {
       if (this.current) this.current = { ...this.current, state: "waiting-for-link" };
@@ -109,6 +119,7 @@ export class FloorTransferRunner {
         ...(job.storePath ? { storePath: job.storePath } : {}),
         recordPath: job.recordPath,
         env: job.env,
+        /** Handles the event event. */
         onEvent: (event) => {
           this.observe(event);
           this.options.onEvent?.(event);
@@ -125,6 +136,7 @@ export class FloorTransferRunner {
     }
   }
 
+  /** Implements the `settle` helper in the floor transfer runner module. */
   private async settle(job: FloorTransferJob, result: FloorToolResult): Promise<void> {
     this.activeRun = null;
     if (this.current) this.current = { ...this.current, state: "resuming" };

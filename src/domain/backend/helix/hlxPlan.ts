@@ -14,6 +14,7 @@ interface BuiltSlot {
   enabled: boolean;
 }
 
+/** Implements the `numbered` helper in the HLX plan module. */
 function numbered(node: Record<string, unknown>, prefix: string): [number, string][] {
   const found: [number, string][] = [];
   for (const key of Object.keys(node)) {
@@ -24,10 +25,12 @@ function numbered(node: Record<string, unknown>, prefix: string): [number, strin
   return found.sort((left, right) => (left[0] !== right[0] ? left[0] - right[0] : left[1] < right[1] ? -1 : 1));
 }
 
+/** Implements the `explicitlyPlaced` helper in the HLX plan module. */
 function explicitlyPlaced(node: unknown): boolean {
   return isRecord(node) && ("@slot" in node || "@position" in node);
 }
 
+/** Implements the `valuesFor` helper in the HLX plan module. */
 function valuesFor(symbol: SymbolInfo, node: Record<string, unknown>, catalog: Catalog): number[] {
   const values: number[] = [];
   symbol.parameters.forEach((name, index) => {
@@ -65,6 +68,7 @@ function valuesFor(symbol: SymbolInfo, node: Record<string, unknown>, catalog: C
   return values;
 }
 
+/** Builds the slot. */
 function buildSlot(node: Record<string, unknown>, cab: Record<string, unknown> | null, catalog: Catalog): BuiltSlot {
   const name = node["@model"];
   if (typeof name !== "string") throw new HlxConvertError("no @model");
@@ -97,6 +101,7 @@ function buildSlot(node: Record<string, unknown>, cab: Record<string, unknown> |
   return { model: symbol.number, values, paired: paired ? paired[0] : null, enabled };
 }
 
+/** Implements the `planRuns` helper in the HLX plan module. */
 function planRuns(preset: HlxPreset): number[][] {
   return preset.paths.map((path) => {
     const run: number[] = [];
@@ -110,6 +115,7 @@ function planRuns(preset: HlxPreset): number[][] {
   });
 }
 
+/** Parses the document. */
 function parseDocument(document: string | Uint8Array): Record<string, unknown> {
   let text: string;
   try {
@@ -129,6 +135,7 @@ function parseDocument(document: string | Uint8Array): Record<string, unknown> {
   return parsed;
 }
 
+/** Implements the `planHlx` helper in the HLX plan module. */
 export function planHlx(document: string | Uint8Array, templateBlob: Uint8Array, catalog: Catalog): HlxPlan {
   const parsed = parseDocument(document);
   const preset = decodePreset(templateBlob, true);
@@ -170,6 +177,7 @@ export function planHlx(document: string | Uint8Array, templateBlob: Uint8Array,
   };
 }
 
+/** Implements the `planDsp` helper in the HLX plan module. */
 function planDsp(
   dsp: Record<string, unknown>,
   dspNumber: number,
@@ -191,6 +199,7 @@ function planDsp(
   checkJunctions(dsp, dspNumber, preset, catalog, skipped);
 }
 
+/** Implements the `placeBlock` helper in the HLX plan module. */
 function placeBlock(
   dsp: Record<string, unknown>,
   node: Record<string, unknown>,
@@ -247,6 +256,7 @@ function placeBlock(
   used.add(position);
 }
 
+/** Implements the `recordedSlot` helper in the HLX plan module. */
 function recordedSlot(
   node: Record<string, unknown>,
   dspNumber: number,
@@ -259,6 +269,7 @@ function recordedSlot(
   return position !== null ? preset.slotOf(dspNumber, branch, position) : null;
 }
 
+/** Finds the cab. */
 function findCab(
   dsp: Record<string, unknown>,
   node: Record<string, unknown>,
@@ -273,6 +284,7 @@ function findCab(
   return isRecord(cabValue) ? cabValue : null;
 }
 
+/** Implements the `cabAt` helper in the HLX plan module. */
 function cabAt(
   dsp: Record<string, unknown>,
   cabNodes: [number, string][],
@@ -285,6 +297,7 @@ function cabAt(
   return null;
 }
 
+/** Checks the junctions. */
 function checkJunctions(
   dsp: Record<string, unknown>,
   dspNumber: number,

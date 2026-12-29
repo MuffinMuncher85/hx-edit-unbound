@@ -1,8 +1,11 @@
+// Renders the searchable preset dropdown, including pinned and setlist entries.
+
 import { useEffect, useRef } from "react";
 import { useWorkbench } from "../../WorkbenchContext";
 import type { PresetListRow } from "../../models";
 import { useSetlistBrowse } from "../../hooks/useSetlistBrowse";
 
+/** Implements the `Row` helper in the preset dropdown module. */
 function Row({ row, onChoose }: { row: PresetListRow; onChoose: (index: number) => void }) {
   return (
     <button
@@ -18,6 +21,7 @@ function Row({ row, onChoose }: { row: PresetListRow; onChoose: (index: number) 
 
 type ListEntry = (PresetListRow & { pinnedKey: string }) | { separator: true };
 
+/** Implements the `PresetDropdown` helper in the preset dropdown module. */
 export default function PresetDropdown() {
   const { ui, actions } = useWorkbench();
   const data = ui.presetList;

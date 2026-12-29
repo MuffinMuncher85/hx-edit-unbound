@@ -7,6 +7,7 @@ import type { SlotInventory, SlotState } from "./types";
 
 const SLOT_STATES: ReadonlySet<string> = new Set(["verified", "refreshing", "unverified", "partial"]);
 
+/** Checks whether the value is a pending slot. */
 export function isPendingSlot(slot: unknown): slot is number {
   return typeof slot === "number" && Number.isInteger(slot) && slot >= 1 && slot <= 127;
 }

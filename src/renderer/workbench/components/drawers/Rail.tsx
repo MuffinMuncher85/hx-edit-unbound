@@ -1,6 +1,9 @@
+// Renders the Workbench left tool rail and routes tool selections to actions.
+
 import { useWorkbench } from "../../WorkbenchContext";
 import type { RailButtonModel } from "../../models";
 
+/** Implements the `RailButton` helper in the rail module. */
 function RailButton({ item, onSelect }: { item: RailButtonModel; onSelect: (name: string) => void }) {
   return (
     <button
@@ -20,7 +23,9 @@ function RailButton({ item, onSelect }: { item: RailButtonModel; onSelect: (name
 export default function Rail() {
   const { ui, actions } = useWorkbench();
   const data = ui.rail || { ariaLabel: "Library", hidden: true, items: [], tools: [], toolboxImplicit: true };
+  /** Implements the `select` operation. */
   const select = (name: string): void => actions.setView("rail", name);
+  /** Renders the item. */
   const renderItem = (item: RailButtonModel, index: number) =>
     item.sep ? (
       <div key={"sep" + index} className="sep" />

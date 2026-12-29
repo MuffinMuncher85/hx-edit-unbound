@@ -12,6 +12,7 @@ import type {
   SnapshotBlockRecord,
 } from "./types";
 
+/** Implements the `defaultControls` helper in the selection module. */
 export function defaultControls(params: readonly { id?: string }[]): Record<string, ControlAssignment> {
   const controls: Record<string, ControlAssignment> = {};
   for (const param of params) {
@@ -20,6 +21,7 @@ export function defaultControls(params: readonly { id?: string }[]): Record<stri
   return controls;
 }
 
+/** Applies the saved controls. */
 export function applySavedControls(controls: Record<string, ControlAssignment>, saved: DemoAssignment): void {
   if (!saved.controls || typeof saved.controls !== "object") return;
   for (const [key, item] of Object.entries(saved.controls)) {
@@ -27,6 +29,7 @@ export function applySavedControls(controls: Record<string, ControlAssignment>, 
   }
 }
 
+/** Implements the `assignmentSnapshots` helper in the selection module. */
 export function assignmentSnapshots(
   ctx: DemoContext,
   block: SessionBlock,
@@ -39,6 +42,7 @@ export function assignmentSnapshots(
   return snapshots;
 }
 
+/** Implements the `footswitchFor` helper in the selection module. */
 export function footswitchFor(saved: DemoAssignment): FootswitchAssignment {
   const defaults: FootswitchAssignment = {
     index: null,
@@ -54,6 +58,7 @@ export function footswitchFor(saved: DemoAssignment): FootswitchAssignment {
   return merged as FootswitchAssignment;
 }
 
+/** Implements the `offeredModelsFromCatalog` helper in the selection module. */
 export function offeredModelsFromCatalog(catalog: SessionCatalog): Set<string> {
   const offered = new Set<string>();
   for (const group of catalog.lists ?? []) {
@@ -66,6 +71,7 @@ export function offeredModelsFromCatalog(catalog: SessionCatalog): Set<string> {
   return offered;
 }
 
+/** Adds the folder models. */
 function addFolderModels(offered: Set<string>, folder: { models?: string[] }): void {
   for (const symbol of folder.models ?? []) offered.add(symbol);
 }

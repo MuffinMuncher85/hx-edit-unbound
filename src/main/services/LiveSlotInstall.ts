@@ -4,6 +4,7 @@ import type { ServerMessage } from "../../shared/protocol/messages";
 import type { LiveSlotService } from "./LiveSlotService";
 import type { SlotPayload, SlotSnapshot } from "./LiveSlotDevice";
 
+/** Installs the put. */
 export function installPut(
   slots: LiveSlotService,
   slot: number,
@@ -23,6 +24,7 @@ export function installPut(
   }
 }
 
+/** Installs the slot. */
 export function installSlot(slots: LiveSlotService, slot: number, payload: SlotPayload): void {
   const previous = slots.device.slotSnapshot(slot);
   try {
@@ -34,6 +36,7 @@ export function installSlot(slots: LiveSlotService, slot: number, payload: SlotP
   }
 }
 
+/** Restores the slot. */
 function restoreSlot(slots: LiveSlotService, slot: number, previous: SlotSnapshot | null): void {
   slots.device.restoreSlot(slot, previous);
   slots.device.syncQuietly();

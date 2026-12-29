@@ -7,6 +7,7 @@ import type { LiveStatus } from "../../../shared/types/app";
 
 export type { LiveStatus } from "../../../shared/types/app";
 
+/** Returns the live status text. */
 export function liveStatusText(status: LiveStatus | null | undefined): string {
   if (!status) return "HELIX · reading the edit buffer…";
   if (status.live) {
@@ -52,6 +53,7 @@ export function createLivePoller({
   let refreshing = false;
   let stopped = false;
   let timer: number | null = null;
+  /** Loads the state. */
   const loadState = async (): Promise<void> => {
     if (loading) {
       pending = true;
@@ -73,6 +75,7 @@ export function createLivePoller({
     }
   };
 
+  /** Implements the `refresh` helper in the use live status module. */
   const refresh = async (): Promise<void> => {
     if (refreshing || stopped) return;
     refreshing = true;
@@ -90,6 +93,7 @@ export function createLivePoller({
   return {
     refresh,
     loadState,
+    /** Implements the `start` operation. */
     start() {
       if (timer !== null) return;
       stopped = false;
@@ -98,6 +102,7 @@ export function createLivePoller({
         if (!stopped) void refresh();
       }, intervalMs);
     },
+    /** Implements the `stop` operation. */
     stop() {
       stopped = true;
       if (timer !== null) clearIntervalImpl(timer);
@@ -114,6 +119,7 @@ export interface UseLiveStatusOptions {
   intervalMs?: number;
 }
 
+/** Provides the React hook state and behavior for live status. */
 export function useLiveStatus({ receive, liveStatus, reloadBoot, reload, intervalMs = 5000 }: UseLiveStatusOptions): {
   status: LiveStatus | null;
 } {
@@ -128,9 +134,13 @@ export function useLiveStatus({ receive, liveStatus, reloadBoot, reload, interva
 
   useEffect(() => {
     const poller = createLivePoller({
+      /** Implements the `receive` helper in the use live status module. */
       receive: (message) => options.current.receive?.(message),
+      /** Implements the `liveStatus` helper in the use live status module. */
       liveStatus: () => options.current.liveStatus(),
+      /** Implements the `reloadBoot` helper in the use live status module. */
       reloadBoot: () => options.current.reloadBoot(),
+      /** Implements the `reload` helper in the use live status module. */
       reload: () => options.current.reload?.(),
       onStatus: setStatus,
       intervalMs,

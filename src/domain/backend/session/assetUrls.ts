@@ -7,6 +7,7 @@ const HOST_TO_ASSET: Readonly<Record<string, string>> = Object.fromEntries(
 );
 const ASSET_URL = /https:\/\/([a-z]+\.focus\.example)\//;
 
+/** Implements the `localizeAssetUrls` helper in the asset urls module. */
 export function localizeAssetUrls(value: unknown): unknown {
   if (Array.isArray(value)) return value.map((item) => localizeAssetUrls(item));
   if (typeof value === "string") {

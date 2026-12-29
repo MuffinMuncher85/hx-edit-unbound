@@ -91,33 +91,40 @@ export interface BypassMatch extends Match {
   inner: WireMap;
 }
 
+/** Implements the `whole` helper in the helix assign shared module. */
 export function whole(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value);
 }
 
+/** Implements the `end` helper in the helix assign shared module. */
 export function end(value: unknown): number | null {
   if (typeof value === "boolean") return value ? 1.0 : 0.0;
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
+/** Implements the `ccNumber` helper in the helix assign shared module. */
 export function ccNumber(value: unknown): number | null {
   return whole(value) && value >= 0 && value <= 127 ? value : null;
 }
 
+/** Implements the `gridBlock` helper in the helix assign shared module. */
 export function gridBlock(dsp: unknown, gridIndex: unknown): number | null {
   if (!whole(dsp) || dsp < 0 || dsp >= DSP_COUNT) return null;
   if (!whole(gridIndex) || gridIndex < 0 || gridIndex >= GRID_SIZE) return null;
   return dsp * GRID_SIZE + gridIndex;
 }
 
+/** Implements the `flatBlock` helper in the helix assign shared module. */
 export function flatBlock(value: unknown): number | null {
   return whole(value) && value >= 0 && value <= MAX_BLOCK ? value : null;
 }
 
+/** Implements the `sourceOrdinal` helper in the helix assign shared module. */
 export function sourceOrdinal(value: unknown): number | null {
   return whole(value) && value >= 0 && value <= MAX_SOURCE ? value : null;
 }
 
+/** Returns the param count. */
 export function paramCount(params: unknown): number | null {
   if (params === null || params === undefined) return null;
   if (whole(params)) return params >= 0 ? params : -1;
@@ -125,6 +132,7 @@ export function paramCount(params: unknown): number | null {
   return -1;
 }
 
+/** Implements the `paramEnds` helper in the helix assign shared module. */
 export function paramEnds(params: unknown, index: number): [number | null, number | null] {
   if (!Array.isArray(params) || index < 0 || index >= params.length) return [null, null];
   const meta = params[index];
@@ -132,6 +140,7 @@ export function paramEnds(params: unknown, index: number): [number | null, numbe
   return [end(meta["min"]), end(meta["max"])];
 }
 
+/** Implements the `midiCc` helper in the helix assign shared module. */
 export function midiCc(inner: WireMap): number | null {
   for (const key of [K_KIND, K_CC]) {
     const value = ccNumber(inner.get(key));
@@ -140,6 +149,7 @@ export function midiCc(inner: WireMap): number | null {
   return null;
 }
 
+/** Implements the `paramTarget` helper in the helix assign shared module. */
 export function paramTarget(inner: unknown, block: number, paramIndex: number): boolean {
   if (!(inner instanceof Map) || inner.has(K_BYPASS)) return false;
   const target = inner.get(K_TARGET);
@@ -152,6 +162,7 @@ export function paramTarget(inner: unknown, block: number, paramIndex: number): 
   );
 }
 
+/** Implements the `paramMatches` helper in the helix assign shared module. */
 export function paramMatches(bySource: unknown[]): Match[] {
   const matches: Match[] = [];
   bySource.forEach((entries, sourceIndex) => {
@@ -166,6 +177,7 @@ export function paramMatches(bySource: unknown[]): Match[] {
   return matches;
 }
 
+/** Implements the `bypassMatches` helper in the helix assign shared module. */
 export function bypassMatches(bySource: unknown[]): BypassMatch[] {
   const matches: BypassMatch[] = [];
   bySource.forEach((entries, sourceIndex) => {
@@ -181,6 +193,7 @@ export function bypassMatches(bySource: unknown[]): BypassMatch[] {
   return matches;
 }
 
+/** Removes the matches. */
 export function removeMatches(bySource: unknown[], positions: [number, number][]): void {
   const byList = new Map<number, number[]>();
   for (const [sourceIndex, position] of positions) {
@@ -196,6 +209,7 @@ export function removeMatches(bySource: unknown[], positions: [number, number][]
   }
 }
 
+/** Removes the at. */
 function removeAt(entries: unknown[], places: number[]): void {
   places.sort((left, right) => right - left);
   for (const position of places) {
@@ -203,6 +217,7 @@ function removeAt(entries: unknown[], places: number[]): void {
   }
 }
 
+/** Ensures the source. */
 export function ensureSource(bySource: unknown[], source: number): unknown[] | null {
   while (bySource.length < SOURCE_ARRAY_LENGTH) bySource.push(null);
   while (bySource.length <= source) bySource.push(null);
@@ -214,6 +229,7 @@ export function ensureSource(bySource: unknown[], source: number): unknown[] | n
   return Array.isArray(entries) ? entries : null;
 }
 
+/** Implements the `nextPlace` helper in the helix assign shared module. */
 export function nextPlace(entries: unknown[]): number {
   let highest = -1;
   for (const item of entries) {
@@ -224,11 +240,13 @@ export function nextPlace(entries: unknown[]): number {
   return highest + 1;
 }
 
+/** Implements the `sourceForFootswitch` helper in the helix assign shared module. */
 export function sourceForFootswitch(n: unknown): number | null {
   if (!whole(n) || n < FOOTSWITCH_FIRST_INDEX || n > FOOTSWITCH_LAST_INDEX) return null;
   return n + FOOTSWITCH_FIRST_SOURCE - 1;
 }
 
+/** Implements the `footswitchForSource` helper in the helix assign shared module. */
 export function footswitchForSource(source: unknown): number | null {
   if (!whole(source) || source < FOOTSWITCH_FIRST_SOURCE || source > FOOTSWITCH_LAST_SOURCE) {
     return null;
@@ -236,6 +254,7 @@ export function footswitchForSource(source: unknown): number | null {
   return source - FOOTSWITCH_FIRST_SOURCE + 1;
 }
 
+/** Implements the `provided` helper in the helix assign shared module. */
 export function provided(value: unknown): boolean {
   return value !== null && value !== undefined;
 }

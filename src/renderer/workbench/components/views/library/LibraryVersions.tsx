@@ -22,6 +22,7 @@ import type { AskVersion, VersionContext, VersionFacts } from "./libraryVersionT
 import VersionActions from "./LibraryVersionActions";
 import { VersionMakers, VersionTools } from "./LibraryVersionPanels";
 
+/** Implements the `factsForVersion` helper in the library versions module. */
 function factsForVersion(version: LibraryVersion, ctx: VersionContext): VersionFacts | null {
   const info = versionInfo(version.key);
   if (!info) return null;
@@ -48,6 +49,7 @@ function factsForVersion(version: LibraryVersion, ctx: VersionContext): VersionF
   };
 }
 
+/** Implements the `VersionRow` helper in the library versions module. */
 function VersionRow({
   version,
   ctx,
@@ -107,6 +109,7 @@ function VersionRow({
   );
 }
 
+/** Implements the `VersionNotes` helper in the library versions module. */
 function VersionNotes({
   row,
   fs,
@@ -155,6 +158,7 @@ function VersionNotes({
   );
 }
 
+/** Implements the `VersionProgress` helper in the library versions module. */
 function VersionProgress({
   row,
   data,
@@ -194,6 +198,7 @@ function VersionProgress({
   );
 }
 
+/** Implements the `LibraryVersions` helper in the library versions module. */
 export default function LibraryVersions({
   row,
   data,
@@ -230,6 +235,7 @@ export default function LibraryVersions({
   })();
   const chosen = row.defaultVersion || "original";
   const plays = chosen !== "original" && versionNotYet(fs, chosen) ? "original" : chosen;
+  /** Implements the `ask2` helper in the library versions module. */
   const ask2: AskVersion = (doing, key) => act.libAsk?.("levels", { do: doing, arg: row.id, key });
   const versions: LibraryVersion[] = [
     { key: "original" },

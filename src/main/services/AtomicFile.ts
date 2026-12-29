@@ -16,6 +16,7 @@ export interface AtomicJsonOptions extends AtomicWriteOptions {
   sortKeys?: boolean;
 }
 
+/** Checks whether the value is a permission error. */
 function isPermissionError(error: unknown): boolean {
   return (
     !!error &&
@@ -24,6 +25,7 @@ function isPermissionError(error: unknown): boolean {
   );
 }
 
+/** Implements the `retryingRename` helper in the atomic file module. */
 async function retryingRename(from: string, to: string, retries: number, retryDelayMs: number): Promise<void> {
   try {
     await fs.rename(from, to);
@@ -34,6 +36,7 @@ async function retryingRename(from: string, to: string, retries: number, retryDe
   }
 }
 
+/** Writes the bytes atomic. */
 export async function writeBytesAtomic(
   path: string,
   data: Uint8Array,
@@ -50,10 +53,12 @@ export async function writeBytesAtomic(
   }
 }
 
+/** Writes the text atomic. */
 export async function writeTextAtomic(path: string, text: string, options: AtomicWriteOptions = {}): Promise<void> {
   await writeBytesAtomic(path, new TextEncoder().encode(text), options);
 }
 
+/** Returns the sorted value. */
 function sortedValue(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(sortedValue);
   if (!value || typeof value !== "object") return value;
@@ -63,6 +68,7 @@ function sortedValue(value: unknown): unknown {
   return sorted;
 }
 
+/** Writes the JSON atomic. */
 export async function writeJsonAtomic(path: string, value: unknown, options: AtomicJsonOptions = {}): Promise<void> {
   const valueToWrite = options.sortKeys ? sortedValue(value) : value;
   const text = JSON.stringify(valueToWrite, null, options.indent ?? 2) + "\n";

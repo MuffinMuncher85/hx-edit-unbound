@@ -22,18 +22,22 @@ export interface IToneKeyStore extends ToneKeyOptions {
 }
 
 export class ToneKeyStore implements IToneKeyStore {
+  /** Initializes the ToneKeyStore instance and its dependencies. */
   constructor(private readonly defaults: ToneKeyOptions = {}) {}
 
+  /** Implements the `keyFile` helper in the tone key store module. */
   keyFile(options: ToneKeyOptions = {}): string {
     const { platform, home, env } = this.resolve(options);
     const base = platform === "darwin" ? path.join(home, "Library", "Application Support") : env.LOCALAPPDATA || home;
     return path.join(base, "HX Edit NAM", "tone3000-publishable-key");
   }
 
+  /** Returns the valid key. */
   validKey(value: unknown): boolean {
     return typeof value === "string" && value.startsWith(KEY_PREFIX) && !/\s/.test(value);
   }
 
+  /** Reads the key. */
   readKey(options: ToneKeyOptions = {}): string {
     try {
       return fs.readFileSync(this.keyFile(options), "utf8").trim();
@@ -42,10 +46,12 @@ export class ToneKeyStore implements IToneKeyStore {
     }
   }
 
+  /** Implements the `keySaved` helper in the tone key store module. */
   keySaved(options: ToneKeyOptions = {}): boolean {
     return this.validKey(this.readKey(options));
   }
 
+  /** Writes the key. */
   writeKey(value: unknown, options: ToneKeyOptions = {}): boolean {
     if (!this.validKey(value) || typeof value !== "string") return false;
     const file = this.keyFile(options);
@@ -54,6 +60,7 @@ export class ToneKeyStore implements IToneKeyStore {
     return true;
   }
 
+  /** Removes the key. */
   removeKey(options: ToneKeyOptions = {}): boolean {
     try {
       fs.unlinkSync(this.keyFile(options));
@@ -63,6 +70,7 @@ export class ToneKeyStore implements IToneKeyStore {
     }
   }
 
+  /** Implements the `resolve` operation. */
   private resolve(options: ToneKeyOptions): Required<ToneKeyOptions> {
     return {
       platform: options.platform ?? this.defaults.platform ?? process.platform,

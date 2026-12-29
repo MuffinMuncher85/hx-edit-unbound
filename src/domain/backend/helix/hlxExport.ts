@@ -8,6 +8,7 @@ import { isRecord } from "./wireMsgpack";
 
 const textEncoder = new TextEncoder();
 
+/** Implements the `blockNode` helper in the HLX export module. */
 function blockNode(
   slot: Slot,
   model: number,
@@ -42,12 +43,14 @@ function blockNode(
   return block;
 }
 
+/** Implements the `endpoint` helper in the HLX export module. */
 function endpoint(pathNumber: number, input: boolean): Record<string, unknown> {
   return {
     "@model": input ? `HD2_AppDSPFlow${pathNumber + 1}Input` : "HD2_AppDSPFlowOutput",
   };
 }
 
+/** Implements the `junctionNode` helper in the HLX export module. */
 function junctionNode(
   catalog: Catalog,
   preset: HlxPreset,
@@ -66,6 +69,7 @@ function junctionNode(
   };
 }
 
+/** Exports the HLX. */
 export function exportHlx(blob: Uint8Array, name: string, catalog: Catalog): Uint8Array {
   const preset = decodePreset(blob, false);
   const title = name || "HX Edit Unbound preset";
@@ -124,6 +128,7 @@ export function exportHlx(blob: Uint8Array, name: string, catalog: Catalog): Uin
   return textEncoder.encode(serializePythonJson(document) + "\n");
 }
 
+/** Returns the advance path. */
 function advancePath(
   dspMaps: Record<string, unknown>[],
   nextBlock: number[],
@@ -136,6 +141,7 @@ function advancePath(
   return pathNumber + 1;
 }
 
+/** Adds the topology. */
 function addTopology(preset: HlxPreset, dspMaps: Record<string, unknown>[], catalog: Catalog): void {
   preset.paths.forEach((path, number) => {
     const dsp = dspMaps[number];
@@ -150,6 +156,7 @@ function addTopology(preset: HlxPreset, dspMaps: Record<string, unknown>[], cata
   });
 }
 
+/** Implements the `locateBlocks` helper in the HLX export module. */
 function locateBlocks(preset: HlxPreset, dspMaps: Record<string, unknown>[]): void {
   dspMaps.forEach((dsp, number) => {
     for (const key of Object.keys(dsp)) {
@@ -165,6 +172,7 @@ function locateBlocks(preset: HlxPreset, dspMaps: Record<string, unknown>[]): vo
   });
 }
 
+/** Adds the snapshots. */
 function addSnapshots(
   preset: HlxPreset,
   tone: Record<string, unknown>,

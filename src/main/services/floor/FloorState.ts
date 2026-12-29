@@ -32,6 +32,7 @@ export interface FloorStateOptions {
   pending?: boolean;
 }
 
+/** Sends the minutes. */
 function sendMinutes(store: FloorStoreResult): number {
   const captures = record(store.packsNow["captures"]);
   const set = record(captures?.["set"]);
@@ -42,6 +43,7 @@ function sendMinutes(store: FloorStoreResult): number {
   return Math.max(5, Math.ceil(bytes / (73_000_000 / 2361) / 300) * 5);
 }
 
+/** Implements the `headlineFor` helper in the floor state module. */
 function headlineFor(
   options: FloorStateOptions,
   side: { source: string; packs: Packs | null; record: Packs },
@@ -74,6 +76,7 @@ function headlineFor(
   return { key: "in-step" };
 }
 
+/** Builds the floor state. */
 export function buildFloorState(options: FloorStateOptions): FloorPackState {
   const side = floorSide(options.seen, options.sent, options.launchedAt);
   const diff = comparePacks(options.store.packsNow, side.packs);
@@ -88,11 +91,13 @@ export function buildFloorState(options: FloorStateOptions): FloorPackState {
   } as FloorPackState;
 }
 
+/** Implements the `namesOff` helper in the floor state module. */
 function namesOff(options: FloorStateOptions, side: { packs: Packs | null }): boolean {
   const namesNow = options.store.choice === "helix-3d" ? "helix" : "real";
   return side.packs !== null && side.packs["names"] !== undefined && side.packs["names"] !== namesNow;
 }
 
+/** Implements the `chipFor` helper in the floor state module. */
 function chipFor(
   side: { source: string; packs: Packs | null },
   diff: ReturnType<typeof comparePacks>,
@@ -119,6 +124,7 @@ function chipFor(
   return { key: "in-step", tone: "ok", source: side.source };
 }
 
+/** Implements the `identityFields` helper in the floor state module. */
 function identityFields(
   options: FloorStateOptions,
   side: { source: string; packs: Packs | null; record: Packs },
@@ -153,6 +159,7 @@ function identityFields(
   };
 }
 
+/** Implements the `actionFields` helper in the floor state module. */
 function actionFields(
   options: FloorStateOptions,
   side: { source: string; packs: Packs | null },
@@ -169,6 +176,7 @@ function actionFields(
   };
 }
 
+/** Builds the sends. */
 function buildSends(options: FloorStateOptions): Packs {
   return {
     overlay: record(record(options.store.packsNow["gear"])?.["overlay"]) ?? null,
@@ -178,6 +186,7 @@ function buildSends(options: FloorStateOptions): Packs {
   };
 }
 
+/** Builds the connection. */
 function buildConnection(options: FloorStateOptions): Packs {
   const firmware = record(options.seen?.["firmware"]);
   return {

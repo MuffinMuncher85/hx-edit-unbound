@@ -28,12 +28,14 @@ interface ImportTarget extends DemoContext {
   namConverter?: NamConverterPort;
 }
 
+/** Implements the `seedBytes` helper in the demo library module. */
 function seedBytes(name: string, gear: string): Uint8Array {
   return new TextEncoder().encode(
     `{"architecture": "WaveNet", "config": {}, "weights": [0.0], "metadata": {"gear_type": "${gear}", "demo_name": "${name}"}}`,
   );
 }
 
+/** Implements the `seedLibrary` helper in the demo library module. */
 export function seedLibrary(target: SeedTarget): void {
   const seeds: [string, string, number][] = [
     ["Brit Gold Demo", "amp", 1],
@@ -63,11 +65,13 @@ export function seedLibrary(target: SeedTarget): void {
   }
 }
 
+/** Implements the `entrySlots` helper in the demo library module. */
 function entrySlots(entry: DemoContext["libraryEntries"][string] | undefined): number[] {
   const slots = entry?.["irSlots"];
   return Array.isArray(slots) ? slots.filter(isWholeNumber) : [];
 }
 
+/** Attaches the side slots. */
 export function attachSideSlots(ctx: DemoContext): void {
   const rows = new Map(ctx.libraryView().rows.map((row) => [row.id, row]));
   const captures: CaptureRow[] = [];
@@ -87,6 +91,7 @@ export function attachSideSlots(ctx: DemoContext): void {
   ctx.state.otherCaptures = [];
 }
 
+/** Implements the `capturesForEntry` helper in the demo library module. */
 function capturesForEntry(
   identity: string,
   entry: DemoContext["libraryEntries"][string],
@@ -101,6 +106,7 @@ function capturesForEntry(
   }));
 }
 
+/** Implements the `shiftedValues` helper in the demo library module. */
 function shiftedValues(
   model: { params?: { id?: string; default?: ParamValue; min?: number; max?: number }[] },
   snapshot: number,
@@ -117,6 +123,7 @@ function shiftedValues(
   return values;
 }
 
+/** Creates the snapshot values. */
 export function makeSnapshotValues(
   catalog: SessionCatalog,
   blocks: readonly SessionBlock[],
@@ -138,6 +145,7 @@ export function makeSnapshotValues(
   return result;
 }
 
+/** Adds the NAM entry. */
 function addNamEntry(ctx: ImportTarget, data: Uint8Array, identity: string, filename: string): void {
   const title = stemOf(filename).slice(0, 100) || "NAM Demo";
   ctx.libraryEntries[identity] = {
@@ -158,6 +166,7 @@ function addNamEntry(ctx: ImportTarget, data: Uint8Array, identity: string, file
   ctx.namBytes[identity] = data;
 }
 
+/** Returns the conversion message. */
 function conversionMessage(error: unknown): string {
   const detail = error instanceof Error ? error.message : String(error);
   if (detail.includes("no 3-channel WaveNet")) {
@@ -169,6 +178,7 @@ function conversionMessage(error: unknown): string {
   return detail;
 }
 
+/** Imports the NAM data. */
 export async function importNamData(ctx: ImportTarget, data: Uint8Array, filename: string): Promise<ServerMessage[]> {
   const name = basename(filename);
   if (!name.toLowerCase().endsWith(".nam") || data.length === 0) return ctx.notice("Choose a valid .nam file.");
@@ -208,6 +218,7 @@ export async function importNamData(ctx: ImportTarget, data: Uint8Array, filenam
   }
 }
 
+/** Implements the `freeSlot` helper in the demo library module. */
 function freeSlot(ctx: DemoContext): number | null {
   const used = new Set([...ctx.state.captures, ...ctx.state.irs].map((item) => item.slot));
   for (let slot = 1; slot < 128; slot += 1) {
@@ -216,6 +227,7 @@ function freeSlot(ctx: DemoContext): number | null {
   return null;
 }
 
+/** Imports the capture data. */
 export async function importCaptureData(
   ctx: ImportTarget,
   data: Uint8Array,
@@ -240,6 +252,7 @@ export async function importCaptureData(
   ];
 }
 
+/** Imports the IR data. */
 export function importIrData(ctx: DemoContext, data: Uint8Array, filename: string): ServerMessage[] {
   const name = basename(filename);
   if (!name.toLowerCase().endsWith(".wav") || data.length === 0) {
@@ -266,6 +279,7 @@ export function importIrData(ctx: DemoContext, data: Uint8Array, filename: strin
 
 const PNG_HEADER = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] as const;
 
+/** Imports the demo picture. */
 export function importDemoPicture(ctx: DemoContext, value: unknown): ServerMessage[] {
   if (!isRecordValue(value) || typeof value.id !== "string" || !(value.id in ctx.libraryEntries)) {
     return ctx.notice("That demo capture was not found for this picture.");
@@ -283,6 +297,7 @@ export function importDemoPicture(ctx: DemoContext, value: unknown): ServerMessa
   return ctx.libraryMessage();
 }
 
+/** Exports the NAM data. */
 export function exportNamData(ctx: DemoContext, identity: string): [string, Uint8Array] | null {
   const entry = ctx.libraryEntries[identity];
   const data = ctx.namBytes[identity];
@@ -290,6 +305,7 @@ export function exportNamData(ctx: DemoContext, identity: string): [string, Uint
   return [`${basename(String(entry.name || "demo"))}.nam`, data];
 }
 
+/** Implements the `adoptToneCapture` helper in the demo library module. */
 export function adoptToneCapture(
   ctx: DemoContext,
   identity: string,

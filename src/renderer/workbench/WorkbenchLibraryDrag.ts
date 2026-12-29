@@ -5,6 +5,7 @@ import type { DrawerKind } from "./services/LayoutViewService";
 import type { ChainService } from "./services/ChainService";
 import type { DispatchFn, DrawerLiftEvent } from "./WorkbenchFacadeTypes";
 
+/** Implements the `slotTarget` helper in the workbench library drag module. */
 function slotTarget(near: HTMLElement, allowed: number[]): LibraryDragTarget | null {
   if (near.classList.contains("tile")) return { kind: "tile", dsp: Number(near.dataset.dsp), id: near.dataset.id };
   if (!allowed.includes(Number(near.dataset.dsp))) return null;
@@ -16,6 +17,7 @@ function slotTarget(near: HTMLElement, allowed: number[]): LibraryDragTarget | n
   };
 }
 
+/** Implements the `libraryDropTarget` helper in the workbench library drag module. */
 export function libraryDropTarget(
   kind: { tile: string },
   x: number,
@@ -51,6 +53,7 @@ export interface LibraryLiftDeps {
   dispatch: DispatchFn | null;
 }
 
+/** Implements the `liftLibrary` helper in the workbench library drag module. */
 export function liftLibrary(
   event: DrawerLiftEvent,
   which: string,
@@ -64,6 +67,7 @@ export function liftLibrary(
   const info = libraryService.dragInfo(which, kind, capture) as { allowed: number[] } & Record<string, unknown>;
   let active = false;
   let target: LibraryDragTarget | null = null;
+  /** Implements the `move` operation. */
   const move = (e: PointerEvent): void => {
     if (!active) {
       if (Math.hypot(e.clientX - start.x, e.clientY - start.y) < 7) return;
@@ -72,6 +76,7 @@ export function liftLibrary(
     target = libraryDropTarget(kind, e.clientX, e.clientY, info.allowed);
     dispatch?.({ type: "ui", patch: { libraryDrag: { ...info, x: e.clientX, y: e.clientY, target } } });
   };
+  /** Implements the `up` helper in the workbench library drag module. */
   const up = (): void => {
     removeEventListener("pointermove", move);
     removeEventListener("pointerup", up);

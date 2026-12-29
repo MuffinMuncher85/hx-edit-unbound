@@ -47,6 +47,7 @@ export interface FloorStoreResult {
   choice: string;
 }
 
+/** Implements the `gearFolder` helper in the floor store builder module. */
 function gearFolder(options: FloorStoreOptions, choice: string): string | null {
   const chosen = chosenGearArt(options.settings, options.env);
   let folder = chosen?.folder ?? null;
@@ -60,6 +61,7 @@ function gearFolder(options: FloorStoreOptions, choice: string): string | null {
   return null;
 }
 
+/** Implements the `scenesOf` helper in the floor store builder module. */
 function scenesOf(options: FloorStoreOptions): { ids: string[]; folder: string | null } {
   const folder = options.folders.scenes ?? null;
   if (!folder) return { ids: [], folder: null };
@@ -69,6 +71,7 @@ function scenesOf(options: FloorStoreOptions): { ids: string[]; folder: string |
   return { ids, folder };
 }
 
+/** Implements the `storedScenes` helper in the floor store builder module. */
 function storedScenes(settings: FloorLookSettings): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [key, entry] of Object.entries(presetLooks(settings))) {
@@ -78,6 +81,7 @@ function storedScenes(settings: FloorLookSettings): Record<string, string> {
   return out;
 }
 
+/** Implements the `idsSha` helper in the floor store builder module. */
 function idsSha(ids: readonly string[]): string {
   return createHash("sha256")
     .update([...ids].sort().join("\n"))
@@ -85,6 +89,7 @@ function idsSha(ids: readonly string[]): string {
     .slice(0, 12);
 }
 
+/** Implements the `pngFiles` helper in the floor store builder module. */
 function pngFiles(folder: string): string[] {
   try {
     return readdirSync(folder).filter((name) => name.toLowerCase().endsWith(".png"));
@@ -107,6 +112,7 @@ interface StoreParts {
   overlay: Record<string, unknown> | null;
 }
 
+/** Implements the `assignOf` helper in the floor store builder module. */
 function assignOf(look: Record<string, unknown>, sceneIds: string[]) {
   const raw = look["assign"];
   const chosen = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
@@ -115,6 +121,7 @@ function assignOf(look: Record<string, unknown>, sceneIds: string[]) {
   return { assign, theme, mode: look["mode"] === 1 && theme ? 1 : 0 };
 }
 
+/** Implements the `modelFolderOf` helper in the floor store builder module. */
 function modelFolderOf(options: FloorStoreOptions, gear: string | null): string | null {
   if (options.withModels !== true) return options.folders.models ?? modelFolderFor(options.dataFolder, gear);
   return buildModelFolder({
@@ -125,12 +132,14 @@ function modelFolderOf(options: FloorStoreOptions, gear: string | null): string 
   });
 }
 
+/** Implements the `overlayOf` helper in the floor store builder module. */
 function overlayOf(gear: string | null): Record<string, unknown> | null {
   if (!gear) return null;
   const count = pngFiles(gear).length;
   return count > 0 ? { id: "real-gear", variant: path.basename(gear), version: "2026-12-02", count } : null;
 }
 
+/** Implements the `storeOf` helper in the floor store builder module. */
 function storeOf(look: Record<string, unknown>, parts: StoreParts): Record<string, unknown> {
   const store: Record<string, unknown> = {
     format: 1,
@@ -155,6 +164,7 @@ function storeOf(look: Record<string, unknown>, parts: StoreParts): Record<strin
   return store;
 }
 
+/** Implements the `packsNowOf` helper in the floor store builder module. */
 function packsNowOf(parts: StoreParts): Record<string, unknown> {
   const set = Object.keys(parts.set).length
     ? {
@@ -178,6 +188,7 @@ function packsNowOf(parts: StoreParts): Record<string, unknown> {
   };
 }
 
+/** Implements the `storePacks` helper in the floor store builder module. */
 function storePacks(packsNow: Record<string, unknown>, hasSet: boolean): Record<string, unknown> {
   return {
     gear: packsNow["gear"],
@@ -187,6 +198,7 @@ function storePacks(packsNow: Record<string, unknown>, hasSet: boolean): Record<
   };
 }
 
+/** Builds the floor store. */
 export function buildFloorStore(options: FloorStoreOptions): FloorStoreResult {
   const look = options.settings.floorLook ?? {};
   const choice = gearChoice(options.settings, options.env);
@@ -218,11 +230,13 @@ export function buildFloorStore(options: FloorStoreOptions): FloorStoreResult {
   return floorResult(parts, store, packsNow);
 }
 
+/** Implements the `defaultCaptureFull` helper in the floor store builder module. */
 function defaultCaptureFull(dataFolder: string): string | undefined {
   const folder = path.join(dataFolder, "art", "nam-gear-art", "full");
   return existsSync(folder) ? folder : undefined;
 }
 
+/** Returns the floor result. */
 function floorResult(
   parts: StoreParts,
   store: Record<string, unknown>,

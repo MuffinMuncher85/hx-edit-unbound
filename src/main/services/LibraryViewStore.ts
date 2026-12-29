@@ -18,16 +18,19 @@ export class LibraryViewStore {
   private view: LibraryViewState;
   private readonly listeners = new Set<() => void>();
 
+  /** Initializes the LibraryViewStore instance and its dependencies. */
   constructor(folder: string) {
     this.folder = folder;
     this.viewFile = join(folder, "library-view.json");
     this.view = this.load();
   }
 
+  /** Implements the `state` helper in the library view store module. */
   state(): LibraryViewState {
     return { ...this.view };
   }
 
+  /** Implements the `subscribe` helper in the library view store module. */
   subscribe(callback: () => void): () => void {
     this.listeners.add(callback);
     return () => {
@@ -35,6 +38,7 @@ export class LibraryViewStore {
     };
   }
 
+  /** Implements the `load` operation. */
   private load(): LibraryViewState {
     try {
       return applySavedView(JSON.parse(readFileSync(this.viewFile, "utf8")));
@@ -43,6 +47,7 @@ export class LibraryViewStore {
     }
   }
 
+  /** Implements the `save` operation. */
   private save(): void {
     try {
       mkdirSync(this.folder, { recursive: true });
@@ -56,6 +61,7 @@ export class LibraryViewStore {
     }
   }
 
+  /** Implements the `update` operation. */
   update(value: unknown, identities: ReadonlySet<string> | Readonly<UnknownRecord>): boolean {
     const result = updateViewState(this.view, value, identities);
     if (!result) return false;

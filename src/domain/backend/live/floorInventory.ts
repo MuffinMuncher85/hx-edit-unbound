@@ -15,20 +15,24 @@ export interface InspectPayloadOptions {
 }
 
 export class PayloadError extends Error {
+  /** Initializes the PayloadError instance and its dependencies. */
   constructor(message: string) {
     super(message);
     this.name = "PayloadError";
   }
 }
 
+/** Implements the `viewOf` helper in the floor inventory module. */
 function viewOf(raw: Uint8Array): DataView {
   return new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
 }
 
+/** Implements the `textAt` helper in the floor inventory module. */
 function textAt(raw: Uint8Array, offset: number): string {
   return String.fromCharCode(raw[offset] ?? 0, raw[offset + 1] ?? 0, raw[offset + 2] ?? 0, raw[offset + 3] ?? 0);
 }
 
+/** Checks whether the value is a NAM profile. */
 export function isNamProfile(payload: Uint8Array): boolean {
   if (payload.length !== 8192) return false;
   const view = viewOf(payload);
@@ -48,6 +52,7 @@ export function isNamProfile(payload: Uint8Array): boolean {
   );
 }
 
+/** Checks whether the value is a pedal profile. */
 export function isPedalProfile(payload: Uint8Array): boolean {
   return isNamProfile(payload) && viewOf(payload).getUint32(16, true) === PEDAL_WORDS;
 }
@@ -61,6 +66,7 @@ interface Fmt {
   bits: number;
 }
 
+/** Reads the fmt. */
 function readFmt(view: DataView, offset: number): Fmt {
   return {
     encoding: view.getUint16(offset, true),
@@ -77,6 +83,7 @@ interface Chunks {
   samples: Uint8Array | null;
 }
 
+/** Implements the `scanChunks` helper in the floor inventory module. */
 function scanChunks(raw: Uint8Array, nativeExport: boolean): Chunks {
   const view = viewOf(raw);
   const out: Chunks = { fmt: null, samples: null };
@@ -95,6 +102,7 @@ function scanChunks(raw: Uint8Array, nativeExport: boolean): Chunks {
   return out;
 }
 
+/** Reads the chunk. */
 function readChunk(
   raw: Uint8Array,
   view: DataView,
@@ -115,6 +123,7 @@ function readChunk(
   }
 }
 
+/** Implements the `validFormat` helper in the floor inventory module. */
 function validFormat(fmt: Fmt, samples: Uint8Array): boolean {
   return (
     (fmt.encoding === 1 || fmt.encoding === 3) &&
@@ -130,6 +139,7 @@ function validFormat(fmt: Fmt, samples: Uint8Array): boolean {
   );
 }
 
+/** Implements the `finiteFloatSamples` helper in the floor inventory module. */
 function finiteFloatSamples(samples: Uint8Array): boolean {
   const view = viewOf(samples);
   for (let offset = 0; offset + 4 <= samples.length; offset += 4) {
@@ -138,6 +148,7 @@ function finiteFloatSamples(samples: Uint8Array): boolean {
   return true;
 }
 
+/** Checks whether the value is a NAM wav. */
 function isNamWav(fmt: Fmt, samples: Uint8Array): boolean {
   if (fmt.encoding !== 3) return false;
   if (!finiteFloatSamples(samples)) throw new PayloadError("Nonfinite samples");
@@ -155,6 +166,7 @@ function isNamWav(fmt: Fmt, samples: Uint8Array): boolean {
   return nam;
 }
 
+/** Implements the `packedFmt` helper in the floor inventory module. */
 function packedFmt(fmt: Fmt): Uint8Array {
   const bytes = new Uint8Array(16);
   const view = new DataView(bytes.buffer);
@@ -167,6 +179,7 @@ function packedFmt(fmt: Fmt): Uint8Array {
   return bytes;
 }
 
+/** Implements the `contentId` helper in the floor inventory module. */
 function contentId(fmt: Fmt, samples: Uint8Array): string {
   const header = packedFmt(fmt);
   const combined = new Uint8Array(header.length + samples.length);

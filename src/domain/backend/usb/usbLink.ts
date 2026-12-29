@@ -34,6 +34,7 @@ export class UsbLink implements UsbLinkLike {
   private readonly timeoutMs: number;
   private readonly trace: UsbTrace;
 
+  /** Initializes the UsbLink instance and its dependencies. */
   constructor(options: UsbLinkOptions) {
     this.device = options.device;
     this.inEndpoint = options.inEndpoint;
@@ -44,6 +45,7 @@ export class UsbLink implements UsbLinkLike {
     this.trace = options.trace ?? (() => undefined);
   }
 
+  /** Implements the `write` operation. */
   write(data: Uint8Array): void {
     let written: number;
     try {
@@ -56,6 +58,7 @@ export class UsbLink implements UsbLinkLike {
     }
   }
 
+  /** Implements the `read` operation. */
   read(timeoutMs = 100): Uint8Array {
     try {
       return this.device.read(this.inEndpoint, this.mtu, timeoutMs) ?? new Uint8Array(0);
@@ -64,11 +67,13 @@ export class UsbLink implements UsbLinkLike {
     }
   }
 
+  /** Implements the `purge` helper in the USB link module. */
   purge(seconds = 1.0): void {
     const end = Date.now() / 1000 + seconds;
     while (Date.now() / 1000 < end) this.read(50);
   }
 
+  /** Implements the `close` operation. */
   close(): void {
     try {
       this.device.releaseInterface?.(0);

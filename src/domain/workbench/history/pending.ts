@@ -24,6 +24,7 @@ export interface PendingChange {
   [key: string]: unknown;
 }
 
+/** Implements the `workbenchPending` helper in the pending module. */
 export function workbenchPending(
   blocks: readonly PendingBlock[] | null | undefined,
   pending: PendingChange | null | undefined,
@@ -31,7 +32,9 @@ export function workbenchPending(
 ): { blocks: readonly PendingBlock[]; settled: boolean } {
   const all = Array.isArray(blocks) ? blocks : [];
   if (!pending) return { blocks: all, settled: true };
+  /** Implements the `chain` helper in the pending module. */
   const chain = (block: PendingBlock): boolean => /^block\d{1,2}$/.test(String(block.id));
+  /** Implements the `at` helper in the pending module. */
   const at = (block: PendingBlock): boolean =>
     block.dsp === pending.dsp && chain(block) && block.position === pending.place && block.path === pending.lane;
   if (pending.action === "move") return movePending(all, pending);
@@ -61,13 +64,16 @@ export function workbenchPending(
   return { blocks: all, settled: true };
 }
 
+/** Moves the pending. */
 function movePending(
   all: readonly PendingBlock[],
   pending: PendingChange,
 ): { blocks: readonly PendingBlock[]; settled: boolean } {
+  /** Implements the `chain` helper in the pending module. */
   const chain = (block: PendingBlock): boolean => /^block\d{1,2}$/.test(String(block.id));
   const to = Number.isInteger(pending.to) ? (pending.to as number) : pending.dsp;
   const across = to !== pending.dsp;
+  /** Implements the `there` helper in the pending module. */
   const there = (block: PendingBlock): boolean =>
     block.dsp === to && chain(block) && block.position === pending.place && block.path === pending.lane;
   const block = all.find((entry) => entry.dsp === pending.dsp && entry.id === pending.id);

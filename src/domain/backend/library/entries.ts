@@ -14,25 +14,30 @@ import {
 import { fileStem, versionQuality } from "./rules";
 import type { CatalogEntry, EntryDecoration, VersionRecord } from "./types";
 
+/** Checks the `hasOwn` condition. */
 function hasOwn(record: UnknownRecord, key: string): boolean {
   return Object.prototype.hasOwnProperty.call(record, key);
 }
 
+/** Implements the `recordAt` helper in the entries module. */
 function recordAt(entries: UnknownRecord, identity: string): CatalogEntry | null {
   const value = entries[identity];
   return isRecord(value) ? value : null;
 }
 
+/** Implements the `requiredEntry` helper in the entries module. */
 function requiredEntry(entries: UnknownRecord, identity: string): CatalogEntry {
   const entry = recordAt(entries, identity);
   if (!entry) throw new Error(identity);
   return entry;
 }
 
+/** Implements the `texts` helper in the entries module. */
 function texts(value: unknown): string {
   return value === undefined || value === null ? "" : String(value);
 }
 
+/** Implements the `versionsOf` helper in the entries module. */
 function versionsOf(entry: CatalogEntry): Record<string, unknown> {
   return isRecord(entry.versions) ? entry.versions : {};
 }
@@ -97,6 +102,7 @@ export function resetGearEntry(entries: UnknownRecord, identity: string): Catalo
   return entry;
 }
 
+/** Sets the instrument entry. */
 export function setInstrumentEntry(
   entries: UnknownRecord,
   identity: string,
@@ -109,6 +115,7 @@ export function setInstrumentEntry(
   return entry;
 }
 
+/** Sets the icon entry. */
 export function setIconEntry(entries: UnknownRecord, identity: string, icon: string | null | undefined): CatalogEntry {
   const entry = requiredEntry(entries, identity);
   if (icon) entry.icon = icon;
@@ -145,6 +152,7 @@ export interface VersionRecordInput {
   error?: unknown;
 }
 
+/** Creates the version record. */
 export function makeVersionRecord(input: VersionRecordInput): VersionRecord {
   const record: VersionRecord = {
     added: input.added,

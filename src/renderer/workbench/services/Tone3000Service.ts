@@ -26,14 +26,17 @@ export class Tone3000Service {
   private shownTray = "";
   private readonly deps: Tone3000Deps;
 
+  /** Initializes the Tone3000Service instance and its dependencies. */
   constructor(deps: Tone3000Deps) {
     this.deps = deps;
   }
 
+  /** Resets the shown. */
   resetShown(): void {
     this.shownTray = "";
   }
 
+  /** Implements the `previewNow` helper in the TONE3000 service module. */
   previewNow(): { tone: string; block: Block | null; kept: boolean; trial: unknown; free: number[] } | null {
     const tray = this.deps.server.toneTray as ToneTray | null;
     if (!tray || !tray.preview || !this.deps.server.state || this.deps.toolShown() !== "tone") return null;
@@ -55,6 +58,7 @@ export class Tone3000Service {
     };
   }
 
+  /** Returns the preview key. */
   previewKey(): unknown[] | null {
     const preview = this.previewNow();
     return preview
@@ -69,6 +73,7 @@ export class Tone3000Service {
       : null;
   }
 
+  /** Implements the `toneTarget` helper in the TONE3000 service module. */
   toneTarget(always?: boolean): Block | null {
     const tray = this.deps.server.toneTray as ToneTray | null;
     const target = (always || this.deps.view().full === "tone") && tray ? tray.target : null;
@@ -79,10 +84,12 @@ export class Tone3000Service {
     );
   }
 
+  /** Implements the `ownBlock` helper in the TONE3000 service module. */
   ownBlock(block: Block | null, choice: ToneChoice | null | undefined): Block | null {
     return ownBlockOf(this.deps, block, choice);
   }
 
+  /** Implements the `floorUsed` helper in the TONE3000 service module. */
   floorUsed(): number {
     const state = this.deps.server.state as {
       captures?: unknown;
@@ -92,10 +99,12 @@ export class Tone3000Service {
     return workbenchSlotCount(state?.captures, state?.irs, state?.otherCaptures).used;
   }
 
+  /** Implements the `floorFree` helper in the TONE3000 service module. */
   floorFree(): number {
     return Math.max(0, 127 - this.floorUsed());
   }
 
+  /** Builds the tray data. */
   buildTrayData(): Record<string, unknown> {
     const t = (this.deps.server.toneTray || { tray: [] }) as ToneTray;
     const all = t.tray || [];
@@ -161,6 +170,7 @@ export class Tone3000Service {
     };
   }
 
+  /** Implements the `publish` operation. */
   publish(): void {
     if (this.deps.view().full !== "tone") return;
     this.deps.dispatch({
@@ -169,6 +179,7 @@ export class Tone3000Service {
     });
   }
 
+  /** Implements the `refresh` helper in the TONE3000 service module. */
   refresh(): void {
     if (this.deps.view().full === "tone") this.publish();
   }

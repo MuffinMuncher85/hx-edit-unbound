@@ -48,6 +48,7 @@ import {
 } from "./helixAssignShared";
 import type { WireMap } from "./wireMsgpack";
 
+/** Sets the controller. */
 export function setController(
   sections: unknown,
   dsp: unknown,
@@ -130,6 +131,7 @@ export function setController(
   return true;
 }
 
+/** Implements the `assignmentTable` helper in the helix assign write module. */
 function assignmentTable(sections: Map<unknown, unknown>, source: number): unknown[] | null {
   let bySource = sections.get(ASSIGNMENTS_SECTION);
   if (bySource === null || bySource === undefined) bySource = [];
@@ -140,6 +142,7 @@ function assignmentTable(sections: Map<unknown, unknown>, source: number): unkno
   return bySource;
 }
 
+/** Attaches the target. */
 function attachTarget(input: {
   primary: Match | null;
   sourceNumber: number;
@@ -163,6 +166,7 @@ function attachTarget(input: {
   return { item: primary.item, inner };
 }
 
+/** Implements the `midiNumber` helper in the helix assign write module. */
 function midiNumber(sourceNumber: number, cc: unknown, primary: Match | null, inner: WireMap): number | null {
   if (sourceNumber !== MIDI_CC_SOURCE) return null;
   if (provided(cc)) return cc as number;
@@ -170,6 +174,7 @@ function midiNumber(sourceNumber: number, cc: unknown, primary: Match | null, in
   return 0;
 }
 
+/** Builds the target. */
 function buildTarget(inner: WireMap, dsp: unknown, paramIndex: number): WireMap {
   const oldTarget = inner.get(K_TARGET);
   const target = oldTarget instanceof Map ? oldTarget : new Map();
@@ -179,6 +184,7 @@ function buildTarget(inner: WireMap, dsp: unknown, paramIndex: number): WireMap 
   return target;
 }
 
+/** Implements the `assignBypass` helper in the helix assign write module. */
 export function assignBypass(
   sections: unknown,
   flat: unknown,
@@ -249,6 +255,7 @@ export function assignBypass(
   return true;
 }
 
+/** Sets the bypass footswitch. */
 export function setBypassFootswitch(
   sections: unknown,
   flat: unknown,
@@ -261,6 +268,7 @@ export function setBypassFootswitch(
   return assignBypass(sections, flat, source, on);
 }
 
+/** Implements the `switchTable` helper in the helix assign write module. */
 function switchTable(sections: Map<unknown, unknown>): unknown[] | null {
   const section = sections.get(SWITCH_SECTION);
   if (!(section instanceof Map)) return null;
@@ -274,6 +282,7 @@ function switchTable(sections: Map<unknown, unknown>): unknown[] | null {
   return switches;
 }
 
+/** Implements the `switchIsBypass` helper in the helix assign write module. */
 function switchIsBypass(item: unknown, block: number): boolean {
   if (!(item instanceof Map)) return false;
   const target = item.get(SWITCHED_WHAT);
@@ -284,6 +293,7 @@ function switchIsBypass(item: unknown, block: number): boolean {
   return !(param === true || (whole(param) && param >= 0));
 }
 
+/** Implements the `switchAdd` helper in the helix assign write module. */
 function switchAdd(sections: Map<unknown, unknown>, source: number, block: number): void {
   const switches = switchTable(sections);
   if (!switches) return;
@@ -308,6 +318,7 @@ function switchAdd(sections: Map<unknown, unknown>, source: number, block: numbe
   );
 }
 
+/** Implements the `switchRemove` helper in the helix assign write module. */
 function switchRemove(sections: Map<unknown, unknown>, source: number, block: number): void {
   const section = sections.get(SWITCH_SECTION);
   if (!(section instanceof Map)) return;

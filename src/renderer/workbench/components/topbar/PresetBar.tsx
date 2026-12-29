@@ -1,8 +1,11 @@
+// Renders the preset bar with preset name, save state, and rename controls.
+
 import { useEffect, useRef, useState } from "react";
 import { workbenchNameTyped } from "../../../../domain/workbench/index";
 import { useWorkbench } from "../../WorkbenchContext";
 import { useRename } from "../../hooks/useRename";
 
+/** Implements the `PresetBar` helper in the preset bar module. */
 export default function PresetBar() {
   const { ui, actions } = useWorkbench();
   const data = ui.presetBar;
@@ -20,7 +23,9 @@ export default function PresetBar() {
   }, [rename && rename.preset]);
   const renameFlow = useRename();
   const act = actions;
+  /** Implements the `cancel` operation. */
   const cancel = () => renameFlow.cancelPreset();
+  /** Implements the `finish` helper in the preset bar module. */
   const finish = () => renameFlow.finishPreset(value);
   const bar = data || {
     hasPreset: false,

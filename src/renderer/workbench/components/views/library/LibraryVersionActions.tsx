@@ -10,6 +10,7 @@ import type {
 } from "./libraryTypes";
 import type { AskVersion, VersionContext, VersionFacts } from "./libraryVersionTypes";
 
+/** Implements the `HearAction` helper in the library version actions module. */
 function HearAction({
   active,
   busy,
@@ -46,6 +47,7 @@ function HearAction({
   );
 }
 
+/** Implements the `UseAction` helper in the library version actions module. */
 function UseAction({
   canInstall,
   busy,
@@ -77,6 +79,7 @@ function UseAction({
   );
 }
 
+/** Removes the message. */
 function removeMessage(
   row: LibraryCaptureRow,
   place: LibraryVersionPlace,
@@ -98,6 +101,7 @@ function removeMessage(
   );
 }
 
+/** Implements the `RemoveAction` helper in the library version actions module. */
 function RemoveAction({
   row,
   data,
@@ -129,6 +133,7 @@ function RemoveAction({
   );
 }
 
+/** Implements the `DeleteAction` helper in the library version actions module. */
 function DeleteAction({
   data,
   versionKey,
@@ -162,6 +167,7 @@ function DeleteAction({
   );
 }
 
+/** Implements the `OnBlockNote` helper in the library version actions module. */
 function OnBlockNote() {
   return (
     <span
@@ -174,6 +180,7 @@ function OnBlockNote() {
   );
 }
 
+/** Implements the `VersionUseOrNote` helper in the library version actions module. */
 function VersionUseOrNote({
   version,
   facts,
@@ -193,6 +200,7 @@ function VersionUseOrNote({
   );
 }
 
+/** Implements the `VersionPrimaryActions` helper in the library version actions module. */
 function VersionPrimaryActions({
   version,
   facts,
@@ -226,6 +234,7 @@ function VersionPrimaryActions({
   );
 }
 
+/** Implements the `VersionSecondaryActions` helper in the library version actions module. */
 function VersionSecondaryActions({
   version,
   facts,
@@ -259,6 +268,7 @@ function VersionSecondaryActions({
   );
 }
 
+/** Implements the `VersionActions` helper in the library version actions module. */
 export default function VersionActions({
   version,
   facts,

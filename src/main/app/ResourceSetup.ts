@@ -14,8 +14,10 @@ export interface ResourceSetupOptions {
 }
 
 export class ResourceSetup {
+  /** Initializes the ResourceSetup instance and its dependencies. */
   constructor(private readonly options: ResourceSetupOptions) {}
 
+  /** Implements the `resolve` operation. */
   async resolve(config: Record<string, unknown>): Promise<string | null> {
     const saved = typeof config.resources === "string" ? config.resources : null;
     const found = this.options.paths.findResources({
@@ -26,6 +28,7 @@ export class ResourceSetup {
     return found ?? this.askForResources(config);
   }
 
+  /** Implements the `askForResources` helper in the resource setup module. */
   private async askForResources(config: Record<string, unknown>): Promise<string | null> {
     const answer = await this.options.dialog.showMessageBox({
       type: "info",
@@ -45,6 +48,7 @@ export class ResourceSetup {
     return this.acceptPickedResources(picked.filePaths[0] as string, config);
   }
 
+  /** Implements the `acceptPickedResources` helper in the resource setup module. */
   private async acceptPickedResources(picked: string, config: Record<string, unknown>): Promise<string | null> {
     const folder = this.options.paths.normalizeResources(picked);
     if (folder) {
@@ -61,6 +65,7 @@ export class ResourceSetup {
     return null;
   }
 
+  /** Implements the `resourceDetail` helper in the resource setup module. */
   private resourceDetail(): string {
     if (this.options.platform === "darwin") {
       return (

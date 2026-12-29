@@ -1,3 +1,5 @@
+// Renders the snapshot bar and its transport controls.
+
 import { useEffect, useRef, useState } from "react";
 import { workbenchNameTyped } from "../../../../domain/workbench/index";
 import { useWorkbench } from "../../WorkbenchContext";
@@ -5,6 +7,7 @@ import { useWorkbench } from "../../WorkbenchContext";
 const PEN =
   '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 2.5l3 3-8 8H2.5v-3z"/><path d="M9 4l3 3"/></svg>';
 
+/** Implements the `SnapshotBar` helper in the snapshot bar module. */
 export default function SnapshotBar() {
   const { ui, actions } = useWorkbench();
   const data = ui.snapshots;
@@ -23,7 +26,9 @@ export default function SnapshotBar() {
 
   if (!data) return <div className="snaps" id="snaps" hidden />;
   const act = actions;
+  /** Implements the `cancel` operation. */
   const cancel = () => act.cancelSnapshotRename();
+  /** Implements the `finish` helper in the snapshot bar module. */
   const finish = () => act.finishSnapshotRename(value);
   return (
     <div className="snaps" id="snaps" hidden={data.hidden}>

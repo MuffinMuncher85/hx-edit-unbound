@@ -28,6 +28,7 @@ import type { ControlAssignment, SessionBlock, SessionModelParam } from "../sess
 import { TABLE_FAILURE, assignmentParams, pushAssignment, type AssignmentContext } from "./liveAssignmentShared";
 import type { LiveHost } from "./liveTypes";
 
+/** Implements the `controllerField` helper in the live assignment writes module. */
 export function controllerField(
   ctx: AssignmentContext,
   block: SessionBlock,
@@ -45,17 +46,20 @@ export function controllerField(
   return pushAssignment(ctx, previous);
 }
 
+/** Implements the `paramIndex` helper in the live assignment writes module. */
 function paramIndex(params: SessionModelParam[], key: unknown): number | null {
   const index = params.findIndex((param) => param.id === key);
   return index < 0 ? null : index;
 }
 
+/** Implements the `currentControl` helper in the live assignment writes module. */
 function currentControl(host: LiveHost, key: unknown): Partial<ControlAssignment> {
   const controls = host.state.assign?.controls;
   if (!controls || typeof controls !== "object" || typeof key !== "string") return {};
   return controls[key] ?? {};
 }
 
+/** Applies the controller change. */
 function applyControllerChange(
   host: LiveHost,
   block: SessionBlock,
@@ -75,6 +79,7 @@ function applyControllerChange(
   return changeCc(host, block, grid, index, params, current, value.value);
 }
 
+/** Implements the `changeController` helper in the live assignment writes module. */
 function changeController(
   host: LiveHost,
   block: SessionBlock,
@@ -95,6 +100,7 @@ function changeController(
   return ok ? null : TABLE_FAILURE;
 }
 
+/** Implements the `changeRange` helper in the live assignment writes module. */
 function changeRange(
   host: LiveHost,
   block: SessionBlock,
@@ -121,6 +127,7 @@ function changeRange(
   return ok ? null : TABLE_FAILURE;
 }
 
+/** Implements the `changeCc` helper in the live assignment writes module. */
 function changeCc(
   host: LiveHost,
   block: SessionBlock,
@@ -143,6 +150,7 @@ function changeCc(
   return ok ? null : TABLE_FAILURE;
 }
 
+/** Implements the `bypassIndexField` helper in the live assignment writes module. */
 export function bypassIndexField(
   ctx: AssignmentContext,
   flat: number,
@@ -165,6 +173,7 @@ export function bypassIndexField(
   return pushAssignment(ctx, previous);
 }
 
+/** Implements the `midiBypassField` helper in the live assignment writes module. */
 export function midiBypassField(
   ctx: AssignmentContext,
   flat: number,
@@ -181,6 +190,7 @@ export function midiBypassField(
   return pushAssignment(ctx, previous);
 }
 
+/** Implements the `midiBypassOf` helper in the live assignment writes module. */
 function midiBypassOf(entries: unknown[], flat: number): WireMap | null {
   for (const item of entries) {
     if (!(item instanceof Map)) continue;
@@ -191,6 +201,7 @@ function midiBypassOf(entries: unknown[], flat: number): WireMap | null {
   return null;
 }
 
+/** Sets the MIDI bypass. */
 export function setMidiBypass(sections: WireMap, flat: number, cc: number): boolean {
   let bySource = sections.get(ASSIGNMENTS_SECTION);
   if (bySource === null || bySource === undefined) {

@@ -28,6 +28,7 @@ const OPTIMIZE_ACTIONS: ReadonlySet<string> = new Set([
   "toolsDismiss",
 ]);
 
+/** Implements the `levelsAction` helper in the live slot actions module. */
 export async function levelsAction(slots: LiveSlotService, value: unknown): Promise<ServerMessage[]> {
   if (!isRecord(value)) return slots.notice("Invalid library action.");
   const doing = typeof value.do === "string" ? value.do : "";
@@ -35,6 +36,7 @@ export async function levelsAction(slots: LiveSlotService, value: unknown): Prom
   return dispatchSlotAction(slots, doing, value);
 }
 
+/** Implements the `dispatchSlotAction` helper in the live slot actions module. */
 function dispatchSlotAction(
   slots: LiveSlotService,
   doing: string,
@@ -48,6 +50,7 @@ function dispatchSlotAction(
   return optimizeAction(slots, value);
 }
 
+/** Implements the `pageSlotAction` helper in the live slot actions module. */
 function pageSlotAction(slots: LiveSlotService, doing: string, value: Record<string, unknown>): ServerMessage[] | null {
   switch (doing) {
     case "open":
@@ -61,6 +64,7 @@ function pageSlotAction(slots: LiveSlotService, doing: string, value: Record<str
   }
 }
 
+/** Implements the `captureSlotAction` helper in the live slot actions module. */
 function captureSlotAction(
   slots: LiveSlotService,
   doing: string,
@@ -90,11 +94,13 @@ function captureSlotAction(
   }
 }
 
+/** Implements the `optimizeAction` helper in the live slot actions module. */
 async function optimizeAction(slots: LiveSlotService, value: unknown): Promise<ServerMessage[]> {
   const messages = await slots.optimize.handle(value);
   return [...messages, ...slots.sessionStatus()];
 }
 
+/** Implements the `libraryAction` helper in the live slot actions module. */
 export function libraryAction(slots: LiveSlotService, value: unknown): ServerMessage[] | Promise<ServerMessage[]> {
   if (isRecord(value) && (value.do === "versionDefault" || value.do === "versionRemove")) {
     return levelsAction(slots, value);
@@ -102,6 +108,7 @@ export function libraryAction(slots: LiveSlotService, value: unknown): ServerMes
   return slots.library.handleLocal("library", value);
 }
 
+/** Opens the page. */
 function openPage(slots: LiveSlotService, value: Record<string, unknown>): ServerMessage[] {
   slots.page = typeof value.page === "string" ? value.page : "";
   if (slots.page !== "library") return slots.sessionStatus();
@@ -112,12 +119,14 @@ function openPage(slots: LiveSlotService, value: Record<string, unknown>): Serve
   return [...slots.stateMessage(), ...slots.sessionStatus(), ...slots.libraryMessages()];
 }
 
+/** Closes the page. */
 function closePage(slots: LiveSlotService): ServerMessage[] {
   slots.page = "";
   const messages = slots.endPreview();
   return [...messages, ...slots.stateMessage(), sessionMessage("closed", {})];
 }
 
+/** Implements the `endAction` helper in the live slot actions module. */
 function endAction(slots: LiveSlotService): ServerMessage[] {
   return [...slots.endPreview(), ...slots.stateMessage(), ...slots.sessionStatus()];
 }

@@ -8,6 +8,7 @@ import type { ServerMessage } from "../../shared/protocol/messages";
 import { cancelledError, errorText, jobFields } from "./LiveOptimizeShared";
 import type { LiveOptimizeService } from "./LiveOptimizeService";
 
+/** Implements the `downloadTools` helper in the live optimize tools module. */
 export function downloadTools(service: LiveOptimizeService): ServerMessage[] {
   if (service.toolsJob && service.toolsJob["running"] === true) return [];
   const processor = service.processor;
@@ -24,6 +25,7 @@ export function downloadTools(service: LiveOptimizeService): ServerMessage[] {
   return [];
 }
 
+/** Runs the tools. */
 async function runTools(
   service: LiveOptimizeService,
   processor: INamProcessor,
@@ -33,7 +35,11 @@ async function runTools(
   try {
     const result = await processor.toolsDownload(
       { converter },
-      { jobId, onProgress: (progress) => onToolsProgress(service, progress) },
+      {
+        jobId,
+        /** Reports training-tool download progress to the optimizer service. */
+        onProgress: (progress) => onToolsProgress(service, progress),
+      },
     );
     const failed = Boolean(result["error"] || result["cancelled"]);
     finishTools(service, result);
@@ -47,6 +53,7 @@ async function runTools(
   }
 }
 
+/** Handles the tools progress event. */
 function onToolsProgress(service: LiveOptimizeService, progress: NamJobProgress): void {
   if (service.closed) return;
   const fields = jobFields(progress);
@@ -61,12 +68,14 @@ function onToolsProgress(service: LiveOptimizeService, progress: NamJobProgress)
   service.notifyStatus();
 }
 
+/** Implements the `finishTools` helper in the live optimize tools module. */
 function finishTools(service: LiveOptimizeService, result: Record<string, unknown>): void {
   service.toolsJob = { ...(service.toolsJob ?? {}), ...result, running: false };
   service.notifyStatus();
   service.emitMessages?.(service.library.messages());
 }
 
+/** Implements the `failTools` helper in the live optimize tools module. */
 function failTools(service: LiveOptimizeService, error: unknown): void {
   const cancelled = cancelledError(error);
   const text = cancelled ? "Download cancelled." : errorText(error);
@@ -80,6 +89,7 @@ function failTools(service: LiveOptimizeService, error: unknown): void {
   service.emitMessages?.(service.library.messages());
 }
 
+/** Implements the `retryPending` helper in the live optimize tools module. */
 function retryPending(service: LiveOptimizeService): void {
   const pending = service.pending;
   service.pending = null;
@@ -93,11 +103,13 @@ function retryPending(service: LiveOptimizeService): void {
   if (messages.length) service.emitMessages?.(messages);
 }
 
+/** Cancels the tools. */
 export function cancelTools(service: LiveOptimizeService): ServerMessage[] {
   if (service.toolsJobId) service.processor?.cancel(service.toolsJobId);
   return [];
 }
 
+/** Removes the tools. */
 export function removeTools(service: LiveOptimizeService): ServerMessage[] {
   try {
     service.probe.remove();
@@ -110,6 +122,7 @@ export function removeTools(service: LiveOptimizeService): ServerMessage[] {
   return service.library.messages();
 }
 
+/** Implements the `dismissTools` helper in the live optimize tools module. */
 export function dismissTools(service: LiveOptimizeService): ServerMessage[] {
   service.toolsAsk = null;
   return [];

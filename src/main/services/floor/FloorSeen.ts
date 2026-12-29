@@ -6,6 +6,7 @@ import type { FloorRecord, FloorToolEvent } from "../../../domain/backend/live/f
 
 const WHYS = new Set(["not-connected", "unsupported", "busy", "no-developer-file", "error"]);
 
+/** Implements the `firmwareOf` helper in the floor seen module. */
 function firmwareOf(event: FloorToolEvent): Record<string, unknown> | null {
   const given = event["firmware"];
   if (isRecord(given)) {
@@ -18,6 +19,7 @@ function firmwareOf(event: FloorToolEvent): Record<string, unknown> | null {
   return event.event === "status" ? { artPacks: null, names: null, version: null } : null;
 }
 
+/** Implements the `whyOf` helper in the floor seen module. */
 function whyOf(event: FloorToolEvent): string {
   const said = event["why"];
   if (typeof said === "string" && WHYS.has(said)) return said === "no-developer-file" ? "error" : said;
@@ -35,12 +37,14 @@ function whyOf(event: FloorToolEvent): string {
   return "error";
 }
 
+/** Implements the `manifestOf` helper in the floor seen module. */
 function manifestOf(event: FloorToolEvent): FloorRecord | null {
   const manifest = event["manifest"];
   const state = event["manifest_state"];
   return isRecord(manifest) && (state === undefined || state === "ok") ? manifest : null;
 }
 
+/** Implements the `seenFromStatus` helper in the floor seen module. */
 export function seenFromStatus(event: FloorToolEvent, previous: FloorRecord | null): FloorRecord {
   const at = new Date().toISOString();
   const firmware = firmwareOf(event) ?? (isRecord(previous?.["firmware"]) ? previous["firmware"] : null);
@@ -73,6 +77,7 @@ export function seenFromStatus(event: FloorToolEvent, previous: FloorRecord | nu
   };
 }
 
+/** Implements the `seenFromDone` helper in the floor seen module. */
 export function seenFromDone(event: FloorToolEvent, previous: FloorRecord | null): FloorRecord {
   const firmware = isRecord(previous?.["firmware"]) ? previous["firmware"] : null;
   const manifest = manifestOf(event);
@@ -92,12 +97,14 @@ export function seenFromDone(event: FloorToolEvent, previous: FloorRecord | null
   };
 }
 
+/** Implements the `seenAfterLook` helper in the floor seen module. */
 export function seenAfterLook(event: FloorToolEvent, previous: FloorRecord | null): FloorRecord | null {
   if (event.event !== "look" || !previous || previous["ok"] !== true) return null;
   const manifest = manifestOf(event);
   return manifest ? { ...previous, manifest } : null;
 }
 
+/** Implements the `restartAfterLook` helper in the floor seen module. */
 export function restartAfterLook(event: FloorToolEvent): boolean {
   if (event.event !== "look") return false;
   return ["ram", "icons_ram"].some((part) => String(event[part] ?? "").includes("restart"));

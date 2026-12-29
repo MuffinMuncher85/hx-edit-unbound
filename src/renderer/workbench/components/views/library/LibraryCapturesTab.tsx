@@ -19,6 +19,7 @@ interface GearOption {
   count: number;
 }
 
+/** Implements the `CaptureSidebar` helper in the library captures tab module. */
 function CaptureSidebar({
   model,
   all,
@@ -89,6 +90,7 @@ function CaptureSidebar({
   );
 }
 
+/** Implements the `CaptureToolbar` helper in the library captures tab module. */
 function CaptureToolbar({
   model,
   menuOpen,
@@ -176,6 +178,7 @@ function CaptureToolbar({
   );
 }
 
+/** Implements the `CaptureList` helper in the library captures tab module. */
 function CaptureList({
   model,
   rows,
@@ -236,6 +239,7 @@ function CaptureList({
   );
 }
 
+/** Implements the `LibraryCapturesTab` helper in the library captures tab module. */
 export default function LibraryCapturesTab({
   model,
   act,
@@ -254,6 +258,7 @@ export default function LibraryCapturesTab({
   openDialog: (dialog: LibraryDialogState) => void;
 }) {
   const { library, state, all, rows, selected } = model;
+  /** Implements the `count` operation. */
   const count = (test: (row: LibraryCaptureRow) => boolean): number => all.filter(test).length;
   const gearOptions = Object.entries(library.gears || {})
     .map(([value, label]) => ({ value, label, count: count((row) => row.gear === value) }))

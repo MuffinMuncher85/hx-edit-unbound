@@ -16,11 +16,13 @@ import { entryOf, gridIndexOf, topologyWord } from "./liveBlobRead";
 import { paramUnitValue } from "./liveParamValue";
 import { LiveError, type LiveHost } from "./liveTypes";
 
+/** Implements the `selectedIs` helper in the live snapshot actions module. */
 function selectedIs(host: LiveHost, block: SessionBlock): boolean {
   const selected = host.state.selected;
   return selected !== null && selected !== undefined && selected.dsp === block.dsp && selected.id === block.id;
 }
 
+/** Implements the `snapshotAction` helper in the live snapshot actions module. */
 export function snapshotAction(host: LiveHost, value: unknown): ServerMessage[] {
   const count = host.state.snapshots.length;
   if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value >= count) {
@@ -43,6 +45,7 @@ export function snapshotAction(host: LiveHost, value: unknown): ServerMessage[] 
   return host.messages();
 }
 
+/** Implements the `snapValueAction` helper in the live snapshot actions module. */
 export function snapValueAction(host: LiveHost, block: SessionBlock, value: unknown): ServerMessage[] {
   if (!isRecord(value)) return host.notice("Invalid snapshot value.");
   const index = value.snapshot;
@@ -68,6 +71,7 @@ export function snapValueAction(host: LiveHost, block: SessionBlock, value: unkn
   return host.messages();
 }
 
+/** Applies the snapshot enabled. */
 function applySnapshotEnabled(
   host: LiveHost,
   block: SessionBlock,
@@ -89,6 +93,7 @@ function applySnapshotEnabled(
   return null;
 }
 
+/** Applies the snapshot param. */
 function applySnapshotParam(
   host: LiveHost,
   block: SessionBlock,
@@ -121,6 +126,7 @@ function applySnapshotParam(
   return null;
 }
 
+/** Implements the `tempoAction` helper in the live snapshot actions module. */
 export function tempoAction(host: LiveHost, value: unknown): ServerMessage[] {
   if (typeof value !== "number" || !Number.isFinite(value) || value < 40 || value > 250) {
     return host.notice("The tempo must be between 40 and 250 BPM.");
@@ -136,6 +142,7 @@ export function tempoAction(host: LiveHost, value: unknown): ServerMessage[] {
   return host.messages();
 }
 
+/** Sets the snapshot tempos. */
 function setSnapshotTempos(host: LiveHost, value: number): void {
   const snapshots = asMap(host.sections.get(10))?.get(K_SNAPSHOTS);
   if (!Array.isArray(snapshots)) return;

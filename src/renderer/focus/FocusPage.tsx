@@ -1,3 +1,5 @@
+// Focus Mode page shell: wires the Focus provider and composes the header, stage, deck, chain strip, picker, and look panels.
+
 import { useEffect, useRef } from "react";
 import type { ComponentType } from "react";
 import { FocusProvider, useFocus } from "./FocusContext";
@@ -11,6 +13,7 @@ import FocusDeck from "./components/FocusDeck";
 
 const FocusStage = FocusStageRaw as unknown as ComponentType<{ sceneRef: React.RefObject<HTMLElement | null> }>;
 
+/** Implements the `FocusShell` helper in the focus page module. */
 function FocusShell() {
   const { state, lookOpen, picking, visible, dispatch, ask } = useFocus();
   const view = useFocusLook();
@@ -41,6 +44,7 @@ function FocusShell() {
   useEffect(() => {
     const scene = sceneRef.current;
     if (!scene) return undefined;
+    /** Implements the `down` helper in the focus page module. */
     const down = (event: PointerEvent) => {
       const target = event.target as Element | null;
       if (picking && !target?.closest(".picker")) dispatch({ type: "close-picker" });
@@ -50,12 +54,14 @@ function FocusShell() {
   }, [picking, dispatch]);
 
   useEffect(() => {
+    /** Implements the `prevent` helper in the focus page module. */
     const prevent = (event: Event): void => event.preventDefault();
     addEventListener("dragstart", prevent);
     return () => removeEventListener("dragstart", prevent);
   }, []);
 
   useEffect(() => {
+    /** Implements the `key` helper in the focus page module. */
     const key = (event: KeyboardEvent): void => {
       if (event.key !== "Escape" || !visible) return;
       if (picking) dispatch({ type: "close-picker" });
@@ -80,6 +86,7 @@ function FocusShell() {
   );
 }
 
+/** Implements the `FocusPage` helper in the focus page module. */
 export default function FocusPage() {
   return (
     <FocusProvider>

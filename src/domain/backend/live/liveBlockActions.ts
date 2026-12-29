@@ -24,11 +24,13 @@ import { blockValuesFor, kindOf, newModelValues, parametersOf, symbolOf, variant
 import { paramUnitValue, rememberSnapshotValue } from "./liveParamValue";
 import { LiveError, type LiveHost } from "./liveTypes";
 
+/** Checks whether two values refer to the same selection. */
 function sameSelection(host: LiveHost, block: SessionBlock): boolean {
   const selected = host.state.selected;
   return selected !== null && selected !== undefined && selected.dsp === block.dsp && selected.id === block.id;
 }
 
+/** Sets the block value action. */
 export function setBlockValueAction(host: LiveHost, block: SessionBlock, request: unknown): ServerMessage[] {
   if (!isRecord(request)) return host.notice("That parameter is not on this model.");
   const key = request.key;
@@ -53,6 +55,7 @@ export function setBlockValueAction(host: LiveHost, block: SessionBlock, request
   return [stateMessage(clone(host.state))];
 }
 
+/** Applies the value key. */
 function applyValueKey(
   host: LiveHost,
   block: SessionBlock,
@@ -100,6 +103,7 @@ function applyValueKey(
   block.values[key] = typed.value;
 }
 
+/** Implements the `modelBlockAction` helper in the live block actions module. */
 export function modelBlockAction(host: LiveHost, block: SessionBlock, value: unknown): ServerMessage[] {
   const symbol = isRecord(value) && typeof value.symbol === "string" ? value.symbol : null;
   const models = host.catalog.models ?? {};
@@ -134,6 +138,7 @@ export function modelBlockAction(host: LiveHost, block: SessionBlock, value: unk
   return host.messages();
 }
 
+/** Removes the block action. */
 export function removeBlockAction(host: LiveHost, block: SessionBlock): ServerMessage[] {
   if (!String(block.id).startsWith("block")) return host.notice("Only a block in the chain can be removed.");
   const index = gridIndexOf(block);
@@ -158,6 +163,7 @@ interface AddPlace {
   stereo: boolean;
 }
 
+/** Implements the `targetPlace` helper in the live block actions module. */
 function targetPlace(value: unknown): AddPlace | null {
   if (!isRecord(value)) return null;
   const dsp = value.dsp;
@@ -170,6 +176,7 @@ function targetPlace(value: unknown): AddPlace | null {
   return { dsp, lane, place, symbol, stereo: typeof value.stereo === "boolean" ? value.stereo : false };
 }
 
+/** Adds the block action. */
 export function addBlockAction(host: LiveHost, value: unknown): ServerMessage[] {
   const place = targetPlace(value);
   if (!place || !Object.prototype.hasOwnProperty.call(host.catalog.models ?? {}, place.symbol)) {
@@ -178,6 +185,7 @@ export function addBlockAction(host: LiveHost, value: unknown): ServerMessage[] 
   return addAt(host, place);
 }
 
+/** Adds the at. */
 function addAt(host: LiveHost, place: AddPlace): ServerMessage[] {
   const kind = kindOf(host.models, place.symbol);
   if (kind === null) return host.notice("The live session cannot place that model yet.");
@@ -197,10 +205,12 @@ function addAt(host: LiveHost, place: AddPlace): ServerMessage[] {
   return host.messages();
 }
 
+/** Implements the `placeIndex` helper in the live block actions module. */
 function placeIndex(lane: number, place: number): number {
   return lane === 0 ? 1 + place : 11 + place;
 }
 
+/** Selects the placed block. */
 function selectPlacedBlock(host: LiveHost, place: AddPlace): void {
   host.state.blocks = host.deviceBlocks();
   host.state.selected = {
@@ -209,6 +219,7 @@ function selectPlacedBlock(host: LiveHost, place: AddPlace): void {
   };
 }
 
+/** Moves the block action. */
 export function moveBlockAction(host: LiveHost, value: unknown): ServerMessage[] {
   const block = host.findBlock(value);
   const lane = isRecord(value) ? value.lane : undefined;
@@ -244,6 +255,7 @@ export function moveBlockAction(host: LiveHost, value: unknown): ServerMessage[]
   return host.messages();
 }
 
+/** Implements the `putCaptureAction` helper in the live block actions module. */
 export function putCaptureAction(host: LiveHost, block: SessionBlock, slot: unknown, symbol?: string): ServerMessage[] {
   if (typeof slot !== "number" || !Number.isInteger(slot) || slot < 1 || slot > 128) {
     return host.notice("Invalid capture slot.");
@@ -261,6 +273,7 @@ export function putCaptureAction(host: LiveHost, block: SessionBlock, slot: unkn
   return setCaptureSlot(host, block, slot, symbol, previous);
 }
 
+/** Returns the captured model. */
 function capturedModel(host: LiveHost, block: SessionBlock, symbol: string): true | string {
   if (!Object.prototype.hasOwnProperty.call(host.catalog.models ?? {}, symbol)) {
     return "The model is not in the local HX Edit catalog.";
@@ -277,6 +290,7 @@ function capturedModel(host: LiveHost, block: SessionBlock, symbol: string): tru
   return true;
 }
 
+/** Sets the capture slot. */
 function setCaptureSlot(
   host: LiveHost,
   block: SessionBlock,

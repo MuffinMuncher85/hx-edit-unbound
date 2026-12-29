@@ -14,6 +14,7 @@ const SPLIT_TYPES: [string, string][] = [
   ["Dynamic", "HD2_AppDSPFlowSplitDyn"],
 ];
 
+/** Implements the `routeChoice` helper in the inspector block views module. */
 export function routeChoice(state: State, block: Block): { label: string; hint: string } | null {
   const word = state && Array.isArray(state.topology) ? (state.topology as unknown[])[block.dsp] : null;
   if (typeof word !== "string" || !word.includes("B")) return null;
@@ -38,6 +39,7 @@ export function routeChoice(state: State, block: Block): { label: string; hint: 
   return choices[block.id] || null;
 }
 
+/** Returns the taken view. */
 function takenView(block: Block, facts: BlockFactsService, taken: CaptureFacts | null): Record<string, unknown> | null {
   if (!taken) return null;
   return {
@@ -50,16 +52,19 @@ function takenView(block: Block, facts: BlockFactsService, taken: CaptureFacts |
   };
 }
 
+/** Splits the types. */
 function splitTypes(block: Block): Array<{ label: string; symbol: string; on: boolean }> | null {
   return block.id === "split"
     ? SPLIT_TYPES.map(([label, symbol]) => ({ label, symbol, on: block.model === symbol }))
     : null;
 }
 
+/** Implements the `dspShare` helper in the inspector block views module. */
 function dspShare(view: { used?: number; budget?: number } | undefined): number | null {
   return view && typeof view.used === "number" && view.budget ? Math.round((100 * view.used) / view.budget) : null;
 }
 
+/** Builds the block view. */
 export function buildBlockView(block: Block, ctx: InspectorViewContext): Record<string, unknown> | null {
   if (!block) return null;
   const facts = ctx.blockFacts;

@@ -1,3 +1,5 @@
+// Floating Floor look and Art-pack status chip with confirmation and apply controls.
+
 import { useEffect, useState } from "react";
 import { chipView } from "../../../floor_packs/chip-view";
 import type { ChipAction, FloorSend, FloorState } from "../../../floor_packs/types";
@@ -19,6 +21,7 @@ export default function FloorChip({ send, state, onOpenPacks, id, className = ""
   }, [state, applyAsk]);
   const v = chipView(state || null, { applyAsk });
   if (!v) return null;
+  /** Implements the `act` helper in the floor chip module. */
   const act = (action: ChipAction): void => {
     if (action.do === "applyAsk") {
       setApplyAsk(true);

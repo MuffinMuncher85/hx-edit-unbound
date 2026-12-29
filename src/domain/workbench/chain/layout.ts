@@ -24,6 +24,7 @@ export const WORKBENCH_LAYOUTS: Readonly<Record<string, { built: boolean }>> = O
   stage: { built: true },
 });
 
+/** Implements the `workbenchLayoutOf` helper in the layout module. */
 export function workbenchLayoutOf(name: unknown): string {
   return typeof name === "string" &&
     Object.prototype.hasOwnProperty.call(WORKBENCH_LAYOUTS, name) &&
@@ -32,10 +33,12 @@ export function workbenchLayoutOf(name: unknown): string {
     : "workbench";
 }
 
+/** Implements the `workbenchSizes` helper in the layout module. */
 export function workbenchSizes(layout: string): Readonly<Record<string, readonly string[]>> {
   return layout === "stage" ? { ...WORKBENCH_SIZES, look: ["full"], level: ["full"] } : WORKBENCH_SIZES;
 }
 
+/** Returns the workbench view. */
 export function workbenchView(
   view: WorkbenchViewInput,
   action: string,
@@ -45,10 +48,12 @@ export function workbenchView(
   const v: WorkbenchViewState = { drawer: "", half: "", full: "", ...(view || {}) };
   const sizes = workbenchSizes(layout)[name] || [];
   const sidebar = layout === "classicplus";
+  /** Opens the full. */
   const openFull = (): void => {
     v.full = name;
     if (v.half && v.half !== name) v.half = "";
   };
+  /** Implements the `place` helper in the layout module. */
   const place = (size: "drawer" | "half", thing: string): void => {
     v[size] = thing;
     if (thing && !sidebar) v[size === "drawer" ? "half" : "drawer"] = "";
@@ -72,12 +77,14 @@ export function workbenchView(
   return v;
 }
 
+/** Closes the action. */
 function closeAction(v: WorkbenchViewState, name: string, sidebar: boolean): void {
   for (const size of ["drawer", "half", "full"] as const) {
     if (v[size] === name && !(sidebar && size === "drawer")) v[size] = "";
   }
 }
 
+/** Implements the `railAction` helper in the layout module. */
 function railAction(
   v: WorkbenchViewState,
   action: string,
@@ -102,6 +109,7 @@ function railAction(
   }
 }
 
+/** Implements the `shrinkAction` helper in the layout module. */
 function shrinkAction(
   v: WorkbenchViewState,
   layout: string,
@@ -113,6 +121,7 @@ function shrinkAction(
   if (size === "drawer" || size === "half") place(size, was);
 }
 
+/** Implements the `workbenchRailOn` helper in the layout module. */
 export function workbenchRailOn(view: WorkbenchViewState | null | undefined, name: string, layout: string): boolean {
   if (!view) return false;
   if (layout === "classicplus" && (WORKBENCH_SIZES[name] || [])[0] === "drawer") return view.drawer === name;
@@ -121,6 +130,7 @@ export function workbenchRailOn(view: WorkbenchViewState | null | undefined, nam
 
 export const WORKBENCH_SIDE_FIRST = "presets";
 
+/** Implements the `workbenchSwitch` helper in the layout module. */
 export function workbenchSwitch(view: WorkbenchViewInput, to: string): WorkbenchViewState {
   const v: WorkbenchViewState = { drawer: "", half: "", full: "", ...(view || {}) };
   const sizes = workbenchSizes(to);
@@ -146,6 +156,7 @@ export interface WorkbenchPlaces {
   chain: boolean;
 }
 
+/** Implements the `workbenchPlaces` helper in the layout module. */
 export function workbenchPlaces(layout: string, view: WorkbenchViewInput): WorkbenchPlaces {
   const v: WorkbenchViewState = { drawer: "", half: "", full: "", ...(view || {}) };
   const plus = layout === "classicplus";
@@ -160,6 +171,7 @@ export function workbenchPlaces(layout: string, view: WorkbenchViewInput): Workb
   };
 }
 
+/** Implements the `workbenchSwitchSide` helper in the layout module. */
 export function workbenchSwitchSide(
   view: WorkbenchViewInput,
   from: string,

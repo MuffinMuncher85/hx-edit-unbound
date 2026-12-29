@@ -12,6 +12,7 @@ interface WavHead {
   frames: number;
 }
 
+/** Parses the wav head. */
 function parseWavHead(head: Buffer, size: number): WavHead | null {
   if (head.length < 12 || head.toString("ascii", 0, 4) !== "RIFF" || head.toString("ascii", 8, 12) !== "WAVE")
     return null;
@@ -36,6 +37,7 @@ function parseWavHead(head: Buffer, size: number): WavHead | null {
   return { rate: format.rate, frames };
 }
 
+/** Implements the `wavHead` helper in the listen wav module. */
 export function wavHead(path: string): WavHead | null {
   let fd: number;
   try {
@@ -55,6 +57,7 @@ export function wavHead(path: string): WavHead | null {
   }
 }
 
+/** Checks whether the value is a NAM input. */
 function isNamInput(path: string): boolean {
   const head = wavHead(path);
   if (!head || head.rate !== RATE) return false;
@@ -62,6 +65,7 @@ function isNamInput(path: string): boolean {
   return seconds >= NAM_LENGTH.min && seconds <= NAM_LENGTH.max;
 }
 
+/** Implements the `namInput` helper in the listen wav module. */
 export function namInput(folder: string, home: string, extra: string[]): string | null {
   const folders = [folder, join(home, "Downloads"), join(home, "Documents")];
   const candidates = [...extra, ...folders.flatMap((folderPath) => NAM_NAMES.map((name) => join(folderPath, name)))];

@@ -78,6 +78,7 @@ const NATIVE_SUFFIXES = new Set([".hlx", ".hls", ".hlb"]);
 export class DemoSessionService extends SessionBase {
   readonly kind = "demo" as const;
 
+  /** Initializes the DemoSessionService instance and its dependencies. */
   constructor(catalog: SessionCatalog, options: DemoSessionOptions = {}) {
     super(catalog, options);
     this.state = demoState(catalog);
@@ -87,6 +88,7 @@ export class DemoSessionService extends SessionBase {
     this.syncSelected();
   }
 
+  /** Handles the request. */
   protected override handleRequest(request: unknown): ServerMessage[] | Promise<ServerMessage[]> {
     if (!isRecord(request) || typeof request.name !== "string") return this.notice("Invalid demo request.");
     const { name, value } = request;
@@ -104,6 +106,7 @@ export class DemoSessionService extends SessionBase {
     return this.editableAction(name, value);
   }
 
+  /** Implements the `settingsAction` helper in the demo session service module. */
   private settingsAction(name: string, value: unknown): ServerMessage[] | null {
     if (name === "layout") {
       const layout = checkedLayout(value);
@@ -132,6 +135,7 @@ export class DemoSessionService extends SessionBase {
     return null;
   }
 
+  /** Implements the `floorAction` helper in the demo session service module. */
   private floorAction(value: unknown): ServerMessage[] {
     if (isRecord(value) && value.do === "refresh") {
       return [floorMessage({ demo: true, packs: [], choice: null })];
@@ -139,6 +143,7 @@ export class DemoSessionService extends SessionBase {
     return this.notice("Floor art packs are not applied to the hardware in demo mode.");
   }
 
+  /** Implements the `toneAction` helper in the demo session service module. */
   private toneAction(value: unknown): ServerMessage[] | Promise<ServerMessage[]> {
     const doing = isRecord(value) ? value.do : undefined;
     if (doing === "choose" || doing === "cancel") {
@@ -148,6 +153,7 @@ export class DemoSessionService extends SessionBase {
     return [toneMessage(this.tonePort?.status ?? {})];
   }
 
+  /** Implements the `unavailableAction` helper in the demo session service module. */
   private unavailableAction(name: string): ServerMessage[] {
     if (name === "save") {
       return this.notice("Saving is disabled in the offline demo: nothing is written to the Floor.");
@@ -158,6 +164,7 @@ export class DemoSessionService extends SessionBase {
     return this.notice("This action is not available in the offline demo.");
   }
 
+  /** Implements the `editableAction` helper in the demo session service module. */
   private editableAction(name: string, value: unknown): ServerMessage[] {
     if (name === "undo") return historyStep(this, true);
     if (name === "redo") return historyStep(this, false);
@@ -188,6 +195,7 @@ export class DemoSessionService extends SessionBase {
     return this.notice("This action is not available in the offline demo.");
   }
 
+  /** Selects the action. */
   private selectAction(value: unknown): ServerMessage[] {
     const block = this.findBlock(value, false);
     if (!block) return this.notice("The block is not in the demo preset.");
@@ -196,6 +204,7 @@ export class DemoSessionService extends SessionBase {
     return this.messages();
   }
 
+  /** Implements the `snapshotAction` helper in the demo session service module. */
   private snapshotAction(value: unknown): ServerMessage[] {
     if (!isWholeNumber(value) || value < 0 || value >= this.state.snapshots.length) {
       return this.notice("Invalid demo snapshot.");
@@ -208,6 +217,7 @@ export class DemoSessionService extends SessionBase {
     return this.messages();
   }
 
+  /** Loads the demo preset. */
   private loadDemoPreset(value: unknown): ServerMessage[] {
     const now = this.state.preset.number;
     let number: number;
@@ -226,34 +236,42 @@ export class DemoSessionService extends SessionBase {
     return this.messages();
   }
 
+  /** Implements the `presetDocument` helper in the demo session service module. */
   presetDocument(): DemoPresetDocument {
     return presetDocument(this);
   }
 
+  /** Imports the document. */
   importDocument(document: unknown): ServerMessage[] {
     return importDemoDocument(this, document);
   }
 
+  /** Imports the NAM data. */
   importNamData(data: Uint8Array, filename: string): Promise<ServerMessage[]> {
     return importNamData(this, data, filename);
   }
 
+  /** Imports the capture data. */
   importCaptureData(data: Uint8Array, filename: string): Promise<ServerMessage[]> {
     return importCaptureData(this, data, filename);
   }
 
+  /** Imports the IR data. */
   importIrData(data: Uint8Array, filename: string): ServerMessage[] {
     return importIrData(this, data, filename);
   }
 
+  /** Imports the demo picture. */
   importDemoPicture(value: unknown): ServerMessage[] {
     return importDemoPicture(this, value);
   }
 
+  /** Exports the NAM data. */
   exportNamData(identity: string): [string, Uint8Array] | null {
     return exportNamData(this, identity);
   }
 
+  /** Implements the `adoptToneCapture` helper in the demo session service module. */
   adoptToneCapture(
     identity: string,
     data: Uint8Array,
@@ -262,6 +280,7 @@ export class DemoSessionService extends SessionBase {
     adoptToneCapture(this, identity, data, source);
   }
 
+  /** Removes the tone capture. */
   removeToneCapture(identity: string): void {
     delete this.libraryEntries[identity];
     delete this.namBytes[identity];
@@ -269,6 +288,7 @@ export class DemoSessionService extends SessionBase {
     this.push(...this.libraryMessage());
   }
 
+  /** Imports the native data. */
   async importNativeData(data: Uint8Array, filename: string): Promise<ServerMessage[]> {
     if (!NATIVE_SUFFIXES.has(suffixOf(filename))) {
       return this.notice("Choose a .hlx preset, a .hls setlist or a .hlb bundle.");
@@ -293,6 +313,7 @@ export class DemoSessionService extends SessionBase {
     ];
   }
 
+  /** Exports the native data. */
   async exportNativeData(suffix = ".hls"): Promise<[string, Uint8Array] | null> {
     const lower = suffix.toLowerCase();
     if (!NATIVE_SUFFIXES.has(lower) || this.nativeOriginal === null || !this.nativeContainer) return null;
@@ -304,11 +325,13 @@ export class DemoSessionService extends SessionBase {
   }
 }
 
+/** Implements the `firstPresetOf` helper in the demo session service module. */
 function firstPresetOf(container: unknown): unknown {
   if (!Array.isArray(container)) return undefined;
   return container.find((item) => isRecord(item) && Object.keys(item).length > 0);
 }
 
+/** Sets the native name. */
 function setNativeName(payload: Record<string, unknown>, name: string): void {
   if ("presets" in payload) {
     const first = firstPresetOf(payload.presets);
@@ -323,6 +346,7 @@ function setNativeName(payload: Record<string, unknown>, name: string): void {
   }
 }
 
+/** Sets the preset name. */
 function setPresetName(preset: Record<string, unknown>, name: string): void {
   if (!isRecord(preset.meta)) preset.meta = {};
   (preset.meta as Record<string, unknown>).name = name;

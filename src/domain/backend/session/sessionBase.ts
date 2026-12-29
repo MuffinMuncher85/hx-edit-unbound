@@ -65,6 +65,7 @@ export abstract class SessionBase implements DemoContext {
   private readonly viewOptions: LibraryViewOptions;
   private readonly events: ServerMessage[] = [];
 
+  /** Initializes the SessionBase instance and its dependencies. */
   constructor(catalog: SessionCatalog, options: DemoSessionOptions = {}) {
     this.catalog = catalog;
     this.settings = options.settings ?? {};
@@ -82,10 +83,12 @@ export abstract class SessionBase implements DemoContext {
     this.look = lookView(this.settings);
   }
 
+  /** Implements the `handle` operation. */
   handle(request: unknown): ServerMessage[] | Promise<ServerMessage[]> {
     return this.handleRequest(request);
   }
 
+  /** Handles the request. */
   protected handleRequest(request: unknown): ServerMessage[] | Promise<ServerMessage[]> {
     if (!isRecord(request) || typeof request.name !== "string") return notice("Invalid request.");
     const { name, value } = request;
@@ -99,6 +102,7 @@ export abstract class SessionBase implements DemoContext {
     return notice("This action is not available in this session.");
   }
 
+  /** Selects the block. */
   private selectBlock(value: unknown): ServerMessage[] {
     const block = this.findBlock(value, true);
     if (!block) return notice("The block is not in this session's preset.");
@@ -107,16 +111,19 @@ export abstract class SessionBase implements DemoContext {
     return this.messages();
   }
 
+  /** Implements the `push` helper in the session base module. */
   push(...messages: ServerMessage[]): void {
     for (const message of messages) {
       if (isRecord(message)) this.events.push(message as unknown as ServerMessage);
     }
   }
 
+  /** Returns the poll messages. */
   pollMessages(): ServerMessage[] {
     return this.events.splice(0, this.events.length);
   }
 
+  /** Returns the boot messages. */
   bootMessages(): ServerMessage[] {
     return [
       catalogMessage(this.catalog),
@@ -130,10 +137,12 @@ export abstract class SessionBase implements DemoContext {
     ] as ServerMessage[];
   }
 
+  /** Implements the `dispose` helper in the session base module. */
   dispose(): void {
     this.events.length = 0;
   }
 
+  /** Finds the block. */
   findBlock(value: unknown, chainOnly = true): SessionBlock | null {
     if (!isRecord(value)) return null;
     const dsp = value.dsp;
@@ -145,10 +154,12 @@ export abstract class SessionBase implements DemoContext {
     );
   }
 
+  /** Implements the `identity` helper in the session base module. */
   identity(block: SessionBlock): string {
     return `${block.dsp}:${block.id}`;
   }
 
+  /** Implements the `stereoFigure` helper in the session base module. */
   stereoFigure(symbol: unknown, stereo: unknown): number {
     if (typeof symbol !== "string") return 0;
     const stereoFigure = stereo === true ? this.catalog.loadsStereo?.[symbol] : undefined;
@@ -156,6 +167,7 @@ export abstract class SessionBase implements DemoContext {
     return Number(figure);
   }
 
+  /** Implements the `record` helper in the session base module. */
   record(block: SessionBlock, snapshot?: number): SnapshotBlockRecord {
     const index = snapshot ?? this.state.snapshot ?? 0;
     const records = this.snapshotValues[index] ?? (this.snapshotValues[index] = {});
@@ -170,6 +182,7 @@ export abstract class SessionBase implements DemoContext {
     return created;
   }
 
+  /** Synchronizes the selected. */
   syncSelected(): void {
     const selected = this.state.selected;
     const block = isRecord(selected) ? this.findBlock(selected, false) : null;
@@ -204,6 +217,7 @@ export abstract class SessionBase implements DemoContext {
     this.demoAssignments[this.identity(block)] = clone(assignment);
   }
 
+  /** Implements the `dspCost` helper in the session base module. */
   dspCost(dsp: number, extra?: SessionBlock, moving?: SessionBlock, exclude?: SessionBlock): number {
     let total = 0;
     for (const block of this.state.blocks) {
@@ -215,6 +229,7 @@ export abstract class SessionBase implements DemoContext {
     return total;
   }
 
+  /** Returns the DSP state. */
   dspState(): { used: number; budget: number; level: string }[] {
     return [0, 1].map((dsp) => {
       const cost = this.dspCost(dsp);
@@ -222,15 +237,18 @@ export abstract class SessionBase implements DemoContext {
     });
   }
 
+  /** Implements the `messages` helper in the session base module. */
   messages(): ServerMessage[] {
     this.state.topology = [this.topologyWord(0), this.topologyWord(1)];
     return [stateMessage(clone(this.state)), dspMessage(this.dspState())];
   }
 
+  /** Implements the `notice` helper in the session base module. */
   notice(text: string): ServerMessage[] {
     return notice(text);
   }
 
+  /** Returns the library view. */
   libraryView(): DemoLibraryView {
     const view = buildLibraryView(this.libraryEntries, this.viewOptions);
     view.pictures = { ...view.pictures, ...this.demoPictures };
@@ -244,10 +262,12 @@ export abstract class SessionBase implements DemoContext {
     return view;
   }
 
+  /** Returns the library message. */
   libraryMessage(): ServerMessage[] {
     return [libraryMessage(this.libraryView())];
   }
 
+  /** Implements the `changeLook` helper in the session base module. */
   changeLook(value: unknown): ServerMessage[] {
     const changed = lookChange(
       this.settings,
@@ -263,14 +283,17 @@ export abstract class SessionBase implements DemoContext {
     return [lookMessage(clone(this.look))];
   }
 
+  /** Checks the `hasSplit` condition. */
   hasSplit(dsp: number): boolean {
     return this.state.blocks.some((block) => block.id === "split" && block.dsp === dsp);
   }
 
+  /** Checks the `hasJoin` condition. */
   hasJoin(dsp: number): boolean {
     return this.state.blocks.some((block) => block.id === "join" && block.dsp === dsp);
   }
 
+  /** Implements the `topologyWord` helper in the session base module. */
   topologyWord(dsp: number): string {
     const hasB = this.state.blocks.some(
       (block) => block.path === 1 && String(block.id).startsWith("block") && block.dsp === dsp,
@@ -281,6 +304,7 @@ export abstract class SessionBase implements DemoContext {
     return `${split ? "S" : ""}AB${join ? "J" : ""}`;
   }
 
+  /** Implements the `refreshTopology` helper in the session base module. */
   refreshTopology(): void {
     for (const dsp of [0, 1]) {
       const laneB = this.state.blocks.some(
@@ -293,6 +317,7 @@ export abstract class SessionBase implements DemoContext {
     }
   }
 
+  /** Applies the snapshot. */
   applySnapshot(): void {
     for (const block of this.state.blocks) {
       block.enabled = this.record(block).enabled;
@@ -300,10 +325,12 @@ export abstract class SessionBase implements DemoContext {
     this.syncSelected();
   }
 
+  /** Resets the block snapshots. */
   resetBlockSnapshots(block: SessionBlock): void {
     resetSnapshotsForBlock(this, block);
   }
 
+  /** Implements the `beginEdit` helper in the session base module. */
   beginEdit(): void {
     if (this.gesture !== null) return;
     this.undoStack.push([clone(this.state), clone(this.snapshotValues), clone(this.demoAssignments)]);
@@ -311,6 +338,7 @@ export abstract class SessionBase implements DemoContext {
     this.redoStack = [];
   }
 
+  /** Commits the edit. */
   commitEdit(): void {
     this.state.undoAt = Math.trunc(Number(this.state.undoAt ?? 0)) + 1;
     this.state.redo = false;
@@ -318,6 +346,7 @@ export abstract class SessionBase implements DemoContext {
     this.syncSelected();
   }
 
+  /** Implements the `editStart` helper in the session base module. */
   editStart(block: SessionBlock, key: string, phase: string): void {
     const gesture = { identity: this.identity(block), key };
     if (phase === "begin" || phase === "move" || phase === "end") {
@@ -332,12 +361,14 @@ export abstract class SessionBase implements DemoContext {
     this.beginEdit();
   }
 
+  /** Implements the `stereoVersion` helper in the session base module. */
   stereoVersion(symbol: string, value: unknown): boolean | null {
     if (!isRecord(value) || typeof value.stereo !== "boolean") return null;
     const model = this.catalog.models?.[symbol] ?? {};
     return model.stereo ? value.stereo : null;
   }
 
+  /** Implements the `offeredModels` helper in the session base module. */
   offeredModels(): Set<string> {
     return offeredModelsFromCatalog(this.catalog);
   }

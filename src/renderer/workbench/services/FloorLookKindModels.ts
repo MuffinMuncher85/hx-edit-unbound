@@ -21,6 +21,7 @@ import {
   usableScene,
 } from "./FloorLookQueries";
 
+/** Implements the `kindRows` helper in the floor look kind models module. */
 function kindRows(ctx: FloorLookContext): { moved: number; types: Record<string, unknown>[] } {
   let moved = 0;
   const types = lookKinds(ctx).map(([key, words]) => {
@@ -37,6 +38,7 @@ function kindRows(ctx: FloorLookContext): { moved: number; types: Record<string,
   return { moved, types };
 }
 
+/** Returns the defaults model. */
 export function defaultsModel(
   ctx: FloorLookContext,
   say: Record<string, unknown>[],
@@ -60,6 +62,7 @@ export function defaultsModel(
   return { moved: rows.moved, what: { type: "kinds", items: rows.types }, grid };
 }
 
+/** Returns the preset model. */
 export function presetModel(
   ctx: FloorLookContext,
   say: Record<string, unknown>[],
@@ -84,6 +87,7 @@ export function presetModel(
   return { what, grid, adoptName };
 }
 
+/** Returns the block model. */
 export function blockModel(
   ctx: FloorLookContext,
   block: Block,
@@ -107,6 +111,7 @@ export function blockModel(
   return { what, grid };
 }
 
+/** Implements the `blockParts` helper in the floor look kind models module. */
 function blockParts(
   ctx: FloorLookContext,
   block: Block,
@@ -135,6 +140,7 @@ function blockParts(
   };
 }
 
+/** Implements the `presetWords` helper in the floor look kind models module. */
 function presetWords(ctx: FloorLookContext): string {
   return ctx.deps.number3(presetNumber(ctx)) + " " + (ctx.deps.server.state?.preset?.name || "");
 }

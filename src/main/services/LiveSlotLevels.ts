@@ -15,6 +15,7 @@ export interface SlotLevelsOptions {
   platform?: NodeJS.Platform;
 }
 
+/** Creates the slot levels. */
 export function createSlotLevels(
   options: SlotLevelsOptions,
   service: Pick<LiveSlotService, "host" | "status">,
@@ -26,7 +27,9 @@ export function createSlotLevels(
     ...(options.env ? { env: options.env } : {}),
     ...(options.homeDir ? { homeDir: options.homeDir } : {}),
     ...(options.platform ? { platform: options.platform } : {}),
+    /** Implements the `status` helper in the live slot levels module. */
     status: () => service.status(),
+    /** Implements the `emit` helper in the live slot levels module. */
     emit: (messages) => service.host.push(...messages),
   });
 }

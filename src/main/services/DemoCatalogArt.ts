@@ -13,6 +13,7 @@ import type { DemoCatalogInput } from "./DemoCatalogTypes";
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const SCENE_ID = /^[a-z0-9_]{1,40}$/;
 
+/** Implements the `focusArt` helper in the demo catalog art module. */
 function focusArt(settings: unknown, env: NodeJS.ProcessEnv): UnknownRecord {
   const record = isRecord(settings) ? settings : {};
   const fromSettings = isRecord(record.focusArt) ? record.focusArt : {};
@@ -20,6 +21,7 @@ function focusArt(settings: unknown, env: NodeJS.ProcessEnv): UnknownRecord {
   return { ...fromSettings, ...named };
 }
 
+/** Parses the named focus art. */
 function parseNamedFocusArt(value: string | undefined): UnknownRecord {
   if (!value) return {};
   try {
@@ -36,6 +38,7 @@ export interface ArtCandidates {
   gearArt: string | null;
 }
 
+/** Chooses the art folders. */
 export async function chooseArtFolders(input: DemoCatalogInput, images: string, focus: string): Promise<ArtCandidates> {
   const env = input.env ?? {};
   const art = focusArt(input.settings, env);
@@ -71,6 +74,7 @@ export async function chooseArtFolders(input: DemoCatalogInput, images: string, 
   return { folder, focus: art, gearArt };
 }
 
+/** Implements the `sceneBase` helper in the demo catalog art module. */
 function sceneBase(entry: UnknownRecord): UnknownRecord | null {
   const background = typeof entry.background === "string" ? entry.background : "";
   const id = path.basename(background, path.extname(background));
@@ -84,6 +88,7 @@ function sceneBase(entry: UnknownRecord): UnknownRecord | null {
   };
 }
 
+/** Implements the `pngSize` helper in the demo catalog art module. */
 async function pngSize(file: string): Promise<{ width: number; height: number } | null> {
   let handle: FileHandle | undefined;
   try {
@@ -101,6 +106,7 @@ async function pngSize(file: string): Promise<{ width: number; height: number } 
   }
 }
 
+/** Applies the plate. */
 async function applyPlate(
   scene: UnknownRecord,
   id: string,
@@ -121,6 +127,7 @@ async function applyPlate(
   scene.small = { ...SMALL_SCENE, focus: [...SMALL_SCENE.focus], picture: pictureUrl("scenes", `${id}.png`) };
 }
 
+/** Builds the scenes. */
 export async function buildScenes(
   focus: string,
   folders: Partial<Record<FocusHost, string>>,

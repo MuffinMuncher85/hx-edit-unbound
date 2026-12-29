@@ -7,6 +7,7 @@ import { isUsbMap, mapGet, type UsbValue } from "./types";
 
 export type IrSlot = [number, string];
 
+/** Implements the `assertIrSlot` helper in the IR module. */
 export function assertIrSlot(slot: unknown): number {
   if (typeof slot !== "number" || !Number.isInteger(slot) || slot < 0) {
     throw new UsbArgumentError("an impulse-response slot is a zero-based non-negative integer");
@@ -14,6 +15,7 @@ export function assertIrSlot(slot: unknown): number {
   return slot;
 }
 
+/** Encodes the IR samples. */
 export function encodeIrSamples(samples: readonly number[]): Uint8Array {
   if (samples.length === 0) throw new UsbArgumentError("an impulse response needs at least one sample");
   if (samples.length > IR_MAX_SAMPLES) {
@@ -30,6 +32,7 @@ export function encodeIrSamples(samples: readonly number[]): Uint8Array {
   return bytes;
 }
 
+/** Decodes the IR samples. */
 export function decodeIrSamples(blob: unknown): number[] {
   if (!(blob instanceof Uint8Array)) {
     throw new ProtocolError("the impulse response samples were not a binary blob");
@@ -51,6 +54,7 @@ export function decodeIrSamples(blob: unknown): number[] {
   return samples;
 }
 
+/** Implements the `irChecksum` helper in the IR module. */
 export function irChecksum(blob: Uint8Array): number {
   const words = Math.floor(blob.length / 4);
   const view = new DataView(blob.buffer, blob.byteOffset, blob.byteLength);
@@ -59,6 +63,7 @@ export function irChecksum(blob: Uint8Array): number {
   return sum;
 }
 
+/** Implements the `irListEntry` helper in the IR module. */
 function irListEntry(entry: UsbValue, position: number): IrSlot {
   if (!isUsbMap(entry)) throw new ProtocolError("IR list entry " + position + " is not a map");
   const slot = mapGet(entry, K_IR_SLOT);
@@ -70,6 +75,7 @@ function irListEntry(entry: UsbValue, position: number): IrSlot {
   return [slot, name];
 }
 
+/** Decodes the IR list. */
 export function decodeIrList(reply: UsbValue): IrSlot[] {
   if (reply === null) return [];
   if (!Array.isArray(reply)) throw new ProtocolError("the impulse-response list reply was not a list");
@@ -84,6 +90,7 @@ export function decodeIrList(reply: UsbValue): IrSlot[] {
   return slots;
 }
 
+/** Checks whether two values refer to the same IR name. */
 export function sameIrName(left: string, right: string): boolean {
   return left.trim() === right.trim();
 }

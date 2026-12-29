@@ -17,12 +17,14 @@ import { MAX_PICTURE, PICTURE_FILE_LIMIT, UPLOADED_PATTERN } from "../../domain/
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
+/** Checks the `hasPngHeader` condition. */
 function hasPngHeader(data: Uint8Array): boolean {
   if (data.length < 24) return false;
   if (PNG_SIGNATURE.some((byte, index) => data[index] !== byte)) return false;
   return data[12] === 0x49 && data[13] === 0x48 && data[14] === 0x44 && data[15] === 0x52;
 }
 
+/** Implements the `pictureSize` helper in the library pictures module. */
 function pictureSize(data: Uint8Array): { width: number; height: number } {
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
   return { width: view.getUint32(16, false), height: view.getUint32(20, false) };
@@ -31,14 +33,17 @@ function pictureSize(data: Uint8Array): { width: number; height: number } {
 export class LibraryPictures {
   readonly folder: string;
 
+  /** Initializes the LibraryPictures instance and its dependencies. */
   constructor(folder: string) {
     this.folder = join(folder, "pictures");
   }
 
+  /** Implements the `path` helper in the library pictures module. */
   path(identity: string): string {
     return join(this.folder, `${identity}.png`);
   }
 
+  /** Implements the `has` operation. */
   has(identity: string): boolean {
     return UPLOADED_PATTERN.test(identity) && existsSync(this.path(identity));
   }
@@ -81,6 +86,7 @@ export class LibraryPictures {
     }
   }
 
+  /** Implements the `remove` operation. */
   remove(identity: string): void {
     if (!UPLOADED_PATTERN.test(identity)) throw new Error("Only uploaded icons can be deleted.");
     const target = this.path(identity);
@@ -91,6 +97,7 @@ export class LibraryPictures {
     }
   }
 
+  /** Implements the `read` operation. */
   read(identity: string): Uint8Array | null {
     try {
       return readFileSync(this.path(identity));

@@ -8,6 +8,7 @@ export interface FocusPicture {
   urls: string[];
 }
 
+/** Implements the `capturePicturesOf` helper in the focus pictures module. */
 export function capturePicturesOf(folders: Partial<Record<FocusHost, string>>): string[] {
   const pictures: string[] = [];
   for (const host of ["capturesfull", "captures"] as const) {
@@ -17,6 +18,7 @@ export function capturePicturesOf(folders: Partial<Record<FocusHost, string>>): 
   return pictures;
 }
 
+/** Adds the capture gallery. */
 export function addCaptureGallery(
   gallery: Record<string, FocusPicture>,
   pictures: string[],

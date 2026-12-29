@@ -15,10 +15,12 @@ export interface ResourceCandidateOptions {
   backendRoot?: string;
 }
 
+/** Checks whether the value is a windows path. */
 function isWindowsPath(path: string): boolean {
   return /^[A-Za-z]:[\\/]/.test(path) || (path.includes("\\") && !path.includes("/"));
 }
 
+/** Joins the path. */
 function joinPath(base: string, ...parts: string[]): string {
   const separator = isWindowsPath(base) ? "\\" : "/";
   let out = base;
@@ -26,11 +28,13 @@ function joinPath(base: string, ...parts: string[]): string {
   return out;
 }
 
+/** Creates a copy without trailing separators. */
 function withoutTrailingSeparators(path: string): string {
   if (path === "/" || /^[A-Za-z]:[\\/]$/.test(path)) return path;
   return path.replace(/[\\/]+$/, "");
 }
 
+/** Implements the `envCandidates` helper in the HX resources module. */
 function envCandidates(env: Readonly<Record<string, string | undefined>>): string[] {
   const candidates: string[] = [];
   for (const name of ["HX_EDIT_RES", "HX_EDIT_SOURCE_DIRECTORY"]) {
@@ -41,6 +45,7 @@ function envCandidates(env: Readonly<Record<string, string | undefined>>): strin
   return candidates;
 }
 
+/** Builds the candidates. */
 function buildCandidates(options: ResourceCandidateOptions): string[] {
   const env = options.env ?? {};
   const candidates: string[] = [];
@@ -55,11 +60,13 @@ function buildCandidates(options: ResourceCandidateOptions): string[] {
   return candidates;
 }
 
+/** Implements the `programCandidates` helper in the HX resources module. */
 function programCandidates(env: Readonly<Record<string, string | undefined>>): string[] {
   const folders = [env["ProgramFiles(x86)"] || "C:\\Program Files (x86)", env.ProgramFiles || "C:\\Program Files"];
   return folders.map((folder) => joinPath(folder, "Line6", "HX Edit", "res"));
 }
 
+/** Implements the `macCandidates` helper in the HX resources module. */
 function macCandidates(homeDir: string): string[] {
   return [
     "/Applications/Line6/HX Edit.app/Contents/Resources",

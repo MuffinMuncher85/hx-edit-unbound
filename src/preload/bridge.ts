@@ -32,19 +32,24 @@ interface RequestShape {
   value?: unknown;
 }
 
+/** Checks whether the value is a string. */
 const isString = (value: unknown): value is string => typeof value === "string";
 
+/** Creates the bridge. */
 export function createBridge({ baseUrl, invoke }: BridgeOptions): HostBridge {
   const listeners = new Set<HostMessageListener>();
   let actionQueue: Promise<unknown> = Promise.resolve();
+  /** Implements the `url` helper in the bridge module. */
   const url = (route: string): string => new URL(route, baseUrl).href;
 
+  /** Implements the `deliver` helper in the bridge module. */
   const deliver = (messages: unknown): ServerMessage[] => {
     const list = messagesOf(messages);
     for (const data of list) deliverOne(data);
     return list;
   };
 
+  /** Implements the `deliverOne` helper in the bridge module. */
   const deliverOne = (data: ServerMessage): void => {
     if (data.type === "demoNavigate" && typeof window !== "undefined" && window.location) {
       window.location.assign(url(data.href));
@@ -59,8 +64,10 @@ export function createBridge({ baseUrl, invoke }: BridgeOptions): HostBridge {
     }
   };
 
+  /** Implements the `notice` helper in the bridge module. */
   const notice = (text: string): ServerMessage[] => [{ type: "notice", text }];
 
+  /** Returns the invoke messages. */
   const invokeMessages = async (channel: string, payload?: unknown): Promise<ServerMessage[]> =>
     messagesOf(await invoke(channel, payload));
 
@@ -75,12 +82,15 @@ export function createBridge({ baseUrl, invoke }: BridgeOptions): HostBridge {
   };
 
   const webview: HostWebview = {
+    /** Adds the event listener. */
     addEventListener(type, callback) {
       if (type === "message" && typeof callback === "function") listeners.add(callback);
     },
+    /** Removes the event listener. */
     removeEventListener(type, callback) {
       if (type === "message") listeners.delete(callback);
     },
+    /** Returns the post message. */
     postMessage(raw) {
       const request = parseRequest(raw);
       if (!request) return;
@@ -97,6 +107,7 @@ export function createBridge({ baseUrl, invoke }: BridgeOptions): HostBridge {
     },
   };
 
+  /** Implements the `dropFiles` helper in the bridge module. */
   const dropFiles = (kind: string, paths: unknown): Promise<ServerMessage[]> => {
     const list = Array.isArray(paths) ? paths.filter((file) => isString(file) && file) : [];
     if (!list.length) return Promise.resolve([]);
@@ -115,8 +126,10 @@ export function createBridge({ baseUrl, invoke }: BridgeOptions): HostBridge {
       .then(deliver)
       .catch((error) => deliver(responseNotice(error)));
 
+  /** Implements the `reloadBoot` helper in the bridge module. */
   const reloadBoot = (): Promise<ServerMessage[]> => invokeMessages(IPC_CHANNELS.boot);
 
+  /** Implements the `liveStatus` helper in the bridge module. */
   const liveStatus = async (): Promise<LiveStatus> => {
     const status = await invoke(IPC_CHANNELS.liveStatus);
     return status && typeof status === "object" ? (status as LiveStatus) : {};
@@ -125,10 +138,12 @@ export function createBridge({ baseUrl, invoke }: BridgeOptions): HostBridge {
   return { action, boot, deliver, dropFiles, liveStatus, reloadBoot, webview };
 }
 
+/** Implements the `messagesOf` helper in the bridge module. */
 function messagesOf(messages: unknown): ServerMessage[] {
   return Array.isArray(messages) ? (messages as ServerMessage[]) : [];
 }
 
+/** Parses the request. */
 function parseRequest(raw: unknown): RequestShape | null {
   let request: unknown = raw;
   if (typeof raw === "string") {
@@ -143,6 +158,7 @@ function parseRequest(raw: unknown): RequestShape | null {
   return isString(candidate.name) ? candidate : null;
 }
 
+/** Implements the `responseNotice` helper in the bridge module. */
 function responseNotice(error: unknown): ServerMessage[] {
   const detail = error instanceof Error ? error.message.trim() : "";
   const text = detail

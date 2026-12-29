@@ -7,6 +7,7 @@ import type { LiveSlotService } from "./LiveSlotService";
 import { captureIdentity, errorText, numberSlots, wholeSlot } from "./LiveSlotActionSupport";
 import { useVersionAction } from "./LiveSlotVersionActions";
 
+/** Loads the action. */
 export function loadAction(slots: LiveSlotService, arg: unknown): ServerMessage[] | Promise<ServerMessage[]> {
   const block = slots.selectedBlock();
   if (!block) return slots.notice("Select a NAM block in the chain first.");
@@ -15,6 +16,7 @@ export function loadAction(slots: LiveSlotService, arg: unknown): ServerMessage[
   return loadIntoSlot(slots, identity, undefined, block);
 }
 
+/** Loads the into slot. */
 async function loadIntoSlot(
   slots: LiveSlotService,
   identity: string,
@@ -43,6 +45,7 @@ async function loadIntoSlot(
   return [...result, ...slots.stateMessage(), ...slots.libraryMessages(), ...slots.sessionStatus()];
 }
 
+/** Provides the React hook state and behavior for action. */
 export function useAction(slots: LiveSlotService, arg: unknown): ServerMessage[] {
   const block = slots.selectedBlock();
   if (!block) return slots.notice("Select a NAM block in the chain first.");
@@ -55,6 +58,7 @@ export function useAction(slots: LiveSlotService, arg: unknown): ServerMessage[]
   return [...result, ...slots.stateMessage(), ...slots.sessionStatus()];
 }
 
+/** Picks the action. */
 export function pickAction(slots: LiveSlotService, arg: unknown): ServerMessage[] | Promise<ServerMessage[]> {
   const block = slots.selectedBlock();
   if (!block || !slots.canAudition()) return slots.notice("Select a NAM block in the chain first.");
@@ -68,6 +72,7 @@ export function pickAction(slots: LiveSlotService, arg: unknown): ServerMessage[
   return doPick(slots, block, identity, false);
 }
 
+/** Implements the `doPick` helper in the live slot capture actions module. */
 async function doPick(
   slots: LiveSlotService,
   block: SessionBlock,
@@ -99,6 +104,7 @@ async function doPick(
   return [...result, ...slots.stateMessage(), ...slots.sessionStatus()];
 }
 
+/** Implements the `replaceAction` helper in the live slot capture actions module. */
 export function replaceAction(slots: LiveSlotService, arg: unknown): ServerMessage[] | Promise<ServerMessage[]> {
   if (!wholeSlot(arg)) return slots.notice("Unknown slot.");
   const pending = slots.pending;
@@ -109,12 +115,14 @@ export function replaceAction(slots: LiveSlotService, arg: unknown): ServerMessa
   return useVersionAction(slots, pending.identity, pending.key, arg);
 }
 
+/** Implements the `replacePreview` helper in the live slot capture actions module. */
 function replacePreview(slots: LiveSlotService, identity: string): ServerMessage[] | Promise<ServerMessage[]> {
   const block = slots.selectedBlock();
   if (!block || !slots.canAudition()) return slots.notice("Select a NAM block in the chain first.");
   return doPick(slots, block, identity, true);
 }
 
+/** Implements the `replaceLoad` helper in the live slot capture actions module. */
 function replaceLoad(
   slots: LiveSlotService,
   identity: string,

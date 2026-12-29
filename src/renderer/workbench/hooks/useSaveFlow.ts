@@ -1,3 +1,5 @@
+// React hook that drives the preset save flow, including confirmation and asynchronous save state.
+
 import { useWorkbench } from "../WorkbenchContext";
 import type { PresetBarModel } from "../models";
 
@@ -14,6 +16,7 @@ export function useSaveFlow(): SaveFlowHook {
   const { ui, actions } = useWorkbench();
   const bar = (ui.presetBar || {}) as Partial<PresetBarModel> & { holding?: boolean; saveLabel?: string };
   return {
+    /** Implements the `save` operation. */
     save: () => actions.savePreset(),
     unsaved: !!bar.edited,
     holding: !!bar.holding,

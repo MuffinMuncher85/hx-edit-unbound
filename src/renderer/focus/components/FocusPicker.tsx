@@ -1,3 +1,5 @@
+// Renders the Focus Mode picker for browsing and selecting models, captures, and IRs.
+
 import { useEffect, useRef } from "react";
 import type { CSSProperties, ReactElement, ReactNode } from "react";
 import FallbackImage from "../../shared/components/FallbackImage";
@@ -5,6 +7,7 @@ import { useFocus } from "../FocusContext";
 import { useFocusLook } from "../hooks/useFocusLook";
 import type { FocusCapture, FocusCatalogFolder, FocusCatalogList } from "../models";
 
+/** Implements the `Row` helper in the focus picker module. */
 function Row({
   urls,
   note,
@@ -27,6 +30,7 @@ function Row({
   );
 }
 
+/** Implements the `FocusPicker` helper in the focus picker module. */
 export default function FocusPicker() {
   const { catalog, state, picking, pickedKind, pickerQuery, dispatch, ask } = useFocus();
   const look = useFocusLook();
@@ -60,16 +64,20 @@ export default function FocusPicker() {
   const lists: FocusCatalogList[] = catalog.lists || [];
   const captures: FocusCapture[] = state.captures || [];
   const query = picking === "capture" ? "" : pickerQuery.trim().toLowerCase();
+  /** Implements the `captureUrls` helper in the focus picker module. */
   const captureUrls = (c: FocusCapture): string[] =>
     ((catalog.captures && catalog.captures.pictures) || []).map((url) =>
       url.replace("{icon}", encodeURIComponent(c.icon || "")),
     );
   const taken = look.capture(block);
+  /** Implements the `close` operation. */
   const close = () => dispatch({ type: "close-picker" });
+  /** Chooses the capture. */
   const chooseCapture = (c: FocusCapture): void => {
     ask("capture", { dsp: block.dsp, id: block.id, slot: c.slot });
     close();
   };
+  /** Implements the `captureRow` helper in the focus picker module. */
   const captureRow = (c: FocusCapture): ReactElement => (
     <Row
       key={"capture:" + c.slot}
@@ -81,6 +89,7 @@ export default function FocusPicker() {
       {c.name}
     </Row>
   );
+  /** Implements the `modelRow` helper in the focus picker module. */
   const modelRow = (symbol: string, note: string, folder: string): ReactElement | null => {
     const m = catalog.models?.[symbol];
     if (!m) return null;
@@ -102,8 +111,10 @@ export default function FocusPicker() {
       </Row>
     );
   };
+  /** Implements the `searchRows` helper in the focus picker module. */
   const searchRows = (query: string): ReactNode[] => {
     const rows: ReactNode[] = [];
+    /** Adds the folder. */
     const addFolder = (group: FocusCatalogList, folder: FocusCatalogFolder): void => {
       for (const symbol of folder.models) {
         const m = catalog.models?.[symbol];
@@ -116,6 +127,7 @@ export default function FocusPicker() {
     rows.push(...captures.filter((c) => (c.name || "").toLowerCase().includes(query)).map(captureRow));
     return rows;
   };
+  /** Implements the `captureRows` helper in the focus picker module. */
   const captureRows = (): ReactNode[] => {
     const rows: ReactNode[] = [];
     for (const kind of look.namKinds()) {
@@ -125,6 +137,7 @@ export default function FocusPicker() {
     }
     return rows;
   };
+  /** Implements the `folderRows` helper in the focus picker module. */
   const folderRows = (folders: FocusCatalogFolder[]): ReactNode[] => {
     const multi = folders.length > 1;
     const rows: ReactNode[] = [];
@@ -134,6 +147,7 @@ export default function FocusPicker() {
     }
     return rows;
   };
+  /** Implements the `folderModelRows` helper in the focus picker module. */
   const folderModelRows = (folder: FocusCatalogFolder): ReactNode[] => {
     const rows: ReactNode[] = [];
     for (const symbol of folder.models) {

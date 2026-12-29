@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+/** Implements the `LibraryDialog` helper in the library dialog shell module. */
 export default function LibraryDialog({
   children,
   onClose,
@@ -14,6 +15,7 @@ export default function LibraryDialog({
   className?: string;
 }) {
   useEffect(() => {
+    /** Implements the `key` helper in the library dialog shell module. */
     const key = (event: KeyboardEvent): void => {
       if (event.key === "Escape") {
         event.stopPropagation();

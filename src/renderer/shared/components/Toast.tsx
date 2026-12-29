@@ -1,3 +1,5 @@
+// Transient toast notification rendered at the bottom of the page.
+
 interface ToastProps {
   text?: string;
   onDismiss?: () => void;

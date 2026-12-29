@@ -16,6 +16,7 @@ interface Take {
   same: LevelGuitar | undefined;
 }
 
+/** Runs the record. */
 export async function runRecord(runtime: LevelsRuntime, typed: string): Promise<void> {
   const take = prepareTake(runtime, typed);
   try {
@@ -44,6 +45,7 @@ export async function runRecord(runtime: LevelsRuntime, typed: string): Promise<
   }
 }
 
+/** Implements the `prepareTake` helper in the levels record operation module. */
 function prepareTake(runtime: LevelsRuntime, typed: string): Take {
   const data = runtime.store.load();
   const name = runtime.store.nameFor(typed, data);
@@ -52,6 +54,7 @@ function prepareTake(runtime: LevelsRuntime, typed: string): Take {
   return { data, name, id, file: runtime.store.takePath(id), same };
 }
 
+/** Implements the `capture` helper in the levels record operation module. */
 async function capture(runtime: LevelsRuntime, file: string): Promise<NamLevelRecordOutput> {
   const processor = runtime.processor;
   if (!processor) throw new LevelError("The NAM audio worker is not available.");
@@ -65,10 +68,15 @@ async function capture(runtime: LevelsRuntime, file: string): Promise<NamLevelRe
   runtime.state.jobId = runtime.nextJobId("level-record");
   return processor.levelRecord(
     { seconds: 10, keepPath: file },
-    { jobId: runtime.state.jobId, onProgress: (progress) => recordProgress(runtime, progress) },
+    {
+      jobId: runtime.state.jobId,
+      /** Reports recording progress to the Levels runtime. */
+      onProgress: (progress) => recordProgress(runtime, progress),
+    },
   );
 }
 
+/** Implements the `countdown` helper in the levels record operation module. */
 async function countdown(runtime: LevelsRuntime): Promise<boolean> {
   for (let count = 3; count > 0; count--) {
     if (runtime.state.cancelRequested) return false;
@@ -80,6 +88,7 @@ async function countdown(runtime: LevelsRuntime): Promise<boolean> {
   return !runtime.state.cancelRequested;
 }
 
+/** Implements the `recordProgress` helper in the levels record operation module. */
 function recordProgress(runtime: LevelsRuntime, progress: NamJobProgress): void {
   if (progress["recording"] !== true) return;
   runtime.state.progress = "Recording: play now… 10 s left";
@@ -87,6 +96,7 @@ function recordProgress(runtime: LevelsRuntime, progress: NamJobProgress): void 
   runtime.notify();
 }
 
+/** Saves the take. */
 async function saveTake(runtime: LevelsRuntime, take: Take, peak: number): Promise<void> {
   const guitar: LevelGuitar = {
     id: take.id,
@@ -101,6 +111,7 @@ async function saveTake(runtime: LevelsRuntime, take: Take, peak: number): Promi
   await runtime.store.save(take.data);
 }
 
+/** Removes the guitar. */
 export async function removeGuitar(runtime: LevelsRuntime, value: unknown): Promise<ServerMessage[]> {
   if (runtime.state.running) return notice("Levels is busy; wait for it or Cancel.");
   if (typeof value !== "string" || !value) return notice("That guitar recording is not available.");

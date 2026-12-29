@@ -1,3 +1,5 @@
+// React hook that manages inline preset rename state and submit or cancel behavior.
+
 import { useWorkbench } from "../WorkbenchContext";
 import type { PresetRenameModel, SnapshotRenameModel } from "../models";
 
@@ -19,11 +21,17 @@ export function useRename(): RenameHook {
   return {
     preset: ui.presetRename || null,
     snapshot: ui.snapshotRename || null,
+    /** Implements the `beginPreset` helper in the use rename module. */
     beginPreset: () => actions.beginPresetRename(),
+    /** Implements the `finishPreset` helper in the use rename module. */
     finishPreset: (value) => actions.finishPresetRename(value),
+    /** Cancels the preset. */
     cancelPreset: () => actions.cancelPresetRename(),
+    /** Implements the `beginSnapshot` helper in the use rename module. */
     beginSnapshot: (index) => actions.beginSnapshotRename(index),
+    /** Implements the `finishSnapshot` helper in the use rename module. */
     finishSnapshot: (value) => actions.finishSnapshotRename(value),
+    /** Cancels the snapshot. */
     cancelSnapshot: () => actions.cancelSnapshotRename(),
   };
 }

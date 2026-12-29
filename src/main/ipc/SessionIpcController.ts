@@ -18,8 +18,10 @@ export interface SessionIpcControllerOptions {
 }
 
 export class SessionIpcController implements IIpcController {
+  /** Initializes the SessionIpcController instance and its dependencies. */
   constructor(private readonly options: SessionIpcControllerOptions) {}
 
+  /** Implements the `register` operation. */
   register(router: IpcRouter): void {
     router.handle(IPC_CHANNELS.boot, (event) => (router.isFromWorkbench(event) ? this.boot() : []));
     router.handle(IPC_CHANNELS.command, (event, request) =>
@@ -30,6 +32,7 @@ export class SessionIpcController implements IIpcController {
     );
   }
 
+  /** Implements the `boot` helper in the session ipc controller module. */
   private async boot(): Promise<ServerMessage[]> {
     try {
       return await this.readMessages(await this.request("/api/boot"));
@@ -38,6 +41,7 @@ export class SessionIpcController implements IIpcController {
     }
   }
 
+  /** Implements the `command` helper in the session ipc controller module. */
   private async command(request: CommandRequest): Promise<ServerMessage[]> {
     try {
       const response = await this.request("/api/action", {
@@ -51,6 +55,7 @@ export class SessionIpcController implements IIpcController {
     }
   }
 
+  /** Implements the `liveStatus` helper in the session ipc controller module. */
   private async liveStatus(): Promise<LiveStatus> {
     try {
       const response = await this.request("/api/live");
@@ -62,22 +67,26 @@ export class SessionIpcController implements IIpcController {
     }
   }
 
+  /** Implements the `request` helper in the session ipc controller module. */
   private async request(route: string, init?: RequestInit): Promise<Response> {
     const localApi = this.options.getLocalApi();
     if (!localApi) throw new Error("The Workbench session is not ready.");
     return localApi.handle(new Request(new URL(route, LOCAL_ORIGIN).href, init));
   }
 
+  /** Reads the messages. */
   private async readMessages(response: Response): Promise<ServerMessage[]> {
     if (!response.ok) return notice(`The Workbench session returned HTTP ${response.status}.`);
     return messagesFrom(await response.json());
   }
 }
 
+/** Implements the `messageOf` helper in the session ipc controller module. */
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message.trim() : "";
 }
 
+/** Implements the `failureNotice` helper in the session ipc controller module. */
 function failureNotice(error: unknown): ServerMessage[] {
   const detail = messageOf(error);
   return notice(

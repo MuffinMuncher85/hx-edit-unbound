@@ -18,6 +18,7 @@ export class Stream {
   readonly heartbeat: boolean;
   lastTx = nowSeconds();
 
+  /** Initializes the Stream instance and its dependencies. */
   constructor(
     readonly port: StreamPort,
     readonly local: number,
@@ -27,6 +28,7 @@ export class Stream {
     this.heartbeat = heartbeat;
   }
 
+  /** Implements the `send` operation. */
   send(flags: number, data: Uint8Array = new Uint8Array(0)): void {
     const header = streamHeader(flags, this.txSequence, RX_BUF + this.consumed);
     const body =
@@ -38,6 +40,7 @@ export class Stream {
     this.lastTx = nowSeconds();
   }
 
+  /** Implements the `receive` helper in the stream module. */
   receive(message: TransportMessage): void {
     if (message.flags === null) return;
     this.checkRoute(message);
@@ -51,12 +54,14 @@ export class Stream {
     if (message.flags & F_FIN) throw new ProtocolError("the unit closed the stream");
   }
 
+  /** Checks the route. */
   private checkRoute(message: TransportMessage): void {
     if ((message.source & 0xff) !== (this.remote & 0xff) || message.destination !== this.local) {
       throw new ProtocolError("a message for another stream reached " + this.local.toString(16));
     }
   }
 
+  /** Implements the `receiveSyn` helper in the stream module. */
   private receiveSyn(message: TransportMessage): void {
     if (this.rxSequence !== null) throw new ProtocolError("the unit sent a second SYN");
     this.rxSequence = message.sequence;
@@ -64,16 +69,19 @@ export class Stream {
     this.peerWindow = message.window;
   }
 
+  /** Implements the `receiveData` helper in the stream module. */
   private receiveData(message: TransportMessage): void {
     if (message.flags === null) return;
     if (message.flags & (F_DATA | F_WIN)) this.peerWindow = message.window;
     if (message.flags & F_DATA && message.data.length > 0) this.rx = concatBytes(this.rx, message.data);
   }
 
+  /** Implements the `poll` helper in the stream module. */
   poll(): boolean {
     return this.port.poll(100, this);
   }
 
+  /** Implements the `connect` operation. */
   connect(timeout = 3.0): void {
     this.send(F_SYN | (this.heartbeat ? F_HBREQ : 0));
     const end = nowSeconds() + timeout;
@@ -83,6 +91,7 @@ export class Stream {
     }
   }
 
+  /** Implements the `write` operation. */
   write(data: Uint8Array, timeout = 3.0): void {
     const end = nowSeconds() + timeout;
     while (this.sent + data.length > this.peerWindow) {
@@ -96,6 +105,7 @@ export class Stream {
     this.send(F_DATA, data);
   }
 
+  /** Implements the `read` operation. */
   read(count: number, timeout = 3.0): Uint8Array {
     const end = nowSeconds() + timeout;
     while (this.rx.length < count) {
@@ -110,6 +120,7 @@ export class Stream {
     return out;
   }
 
+  /** Implements the `sleep` helper in the stream module. */
   sleep(seconds: number): void {
     const end = nowSeconds() + seconds;
     while (nowSeconds() < end) {
@@ -119,6 +130,7 @@ export class Stream {
     }
   }
 
+  /** Implements the `windowUpdate` helper in the stream module. */
   windowUpdate(): void {
     this.send(F_WIN);
   }
@@ -130,6 +142,7 @@ export class Port implements StreamPort {
   heartbeatIntervalSeconds = HB_INTERVAL;
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
 
+  /** Initializes the Port instance and its dependencies. */
   constructor(
     readonly link: UsbLinkLike,
     readonly trace: UsbTrace = () => undefined,
@@ -137,10 +150,12 @@ export class Port implements StreamPort {
     this.mtu = link.mtu;
   }
 
+  /** Implements the `write` operation. */
   write(data: Uint8Array): void {
     this.link.write(data);
   }
 
+  /** Implements the `poll` helper in the stream module. */
   poll(timeoutMs = 100, forStream?: Stream): boolean {
     const buf = this.link.read(timeoutMs);
     if (buf.length > 0) this.route(buf, forStream);
@@ -148,10 +163,12 @@ export class Port implements StreamPort {
     return buf.length > 0;
   }
 
+  /** Implements the `route` helper in the stream module. */
   private route(buf: Uint8Array, forStream?: Stream): void {
     for (const message of parseMessages(buf)) this.routeOne(message, forStream);
   }
 
+  /** Implements the `routeOne` helper in the stream module. */
   private routeOne(message: TransportMessage, forStream?: Stream): void {
     const target = this.streamFor(message) ?? forStream ?? this.streams[0];
     if (target === undefined) return;
@@ -163,6 +180,7 @@ export class Port implements StreamPort {
     }
   }
 
+  /** Implements the `heartbeat` helper in the stream module. */
   private heartbeat(forStream?: Stream): void {
     const now = nowSeconds();
     const openStreams =
@@ -174,6 +192,7 @@ export class Port implements StreamPort {
     }
   }
 
+  /** Starts the heartbeat. */
   startHeartbeat(interval = 0.4): void {
     if (this.heartbeatTimer !== null) return;
     this.heartbeatTimer = setInterval(() => {
@@ -186,21 +205,25 @@ export class Port implements StreamPort {
     }, interval * 1000);
   }
 
+  /** Stops the heartbeat. */
   stopHeartbeat(): void {
     if (this.heartbeatTimer === null) return;
     clearInterval(this.heartbeatTimer);
     this.heartbeatTimer = null;
   }
 
+  /** Implements the `heartbeatRunning` helper in the stream module. */
   heartbeatRunning(): boolean {
     return this.heartbeatTimer !== null;
   }
 
+  /** Implements the `propagates` helper in the stream module. */
   private propagates(error: unknown, target: Stream, forStream?: Stream): boolean {
     if (!(error instanceof ProtocolError)) return true;
     return target === forStream || this.streams.length === 0 || target === this.streams[0];
   }
 
+  /** Implements the `streamFor` helper in the stream module. */
   private streamFor(message: TransportMessage): Stream | undefined {
     if (message.flags === null) return undefined;
     return this.streams.find(

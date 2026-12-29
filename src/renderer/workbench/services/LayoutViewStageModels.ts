@@ -5,6 +5,7 @@ import type { Block } from "../../../shared/types/preset";
 import { STAGE_BIG, STAGE_BIG_GEAR } from "./LayoutViewAssets";
 import type { LayoutSize, LayoutViewDeps } from "./LayoutViewTypes";
 
+/** Builds the stage sizes. */
 export function buildStageSizes(
   paths: ChainPath[],
   board: { clientWidth: number; clientHeight: number } | null,
@@ -23,6 +24,7 @@ export function buildStageSizes(
   };
 }
 
+/** Builds the gear class. */
 export function buildGearClass(deps: LayoutViewDeps, block: Block): string[] {
   const taken = deps.blockFacts.capture(block);
   const big = taken
@@ -31,6 +33,7 @@ export function buildGearClass(deps: LayoutViewDeps, block: Block): string[] {
   return ["gear", big ? "big" : "small"];
 }
 
+/** Builds the stage pictures. */
 export function buildStagePictures(deps: LayoutViewDeps, block: Block): string[] {
   const given = deps.lookService.givenPicture(block);
   const own = deps.blockFacts.pictures(block);

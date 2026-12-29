@@ -1,3 +1,5 @@
+// Renders the Workbench inspector shell and selects among its block and control tabs.
+
 import type { CSSProperties, ReactNode } from "react";
 import BlockCard from "./BlockCard";
 import BlockControls from "./BlockControls";
@@ -16,6 +18,7 @@ const TABS: Array<[string, string]> = [
   ["snaps", "Snapshot values"],
 ];
 
+/** Implements the `Tabs` helper in the workbench inspector module. */
 function Tabs({ active, actions }: { active: string; actions: WorkbenchActions }) {
   return (
     <div className="tabs">
@@ -32,6 +35,7 @@ function Tabs({ active, actions }: { active: string; actions: WorkbenchActions }
   );
 }
 
+/** Implements the `CapturePanel` helper in the workbench inspector module. */
 function CapturePanel({ view, actions }: { view: InspectorBlockView; actions: WorkbenchActions }) {
   const taken = view.taken;
   if (!taken) return null;
@@ -87,6 +91,7 @@ function CapturePanel({ view, actions }: { view: InspectorBlockView; actions: Wo
   );
 }
 
+/** Implements the `classFor` helper in the workbench inspector module. */
 function classFor(data: InspectorModel): string {
   if (data.mode === "empty") return "insp";
   if (data.mode === "adding") return "insp adding";
@@ -103,6 +108,7 @@ function classFor(data: InspectorModel): string {
   );
 }
 
+/** Implements the `contentFor` helper in the workbench inspector module. */
 function contentFor(data: InspectorModel, act: WorkbenchActions, ask: InspectorAsk): ReactNode {
   const { mode, state, catalog, view } = data;
   if (mode === "endpoint") return <EndpointPicker endpoint={data.endpoint} actions={act} />;
@@ -166,6 +172,7 @@ interface WorkbenchInspectorProps {
   ask?: InspectorAsk;
 }
 
+/** Implements the `WorkbenchInspector` helper in the workbench inspector module. */
 export default function WorkbenchInspector({ data, actions, ask }: WorkbenchInspectorProps = {}) {
   const context = useOptionalWorkbench();
   const model = data || (context && context.ui.inspector);

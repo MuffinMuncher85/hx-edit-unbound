@@ -39,10 +39,12 @@ export const LIBRARY_EDITS = ["gear", "instrument", "icon", "iconDelete", "remov
 export const CHOOSE = ["nam", "namFolder", "picture", "export"] as const;
 export const TONE3000_HOSTS = ["www.tone3000.com", "tone3000.com"] as const;
 
+/** Checks whether the value is a whole. */
 function isWhole(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value);
 }
 
+/** Implements the `roundOne` helper in the settings module. */
 export function roundOne(value: number): number {
   const scaled = value * 10;
   const floor = Math.floor(scaled);
@@ -81,10 +83,12 @@ export function pinsAfter(settings: unknown, value: unknown): string[] | null {
   return pins.filter((item) => item !== key);
 }
 
+/** Implements the `validCustom` helper in the settings module. */
 function validCustom(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) && value >= -60 && value <= 0 ? value : null;
 }
 
+/** Implements the `validOffset` helper in the settings module. */
 function validOffset(record: UnknownRecord): { dB: number; when: string } | null {
   const db = record.dB;
   if (typeof db !== "number" || !db || db < -12 || db > 12) return null;
@@ -94,6 +98,7 @@ function validOffset(record: UnknownRecord): { dB: number; when: string } | null
   };
 }
 
+/** Implements the `levelsPrefs` helper in the settings module. */
 function levelsPrefs(levels: UnknownRecord): Record<string, unknown> {
   const target = levels.target;
   const kept: Record<string, unknown> = {
@@ -155,17 +160,20 @@ export function settingOn(settings: unknown): boolean {
   return !(isRecord(settings) && settings[SETTING] === false);
 }
 
+/** Implements the `validIconChoice` helper in the settings module. */
 function validIconChoice(choice: unknown): choice is string | null | undefined {
   return (
     choice === "" || choice === null || choice === undefined || (typeof choice === "string" && choice.length <= 40)
   );
 }
 
+/** Checks the icon update. */
 function checkIconUpdate(identity: string, choice: unknown): [string, string, unknown] | null {
   if (!validIconChoice(choice)) return null;
   return ["icon", identity, choice || ""];
 }
 
+/** Checks the open source. */
 function checkOpenSource(entries: Record<string, unknown>, identity: string): [string, string, unknown] | null {
   const entry = isRecord(entries[identity]) ? entries[identity] : {};
   const source = String(entry.source ?? "");

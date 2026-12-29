@@ -1,3 +1,5 @@
+// React hook that selects an audio input and extracts live tuner readings for the Workbench tuner.
+
 import { useEffect, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { findPitch, rmsOf } from "../tuner-audio";
@@ -29,22 +31,26 @@ const AUDIO_OPTIONS: MediaTrackConstraints = {
   channelCount: { ideal: 8 },
 };
 
+/** Returns the audio options. */
 function audioOptions(deviceId: string): MediaTrackConstraints {
   return deviceId ? { ...AUDIO_OPTIONS, deviceId: { exact: deviceId } } : AUDIO_OPTIONS;
 }
 
+/** Implements the `stopped` helper in the use tuner audio module. */
 function stopped(stream: MediaStream | null, context: AudioContext | null, frame: number): void {
   cancelAnimationFrame(frame);
   if (stream) stream.getTracks().forEach((track) => track.stop());
   if (context) void context.close();
 }
 
+/** Implements the `inputList` helper in the use tuner audio module. */
 function inputList(devices: MediaDeviceInfo[]): TunerInput[] {
   return devices
     .filter((device) => device.kind === "audioinput")
     .map((device) => ({ id: device.deviceId, label: device.label || "Audio input" }));
 }
 
+/** Implements the `readingFor` helper in the use tuner audio module. */
 function readingFor(found: Pitch | null, level: number, where: string): TunerReading {
   if (found) {
     return {
@@ -63,6 +69,7 @@ function readingFor(found: Pitch | null, level: number, where: string): TunerRea
   };
 }
 
+/** Implements the `analysersFor` helper in the use tuner audio module. */
 function analysersFor(
   context: AudioContext,
   stream: MediaStream,
@@ -81,6 +88,7 @@ function analysersFor(
   return { analysers, channels, buffers: analysers.map(() => new Float32Array(4096)) };
 }
 
+/** Implements the `loudestChannel` helper in the use tuner audio module. */
 function loudestChannel(analysers: AnalyserNode[], buffers: Float32Array[]): { channel: number; level: number } {
   let channel = 0;
   let level = 0;
@@ -96,6 +104,7 @@ function loudestChannel(analysers: AnalyserNode[], buffers: Float32Array[]): { c
   return { channel, level };
 }
 
+/** Provides the React hook state and behavior for tuner audio. */
 export function useTunerAudio(open: boolean): TunerAudioHook {
   const [device, setDevice] = useState("");
   const [inputs, setInputs] = useState<TunerInput[]>([]);
@@ -106,7 +115,9 @@ export function useTunerAudio(open: boolean): TunerAudioHook {
     let stream: MediaStream | null = null;
     let context: AudioContext | null = null;
     let frame = 0;
+    /** Implements the `fail` helper in the use tuner audio module. */
     const fail = (detail: string): void => setReading({ ...EMPTY_READING, detail });
+    /** Implements the `listen` helper in the use tuner audio module. */
     async function listen(): Promise<void> {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         fail("No audio input available here");
@@ -141,6 +152,7 @@ export function useTunerAudio(open: boolean): TunerAudioHook {
         return;
       }
       const { analysers, channels, buffers } = analysersFor(context, stream);
+      /** Implements the `tick` helper in the use tuner audio module. */
       const tick = (): void => {
         const { channel, level } = loudestChannel(analysers, buffers);
         const found =

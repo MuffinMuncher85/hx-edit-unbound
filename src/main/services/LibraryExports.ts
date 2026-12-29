@@ -18,6 +18,7 @@ export interface LibraryExportsOptions {
   inspectWavPayload?: (data: Uint8Array) => { contentId: string; kind: string };
 }
 
+/** Implements the `sha256` helper in the library exports module. */
 function sha256(data: Uint8Array): string {
   return createHash("sha256").update(data).digest("hex");
 }
@@ -26,6 +27,7 @@ export class LibraryExports {
   private readonly entries: () => Record<string, CatalogEntry>;
   private readonly inspectWavPayload?: (data: Uint8Array) => { contentId: string; kind: string };
 
+  /** Initializes the LibraryExports instance and its dependencies. */
   constructor(
     private readonly files: LibraryCaptureFiles,
     options: LibraryExportsOptions,
@@ -71,6 +73,7 @@ export class LibraryExports {
     return destination;
   }
 
+  /** Implements the `verify` operation. */
   private verify(extension: ".nam" | ".wav", raw: Uint8Array, expected: string, identity: string): void {
     if (extension === ".wav") {
       if (!this.inspectWavPayload) return;

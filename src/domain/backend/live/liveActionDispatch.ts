@@ -19,6 +19,7 @@ export interface LiveActionHost extends LiveHost {
   reload(): ServerMessage[];
 }
 
+/** Implements the `liveAction` helper in the live action dispatch module. */
 export function liveAction(
   host: LiveActionHost,
   name: string,
@@ -33,6 +34,7 @@ export function liveAction(
   );
 }
 
+/** Implements the `blockGroup` helper in the live action dispatch module. */
 function blockGroup(host: LiveActionHost, name: string, value: unknown): ServerMessage[] | undefined {
   if (name === "add") return addBlockAction(host, value);
   if (name === "move") return moveBlockAction(host, value);
@@ -48,6 +50,7 @@ function blockGroup(host: LiveActionHost, name: string, value: unknown): ServerM
   return undefined;
 }
 
+/** Sets the request. */
 function setRequest(host: LiveActionHost, value: unknown): ServerMessage[] {
   const block = host.findBlock(value);
   if (!block) return host.notice("The block is not in the unit’s preset.");
@@ -58,6 +61,7 @@ function setRequest(host: LiveActionHost, value: unknown): ServerMessage[] {
   return setBlockValueAction(host, block, value);
 }
 
+/** Implements the `routingGroup` helper in the live action dispatch module. */
 function routingGroup(host: LiveActionHost, name: string, value: unknown): ServerMessage[] | undefined {
   if (name === "tempo") return tempoAction(host, value);
   if (name === "endpoint") return endpointAction(host, value);
@@ -67,6 +71,7 @@ function routingGroup(host: LiveActionHost, name: string, value: unknown): Serve
   return undefined;
 }
 
+/** Implements the `snapshotGroup` helper in the live action dispatch module. */
 function snapshotGroup(host: LiveActionHost, name: string, value: unknown): ServerMessage[] | undefined {
   if (name === "snapshot") return snapshotAction(host, value);
   if (name === "rename") return renameAction(host, value);
@@ -77,6 +82,7 @@ function snapshotGroup(host: LiveActionHost, name: string, value: unknown): Serv
   return undefined;
 }
 
+/** Implements the `presetGroup` helper in the live action dispatch module. */
 function presetGroup(host: LiveActionHost, name: string, value: unknown): ServerMessage[] | undefined {
   if (name === "setlist") return setlistAction(host, value);
   if (name === "preset") return presetAction(host, value);

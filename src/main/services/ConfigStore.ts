@@ -19,11 +19,13 @@ export class ConfigStore implements IConfigStore {
   private readonly file: string;
   private readonly logger?: Pick<ILogger, "log">;
 
+  /** Initializes the ConfigStore instance and its dependencies. */
   constructor({ file, logger }: ConfigStoreOptions) {
     this.file = file;
     this.logger = logger;
   }
 
+  /** Implements the `load` operation. */
   load(): Record<string, unknown> {
     try {
       const value: unknown = JSON.parse(fs.readFileSync(this.file, "utf8"));
@@ -33,6 +35,7 @@ export class ConfigStore implements IConfigStore {
     }
   }
 
+  /** Implements the `save` operation. */
   save(value: Record<string, unknown>): void {
     let temporary: string | null = null;
     try {
@@ -47,6 +50,7 @@ export class ConfigStore implements IConfigStore {
     }
   }
 
+  /** Removes the temporary. */
   private removeTemporary(temporary: string | null): void {
     if (!temporary) return;
     try {

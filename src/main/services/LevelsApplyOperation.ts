@@ -22,6 +22,7 @@ export interface LevelChange {
   trims: Record<number, number>;
 }
 
+/** Runs the apply. */
 export async function runApply(runtime: LevelsRuntime, changes: LevelChange[], saved: boolean): Promise<void> {
   const original = runtime.session.presetRef();
   const startSnapshot = runtime.session.snapshotIndex;
@@ -42,6 +43,7 @@ export async function runApply(runtime: LevelsRuntime, changes: LevelChange[], s
   }
 }
 
+/** Applies the all presets. */
 async function applyAllPresets(
   runtime: LevelsRuntime,
   changes: LevelChange[],
@@ -55,6 +57,7 @@ async function applyAllPresets(
   }
 }
 
+/** Applies the preset. */
 async function applyPreset(
   runtime: LevelsRuntime,
   change: LevelChange,
@@ -90,12 +93,14 @@ async function applyPreset(
   runtime.notify();
 }
 
+/** Saves the applied. */
 function saveApplied(runtime: LevelsRuntime, saved: boolean): void {
   if (!saved) return;
   const refused = runtime.session.save();
   if (refused) throw new LevelError(refused);
 }
 
+/** Applies the outputs. */
 function applyOutputs(
   runtime: LevelsRuntime,
   trims: Record<number, number>,
@@ -129,6 +134,7 @@ interface TrimTarget {
   snapshotCount: number;
 }
 
+/** Applies the trims. */
 function applyTrims(runtime: LevelsRuntime, trims: Record<number, number>, target: TrimTarget): void {
   for (let snapshot = 1; snapshot <= target.snapshotCount; snapshot++) {
     const change = trims[snapshot];
@@ -142,6 +148,7 @@ function applyTrims(runtime: LevelsRuntime, trims: Record<number, number>, targe
   }
 }
 
+/** Restores the apply. */
 function restoreApply(runtime: LevelsRuntime, original: LevelPresetRef, startSnapshot: number, saved: boolean): void {
   try {
     const now = runtime.session.presetRef();
@@ -155,6 +162,7 @@ function restoreApply(runtime: LevelsRuntime, original: LevelPresetRef, startSna
   }
 }
 
+/** Runs the undo. */
 export async function runUndo(runtime: LevelsRuntime, record: LevelUndoRecord): Promise<void> {
   try {
     undoAllPresets(runtime, record);
@@ -174,6 +182,7 @@ export async function runUndo(runtime: LevelsRuntime, record: LevelUndoRecord): 
   }
 }
 
+/** Implements the `undoAllPresets` helper in the levels apply operation module. */
 function undoAllPresets(runtime: LevelsRuntime, record: LevelUndoRecord): void {
   for (const preset of record.presets) {
     if (runtime.state.cancelRequested) break;
@@ -181,6 +190,7 @@ function undoAllPresets(runtime: LevelsRuntime, record: LevelUndoRecord): void {
   }
 }
 
+/** Implements the `undoPreset` helper in the levels apply operation module. */
 function undoPreset(runtime: LevelsRuntime, record: LevelUndoRecord, preset: LevelUndoPreset): void {
   if (runtime.session.state.preset.setlist !== preset.preset.setlist) {
     throw new LevelError("A different setlist is loaded now; nothing more was changed.");
@@ -205,6 +215,7 @@ function undoPreset(runtime: LevelsRuntime, record: LevelUndoRecord, preset: Lev
   runtime.notify();
 }
 
+/** Restores the output. */
 function restoreOutput(
   runtime: LevelsRuntime,
   output: LevelUndoPreset["outputs"][number],

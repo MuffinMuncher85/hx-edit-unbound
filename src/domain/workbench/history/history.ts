@@ -12,6 +12,7 @@ export interface OwnSteps {
   steps: number | null;
 }
 
+/** Implements the `workbenchOwnSteps` helper in the history module. */
 export function workbenchOwnSteps(
   track: OwnStepsTrack | null | undefined,
   at: unknown,
@@ -32,6 +33,7 @@ export function workbenchOwnSteps(
   return { preset: preset ?? "", at: at as number, steps: Math.max(0, (track.steps as number) + move) };
 }
 
+/** Implements the `workbenchUndoRedo` helper in the history module. */
 export function workbenchUndoRedo(
   undo: unknown,
   redo: unknown,
@@ -51,6 +53,7 @@ export interface RedoTrack {
   redo?: boolean;
 }
 
+/** Implements the `workbenchRedo` helper in the history module. */
 export function workbenchRedo(
   track: RedoTrack | null | undefined,
   at: unknown,

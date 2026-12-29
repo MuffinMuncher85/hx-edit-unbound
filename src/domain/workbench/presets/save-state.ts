@@ -18,6 +18,7 @@ export interface SaveHold {
   offAt: number;
 }
 
+/** Implements the `workbenchUnsaved` helper in the save state module. */
 export function workbenchUnsaved(undoAt: unknown, preset: string, mark: SavedMark | null | undefined): boolean {
   if (!preset || typeof undoAt !== "number" || !mark || mark.key !== preset || typeof mark.at !== "number")
     return false;
@@ -26,6 +27,7 @@ export function workbenchUnsaved(undoAt: unknown, preset: string, mark: SavedMar
 
 export const WORKBENCH_LOAD_SETTLE_MS = 2500;
 
+/** Implements the `workbenchSettledMark` helper in the save state module. */
 export function workbenchSettledMark(
   mark: SavedMark | null,
   key: string,
@@ -48,6 +50,7 @@ export function workbenchSettledMark(
 
 export const WORKBENCH_PREVIEW_END_MS = 8000;
 
+/** Implements the `workbenchPreviewMark` helper in the save state module. */
 export function workbenchPreviewMark(
   mark: SavedMark | null,
   key: string,
@@ -69,11 +72,13 @@ export function workbenchPreviewMark(
   return { ...mark, at: undoAt as number };
 }
 
+/** Implements the `workbenchPreviewOn` helper in the save state module. */
 export function workbenchPreviewOn(
   state: { previewing?: boolean } | null | undefined,
   floor: { trial?: unknown } | null | undefined,
   tray: { trial?: unknown; tray?: unknown[] } | null | undefined,
 ): "library" | "tray" | "session" | "" {
+  /** Implements the `set` operation. */
   const set = (value: unknown): boolean => value !== null && value !== undefined;
   if (floor && set(floor.trial)) return "library";
   if (
@@ -95,6 +100,7 @@ export function workbenchPreviewOn(
 export const WORKBENCH_PREVIEW_END_WAIT_MS = 10000;
 export const WORKBENCH_PREVIEW_STEP_MS = 1500;
 
+/** Implements the `workbenchSaveHold` helper in the save state module. */
 export function workbenchSaveHold(
   held: SaveHold,
   now: number,

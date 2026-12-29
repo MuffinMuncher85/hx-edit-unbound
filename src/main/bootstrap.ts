@@ -17,40 +17,50 @@ const WINDOW_TITLE = "HX Edit Unbound — Workbench";
 const PROJECT_URL = "https://github.com/larry-lw-chan/HX-Unbound-Electron";
 const DOCS_URL = `${PROJECT_URL}#readme`;
 
+/** Implements the `fileDialog` helper in the bootstrap module. */
 function fileDialog(): DialogAdapter {
   return {
+    /** Shows the open dialog. */
     showOpenDialog(window, options) {
       return dialog.showOpenDialog(window as Electron.BrowserWindow, options as OpenDialogOptions);
     },
+    /** Shows the save dialog. */
     showSaveDialog(window, options) {
       return dialog.showSaveDialog(window as Electron.BrowserWindow, options as SaveDialogOptions);
     },
   };
 }
 
+/** Implements the `messageDialog` helper in the bootstrap module. */
 function messageDialog(): DialogLike {
   return {
+    /** Shows the message box. */
     showMessageBox(options) {
       return dialog.showMessageBox(options as MessageBoxOptions);
     },
+    /** Shows the open dialog. */
     showOpenDialog(options) {
       return dialog.showOpenDialog(options as OpenDialogOptions);
     },
   };
 }
 
+/** Implements the `imageAdapter` helper in the bootstrap module. */
 function imageAdapter(): NativeImageAdapter {
   return {
+    /** Creates the from path. */
     createFromPath(file: string): NativeImageLike {
       return nativeImage.createFromPath(file) as unknown as NativeImageLike;
     },
   };
 }
 
+/** Returns the message box options. */
 function messageBoxOptions(options: MessageDialogOptions): MessageBoxOptions {
   return options as MessageBoxOptions;
 }
 
+/** Creates the application. */
 export function createApplication(): Application {
   const userData = app.getPath("userData");
   const logFilePath = path.join(userData, "logs", "desktop.log");

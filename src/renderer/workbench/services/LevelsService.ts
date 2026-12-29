@@ -27,6 +27,7 @@ export class LevelsService {
   private shownLevels = "";
   private readonly levelSkipped = new Set<number>();
 
+  /** Initializes the LevelsService instance and its dependencies. */
   constructor(deps: LevelsServiceDeps) {
     this.deps = deps;
     this.workflow = new LevelsSessionService(deps, () => this.publish());
@@ -37,14 +38,17 @@ export class LevelsService {
     return this.workflow.floor;
   }
 
+  /** Returns the session value. */
   get session(): string {
     return this.workflow.session;
   }
 
+  /** Implements the `running` helper in the levels service module. */
   running(): string | null {
     return this.workflow.running();
   }
 
+  /** Implements the `confirmLeave` helper in the levels service module. */
   async confirmLeave(): Promise<boolean> {
     const running = this.running();
     if (!running) return true;
@@ -56,19 +60,23 @@ export class LevelsService {
     return ok === true;
   }
 
+  /** Implements the `sync` operation. */
   sync(): void {
     this.workflow.sync();
   }
 
+  /** Implements the `viewChanged` helper in the levels service module. */
   viewChanged(): void {
     this.shownLevels = "";
     this.publish();
   }
 
+  /** Implements the `receiveSession` helper in the levels service module. */
   receiveSession(kind: string, data: Record<string, unknown>): void {
     this.workflow.receive(kind, data);
   }
 
+  /** Applies the prefs. */
   applyPrefs(levels: unknown): void {
     if (!levels || typeof levels !== "object") return;
     const kept = levels as Partial<LevelPrefs>;
@@ -78,15 +86,18 @@ export class LevelsService {
     this.publish();
   }
 
+  /** Sets the pref. */
   setPref(key: string, value: unknown): void {
     this.savePrefs({ [key]: value });
   }
 
+  /** Sets the custom. */
   setCustom(text: string): void {
     const value = parseFloat(String(text).replace(",", ".").replace("−", "-"));
     this.savePrefs({ custom: Number.isFinite(value) && value <= 0 && value >= -60 ? value : null });
   }
 
+  /** Sets the range. */
   setRange(which: string, value: string): void {
     const n = parseInt(value, 10);
     if (which === "from") this.levelFrom = n;
@@ -95,12 +106,14 @@ export class LevelsService {
     this.publish();
   }
 
+  /** Sets the scope. */
   setScope(value: string): void {
     this.levelScope = value;
     this.shownLevels = "";
     this.publish();
   }
 
+  /** Implements the `scan` helper in the levels service module. */
   scan(): Promise<void> {
     return scanLevels({
       deps: this.deps,
@@ -112,23 +125,28 @@ export class LevelsService {
     });
   }
 
+  /** Implements the `cancel` operation. */
   cancel(): void {
     this.deps.ask("levels", { do: "levelCancel" });
   }
 
+  /** Implements the `apply` operation. */
   apply(): Promise<void> {
     return applyLevels(this.deps, this.workflow.leveling, this.levelPrefs, this.levelSkipped);
   }
 
+  /** Implements the `undoLast` helper in the levels service module. */
   undoLast(): Promise<void> {
     return undoLevels(this.deps, this.workflow.leveling?.undo);
   }
 
+  /** Implements the `recordCurrent` helper in the levels service module. */
   recordCurrent(): void {
     const guitar = (this.workflow.leveling?.guitars || []).find((g) => g.id === this.signal());
     void this.record(guitar ? guitar.name : "");
   }
 
+  /** Removes the guitar. */
   async removeGuitar(): Promise<void> {
     const guitar = (this.workflow.leveling?.guitars || []).find((g) => g.id === this.signal());
     if (!guitar) return;
@@ -144,16 +162,19 @@ export class LevelsService {
     }
   }
 
+  /** Sets the offset for. */
   setOffsetFor(key: string, value: number): void {
     const row = this.plan().find((entry) => entry.key === key);
     if (row) this.setOffset(row.key, value);
   }
 
+  /** Implements the `stepOffset` helper in the levels service module. */
   stepOffset(key: string, delta: number): void {
     const row = this.plan().find((entry) => entry.key === key);
     if (row) this.setOffset(row.key, (row.offset as number) + delta);
   }
 
+  /** Toggles the skip. */
   toggleSkip(preset: number): void {
     if (this.levelSkipped.has(preset)) this.levelSkipped.delete(preset);
     else this.levelSkipped.add(preset);
@@ -161,6 +182,7 @@ export class LevelsService {
     this.publish();
   }
 
+  /** Saves the prefs. */
   private savePrefs(change: Partial<LevelPrefs>): void {
     this.levelPrefs = { ...this.levelPrefs, ...change };
     this.deps.ask("prefs", { levels: this.levelPrefs });
@@ -168,22 +190,27 @@ export class LevelsService {
     this.publish();
   }
 
+  /** Implements the `plan` helper in the levels service module. */
   private plan(): LevelPlanRow[] {
     return levelPlan(this.workflow.leveling, levelChoice(this.levelPrefs, this.levelSkipped));
   }
 
+  /** Implements the `signal` helper in the levels service module. */
   private signal(): string {
     return levelSignal(this.workflow.leveling, this.levelPrefs);
   }
 
+  /** Implements the `presets` helper in the levels service module. */
   private presets(): number[] {
     return levelRangePresets(this.levelScope, this.levelFrom, this.levelTo, !!this.deps.view().full);
   }
 
+  /** Implements the `record` helper in the levels service module. */
   private record(name: string): Promise<void> {
     return recordLevelGuitar(this.deps, name, () => this.savePrefs({ signal: "" }));
   }
 
+  /** Sets the offset. */
   private setOffset(key: string, value: number): void {
     const clamped = Math.max(-12, Math.min(12, Math.round(value * 10) / 10));
     const offsets = { ...this.levelPrefs.offsets };
@@ -192,6 +219,7 @@ export class LevelsService {
     this.savePrefs({ offsets });
   }
 
+  /** Implements the `modelInput` helper in the levels service module. */
   private modelInput(full: boolean): LevelsModelInput {
     const leveling = this.workflow.leveling;
     const signal = this.signal();
@@ -210,6 +238,7 @@ export class LevelsService {
       signal,
       unit: levelUnit(this.levelPrefs),
       running: this.running(),
+      /** Implements the `estimate` helper in the levels service module. */
       estimate: (count) => levelEstimate(this.levelPrefs, count),
       stateSetlist: this.deps.server.state?.preset?.setlist,
       number3: this.deps.number3,
@@ -217,6 +246,7 @@ export class LevelsService {
     };
   }
 
+  /** Returns the shown key. */
   private shownKey(full: boolean, half: boolean): string {
     return JSON.stringify([
       full,
@@ -232,6 +262,7 @@ export class LevelsService {
     ]);
   }
 
+  /** Implements the `publish` operation. */
   publish(): void {
     const view = this.deps.view();
     const full = view.full === "level";

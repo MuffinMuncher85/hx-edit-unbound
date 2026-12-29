@@ -34,11 +34,13 @@ export interface TransferResult {
   error: string;
 }
 
+/** Creates the shared transfer. */
 export function createSharedTransfer(dataBytes: number): SharedTransfer {
   const buffer = new SharedArrayBuffer(CONTROL_BYTES + dataBytes + ERROR_RESERVE);
   return viewSharedTransfer(buffer);
 }
 
+/** Implements the `viewSharedTransfer` helper in the transfer buffer module. */
 export function viewSharedTransfer(buffer: SharedArrayBuffer): SharedTransfer {
   return {
     buffer,
@@ -47,6 +49,7 @@ export function viewSharedTransfer(buffer: SharedArrayBuffer): SharedTransfer {
   };
 }
 
+/** Implements the `completeSharedTransfer` helper in the transfer buffer module. */
 export function completeSharedTransfer(transfer: SharedTransfer, outcome: TransferOutcome): void {
   const bytes = outcome.ok
     ? (outcome.data ?? new Uint8Array(0))
@@ -60,6 +63,7 @@ export function completeSharedTransfer(transfer: SharedTransfer, outcome: Transf
   Atomics.notify(transfer.control, STATUS);
 }
 
+/** Implements the `awaitSharedTransfer` helper in the transfer buffer module. */
 export function awaitSharedTransfer(transfer: SharedTransfer, waitMs: number): TransferResult | null {
   const waited = Atomics.wait(transfer.control, STATUS, PENDING, Math.max(1, Math.trunc(waitMs)));
   if (waited === "timed-out" || Atomics.load(transfer.control, STATUS) !== DONE) return null;

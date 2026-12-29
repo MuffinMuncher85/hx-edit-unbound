@@ -2,6 +2,7 @@
 // specs/001-phase-6-completion/data-model.md; the live worker owns their persistence and mutation.
 
 export class LevelError extends Error {
+  /** Initializes the LevelError instance and its dependencies. */
   constructor(message: string) {
     super(message);
     this.name = "LevelError";

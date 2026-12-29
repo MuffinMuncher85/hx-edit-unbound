@@ -17,20 +17,24 @@ import { basename, join } from "node:path";
 import { isRecord, type UnknownRecord } from "../../domain/backend/catalog/catalogRecord";
 
 export class CatalogError extends Error {
+  /** Initializes the CatalogError instance and its dependencies. */
   constructor(message: string) {
     super(message);
     this.name = "CatalogError";
   }
 }
 
+/** Checks whether the value is a not found. */
 function isNotFound(error: unknown): boolean {
   return (error as NodeJS.ErrnoException | undefined)?.code === "ENOENT";
 }
 
+/** Describes the error. */
 function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** Implements the `unlinkQuiet` helper in the library catalog store module. */
 function unlinkQuiet(path: string): void {
   try {
     unlinkSync(path);
@@ -44,6 +48,7 @@ export class LibraryCatalogStore {
   readonly catalogPath: string;
   readonly backupPath: string;
 
+  /** Initializes the LibraryCatalogStore instance and its dependencies. */
   constructor(folder: string) {
     this.folder = folder;
     this.catalogPath = join(folder, "catalog.json");

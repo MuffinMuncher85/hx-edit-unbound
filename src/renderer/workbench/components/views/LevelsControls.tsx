@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { WorkbenchActions } from "../../WorkbenchFacade";
 import type { LevelsOption, LevelsRow, LevelsViewModel } from "../../view-models";
 
+/** Implements the `LevelsSeg` helper in the levels controls module. */
 export function LevelsSeg({
   options,
   value,
@@ -33,6 +34,7 @@ export function LevelsSeg({
   );
 }
 
+/** Implements the `LevelsOffsetStepper` helper in the levels controls module. */
 export function LevelsOffsetStepper({ row, act }: { row: LevelsRow; act: Partial<WorkbenchActions> }) {
   const [text, setText] = useState(row.offsetText);
   useEffect(() => setText(row.offsetText), [row.offsetText]);
@@ -66,6 +68,7 @@ export function LevelsOffsetStepper({ row, act }: { row: LevelsRow; act: Partial
   );
 }
 
+/** Implements the `LevelsProgress` helper in the levels controls module. */
 export function LevelsProgress({ progress }: { progress: LevelsViewModel["progress"] }) {
   return (
     <span className="lvprog">
@@ -79,6 +82,7 @@ export function LevelsProgress({ progress }: { progress: LevelsViewModel["progre
   );
 }
 
+/** Implements the `LevelsAxis` helper in the levels controls module. */
 export function LevelsAxis({ axis, half }: { axis: LevelsViewModel["axis"]; half: boolean }) {
   return (
     <div className="lax">
@@ -97,6 +101,7 @@ export function LevelsAxis({ axis, half }: { axis: LevelsViewModel["axis"]; half
   );
 }
 
+/** Implements the `LevelsRowTrack` helper in the levels controls module. */
 export function LevelsRowTrack({ row, axis }: { row: LevelsRow; axis: LevelsViewModel["axis"] }) {
   return (
     <div className="tr" title={row.trackTitle || undefined}>

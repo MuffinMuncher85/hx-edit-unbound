@@ -40,33 +40,40 @@ import {
 } from "./liveModels";
 import type { LiveModelContext } from "./liveTypes";
 
+/** Implements the `bodyOf` helper in the live blob read module. */
 function bodyOf(entry: unknown): WireMap {
   if (!(entry instanceof Map)) return new Map();
   return asMap(entry.get(K_BODY)) ?? new Map();
 }
 
+/** Implements the `entryAt` helper in the live blob read module. */
 function entryAt(entries: readonly unknown[], index: number): unknown {
   return entries[index];
 }
 
+/** Implements the `routeWord` helper in the live blob read module. */
 function routeWord(body: WireMap, key: number): number {
   const value = body.get(key);
   return typeof value === "number" && Number.isInteger(value) ? value : 0;
 }
 
+/** Implements the `routeInput` helper in the live blob read module. */
 export function routeInput(body: WireMap): number {
   return routeWord(body, INPUT_ROUTE);
 }
 
+/** Implements the `routeOutput` helper in the live blob read module. */
 export function routeOutput(body: WireMap): number {
   return routeWord(body, OUTPUT_ROUTE);
 }
 
+/** Implements the `placeOf` helper in the live blob read module. */
 export function placeOf(entry: WireMap): number {
   const value = entry.get(13);
   return typeof value === "number" && Number.isInteger(value) ? value : 0;
 }
 
+/** Implements the `blockAt` helper in the live blob read module. */
 function blockAt(body: WireMap, names: readonly string[]): Record<string, ParamValue> {
   const bundle = asMap(body.get(ENTRY_VALUES));
   const listed = bundle?.get(K_VALUES);
@@ -78,6 +85,7 @@ function blockAt(body: WireMap, names: readonly string[]): Record<string, ParamV
   return out;
 }
 
+/** Implements the `gridIndexOf` helper in the live blob read module. */
 export function gridIndexOf(block: SessionBlock): number | null {
   const ident = String(block.id ?? "");
   if (ident === "inputA") return 0;
@@ -92,6 +100,7 @@ export function gridIndexOf(block: SessionBlock): number | null {
   return entryIndex(lane, place);
 }
 
+/** Implements the `entryOf` helper in the live blob read module. */
 export function entryOf(sections: WireMap, block: SessionBlock): unknown {
   if (block.dsp !== 0 && block.dsp !== 1) return null;
   const ident = String(block.id ?? "");
@@ -108,10 +117,12 @@ export function entryOf(sections: WireMap, block: SessionBlock): unknown {
   return entries[entryIndex(lane, place)];
 }
 
+/** Implements the `laneBlocks` helper in the live blob read module. */
 function laneBlocks(ctx: LiveModelContext, dsp: number, entries: readonly unknown[]): SessionBlock[] {
   return [0, 1].flatMap((lane) => laneBlocksForLane(ctx, dsp, lane, entries));
 }
 
+/** Implements the `laneBlocksForLane` helper in the live blob read module. */
 function laneBlocksForLane(
   ctx: LiveModelContext,
   dsp: number,
@@ -126,6 +137,7 @@ function laneBlocksForLane(
   return blocks;
 }
 
+/** Implements the `laneBlock` helper in the live blob read module. */
 function laneBlock(
   ctx: LiveModelContext,
   dsp: number,
@@ -149,10 +161,12 @@ function laneBlock(
   return block;
 }
 
+/** Implements the `endpoint` helper in the live blob read module. */
 function endpoint(block: Partial<SessionBlock>): SessionBlock {
   return { ...block, enabled: true } as SessionBlock;
 }
 
+/** Implements the `deviceBlocks` helper in the live blob read module. */
 export function deviceBlocks(ctx: LiveModelContext, sections: WireMap): SessionBlock[] {
   const blocks: SessionBlock[] = [];
   for (const dsp of SECTION_DSP) {
@@ -226,10 +240,12 @@ export function deviceBlocks(ctx: LiveModelContext, sections: WireMap): SessionB
   return blocks;
 }
 
+/** Splits the enabled. */
 function splitEnabled(node: WireMap): boolean {
   return node.has(10) ? Boolean(node.get(10)) : true;
 }
 
+/** Implements the `topologyWord` helper in the live blob read module. */
 export function topologyWord(sections: WireMap, dsp: number): string {
   const entries = grid(sections, dsp);
   const split = Boolean(bodyOf(entries[10]).get(ROUTE_BRANCH));
@@ -244,6 +260,7 @@ interface SnapshotPlace {
   entry: unknown;
 }
 
+/** Implements the `snapshotPlaces` helper in the live blob read module. */
 function snapshotPlaces(sections: WireMap, blocks: readonly SessionBlock[]): Map<string, SnapshotPlace> {
   const places = new Map<string, SnapshotPlace>();
   for (const block of blocks) {
@@ -255,6 +272,7 @@ function snapshotPlaces(sections: WireMap, blocks: readonly SessionBlock[]): Map
   return places;
 }
 
+/** Implements the `deviceSnapshots` helper in the live blob read module. */
 export function deviceSnapshots(
   ctx: LiveModelContext,
   sections: WireMap,
@@ -271,6 +289,7 @@ export function deviceSnapshots(
   return out;
 }
 
+/** Implements the `snapshotAt` helper in the live blob read module. */
 function snapshotAt(
   ctx: LiveModelContext,
   sections: WireMap,
@@ -293,6 +312,7 @@ function snapshotAt(
   return snapshot;
 }
 
+/** Applies the snapshot record. */
 function applySnapshotRecord(
   ctx: LiveModelContext,
   sections: WireMap,

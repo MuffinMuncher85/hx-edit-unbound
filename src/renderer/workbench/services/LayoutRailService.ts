@@ -18,12 +18,15 @@ export interface LayoutRailDeps {
 export class LayoutRailService {
   private shownRail = "";
 
+  /** Initializes the LayoutRailService instance and its dependencies. */
   constructor(private readonly deps: LayoutRailDeps) {}
 
+  /** Implements the `invalidateRail` helper in the layout rail service module. */
   invalidateRail(): void {
     this.shownRail = "";
   }
 
+  /** Implements the `drawRail` helper in the layout rail service module. */
   drawRail(): void {
     const view = this.deps.getView();
     const layout = this.deps.getLayout();

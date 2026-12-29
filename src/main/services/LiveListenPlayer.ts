@@ -63,12 +63,14 @@ const WINDOWS_OUTPUT_SCRIPT = [
   "[HxOut]::Get()",
 ].join("\n");
 
+/** Checks whether the value is a floor output. */
 export function isFloorOutput(name: string | null): boolean {
   if (!name) return false;
   const lower = name.toLowerCase();
   return FLOOR_WORDS.some((word) => lower.includes(word));
 }
 
+/** Implements the `windowsDefaultOutput` helper in the live listen player module. */
 function windowsDefaultOutput(): string | null {
   try {
     const result = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", WINDOWS_OUTPUT_SCRIPT], {
@@ -83,6 +85,7 @@ function windowsDefaultOutput(): string | null {
   }
 }
 
+/** Checks whether the value is a file. */
 function isFile(path: string): boolean {
   try {
     return statSync(path).isFile();
@@ -91,6 +94,7 @@ function isFile(path: string): boolean {
   }
 }
 
+/** Finds the on path. */
 function findOnPath(name: string): string | null {
   const folders = (process.env.PATH ?? "").split(delimiter);
   for (const folder of folders) {
@@ -101,6 +105,7 @@ function findOnPath(name: string): string | null {
   return null;
 }
 
+/** Implements the `linuxCommand` helper in the live listen player module. */
 function linuxCommand(path: string): PlaybackCommand | null {
   const choices: { name: string; args: string[] }[] = [
     { name: "aplay", args: ["-q"] },
@@ -114,6 +119,7 @@ function linuxCommand(path: string): PlaybackCommand | null {
   return null;
 }
 
+/** Implements the `playbackCommand` helper in the live listen player module. */
 export function playbackCommand(platform: NodeJS.Platform, path: string): PlaybackCommand | null {
   if (platform === "win32") {
     return {
@@ -134,12 +140,14 @@ export class DefaultListenPlayer implements ListenPlayer {
   private child: ChildProcess | null = null;
   private stopped = false;
 
+  /** Initializes the DefaultListenPlayer instance and its dependencies. */
   constructor(options: DefaultListenPlayerOptions = {}) {
     this.platform = options.platform ?? process.platform;
     this.outputName = options.outputName ?? (() => (this.platform === "win32" ? windowsDefaultOutput() : null));
     this.spawnProcess = options.spawnProcess ?? ((command, args, settings) => spawn(command, args, settings));
   }
 
+  /** Implements the `play` helper in the live listen player module. */
   play(path: string): Promise<void> {
     this.stop();
     const name = this.outputName();
@@ -156,6 +164,7 @@ export class DefaultListenPlayer implements ListenPlayer {
     return this.spawnPlayback(command);
   }
 
+  /** Implements the `stop` operation. */
   stop(): void {
     this.stopped = true;
     const child = this.child;
@@ -163,6 +172,7 @@ export class DefaultListenPlayer implements ListenPlayer {
     if (child && child.exitCode === null) child.kill();
   }
 
+  /** Implements the `spawnPlayback` helper in the live listen player module. */
   private spawnPlayback(command: PlaybackCommand): Promise<void> {
     this.stopped = false;
     return new Promise((resolvePlay, rejectPlay) => {
@@ -173,6 +183,7 @@ export class DefaultListenPlayer implements ListenPlayer {
       });
       this.child = child;
       let finished = false;
+      /** Implements the `finish` helper in the live listen player module. */
       const finish = (error?: Error): void => {
         if (finished) return;
         finished = true;

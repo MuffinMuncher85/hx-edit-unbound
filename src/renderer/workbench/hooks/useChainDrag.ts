@@ -1,3 +1,5 @@
+// React hook that manages pointer drag sessions for Workbench chain blocks and split/join nodes.
+
 import { useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { workbenchNearestSlot } from "../../../domain/workbench/index";
@@ -62,6 +64,7 @@ interface DragSession {
   up: (event: PointerEvent) => void;
 }
 
+/** Implements the `targetOf` helper in the use chain drag module. */
 function targetOf(slot: HTMLElement | null): ChainDragTarget | null {
   if (!slot || slot.dataset.place === undefined) return null;
   return { dsp: Number(slot.dataset.dsp), lane: Number(slot.dataset.lane), place: Number(slot.dataset.place) };
@@ -101,11 +104,13 @@ export interface BlockDragSource {
   tint: number[];
 }
 
+/** Implements the `movedEnough` helper in the use chain drag module. */
 function movedEnough(kind: "block" | "node", e: PointerEvent, startX: number, startY: number): boolean {
   if (kind === "block") return Math.hypot(e.clientX - startX, e.clientY - startY) >= 7;
   return Math.abs(e.clientX - startX) >= 5;
 }
 
+/** Implements the `dropNodeOnGrid` helper in the use chain drag module. */
 function dropNodeOnGrid(e: PointerEvent, payload: DragPayload, onMoveNode: ChainDragOptions["onMoveNode"]): void {
   const { dsp, id, grid, gaps } = payload;
   if (!grid || !gaps || !gaps.length || dsp === undefined || !id || !onMoveNode) return;
@@ -128,6 +133,7 @@ export function useChainDrag({ onMove, onMoveNode }: ChainDragOptions) {
   const latest = useRef<ChainDragOptions>({});
   latest.current = { onMove, onMoveNode };
 
+  /** Implements the `cleanup` helper in the use chain drag module. */
   const cleanup = (): void => {
     const s = session.current;
     if (!s) return;
@@ -138,6 +144,7 @@ export function useChainDrag({ onMove, onMoveNode }: ChainDragOptions) {
   };
   useEffect(() => cleanup, []);
 
+  /** Implements the `start` operation. */
   const start = (
     event: { button: number; clientX: number; clientY: number },
     kind: "block" | "node",
@@ -155,9 +162,12 @@ export function useChainDrag({ onMove, onMoveNode }: ChainDragOptions) {
       target: null,
       grabX: 0,
       grabY: 0,
+      /** Implements the `move` operation. */
       move: () => {},
+      /** Implements the `up` helper in the use chain drag module. */
       up: () => {},
     };
+    /** Implements the `move` operation. */
     const move = (e: PointerEvent): void => {
       if (!s.active) {
         if (!movedEnough(kind, e, startX, startY)) return;
@@ -191,6 +201,7 @@ export function useChainDrag({ onMove, onMoveNode }: ChainDragOptions) {
         setDrag({ kind: "node", which: s.payload.which || "", dsp: s.payload.dsp ?? 0 });
       }
     };
+    /** Implements the `up` helper in the use chain drag module. */
     const up = (e: PointerEvent): void => {
       removeEventListener("pointermove", move);
       removeEventListener("pointerup", up);
@@ -216,6 +227,7 @@ export function useChainDrag({ onMove, onMoveNode }: ChainDragOptions) {
     addEventListener("pointercancel", up);
   };
 
+  /** Implements the `beginBlock` helper in the use chain drag module. */
   const beginBlock = (event: ReactPointerEvent<HTMLElement>, source: BlockDragSource): void => {
     start(event, "block", {
       block: source.block,
@@ -224,6 +236,7 @@ export function useChainDrag({ onMove, onMoveNode }: ChainDragOptions) {
       tile: event.currentTarget,
     });
   };
+  /** Implements the `beginNode` helper in the use chain drag module. */
   const beginNode = (
     event: ReactPointerEvent<HTMLElement>,
     p: { dsp: number; split?: { gaps?: unknown } | null; join?: { gaps?: unknown } | null },

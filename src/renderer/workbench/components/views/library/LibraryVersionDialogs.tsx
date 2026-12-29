@@ -5,6 +5,7 @@ import type { LibraryCaptureRow, LibraryFloorStatus } from "./libraryTypes";
 import { DOWNLOAD, loadOr, unitShare } from "./libraryModel";
 import Dialog from "./LibraryDialogShell";
 
+/** Implements the `Replace128Dialog` helper in the library version dialogs module. */
 export function Replace128Dialog({ name, onClose, onGo }: { name: string; onClose: () => void; onGo: () => void }) {
   return (
     <Dialog onClose={onClose} className="ask3">
@@ -37,6 +38,7 @@ interface LighterLoads {
   lite14Load: number;
 }
 
+/** Implements the `lighterLoads` helper in the library version dialogs module. */
 function lighterLoads(fs: LibraryFloorStatus): LighterLoads {
   return {
     namLoad: loadOr(fs.nam_load, 36),
@@ -46,8 +48,10 @@ function lighterLoads(fs: LibraryFloorStatus): LighterLoads {
   };
 }
 
+/** Implements the `share1` helper in the library version dialogs module. */
 const share1 = (units: number): string => unitShare(units) + "% of a DSP";
 
+/** Implements the `pedalOptionWords` helper in the library version dialogs module. */
 function pedalOptionWords(row: LibraryCaptureRow, fs: LibraryFloorStatus, loads: LighterLoads): string {
   const full = unitShare(loads.namLoad) + "%";
   return (
@@ -63,6 +67,7 @@ function pedalOptionWords(row: LibraryCaptureRow, fs: LibraryFloorStatus, loads:
   );
 }
 
+/** Implements the `light16OptionWords` helper in the library version dialogs module. */
 function light16OptionWords(fs: LibraryFloorStatus, loads: LighterLoads): string {
   const full = unitShare(loads.namLoad) + "%";
   return (
@@ -77,6 +82,7 @@ function light16OptionWords(fs: LibraryFloorStatus, loads: LighterLoads): string
   );
 }
 
+/** Implements the `light14OptionWords` helper in the library version dialogs module. */
 function light14OptionWords(fs: LibraryFloorStatus, loads: LighterLoads): string {
   const full = unitShare(loads.namLoad) + "%";
   return (
@@ -98,6 +104,7 @@ const LIGHTER_OPTION_STYLE: CSSProperties = {
   whiteSpace: "normal",
 };
 
+/** Implements the `LighterOption` helper in the library version dialogs module. */
 function LighterOption({
   optionKey,
   title,
@@ -125,6 +132,7 @@ function LighterOption({
   );
 }
 
+/** Returns the lighter options. */
 function LighterOptions({
   row,
   fs,
@@ -161,6 +169,7 @@ function LighterOptions({
   );
 }
 
+/** Implements the `LighterFooter` helper in the library version dialogs module. */
 function LighterFooter({
   fs,
   onClose,
@@ -189,6 +198,7 @@ function LighterFooter({
   );
 }
 
+/** Implements the `LighterDialog` helper in the library version dialogs module. */
 export function LighterDialog({
   row,
   fs,
@@ -211,6 +221,7 @@ export function LighterDialog({
   );
 }
 
+/** Implements the `ToolsDialog` helper in the library version dialogs module. */
 export function ToolsDialog({ what, onGo, onDismiss }: { what?: string; onGo: () => void; onDismiss: () => void }) {
   return (
     <Dialog onClose={onDismiss}>

@@ -76,23 +76,31 @@ export function createParamTools({
   slotLabel,
   held = new Map(),
 }: ParamToolsOptions): ParamTools {
+  /** Implements the `catalog` helper in the use param drag module. */
   const catalog = (): FormatCatalog => getCatalog() || {};
+  /** Implements the `state` helper in the use param drag module. */
   const state = (): ParamState => getState() || {};
+  /** Implements the `valueOf` operation. */
   const valueOf = (key: string): unknown => {
     const mine = held.get(key);
     if (mine && (mine.until === 0 || Date.now() < mine.until)) return mine.value;
     return (state().values || {})[key];
   };
+  /** Sets the value. */
   const setValue = (block: BlockRefLike, key: string, value: unknown, phase = "single"): void => {
     held.set(key, { value, until: phase === "begin" || phase === "move" ? 0 : Date.now() + 600 });
     ask("set", { dsp: block.dsp, id: block.id, key, value, phase });
   };
+  /** Implements the `synced` helper in the use param drag module. */
   const synced = (p: ParamShape): boolean => !!(p.sync && valueOf(p.sync.switch) === true);
+  /** Implements the `notes` helper in the use param drag module. */
   const notes = (): string[] => {
     const list = catalog().controls?.sync_note?.format;
     return Array.isArray(list) ? (list as string[]) : [];
   };
+  /** Returns the shown value. */
   const shownValue = (p: ParamShape, value: unknown): string => shown(catalog(), p, value, slotLabel);
+  /** Implements the `text` helper in the use param drag module. */
   const text = (p: ParamShape): string => {
     if (synced(p) && p.sync) {
       const note = valueOf(p.sync.note);
@@ -100,24 +108,29 @@ export function createParamTools({
     }
     return shownValue(p, valueOf(p.id));
   };
+  /** Implements the `turning` helper in the use param drag module. */
   const turning = (p: ParamShape): Turning => {
     if (p.sync && synced(p))
       return { key: p.sync.note, min: p.sync.min, max: p.sync.min + notes().length - 1, whole: true };
     return { key: p.id, min: p.min ?? 0, max: p.max ?? 0, whole: p.kind === "steps" || p.whole === true };
   };
+  /** Implements the `position` helper in the use param drag module. */
   const position = (p: ParamShape): number => {
     const t = turning(p);
     const v = valueOf(t.key);
     if (typeof v !== "number") return 0;
     return t.whole ? clamp((v - t.min) / Math.max(1, t.max - t.min)) : turn(p, v);
   };
+  /** Implements the `ownValueAt` helper in the use param drag module. */
   const ownValueAt = (p: ParamShape, x: number): number => ownValueAtPure(p, x);
+  /** Implements the `valueAt` helper in the use param drag module. */
   const valueAt = (p: ParamShape, x: number): number => {
     if (!synced(p)) return ownValueAt(p, x);
     const t = turning(p);
     return t.min + Math.round(clamp(x) * (t.max - t.min));
   };
 
+  /** Implements the `wireControl` helper in the use param drag module. */
   const wireControl = (el: HTMLElement, p: ParamShape, block: BlockRefLike, redraw: () => void): void => {
     // A control changes the block as HX Edit's sliders do: the '.lever' (a switch) flips with a
     // click, the '.dial' turns with a vertical drag, the wheel or the arrow keys, and goes back
@@ -127,6 +140,7 @@ export function createParamTools({
     const dial = el.querySelector<HTMLElement>(".dial, .track");
     const sync = el.querySelector<HTMLElement>(".sync");
     const across = !!dial && dial.classList.contains("track");
+    /** Implements the `along` helper in the use param drag module. */
     const along = (e: PointerEvent): number => {
       if (!dial) return 0;
       const r = dial.getBoundingClientRect();
@@ -151,6 +165,7 @@ export function createParamTools({
     let last: unknown = null;
     let waiting = false;
     let nudging: ReturnType<typeof setTimeout> | null = null;
+    /** Implements the `push` helper in the use param drag module. */
     const push = (value: unknown, phase: string): void => {
       last = value;
       setValue(block, turning(p).key, value, phase);
@@ -187,6 +202,7 @@ export function createParamTools({
         if (from) setValue(block, turning(p).key, last, "move");
       });
     };
+    /** Implements the `release` helper in the use param drag module. */
     const release = (): void => {
       if (!from) return;
       const moved = from.moved;
@@ -232,8 +248,10 @@ export function createParamTools({
     setValue,
     synced,
     notes,
+    /** Implements the `positions` helper in the use param drag module. */
     positions: (p: ParamShape) => positions(catalog(), p),
     shown: shownValue,
+    /** Implements the `turn` helper in the use param drag module. */
     turn: (p: ParamShape, value: unknown) => turn(p, value),
     text,
     turning,
@@ -286,9 +304,13 @@ export function useParamDrag({
   const toolsRef = useRef<ParamTools | null>(null);
   if (!toolsRef.current) {
     toolsRef.current = createParamTools({
+      /** Returns the catalog. */
       getCatalog: () => latest.current.catalog,
+      /** Returns the state. */
       getState: () => latest.current.state,
+      /** Implements the `ask` helper in the use param drag module. */
       ask: (name, value) => latest.current.ask(name, value),
+      /** Implements the `slotLabel` helper in the use param drag module. */
       slotLabel: (value) => latest.current.slotLabel?.(value) ?? "",
       held: held.current,
     });
@@ -312,6 +334,7 @@ export function useParamDrag({
   }, [param && param.id, blockKey, param && param.sync && param.sync.switch, tools]);
   return {
     ref: elRef,
+    /** Implements the `valueOf` operation. */
     valueOf: (key) => tools.valueOf(key),
     value: valueOfValue !== undefined ? valueOfValue : param ? tools.valueOf(param.id) : undefined,
     text: param ? tools.text(param) : "",

@@ -7,32 +7,39 @@ import { SPLIT_MODELS, JOIN_MODEL } from "./blockActions";
 import { defaultValues } from "./demoState";
 import type { DemoContext, SessionBlock } from "./types";
 
+/** Checks whether the value is a DSP index. */
 function isDsp(value: unknown): value is number {
   return value === 0 || value === 1;
 }
 
+/** Checks whether the value is a lane. */
 function isLane(value: unknown): value is number {
   return value === 0 || value === 1;
 }
 
+/** Checks whether the value is a place. */
 function isPlace(value: unknown): value is number {
   return isWholeNumber(value) && value >= 0 && value <= 7;
 }
 
+/** Checks whether the value is a gap. */
 function isGap(value: unknown): value is number {
   return isWholeNumber(value) && value >= 0 && value <= 8;
 }
 
+/** Checks whether the value is a chain block. */
 function isChainBlock(block: SessionBlock): boolean {
   return String(block.id).startsWith("block");
 }
 
+/** Adds the snapshot record. */
 function addSnapshotRecord(ctx: DemoContext, block: SessionBlock): void {
   for (const records of ctx.snapshotValues) {
     records[ctx.identity(block)] = { enabled: true, values: defaultValues(ctx.catalog.models?.[block.model]) };
   }
 }
 
+/** Implements the `freeBlockId` helper in the chain actions module. */
 function freeBlockId(ctx: DemoContext, dsp: number): string {
   const used = new Set(ctx.state.blocks.filter((block) => block.dsp === dsp).map((block) => block.id));
   for (let index = 0; index < 16; index += 1) {
@@ -41,6 +48,7 @@ function freeBlockId(ctx: DemoContext, dsp: number): string {
   return "block15";
 }
 
+/** Adds the split join. */
 function addSplitJoin(ctx: DemoContext, value: Record<string, unknown>, symbol: string): ServerMessage[] {
   const dsp = value.dsp;
   if (!isDsp(dsp)) return ctx.notice("Invalid DSP for this node.");
@@ -67,6 +75,7 @@ function addSplitJoin(ctx: DemoContext, value: Record<string, unknown>, symbol: 
   return ctx.messages();
 }
 
+/** Adds the default split. */
 function addDefaultSplit(ctx: DemoContext, dsp: number): void {
   const symbol = "HD2_AppDSPFlowSplitY";
   if (!(symbol in (ctx.catalog.models ?? {}))) return;
@@ -83,6 +92,7 @@ function addDefaultSplit(ctx: DemoContext, dsp: number): void {
   addSnapshotRecord(ctx, node);
 }
 
+/** Resolves the add symbol. */
 function resolveAddSymbol(
   ctx: DemoContext,
   value: Record<string, unknown>,
@@ -103,6 +113,7 @@ function resolveAddSymbol(
   return symbol;
 }
 
+/** Adds the chain block. */
 function addChainBlock(ctx: DemoContext, value: Record<string, unknown>, symbol: string): ServerMessage[] {
   const dsp = value.dsp;
   const lane = value.lane;
@@ -144,6 +155,7 @@ function addChainBlock(ctx: DemoContext, value: Record<string, unknown>, symbol:
   return ctx.messages();
 }
 
+/** Adds the action. */
 export function addAction(ctx: DemoContext, value: unknown): ServerMessage[] {
   if (!isRecord(value)) return ctx.notice("Invalid block position.");
   const symbol = value.symbol;
@@ -159,6 +171,7 @@ export function addAction(ctx: DemoContext, value: unknown): ServerMessage[] {
   return addChainBlock(ctx, value, resolved);
 }
 
+/** Removes the action. */
 export function removeAction(ctx: DemoContext, value: unknown): ServerMessage[] {
   const block = ctx.findBlock(value, true);
   if (!block) return ctx.notice("Only chain blocks can be removed.");
@@ -178,6 +191,7 @@ export function removeAction(ctx: DemoContext, value: unknown): ServerMessage[] 
   return ctx.messages();
 }
 
+/** Removes the orphans. */
 function removeOrphans(ctx: DemoContext, dsp: number): void {
   const orphans = ctx.state.blocks.filter((item) => item.dsp === dsp && (item.id === "split" || item.id === "join"));
   for (const orphan of orphans) {
@@ -186,6 +200,7 @@ function removeOrphans(ctx: DemoContext, dsp: number): void {
   }
 }
 
+/** Moves the action. */
 export function moveAction(ctx: DemoContext, value: unknown): ServerMessage[] {
   const block = ctx.findBlock(value, true);
   if (!block || !isRecord(value)) return ctx.notice("The block to move was not found.");
@@ -218,6 +233,7 @@ export function moveAction(ctx: DemoContext, value: unknown): ServerMessage[] {
   return ctx.messages();
 }
 
+/** Moves the block state. */
 function moveBlockState(ctx: DemoContext, block: SessionBlock, dsp: number, lane: number, place: number): void {
   const oldIdentity = ctx.identity(block);
   block.dsp = dsp;
@@ -236,6 +252,7 @@ function moveBlockState(ctx: DemoContext, block: SessionBlock, dsp: number, lane
   }
 }
 
+/** Implements the `endpointAction` helper in the chain actions module. */
 export function endpointAction(ctx: DemoContext, value: unknown): ServerMessage[] {
   const block = ctx.findBlock(value, false);
   if (!block || !isRecord(value) || !["inputA", "inputB", "outputA", "outputB"].includes(block.id)) {
@@ -253,6 +270,7 @@ export function endpointAction(ctx: DemoContext, value: unknown): ServerMessage[
   return ctx.messages();
 }
 
+/** Implements the `routeAction` helper in the chain actions module. */
 export function routeAction(ctx: DemoContext, value: unknown): ServerMessage[] {
   if (!isRecord(value)) return ctx.notice("Invalid demo route.");
   const dsp = value.dsp;
@@ -290,6 +308,7 @@ export function routeAction(ctx: DemoContext, value: unknown): ServerMessage[] {
   return ctx.messages();
 }
 
+/** Splits the type action. */
 export function splitTypeAction(ctx: DemoContext, value: unknown): ServerMessage[] {
   if (!isRecord(value)) return ctx.notice("Invalid splitType parameter.");
   const dsp = value.dsp;
@@ -309,6 +328,7 @@ export function splitTypeAction(ctx: DemoContext, value: unknown): ServerMessage
   return ctx.messages();
 }
 
+/** Moves the split action. */
 export function moveSplitAction(ctx: DemoContext, value: unknown): ServerMessage[] {
   if (!isRecord(value)) return ctx.notice("Invalid moveSplit parameter.");
   const dsp = value.dsp;

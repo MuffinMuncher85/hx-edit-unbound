@@ -59,10 +59,12 @@ export function emptyToneStatus(): ToneStatus {
   };
 }
 
+/** Checks whether the value is a abort error. */
 function isAbortError(error: unknown): boolean {
   return error instanceof Error && error.name === "AbortError";
 }
 
+/** Waits the for task. */
 async function waitForTask(task: Promise<void> | null, timeoutMs?: number): Promise<void> {
   if (!task) return;
   if (timeoutMs === undefined) {
@@ -82,11 +84,13 @@ async function waitForTask(task: Promise<void> | null, timeoutMs?: number): Prom
   }
 }
 
+/** Reads the client selection. */
 function readClientSelection(value: unknown): { toneId: number; token: string } {
   if (!isRecord(value)) throw new ToneError("TONE3000 did not return a selected tone.");
   return readSelectionResult([value["toneId"], value["token"]]);
 }
 
+/** Looks up the parts. */
 function lookupParts(found: unknown): { tone: UnknownRecord; models: unknown[] } {
   if (!isRecord(found)) throw new ToneError("TONE3000 returned an invalid tone.");
   return {
@@ -95,6 +99,7 @@ function lookupParts(found: unknown): { tone: UnknownRecord; models: unknown[] }
   };
 }
 
+/** Selects the lookup model. */
 function selectLookupModel(found: unknown, toneId: number): SelectedModel {
   const { tone, models } = lookupParts(found);
   return selectA2Model(tone, models, toneId);
@@ -116,6 +121,7 @@ export class ToneSession {
   private task: Promise<void> | null = null;
   private closed = false;
 
+  /** Initializes the ToneSession instance and its dependencies. */
   constructor(options: ToneSessionOptions) {
     this.client = options.client;
     this.library = options.library;
@@ -174,6 +180,7 @@ export class ToneSession {
     await waitForTask(this.task, timeoutMs);
   }
 
+  /** Implements the `dispose` helper in the session module. */
   async dispose(): Promise<void> {
     await this.close();
   }
@@ -184,6 +191,7 @@ export class ToneSession {
     return this.status;
   }
 
+  /** Requires the key. */
   private requireKey(): string {
     const raw = this.readKey();
     const value = typeof raw === "string" ? raw.trim() : "";
@@ -193,10 +201,12 @@ export class ToneSession {
     return value;
   }
 
+  /** Implements the `set` operation. */
   private set(fields: Partial<ToneStatus>): void {
     this.current = { ...this.current, ...fields };
   }
 
+  /** Implements the `finish` helper in the session module. */
   private finish(options: { text?: string; error?: string; identity?: string; cancelled?: boolean }): void {
     const next = {
       ...this.current,
@@ -210,10 +220,12 @@ export class ToneSession {
     this.current = next;
   }
 
+  /** Implements the `finishCancelled` helper in the session module. */
   private finishCancelled(): void {
     this.finish({ cancelled: true, text: "Cancelled." });
   }
 
+  /** Implements the `finishWithoutSelection` helper in the session module. */
   private finishWithoutSelection(signal: AbortSignal): void {
     if (signal.aborted) {
       this.finishCancelled();
@@ -222,16 +234,19 @@ export class ToneSession {
     this.finish({ text: "No tone was selected." });
   }
 
+  /** Returns the profile name. */
   private profileName(selected: SelectedModel): string {
     const tag = modeTag(this.mode);
     return tag ? prepareModelName(selected.model, tag, selected.number) : selected.name;
   }
 
+  /** Returns the download model. */
   private async downloadModel(model: UnknownRecord, url: string, token: string): Promise<unknown> {
     if (this.prepare) return await this.prepare(model, token);
     return await this.client.download(url, token);
   }
 
+  /** Implements the `execute` operation. */
   private async execute(clientId: string, signal: AbortSignal): Promise<void> {
     const state: RunState = { identity: "", rollback: null };
     try {
@@ -242,6 +257,7 @@ export class ToneSession {
     }
   }
 
+  /** Runs the selection. */
   private async runSelection(clientId: string, signal: AbortSignal, state: RunState): Promise<void> {
     if (signal.aborted) {
       this.finishCancelled();
@@ -279,6 +295,7 @@ export class ToneSession {
     this.finish({ text: `Added ${name} to the NAM library.`, identity: state.identity });
   }
 
+  /** Selects the tone. */
   private async selectTone(clientId: string, signal: AbortSignal): Promise<ToneSelection | null> {
     try {
       return await this.client.select(clientId, signal, this.openBrowser);
@@ -288,6 +305,7 @@ export class ToneSession {
     }
   }
 
+  /** Implements the `storeCapture` helper in the session module. */
   private async storeCapture(nam: Uint8Array, name: string, selected: SelectedModel, state: RunState): Promise<void> {
     this.set({ text: `Adding ${name} to the NAM library...` });
     const added = await this.library.addData(nam, `${name}.nam`, {
@@ -300,6 +318,7 @@ export class ToneSession {
     this.set({ text: `Converting ${name} for the Floor...`, identity: state.identity });
   }
 
+  /** Implements the `prepareCapture` helper in the session module. */
   private async prepareCapture(nam: Uint8Array, fileName: string, name: string): Promise<ToneTrainedCapture> {
     if (!modeTag(this.mode)) return { data: nam, fileName };
     if (!this.train) throw new ToneError("This conversion mode needs a trainer.");
@@ -309,11 +328,13 @@ export class ToneSession {
     return trained;
   }
 
+  /** Converts the capture. */
   private async convertCapture(capture: ToneTrainedCapture): Promise<Uint8Array> {
     if (!/\.nam$/i.test(capture.fileName)) return capture.data;
     return await this.converter.convert(capture.data, capture.fileName);
   }
 
+  /** Converts the and register. */
   private async convertAndRegister(nam: Uint8Array, name: string, state: RunState): Promise<void> {
     const prepared = await this.prepareCapture(nam, `${name}.nam`, name);
     const wav = await this.convertCapture(prepared);
@@ -321,6 +342,7 @@ export class ToneSession {
     state.rollback = null;
   }
 
+  /** Implements the `rememberLink` helper in the session module. */
   private async rememberLink(modelId: number, source: string): Promise<void> {
     if (!this.links) return;
     try {
@@ -330,6 +352,7 @@ export class ToneSession {
     }
   }
 
+  /** Implements the `rollback` helper in the session module. */
   private async rollback(state: RunState): Promise<void> {
     if (state.rollback === null) return;
     try {

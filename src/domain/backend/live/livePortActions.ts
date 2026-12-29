@@ -7,6 +7,7 @@ import type { TonePort } from "../session/types";
 import { putCaptureAction } from "./liveBlockActions";
 import type { LiveHost, LivePresetState } from "./liveTypes";
 
+/** Attaches the slot state. */
 export function attachSlotState(host: LiveHost, state: LivePresetState): void {
   try {
     const fields = host.ports.library?.stateFields?.();
@@ -17,6 +18,7 @@ export function attachSlotState(host: LiveHost, state: LivePresetState): void {
   }
 }
 
+/** Implements the `portAction` helper in the live port actions module. */
 export function portAction(
   host: LiveHost,
   name: string,
@@ -45,6 +47,7 @@ export function portAction(
   return undefined;
 }
 
+/** Implements the `libraryAction` helper in the live port actions module. */
 function libraryAction(
   host: LiveHost,
   name: string,
@@ -59,6 +62,7 @@ function libraryAction(
   );
 }
 
+/** Implements the `toneRequest` helper in the live port actions module. */
 function toneRequest(host: LiveHost, value: unknown): ServerMessage[] | Promise<ServerMessage[]> {
   const tone: TonePort | undefined = host.ports.tone ?? host.tonePort;
   if (!tone) return host.notice("TONE3000 is not available in this live session yet.");
@@ -68,6 +72,7 @@ function toneRequest(host: LiveHost, value: unknown): ServerMessage[] | Promise<
   return [toneMessage(tone.status)];
 }
 
+/** Implements the `captureRequest` helper in the live port actions module. */
 function captureRequest(host: LiveHost, name: "capture" | "ir", value: unknown): ServerMessage[] {
   const block = host.findBlock(value);
   if (!block) return host.notice("The block is not in the unit’s preset.");

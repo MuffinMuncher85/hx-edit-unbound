@@ -6,6 +6,7 @@ import { LayoutRailService } from "./LayoutRailService";
 import { LayoutStageService } from "./LayoutStageService";
 import type { DrawerKind, LayoutViewDeps } from "./LayoutViewTypes";
 
+/** Creates the layout stage. */
 export function createLayoutStage(deps: LayoutViewDeps, getLayout: () => string): LayoutStageService {
   return new LayoutStageService({
     server: deps.server,
@@ -18,6 +19,7 @@ export function createLayoutStage(deps: LayoutViewDeps, getLayout: () => string)
   });
 }
 
+/** Creates the layout drawer. */
 export function createLayoutDrawer(
   deps: LayoutViewDeps,
   drawers: Record<string, DrawerKind>,
@@ -36,6 +38,7 @@ export function createLayoutDrawer(
   });
 }
 
+/** Creates the layout rail. */
 export function createLayoutRail(
   deps: LayoutViewDeps,
   drawers: Record<string, DrawerKind>,

@@ -60,20 +60,24 @@ interface NodeUsbApi {
 const WRITE_TIMEOUT_MS = 5000;
 const BULK_TRANSFER_TYPE = 2;
 
+/** Checks whether the value is a record. */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** Implements the `asNodeUsbApi` helper in the USB node link module. */
 function asNodeUsbApi(value: unknown): NodeUsbApi | null {
   if (!isRecord(value) || typeof value.getDeviceList !== "function") return null;
   return value as unknown as NodeUsbApi;
 }
 
+/** Implements the `unwrapModule` helper in the USB node link module. */
 function unwrapModule(loaded: unknown): unknown {
   if (!isRecord(loaded)) return loaded;
   return "getDeviceList" in loaded ? loaded : loaded.default;
 }
 
+/** Loads the node USB. */
 async function loadNodeUsb(): Promise<NodeUsbApi | null> {
   try {
     return asNodeUsbApi(unwrapModule(await import("usb")));
@@ -82,10 +86,12 @@ async function loadNodeUsb(): Promise<NodeUsbApi | null> {
   }
 }
 
+/** Checks whether the value is a supported. */
 function isSupported(product: number): boolean {
   return Object.prototype.hasOwnProperty.call(PRODUCTS, product);
 }
 
+/** Selects the device. */
 function selectDevice(devices: readonly NodeDevice[], product?: number): NodeDevice {
   const found = devices.filter((device) => {
     const descriptor = device.deviceDescriptor;
@@ -98,11 +104,13 @@ function selectDevice(devices: readonly NodeDevice[], product?: number): NodeDev
   return found[0]!;
 }
 
+/** Implements the `endpointIsBulk` helper in the USB node link module. */
 function endpointIsBulk(endpoint: NodeInEndpoint | NodeOutEndpoint): boolean {
   const attributes = endpoint.descriptor?.bmAttributes ?? 0;
   return (attributes & 0x03) === BULK_TRANSFER_TYPE;
 }
 
+/** Splits the endpoints. */
 function splitEndpoints(iface: NodeInterface): { input: NodeInEndpoint; output: NodeOutEndpoint } {
   const input = iface.endpoints.find((endpoint): endpoint is NodeInEndpoint => endpoint.direction === "in");
   const output = iface.endpoints.find((endpoint): endpoint is NodeOutEndpoint => endpoint.direction === "out");
@@ -115,6 +123,7 @@ function splitEndpoints(iface: NodeInterface): { input: NodeInEndpoint; output: 
   return { input, output };
 }
 
+/** Implements the `detachKernelDriver` helper in the USB node link module. */
 function detachKernelDriver(iface: NodeInterface): boolean {
   try {
     if (!iface.isKernelDriverActive()) return false;
@@ -125,15 +134,18 @@ function detachKernelDriver(iface: NodeInterface): boolean {
   }
 }
 
+/** Returns the error text. */
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** Checks whether the value is a timeout. */
 function isTimeout(error: UsbError): boolean {
   if (error.errno === 2) return true;
   return /timed? ?out|timeout/i.test(error.message ?? "");
 }
 
+/** Opens the interface. */
 function openInterface(device: NodeDevice): { iface: NodeInterface; detached: boolean } {
   device.open();
   try {
@@ -157,6 +169,7 @@ function openInterface(device: NodeDevice): { iface: NodeInterface; detached: bo
   return { iface, detached };
 }
 
+/** Restores the driver. */
 function restoreDriver(iface: NodeInterface, detached: boolean): void {
   if (!detached) return;
   try {
@@ -166,6 +179,7 @@ function restoreDriver(iface: NodeInterface, detached: boolean): void {
   }
 }
 
+/** Closes the device. */
 function closeDevice(device: NodeDevice): void {
   try {
     device.close();
@@ -174,6 +188,7 @@ function closeDevice(device: NodeDevice): void {
   }
 }
 
+/** Reads the endpoint. */
 function readEndpoint(input: NodeInEndpoint, length: number, timeoutMs: number): Promise<Uint8Array | null> {
   input.timeout = timeoutMs;
   return new Promise((resolve, reject) => {
@@ -188,6 +203,7 @@ function readEndpoint(input: NodeInEndpoint, length: number, timeoutMs: number):
   });
 }
 
+/** Writes the endpoint. */
 function writeEndpoint(output: NodeOutEndpoint, data: Uint8Array): Promise<void> {
   output.timeout = WRITE_TIMEOUT_MS;
   return new Promise((resolve, reject) => {
@@ -205,9 +221,11 @@ function writeEndpoint(output: NodeOutEndpoint, data: Uint8Array): Promise<void>
   });
 }
 
+/** Implements the `releaseInterface` helper in the USB node link module. */
 function releaseInterface(iface: NodeInterface, detached: boolean, device: NodeDevice): Promise<void> {
   return new Promise((resolve) => {
     let settled = false;
+    /** Implements the `finish` helper in the USB node link module. */
     const finish = (): void => {
       if (settled) return;
       settled = true;
@@ -223,6 +241,7 @@ function releaseInterface(iface: NodeInterface, detached: boolean, device: NodeD
   });
 }
 
+/** Implements the `linkFrom` helper in the USB node link module. */
 function linkFrom(device: NodeDevice, iface: NodeInterface, detached: boolean): UsbNodeLink {
   const endpoints = splitEndpoints(iface);
   const mtu = endpoints.input.descriptor?.wMaxPacketSize ?? 512;
@@ -230,12 +249,16 @@ function linkFrom(device: NodeDevice, iface: NodeInterface, detached: boolean): 
   return {
     mtu,
     product,
+    /** Implements the `read` operation. */
     read: (length, timeoutMs) => readEndpoint(endpoints.input, length, timeoutMs),
+    /** Implements the `write` operation. */
     write: (data) => writeEndpoint(endpoints.output, data),
+    /** Implements the `close` operation. */
     close: () => releaseInterface(iface, detached, device),
   };
 }
 
+/** Opens the USB node link. */
 export async function openUsbNodeLink(product?: number): Promise<UsbNodeLink | null> {
   const api = await loadNodeUsb();
   if (api === null) return null;

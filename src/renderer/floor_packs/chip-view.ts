@@ -18,6 +18,7 @@ export function chipView(s: FloorState | null | undefined, local?: ChipLocal | n
         { do: "cancel", label: "Not now", ghost: true },
       ],
     };
+  /** Implements the `what` helper in the chip view module. */
   function what(): string {
     const bits: string[] = [];
     const slots = c.slots || [];
@@ -101,6 +102,7 @@ export function chipView(s: FloorState | null | undefined, local?: ChipLocal | n
           };
   }
 }
+/** Implements the `tabDot` helper in the chip view module. */
 export function tabDot(s: unknown): boolean {
   if (!s || typeof s !== "object") return false;
   const chip = "chip" in s ? s.chip : null;

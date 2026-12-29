@@ -45,12 +45,15 @@ export class HistoryService {
   private redoAskedAt = 0;
   private ownSteps: { preset: string; at: number | null; steps: number | null } | null = null;
 
+  /** Initializes the HistoryService instance and its dependencies. */
   constructor(private readonly deps: HistoryServiceDeps) {}
 
+  /** Implements the `noteStep` helper in the history service module. */
   noteStep(block: Block, before: Record<string, unknown>, after: Record<string, unknown>): void {
     this.lastStep = { dsp: block.dsp, id: block.id, before, after, until: this.now() + 4000 };
   }
 
+  /** Implements the `settleStep` helper in the history service module. */
   settleStep(): void {
     if (!this.lastStep || !this.deps.server.state) return;
     const state = this.deps.server.state;
@@ -67,6 +70,7 @@ export class HistoryService {
     if (!holdsAll(block, this.lastStep.after) || state.undoAt !== this.lastStep.at) this.lastStep = null;
   }
 
+  /** Implements the `undo` helper in the history service module. */
   undo(action: string): void {
     const state = this.deps.server.state;
     this.undoBusy = { action, from: state ? state.undoAt : null, until: this.now() + 3000 };
@@ -100,6 +104,7 @@ export class HistoryService {
     if (this.deps.server.catalog && state) this.deps.render();
   }
 
+  /** Implements the `settleUndo` helper in the history service module. */
   settleUndo(): void {
     const state = this.deps.server.state;
     if (this.undoBusy && (!state || state.undoAt !== this.undoBusy.from || this.now() > this.undoBusy.until))
@@ -117,6 +122,7 @@ export class HistoryService {
     }
   }
 
+  /** Implements the `update` operation. */
   update(state: { undoAt?: number; undoSize?: number; preset?: { setlist: number; number: number } | null }): void {
     const preset = state.preset ? state.preset.setlist + ":" + state.preset.number : "";
     this.ownSteps = workbenchOwnSteps(this.ownSteps, state.undoAt, preset, state.undoSize);
@@ -128,19 +134,23 @@ export class HistoryService {
     );
   }
 
+  /** Implements the `offers` helper in the history service module. */
   offers(state: { undo?: unknown; redo?: unknown }): { undo: boolean; redo: boolean } {
     return workbenchUndoRedo(state.undo, state.redo, this.ownSteps, this.redoTrack);
   }
 
+  /** Checks whether the value is a busy. */
   isBusy(action: string): boolean {
     return !!this.undoBusy && this.undoBusy.action === action;
   }
 
+  /** Implements the `now` helper in the history service module. */
   private now(): number {
     return this.deps.now ? this.deps.now() : Date.now();
   }
 }
 
+/** Implements the `holdsAll` helper in the history service module. */
 function holdsAll(block: Block, values: Record<string, unknown>): boolean {
   return Object.keys(values).every((key) => (block[key] ?? null) === values[key]);
 }

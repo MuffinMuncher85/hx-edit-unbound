@@ -12,6 +12,7 @@ export interface RailState {
   drawers: Record<string, DrawerKind>;
 }
 
+/** Implements the `railButton` helper in the layout view rail models module. */
 function railButton(
   state: RailState,
   name: string,
@@ -33,6 +34,7 @@ function railButton(
   };
 }
 
+/** Implements the `classicRail` helper in the layout view rail models module. */
 function classicRail(deps: LayoutViewDeps, state: RailState): Record<string, unknown> {
   const { drawers } = state;
   return {
@@ -54,6 +56,7 @@ function classicRail(deps: LayoutViewDeps, state: RailState): Record<string, unk
   };
 }
 
+/** Implements the `standardRail` helper in the layout view rail models module. */
 function standardRail(deps: LayoutViewDeps, state: RailState): Record<string, unknown> {
   const { drawers } = state;
   return {
@@ -83,6 +86,7 @@ function standardRail(deps: LayoutViewDeps, state: RailState): Record<string, un
   };
 }
 
+/** Builds the rail model. */
 export function buildRailModel(deps: LayoutViewDeps, state: RailState): Record<string, unknown> {
   if (state.layout === "classicplus") return classicRail(deps, state);
   return standardRail(deps, state);

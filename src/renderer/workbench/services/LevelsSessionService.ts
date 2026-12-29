@@ -15,52 +15,63 @@ export class LevelsSessionService {
   private floorStatus: Record<string, unknown> | null = null;
   private statusOwner: StatusTrack | null = null;
 
+  /** Initializes the LevelsSessionService instance and its dependencies. */
   constructor(
     private readonly deps: LevelsServiceDeps,
     private readonly publish: () => void,
   ) {}
 
+  /** Returns the floor value. */
   get floor(): Record<string, unknown> | null {
     return this.floorStatus;
   }
 
+  /** Returns the session value. */
   get session(): string {
     return this.levelSession;
   }
 
+  /** Returns the leveling value. */
   get leveling(): LevelingState | null {
     return this.levelingState;
   }
 
+  /** Returns the text value. */
   get text(): string {
     return this.levelText;
   }
 
+  /** Returns the busy value. */
   get busy(): boolean {
     return this.levelBusy;
   }
 
+  /** Implements the `running` helper in the levels session service module. */
   running(): string | null {
     return (this.levelingState && this.levelingState.running) || null;
   }
 
+  /** Implements the `sync` operation. */
   sync(): void {
     const want = this.sessionWanted();
     if (want && this.deps.server.visible && (!this.levelSession || want !== this.sessionPage)) this.openSession(want);
     else if (!want && this.levelSession) this.closeSession();
   }
 
+  /** Implements the `receive` helper in the levels session service module. */
   receive(kind: string, data: Record<string, unknown>): void {
     if (kind === "status") this.statusMessage(data);
     else if (kind === "closed") this.closedMessage();
   }
 
+  /** Implements the `sessionWanted` helper in the levels session service module. */
   private sessionWanted(): string {
     const view = this.deps.view();
     if (view.full === "level" || (!view.full && view.half === "level")) return "level";
     return view.full === "library" ? "library" : "";
   }
 
+  /** Opens the session. */
   private openSession(want: string): void {
     if (!this.levelSession) {
       this.levelSession = "asking";
@@ -71,6 +82,7 @@ export class LevelsSessionService {
     if (want === "library") this.deps.libraryRefresh();
   }
 
+  /** Closes the session. */
   private closeSession(): void {
     this.levelSession = "";
     this.sessionPage = "";
@@ -81,6 +93,7 @@ export class LevelsSessionService {
     this.deps.ask("levels", { do: "close" });
   }
 
+  /** Returns the status message. */
   private statusMessage(data: Record<string, unknown>): void {
     if (!this.levelSession) return;
     const page = typeof data.levelPage === "boolean" ? (data.levelPage ? "level" : "library") : this.sessionPage;
@@ -94,6 +107,7 @@ export class LevelsSessionService {
     this.deps.libraryRefresh();
   }
 
+  /** Returns the closed message. */
   private closedMessage(): void {
     const was = this.levelSession;
     this.levelSession = "";
@@ -118,6 +132,7 @@ export class LevelsSessionService {
     this.deps.setView("close", "level");
   }
 
+  /** Implements the `now` helper in the levels session service module. */
   private now(): number {
     return this.deps.now ? this.deps.now() : Date.now();
   }

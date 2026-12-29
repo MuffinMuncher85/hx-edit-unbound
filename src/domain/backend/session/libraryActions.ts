@@ -8,12 +8,14 @@ import { sessionMessage } from "./messages";
 import { checkedLibrary } from "./settings";
 import type { CaptureRow, DemoContext } from "./types";
 
+/** Implements the `entrySlots` helper in the library actions module. */
 function entrySlots(ctx: DemoContext, identity: string): number[] {
   const entry = ctx.libraryEntries[identity];
   const slots = entry?.irSlots;
   return Array.isArray(slots) ? slots.filter(isWholeNumber) : [];
 }
 
+/** Synchronizes the capture slot. */
 export function syncCaptureSlot(ctx: DemoContext, identity: string, slot: number): void {
   const entry = ctx.libraryEntries[identity];
   if (!entry) return;
@@ -33,6 +35,7 @@ export function syncCaptureSlot(ctx: DemoContext, identity: string, slot: number
   ctx.state.captures.push(capture);
 }
 
+/** Implements the `freeSlot` helper in the library actions module. */
 function freeSlot(ctx: DemoContext): number | null {
   const used = new Set([...ctx.state.captures, ...ctx.state.irs].map((item) => item.slot));
   for (let slot = 1; slot < 128; slot += 1) {
@@ -41,6 +44,7 @@ function freeSlot(ctx: DemoContext): number | null {
   return null;
 }
 
+/** Implements the `editLibraryAction` helper in the library actions module. */
 export function editLibraryAction(ctx: DemoContext, value: unknown): ServerMessage[] {
   if (
     isRecord(value) &&
@@ -73,6 +77,7 @@ export function editLibraryAction(ctx: DemoContext, value: unknown): ServerMessa
   return ctx.libraryMessage();
 }
 
+/** Deletes the icon. */
 function deleteIcon(ctx: DemoContext, choice: string): void {
   delete ctx.demoPictures[choice];
   for (const entry of Object.values(ctx.libraryEntries)) {
@@ -80,6 +85,7 @@ function deleteIcon(ctx: DemoContext, choice: string): void {
   }
 }
 
+/** Clears the slots action. */
 export function clearSlotsAction(ctx: DemoContext, value: unknown): ServerMessage[] {
   const slots = isRecord(value) ? value.slots : undefined;
   if (!Array.isArray(slots) || slots.length === 0 || !slots.every(isWholeNumber)) {
@@ -99,11 +105,13 @@ export function clearSlotsAction(ctx: DemoContext, value: unknown): ServerMessag
   return [...ctx.messages(), ...ctx.libraryMessage()];
 }
 
+/** Implements the `entrySlotsOf` helper in the library actions module. */
 function entrySlotsOf(entry: DemoContext["libraryEntries"][string]): number[] {
   const slots = entry["irSlots"];
   return Array.isArray(slots) ? slots.filter(isWholeNumber) : [];
 }
 
+/** Applies the library capture. */
 function applyLibraryCapture(ctx: DemoContext, identity: string): ServerMessage[] {
   const entry = ctx.libraryEntries[identity];
   if (!entry) return ctx.notice("The capture is not in the demo library.");
@@ -120,6 +128,7 @@ function applyLibraryCapture(ctx: DemoContext, identity: string): ServerMessage[
   return captureAction(ctx, { dsp: block.dsp, id: block.id, slot });
 }
 
+/** Opens the status. */
 function openStatus(): ServerMessage[] {
   return [
     sessionMessage("status", {
@@ -137,6 +146,7 @@ function openStatus(): ServerMessage[] {
   ];
 }
 
+/** Implements the `floorRemove` helper in the library actions module. */
 function floorRemove(ctx: DemoContext, identity: string): ServerMessage[] {
   const entry = ctx.libraryEntries[identity];
   if (!entry) return ctx.notice("That action needs the Floor or the audio engine.");
@@ -149,6 +159,7 @@ function floorRemove(ctx: DemoContext, identity: string): ServerMessage[] {
   return [...ctx.messages(), ...ctx.libraryMessage()];
 }
 
+/** Implements the `libraryFloorAction` helper in the library actions module. */
 export function libraryFloorAction(ctx: DemoContext, value: unknown): ServerMessage[] {
   if (!isRecord(value)) return ctx.notice("Invalid library action.");
   const doing = value.do;
@@ -179,6 +190,7 @@ export function libraryFloorAction(ctx: DemoContext, value: unknown): ServerMess
   return ctx.notice("That action needs the Floor or the audio engine.");
 }
 
+/** Implements the `demoToneAction` helper in the library actions module. */
 export function demoToneAction(ctx: DemoContext, value: unknown): ServerMessage[] {
   const identity = isRecord(value) && typeof value.id === "string" ? value.id : null;
   let slot: unknown = isRecord(value) ? value.slot : undefined;

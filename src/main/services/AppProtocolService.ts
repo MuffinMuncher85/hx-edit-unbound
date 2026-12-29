@@ -36,12 +36,14 @@ export interface AppProtocolOptions {
   readFileImpl?: (file: string) => Promise<Buffer>;
 }
 
+/** Implements the `pageFile` helper in the app protocol service module. */
 export function pageFile(pathname: string): string {
   if (pathname === "/" || pathname === "/workbench.html") return "workbench.html";
   if (pathname === "/focus" || pathname === "/focus_view.html") return "focus_view.html";
   return pathname.replace(/^\/+/, "");
 }
 
+/** Implements the `rendererFile` helper in the app protocol service module. */
 export function rendererFile(root: string, relative: string): string | null {
   let decoded: string;
   try {
@@ -55,6 +57,7 @@ export function rendererFile(root: string, relative: string): string | null {
   return inside && inside !== ".." && !inside.startsWith(`..${path.sep}`) && !path.isAbsolute(inside) ? file : null;
 }
 
+/** Implements the `notFound` helper in the app protocol service module. */
 const notFound = (): Response =>
   new Response("Not found", {
     status: 404,
@@ -89,6 +92,7 @@ export function createAppProtocol({
   };
 }
 
+/** Implements the `bootScript` helper in the app protocol service module. */
 function bootScript(bootConfig: unknown): Response {
   return new Response(`window.__HX_BOOT__ = ${JSON.stringify(bootConfig || {})};\n`, {
     headers: {
@@ -99,6 +103,7 @@ function bootScript(bootConfig: unknown): Response {
   });
 }
 
+/** Implements the `serveFile` helper in the app protocol service module. */
 async function serveFile(
   request: Request,
   root: string,
@@ -117,14 +122,17 @@ async function serveFile(
   });
 }
 
+/** Checks whether the value is a missing file. */
 function isMissingFile(error: unknown): boolean {
   const code = (error as NodeJS.ErrnoException | null)?.code;
   return code === "ENOENT" || code === "EISDIR";
 }
 
 export class AppProtocolService {
+  /** Initializes the AppProtocolService instance and its dependencies. */
   constructor(private readonly options: AppProtocolOptions) {}
 
+  /** Implements the `handle` operation. */
   handle(request: Request): Promise<Response> {
     return createAppProtocol(this.options)(request);
   }

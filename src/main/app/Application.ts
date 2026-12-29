@@ -34,6 +34,7 @@ export class Application {
   private quitting = false;
   private stopping = false;
 
+  /** Initializes the Application instance and its dependencies. */
   constructor(options: ApplicationOptions) {
     this.options = options;
     this.devTools = this.resolveDevTools();
@@ -47,15 +48,19 @@ export class Application {
       appOrigin: APP_ORIGIN,
       windowTitle: options.windowTitle,
       devTools: this.devTools,
+      /** Implements the `log` helper in the application module. */
       log: (line) => this.log(line),
     });
     this.router = new IpcRouter({
       ipcMain: options.ipcMain,
+      /** Returns the main window. */
       getMainWindow: () => this.windowManager.getMainWindow(),
+      /** Returns the key window. */
       getKeyWindow: () => this.windowManager.getKeyWindow(),
     });
   }
 
+  /** Implements the `start` operation. */
   start(): void {
     this.options.protocol.registerSchemesAsPrivileged([
       {
@@ -75,6 +80,7 @@ export class Application {
       .catch((error) => this.showFatal(error));
   }
 
+  /** Registers the app events. */
   private registerAppEvents(): void {
     const app = this.options.app;
     app.on("second-instance", () => this.windowManager.focusMain());
@@ -85,12 +91,15 @@ export class Application {
     });
   }
 
+  /** Handles the before quit event. */
   private onBeforeQuit(event: ElectronEvent): void {
     this.quitting = true;
     if (this.stopping) return;
     this.stopping = true;
     event.preventDefault();
+    /** Implements the `finished` helper in the application module. */
     const finished = (): void => this.options.app.quit();
+    /** Closes the live. */
     const closeLive = (): Promise<void> => {
       const client = this.liveClient;
       this.liveClient = null;
@@ -99,6 +108,7 @@ export class Application {
     void closeLive().then(finished, finished);
   }
 
+  /** Handles the ready event. */
   private async onReady(): Promise<void> {
     this.options.app.setAboutPanelOptions({
       applicationName: this.options.appName,
@@ -118,6 +128,7 @@ export class Application {
     this.installMenu();
   }
 
+  /** Starts the session. */
   private async startSession(): Promise<void> {
     const liveFixture = liveFixtureRequested(this.options.app.isPackaged, this.options.env);
     const started = await startApplicationSession(this.options, liveFixture);
@@ -126,6 +137,7 @@ export class Application {
     this.bootConfig = started.bootConfig;
   }
 
+  /** Handles the protocol. */
   private handleProtocol(): void {
     if (!this.localApi) throw new Error("The Workbench session is not ready.");
     const service = new AppProtocolService({
@@ -136,13 +148,20 @@ export class Application {
     this.options.protocol.handle(APP_SCHEME, (request) => service.handle(request));
   }
 
+  /** Registers the ipc. */
   private registerIpc(): void {
     this.router.register(new LibraryIpcController(() => this.library));
     this.router.register(new PresetIpcController(() => this.library));
-    this.router.register(new SessionIpcController({ getLocalApi: () => this.localApi }));
+    this.router.register(
+      new SessionIpcController({
+        /** Returns the active local API handler. */
+        getLocalApi: () => this.localApi,
+      }),
+    );
     this.router.register(new ToneKeyIpcController(this.options.toneKey));
   }
 
+  /** Creates the workbench window. */
   private createWorkbenchWindow(): void {
     const window = this.windowManager.createWorkbenchWindow();
     const libraryOptions: LibraryOptions = {
@@ -155,6 +174,7 @@ export class Application {
     this.library = new LibraryDialogService(libraryOptions);
   }
 
+  /** Implements the `demoFetch` helper in the application module. */
   private demoFetch(api: DemoApiService): typeof fetch {
     return (input, init) => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
@@ -162,6 +182,7 @@ export class Application {
     };
   }
 
+  /** Installs the menu. */
   private installMenu(): void {
     const builder = new MenuBuilder({
       actions: this.menuActions(),
@@ -172,11 +193,16 @@ export class Application {
     this.options.Menu.setApplicationMenu(this.options.Menu.buildFromTemplate(builder.build()));
   }
 
+  /** Implements the `menuActions` helper in the application module. */
   private menuActions(): MenuActions {
     return applicationMenuActions({
+      /** Returns the library. */
       getLibrary: () => this.library,
+      /** Sends the page action. */
       sendPageAction: (action) => this.windowManager.sendPageAction(action),
+      /** Opens the key window. */
       openKeyWindow: () => this.windowManager.openKeyWindow(),
+      /** Sends the messages. */
       sendMessages: (messages) => this.windowManager.sendMessages(messages),
       paths: this.options.paths,
       shell: this.options.shell,
@@ -185,6 +211,7 @@ export class Application {
     });
   }
 
+  /** Shows the fatal. */
   private async showFatal(error: unknown): Promise<void> {
     const detail = String((error as Error | undefined)?.message ?? error);
     this.log(`fatal: ${detail}`);
@@ -203,6 +230,7 @@ export class Application {
     this.options.app.quit();
   }
 
+  /** Resolves the dev tools. */
   private resolveDevTools(): boolean {
     return (
       !this.options.app.isPackaged ||
@@ -211,6 +239,7 @@ export class Application {
     );
   }
 
+  /** Implements the `log` helper in the application module. */
   private log(line: string): void {
     this.options.logger.log(line);
   }

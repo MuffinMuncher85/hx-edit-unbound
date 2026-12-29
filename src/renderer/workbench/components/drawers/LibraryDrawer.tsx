@@ -1,3 +1,5 @@
+// Shared drawer shell for capture and IR library tabs, search, rows, and selection.
+
 import { Fragment, useState } from "react";
 import type { MouseEvent } from "react";
 import FallbackImage from "../../../shared/components/FallbackImage";
@@ -9,6 +11,7 @@ import DrawerContextMenu from "./DrawerContextMenu";
 const SEARCH =
   '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>';
 
+/** Implements the `Row` helper in the library drawer module. */
 function Row({
   data,
   row,
@@ -43,17 +46,20 @@ function Row({
   );
 }
 
+/** Implements the `LibraryDrawer` helper in the library drawer module. */
 export default function LibraryDrawer({ data, actions }: { data?: DrawerModel; actions?: WorkbenchActions } = {}) {
   const context = useOptionalWorkbench();
   const [menu, setMenu] = useState<DrawerMenuItem | null>(null);
   if (!data) return null;
   const act = actions;
   const drag: LibraryDragModel | null = context ? context.ui.libraryDrag : null;
+  /** Opens the menu. */
   const openMenu = (event: MouseEvent, row: DrawerRowModel): void => {
     event.preventDefault();
     event.stopPropagation();
     setMenu({ x: event.clientX, y: event.clientY, which: data.which, item: row.item, name: row.name });
   };
+  /** Deletes the item. */
   const deleteItem = (item: DrawerMenuItem): void => {
     setMenu(null);
     act?.drawerDelete(item.which, item.item);

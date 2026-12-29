@@ -1,3 +1,5 @@
+// Renders the TONE3000 tray view for choosing, replacing, and importing tone captures.
+
 import { useState } from "react";
 import type { CSSProperties } from "react";
 import FallbackImage from "../../../shared/components/FallbackImage";
@@ -15,6 +17,7 @@ interface ToneTone {
   title?: string;
 }
 
+/** Implements the `ReplaceRow` helper in the TONE3000 view module. */
 function ReplaceRow({
   replace,
   send,
@@ -43,6 +46,7 @@ function ReplaceRow({
   );
 }
 
+/** Implements the `ProfilePick` helper in the TONE3000 view module. */
 function ProfilePick({
   tone,
   send,
@@ -72,6 +76,7 @@ function ProfilePick({
   );
 }
 
+/** Implements the `ToneItem` helper in the TONE3000 view module. */
 function ToneItem({ item }: { item: ToneListItem }) {
   const getting = item.state === "getting";
   const failed = item.state === "failed";
@@ -96,6 +101,7 @@ function ToneItem({ item }: { item: ToneListItem }) {
   );
 }
 
+/** Implements the `Tray` helper in the TONE3000 view module. */
 function Tray({
   tray,
   send,
@@ -269,6 +275,7 @@ interface Tone3000ViewProps {
   actions?: Partial<WorkbenchActions>;
 }
 
+/** Returns the TONE3000 view. */
 export default function Tone3000View({ tone, ask, demo, onOpenLibrary, tray, actions }: Tone3000ViewProps = {}) {
   const context = useOptionalWorkbench();
   const status: ToneStatus = tone || (context?.tone as ToneStatus | null) || {};

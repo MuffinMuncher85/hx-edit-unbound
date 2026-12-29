@@ -6,12 +6,14 @@ import { LevelError } from "../../domain/backend/live/levels/types";
 import { isReadableListenWav } from "./LiveListenSource";
 import type { LevelsRuntime } from "./LevelsRuntime";
 
+/** Implements the `scanSnapshotMode` helper in the levels sources module. */
 export function scanSnapshotMode(value: unknown): "all" | number {
   if (value === "all" || value === undefined || value === null) return "all";
   if (typeof value === "number" && Number.isInteger(value) && value > 0) return value;
   return "all";
 }
 
+/** Resolves the scan source. */
 export function resolveScanSource(runtime: LevelsRuntime, signal: string | null): LevelSource {
   const data = runtime.store.load();
   if (signal === "nam") return namSource(runtime, data);
@@ -30,6 +32,7 @@ export function resolveScanSource(runtime: LevelsRuntime, signal: string | null)
   return { kind: "guitar", path: guitar.file, name: guitar.name, start: 0, seconds: null, peak: null };
 }
 
+/** Implements the `namSource` helper in the levels sources module. */
 function namSource(runtime: LevelsRuntime, data: LevelGuitarStoreData): LevelSource {
   const file = runtime.findNamInput();
   if (!file) throw new LevelError("NAM's input file was not found on this PC.");
@@ -44,6 +47,7 @@ function namSource(runtime: LevelsRuntime, data: LevelGuitarStoreData): LevelSou
   };
 }
 
+/** Implements the `scanRow` helper in the levels sources module. */
 export function scanRow(
   preset: number,
   setlist: number,
@@ -71,6 +75,7 @@ export function scanRow(
   };
 }
 
+/** Implements the `pad3` helper in the levels sources module. */
 export function pad3(number: number): string {
   return String(number).padStart(3, "0");
 }

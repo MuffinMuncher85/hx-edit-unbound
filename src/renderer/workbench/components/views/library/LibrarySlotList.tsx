@@ -8,12 +8,14 @@ import type { LibraryDialogState, LibraryResolvedModel, LibrarySlotFilter, Libra
 import { TICK, number3, versionInfo } from "./libraryModel";
 import { slotShow } from "./librarySlotFilters";
 
+/** Implements the `slotBadge` helper in the library slot list module. */
 function slotBadge(row: LibrarySlotView): [string, string] {
   if (workbenchUnusedVersions([row]).length) return ["Unused version", "spare"];
   if (row.here) return ["This preset" + (row.users.length ? " + " + row.users.length + " more" : ""), "now"];
   return [row.users.length ? row.users.length + " preset" + (row.users.length === 1 ? "" : "s") : "None found", ""];
 }
 
+/** Implements the `FreeRangeRow` helper in the library slot list module. */
 function FreeRangeRow({ from, to }: { from: number; to: number }) {
   return (
     <div className="free">
@@ -25,6 +27,7 @@ function FreeRangeRow({ from, to }: { from: number; to: number }) {
   );
 }
 
+/** Implements the `SlotCheck` helper in the library slot list module. */
 function SlotCheck({
   row,
   checked,
@@ -51,6 +54,7 @@ function SlotCheck({
   );
 }
 
+/** Implements the `SlotKind` helper in the library slot list module. */
 function SlotKind({ row }: { row: LibrarySlotView }) {
   const version = versionInfo(row.version);
   return (
@@ -61,6 +65,7 @@ function SlotKind({ row }: { row: LibrarySlotView }) {
   );
 }
 
+/** Implements the `SlotUseBadge` helper in the library slot list module. */
 function SlotUseBadge({ row }: { row: LibrarySlotView }) {
   const [words, cls] = slotBadge(row);
   return (
@@ -75,6 +80,7 @@ function SlotUseBadge({ row }: { row: LibrarySlotView }) {
   );
 }
 
+/** Implements the `SlotClear` helper in the library slot list module. */
 function SlotClear({
   row,
   clearing,
@@ -103,6 +109,7 @@ function SlotClear({
   );
 }
 
+/** Implements the `SlotRow` helper in the library slot list module. */
 function SlotRow({
   row,
   selected,
@@ -131,11 +138,13 @@ function SlotRow({
   );
 }
 
+/** Implements the `appendFreeRange` helper in the library slot list module. */
 function appendFreeRange(list: ReactNode[], number: number, to: number, slot: LibrarySlotFilter, q: string): void {
   if (q || !["all", "free"].includes(slot.filter)) return;
   list.push(<FreeRangeRow key={"free" + number} from={number} to={to} />);
 }
 
+/** Implements the `appendSlotRow` helper in the library slot list module. */
 function appendSlotRow(
   list: ReactNode[],
   row: LibrarySlotView,
@@ -158,6 +167,7 @@ function appendSlotRow(
   );
 }
 
+/** Builds the slot list. */
 function buildSlotList(
   slotRows: LibrarySlotView[],
   slot: LibrarySlotFilter,
@@ -185,6 +195,7 @@ function buildSlotList(
   return list;
 }
 
+/** Implements the `SlotList` helper in the library slot list module. */
 function SlotList({
   model,
   slotRows,
@@ -203,6 +214,7 @@ function SlotList({
   const slot = model.slot;
   const activeShow = slotShow(slot.filter === "free" ? "all" : slot.filter);
   const q = slot.query || "";
+  /** Implements the `match` operation. */
   const match = (row: LibrarySlotView): boolean =>
     (!q || row.name.toLowerCase().includes(q) || String(row.slot) === q) && activeShow(row);
   const list = buildSlotList(slotRows, slot, q, match, checked, clearing, act, openDialog);

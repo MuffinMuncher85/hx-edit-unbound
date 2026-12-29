@@ -31,6 +31,7 @@ interface ScanStart {
   rows: LevelRow[];
 }
 
+/** Runs the scan. */
 export async function runScan(
   runtime: LevelsRuntime,
   numbers: number[],
@@ -64,6 +65,7 @@ export async function runScan(
   }
 }
 
+/** Implements the `beginScan` helper in the levels scan operation module. */
 function beginScan(runtime: LevelsRuntime, numbers: number[]): ScanStart {
   const original = runtime.session.presetRef();
   return {
@@ -80,6 +82,7 @@ function beginScan(runtime: LevelsRuntime, numbers: number[]): ScanStart {
   };
 }
 
+/** Implements the `scanPresets` helper in the levels scan operation module. */
 async function scanPresets(context: ScanContext, snapshots: "all" | number): Promise<void> {
   for (const number of context.ordered) {
     if (context.runtime.state.cancelRequested) break;
@@ -87,6 +90,7 @@ async function scanPresets(context: ScanContext, snapshots: "all" | number): Pro
   }
 }
 
+/** Implements the `scanPreset` helper in the levels scan operation module. */
 async function scanPreset(context: ScanContext, number: number, snapshots: "all" | number): Promise<void> {
   const { runtime, original } = context;
   if (runtime.session.presetRef().preset !== number || runtime.session.presetRef().setlist !== original.setlist) {
@@ -111,6 +115,7 @@ interface SnapshotScan {
   outputs: number[];
 }
 
+/** Implements the `scanSnapshot` helper in the levels scan operation module. */
 async function scanSnapshot(context: ScanContext, scan: SnapshotScan): Promise<void> {
   const { runtime, source, rows, ordered } = context;
   const preset = { ...runtime.session.state.preset };
@@ -126,6 +131,7 @@ async function scanSnapshot(context: ScanContext, scan: SnapshotScan): Promise<v
   rows.push(scanRow(scan.number, preset.setlist, preset.name, scan.snapshot, name, result, gain ?? null));
 }
 
+/** Implements the `measure` operation. */
 async function measure(runtime: LevelsRuntime, source: LevelSource): Promise<NamMeasureOutput> {
   const processor = runtime.processor;
   if (!processor) throw new LevelError("The NAM audio worker is not available.");
@@ -145,6 +151,7 @@ async function measure(runtime: LevelsRuntime, source: LevelSource): Promise<Nam
   }
 }
 
+/** Restores the scan. */
 async function restoreScan(
   runtime: LevelsRuntime,
   original: LevelPresetRef,

@@ -4,6 +4,7 @@ import { concatBytes, uint32Le } from "./binary";
 import { ProtocolError } from "./errors";
 import type { TransportMessage } from "./types";
 
+/** Implements the `transportHeader` helper in the wire module. */
 export function transportHeader(
   kind: number,
   length: number,
@@ -16,17 +17,20 @@ export function transportHeader(
   return concatBytes(uint32Le(word0), uint32Le(word1));
 }
 
+/** Implements the `streamHeader` helper in the wire module. */
 export function streamHeader(flags: number, sequence: number, window: number): Uint8Array {
   const word2 = ((flags & 0xff) << 24) | ((sequence & 0xff) << 8);
   return concatBytes(uint32Le(word2), uint32Le(window));
 }
 
+/** Implements the `padded` helper in the wire module. */
 export function padded(data: Uint8Array): Uint8Array {
   const remainder = data.length % 4;
   if (remainder === 0) return data;
   return concatBytes(data, new Uint8Array(4 - remainder));
 }
 
+/** Implements the `messageHeader` helper in the wire module. */
 function messageHeader(
   buf: Uint8Array,
   offset: number,
@@ -40,14 +44,17 @@ function messageHeader(
   };
 }
 
+/** Returns the uint32 le value. */
 function uint32LeValue(buf: Uint8Array, offset: number): number {
   return (buf[offset]! | (buf[offset + 1]! << 8) | (buf[offset + 2]! << 16) | (buf[offset + 3]! << 24)) >>> 0;
 }
 
+/** Implements the `uint32At` helper in the wire module. */
 function uint32At(buf: Uint8Array, offset: number): number {
   return uint32LeValue(buf, offset);
 }
 
+/** Returns the base message. */
 function baseMessage(buf: Uint8Array, offset: number): TransportMessage {
   const header = messageHeader(buf, offset);
   return {
@@ -63,11 +70,13 @@ function baseMessage(buf: Uint8Array, offset: number): TransportMessage {
   };
 }
 
+/** Reads the body. */
 function readBody(buf: Uint8Array, offset: number, length: number): Uint8Array {
   if (offset + 8 + length > buf.length) throw new ProtocolError("truncated message at " + offset);
   return buf.subarray(offset + 8, offset + 8 + length);
 }
 
+/** Creates a copy with stream fields. */
 function withStreamFields(message: TransportMessage, body: Uint8Array, at: number): TransportMessage {
   if (body.length - at < 8) return message;
   const word2 = uint32At(body, at);
@@ -81,6 +90,7 @@ function withStreamFields(message: TransportMessage, body: Uint8Array, at: numbe
   };
 }
 
+/** Parses the one. */
 function parseOne(buf: Uint8Array, offset: number): { message: TransportMessage; next: number } {
   const header = messageHeader(buf, offset);
   const body = readBody(buf, offset, header.length);
@@ -95,6 +105,7 @@ function parseOne(buf: Uint8Array, offset: number): { message: TransportMessage;
   return { message, next: offset + ((8 + header.length + 3) & ~3) };
 }
 
+/** Parses the messages. */
 export function parseMessages(buf: Uint8Array): TransportMessage[] {
   const messages: TransportMessage[] = [];
   let offset = 0;

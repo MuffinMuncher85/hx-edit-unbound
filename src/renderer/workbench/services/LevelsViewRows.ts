@@ -22,6 +22,7 @@ interface BarLabels {
   trackTitle: string;
 }
 
+/** Implements the `snapshotLabels` helper in the levels view rows module. */
 function snapshotLabels(row: LevelPlanRow): SnapshotLabels {
   const numbers = row.snapshots || [row.snapshot];
   let labelMain: string;
@@ -41,6 +42,7 @@ function snapshotLabels(row: LevelPlanRow): SnapshotLabels {
   return { labelMain, labelSmall, labelTitle };
 }
 
+/** Implements the `changeLabels` helper in the levels view rows module. */
 function changeLabels(row: LevelPlanRow): ChangeLabels {
   if (row.held) return { changeText: row.held, changeTitle: row.held, changeSmall: "" };
   if (!row.change) return { changeText: "on target", changeTitle: "", changeSmall: "" };
@@ -54,6 +56,7 @@ function changeLabels(row: LevelPlanRow): ChangeLabels {
   return { changeText, changeTitle, changeSmall };
 }
 
+/** Implements the `barLabels` helper in the levels view rows module. */
 function barLabels(row: LevelPlanRow, scale: AxisScale, unit: string): BarLabels {
   const hasNow = Number.isFinite(row.now);
   const hasAfter = row.after != null;
@@ -77,6 +80,7 @@ function barLabels(row: LevelPlanRow, scale: AxisScale, unit: string): BarLabels
   };
 }
 
+/** Returns the level row model. */
 export function levelRowModel(
   row: LevelPlanRow,
   scale: AxisScale,
@@ -109,6 +113,7 @@ export function levelRowModel(
   };
 }
 
+/** Implements the `signed1` helper in the levels view rows module. */
 export function signed1(v: number | null | undefined): string {
   return v == null ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1);
 }

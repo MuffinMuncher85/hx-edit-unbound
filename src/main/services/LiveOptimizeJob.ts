@@ -18,6 +18,7 @@ import {
 } from "./LiveOptimizeShared";
 import type { LiveVersionJobs } from "./LiveVersionJobs";
 
+/** Implements the `launchOptimizeJob` helper in the live optimize job module. */
 export function launchOptimizeJob(
   jobs: LiveVersionJobs,
   identity: string,
@@ -50,6 +51,7 @@ export function launchOptimizeJob(
   return [];
 }
 
+/** Runs the optimize job. */
 async function runOptimizeJob(
   jobs: LiveVersionJobs,
   processor: INamProcessor,
@@ -70,7 +72,11 @@ async function runOptimizeJob(
         output,
         converter,
       },
-      { jobId, onProgress: (progress) => onOptimizeProgress(jobs, progress, identity, key) },
+      {
+        jobId,
+        /** Reports version optimization progress to the job tracker. */
+        onProgress: (progress) => onOptimizeProgress(jobs, progress, identity, key),
+      },
     );
     keepOptimize(jobs, identity, key, output, result);
   } catch (error) {
@@ -80,6 +86,7 @@ async function runOptimizeJob(
   }
 }
 
+/** Handles the optimize progress event. */
 function onOptimizeProgress(jobs: LiveVersionJobs, progress: NamJobProgress, identity: string, key: string): void {
   if (jobs.closed) return;
   const state: Record<string, unknown> = {
@@ -93,6 +100,7 @@ function onOptimizeProgress(jobs: LiveVersionJobs, progress: NamJobProgress, ide
   jobs.notify();
 }
 
+/** Implements the `failOptimize` helper in the live optimize job module. */
 function failOptimize(jobs: LiveVersionJobs, identity: string, key: string, output: string, error: unknown): void {
   unlinkQuiet(output);
   jobs.optimize = {
@@ -106,6 +114,7 @@ function failOptimize(jobs: LiveVersionJobs, identity: string, key: string, outp
   jobs.notify();
 }
 
+/** Implements the `keepOptimize` helper in the live optimize job module. */
 function keepOptimize(
   jobs: LiveVersionJobs,
   identity: string,

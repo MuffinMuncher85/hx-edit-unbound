@@ -16,10 +16,12 @@ export type UsbWorkerResponse =
   | { id: number; ok: true; method: "detect"; device: UsbDeviceInfo | null }
   | { id: number; ok: false; method: string; error: UsbWorkerError };
 
+/** Checks whether the value is a record. */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** Parses the USB worker request. */
 export function parseUsbWorkerRequest(value: unknown): UsbWorkerRequest | null {
   if (!isRecord(value)) return null;
   const id = value.id;
@@ -29,6 +31,7 @@ export function parseUsbWorkerRequest(value: unknown): UsbWorkerRequest | null {
   return null;
 }
 
+/** Implements the `validDevice` helper in the worker protocol module. */
 function validDevice(value: unknown): value is UsbDeviceInfo {
   if (!isRecord(value)) return false;
   return (
@@ -39,6 +42,7 @@ function validDevice(value: unknown): value is UsbDeviceInfo {
   );
 }
 
+/** Checks whether the value is a USB worker response. */
 export function isUsbWorkerResponse(value: unknown): value is UsbWorkerResponse {
   if (!isRecord(value)) return false;
   if (typeof value.id !== "number" || typeof value.ok !== "boolean") return false;
@@ -56,6 +60,7 @@ export function isUsbWorkerResponse(value: unknown): value is UsbWorkerResponse 
   return value.method === "detect" && (value.device === null || validDevice(value.device));
 }
 
+/** Implements the `usbWorkerFailure` helper in the worker protocol module. */
 export function usbWorkerFailure(id: number, method: string, code: string, message: string): UsbWorkerResponse {
   return { id, ok: false, method, error: { code, message } };
 }

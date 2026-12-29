@@ -29,10 +29,12 @@ export interface ListenSourceOptions {
   extra?: string[];
 }
 
+/** Checks whether the value is a record. */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** Reads the JSON. */
 function readJson(path: string): unknown {
   try {
     return JSON.parse(readFileSync(path, "utf8"));
@@ -41,11 +43,13 @@ function readJson(path: string): unknown {
   }
 }
 
+/** Implements the `listenHome` helper in the live listen source module. */
 function listenHome(options: ListenSourceOptions): string {
   const env = options.env ?? process.env;
   return options.homeDir ?? env["HOME"] ?? env["USERPROFILE"] ?? homedir();
 }
 
+/** Implements the `listenDataFolder` helper in the live listen source module. */
 export function listenDataFolder(options: ListenSourceOptions = {}): string {
   const env = options.env ?? process.env;
   return dataFolder({
@@ -65,6 +69,7 @@ export function isReadableListenWav(file: string): boolean {
   return wavHead(file) !== null;
 }
 
+/** Picks the listen source. */
 export function pickListenSource(options: ListenSourceOptions = {}): ListenSource | null {
   const folder = listenDataFolder(options);
   const store = new LevelGuitarStore({ folder }).load();
@@ -91,6 +96,7 @@ export function pickListenSource(options: ListenSourceOptions = {}): ListenSourc
   };
 }
 
+/** Implements the `listenFingerprint` helper in the live listen source module. */
 export function listenFingerprint(path: string): string {
   const absolute = resolve(path);
   const stats = statSync(absolute, { bigint: true });
@@ -100,16 +106,19 @@ export function listenFingerprint(path: string): string {
   return `${absolute}|${stats.size}|${stats.mtimeNs}`;
 }
 
+/** Implements the `numberToken` helper in the live listen source module. */
 function numberToken(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return "null";
   if (Number.isInteger(value)) return `${value}.0`;
   return String(value).replace(/e([+-])(\d)$/, "e$10$2");
 }
 
+/** Implements the `jsonString` helper in the live listen source module. */
 function jsonString(value: string): string {
   return JSON.stringify(value);
 }
 
+/** Returns the listen cache key. */
 export function listenCacheKey(source: ListenSource, capture: string, version: string): string {
   const parts = [
     String(LISTEN_REVISION),
@@ -130,16 +139,19 @@ export class ListenRenders {
   readonly folder: string;
   readonly keep: number;
 
+  /** Initializes the ListenRenders instance and its dependencies. */
   constructor(folder: string, keep = LISTEN_KEEP) {
     this.folder = folder;
     this.keep = keep;
   }
 
+  /** Implements the `path` helper in the live listen source module. */
   path(key: string, which: (typeof LISTEN_SIDES)[number]): string {
     if (!LISTEN_SIDES.includes(which)) throw new Error(`Unknown render: ${which}`);
     return join(this.folder, key, `${which}.wav`);
   }
 
+  /** Implements the `lookup` operation. */
   lookup(key: string): Record<string, unknown> | null {
     const match = readMatch(join(this.folder, key, "match.json"));
     if (!match) return null;
@@ -148,6 +160,7 @@ export class ListenRenders {
     return { ...match, key };
   }
 
+  /** Implements the `prune` helper in the live listen source module. */
   prune(): void {
     const entries = folderEntries(this.folder);
     if (!entries) return;
@@ -157,11 +170,13 @@ export class ListenRenders {
   }
 }
 
+/** Reads the match. */
 function readMatch(path: string): Record<string, unknown> | null {
   const value = readJson(path);
   return isRecord(value) ? value : null;
 }
 
+/** Implements the `touch` helper in the live listen source module. */
 function touch(path: string): void {
   try {
     const now = new Date();
@@ -171,6 +186,7 @@ function touch(path: string): void {
   }
 }
 
+/** Implements the `folderEntries` helper in the live listen source module. */
 function folderEntries(folder: string): { name: string; mtime: number }[] | null {
   try {
     return readdirSync(folder, { withFileTypes: true })

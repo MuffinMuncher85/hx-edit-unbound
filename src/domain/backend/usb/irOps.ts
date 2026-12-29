@@ -43,6 +43,7 @@ export interface UploadIrOptions {
   timeout?: number;
 }
 
+/** Requires the value. */
 function requireValue(reply: UsbValue | Pending, label: string): UsbValue {
   if (reply === PENDING) throw new ProtocolError(label + " was answered as pending");
   return reply;
@@ -52,11 +53,13 @@ export class IrOperations {
   private readonly pollSeconds: number;
   private readonly waitSeconds: number;
 
+  /** Initializes the IrOperations instance and its dependencies. */
   constructor(private readonly context: IrOperationsContext) {
     this.pollSeconds = context.pollSeconds ?? IR_POLL_SECONDS;
     this.waitSeconds = context.waitSeconds ?? IR_WAIT_SECONDS;
   }
 
+  /** Implements the `bootstrap` helper in the IR ops module. */
   private bootstrap(): [number, string][] {
     const channel = this.context.channel();
     channel.request(OP_END, usbMap());
@@ -74,6 +77,7 @@ export class IrOperations {
     return decodeIrList(reply);
   }
 
+  /** Implements the `wait` operation. */
   private wait(done: (slots: [number, string][]) => boolean): boolean {
     const deadline = Date.now() / 1000 + this.waitSeconds;
     for (;;) {
@@ -83,11 +87,13 @@ export class IrOperations {
     }
   }
 
+  /** Implements the `slots` helper in the IR ops module. */
   slots(): [number, string][] {
     const reply = requireValue(this.context.channel().request(OP_LIST_IRS, usbMap([[K_ARGS, 2]])), "the IR list reply");
     return decodeIrList(reply);
   }
 
+  /** Implements the `descriptor` helper in the IR ops module. */
   descriptor(slot: number): [string, number | null] | null {
     const target = assertIrSlot(slot);
     const held = this.bootstrap();
@@ -104,6 +110,7 @@ export class IrOperations {
     return [name, validChecksum(checksum) ? checksum : null];
   }
 
+  /** Implements the `samples` helper in the IR ops module. */
   samples(slot: number): number[] | null {
     const target = assertIrSlot(slot);
     const held = this.bootstrap();
@@ -120,6 +127,7 @@ export class IrOperations {
     return decodeIrSamples(reply);
   }
 
+  /** Implements the `read` operation. */
   read(slot: number): [string, number[]] | null {
     const target = assertIrSlot(slot);
     const descriptor = this.descriptor(target);
@@ -129,6 +137,7 @@ export class IrOperations {
     return [descriptor[0], samples];
   }
 
+  /** Implements the `upload` helper in the IR ops module. */
   upload(slot: number, name: string, samples: readonly number[], options: UploadIrOptions = {}): void {
     const target = assertIrSlot(slot);
     if (typeof name !== "string") throw new UsbArgumentError("an impulse-response name is a string");
@@ -159,6 +168,7 @@ export class IrOperations {
       throw new FloorUsbError("IR slot " + target + " did not show " + JSON.stringify(name) + " after the upload");
   }
 
+  /** Clears the same named slot. */
   private clearSameNamedSlot(target: number, name: string): void {
     const held = this.bootstrap();
     const current = held.find(([heldSlot]) => heldSlot === target);
@@ -172,6 +182,7 @@ export class IrOperations {
     this.bootstrap();
   }
 
+  /** Implements the `rename` helper in the IR ops module. */
   rename(slot: number, name: string): void {
     const target = assertIrSlot(slot);
     if (typeof name !== "string") throw new UsbArgumentError("an impulse-response name is a string");
@@ -185,6 +196,7 @@ export class IrOperations {
     );
   }
 
+  /** Implements the `clear` operation. */
   clear(slot: number): void {
     const target = assertIrSlot(slot);
     this.bootstrap();
@@ -194,6 +206,7 @@ export class IrOperations {
   }
 }
 
+/** Implements the `validChecksum` helper in the IR ops module. */
 function validChecksum(value: UsbValue | undefined): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 0;
 }

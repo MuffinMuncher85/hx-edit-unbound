@@ -1,3 +1,5 @@
+// Renders the Workbench top bar with the menu trigger, preset and snapshot bars, and transport state.
+
 import SnapshotBar from "./SnapshotBar";
 import PresetDropdown from "./PresetDropdown";
 import AppMenu from "./AppMenu";
@@ -7,6 +9,7 @@ import { useWorkbench } from "../../WorkbenchContext";
 import type { TransportModel } from "../../models";
 import { useSaveFlow } from "../../hooks/useSaveFlow";
 
+/** Implements the `WorkbenchHeader` helper in the workbench header module. */
 export default function WorkbenchHeader() {
   const { ui, dispatch, actions } = useWorkbench();
   useSaveFlow();

@@ -78,14 +78,17 @@ export interface LiveWorkerFailure {
 
 export type LiveWorkerResponse = LiveWorkerSuccess | LiveWorkerFailure;
 
+/** Checks whether the value is a record. */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** Implements the `validId` helper in the live worker protocol module. */
 function validId(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 0;
 }
 
+/** Implements the `envRecord` helper in the live worker protocol module. */
 function envRecord(value: unknown): Record<string, string | undefined> | null {
   if (!isRecord(value)) return null;
   const out: Record<string, string | undefined> = {};
@@ -96,6 +99,7 @@ function envRecord(value: unknown): Record<string, string | undefined> | null {
   return out;
 }
 
+/** Opens the options. */
 function openOptions(value: unknown): LiveWorkerOpenOptions | null {
   if (!isRecord(value) || typeof value.resources !== "string" || typeof value.rendererRoot !== "string") {
     return null;
@@ -111,6 +115,7 @@ function openOptions(value: unknown): LiveWorkerOpenOptions | null {
   };
 }
 
+/** Imports the request. */
 function importRequest(id: number, value: Record<string, unknown>): LiveWorkerRequest | null {
   if (!(value.data instanceof Uint8Array) || typeof value.filename !== "string") return null;
   const data = value.data;
@@ -129,6 +134,7 @@ function importRequest(id: number, value: Record<string, unknown>): LiveWorkerRe
   }
 }
 
+/** Parses the live worker request. */
 export function parseLiveWorkerRequest(value: unknown): LiveWorkerRequest | null {
   if (!isRecord(value) || !validId(value.id) || typeof value.method !== "string") return null;
   const id = value.id;
@@ -171,30 +177,36 @@ export function parseLiveWorkerRequest(value: unknown): LiveWorkerRequest | null
   }
 }
 
+/** Parses the live worker open URL request. */
 export function parseLiveWorkerOpenUrlRequest(value: unknown): LiveWorkerOpenUrlRequest | null {
   if (!isRecord(value) || !validId(value.id) || value.method !== "open-url") return null;
   if (typeof value.url !== "string" || !value.url) return null;
   return { id: value.id, method: "open-url", url: value.url };
 }
 
+/** Implements the `liveWorkerOpenUrlReply` helper in the live worker protocol module. */
 export function liveWorkerOpenUrlReply(id: number, opened: boolean): LiveWorkerOpenUrlReply {
   return { id, ok: true, method: "open-url", payload: opened };
 }
 
+/** Parses the live worker open URL reply. */
 export function parseLiveWorkerOpenUrlReply(value: unknown): LiveWorkerOpenUrlReply | null {
   if (!isRecord(value) || !validId(value.id) || value.method !== "open-url") return null;
   if (value.ok !== true || typeof value.payload !== "boolean") return null;
   return { id: value.id, ok: true, method: "open-url", payload: value.payload };
 }
 
+/** Implements the `liveWorkerSuccess` helper in the live worker protocol module. */
 export function liveWorkerSuccess(id: number, method: LiveWorkerMethod, payload: unknown): LiveWorkerSuccess {
   return { id, ok: true, method, payload };
 }
 
+/** Implements the `liveWorkerFailure` helper in the live worker protocol module. */
 export function liveWorkerFailure(id: number, method: string, code: string, message: string): LiveWorkerFailure {
   return { id, ok: false, method, error: { code, message } };
 }
 
+/** Checks whether the value is a live worker response. */
 export function isLiveWorkerResponse(value: unknown): value is LiveWorkerResponse {
   if (!isRecord(value) || !validId(value.id) || typeof value.ok !== "boolean") return false;
   if (typeof value.method !== "string") return false;

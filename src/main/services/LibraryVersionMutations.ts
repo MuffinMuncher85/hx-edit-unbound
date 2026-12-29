@@ -37,6 +37,7 @@ export class LibraryVersionMutations {
   private readonly changed: () => void;
   private readonly now: () => Date;
 
+  /** Initializes the LibraryVersionMutations instance and its dependencies. */
   constructor(options: LibraryVersionMutationOptions) {
     this.files = options.files;
     this.readCatalog = options.readCatalog;
@@ -45,6 +46,7 @@ export class LibraryVersionMutations {
     this.now = options.now;
   }
 
+  /** Sets the default. */
   setDefault(identity: string, key: string | null | undefined): void {
     const entries = this.readCatalog(true);
     setDefaultVersionEntry(entries, identity, key);
@@ -52,10 +54,12 @@ export class LibraryVersionMutations {
     this.changed();
   }
 
+  /** Implements the `defaultVersion` helper in the library version mutations module. */
   defaultVersion(identity: string): string {
     return defaultVersionOf(this.readCatalog()[identity]);
   }
 
+  /** Adds the version. */
   addVersion(identity: string, key: string, made: string, options: VersionOptions = {}): VersionKey {
     const data = readFileSync(made);
     if (data.length === 0) throw new Error("The optimized version is empty");
@@ -79,6 +83,7 @@ export class LibraryVersionMutations {
     return key as VersionKey;
   }
 
+  /** Removes the version. */
   removeVersion(identity: string, key: string): boolean {
     const target = this.files.versionPath(identity, key);
     const entries = this.readCatalog(true);

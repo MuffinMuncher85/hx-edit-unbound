@@ -55,10 +55,12 @@ const DEFAULT_ASSETS: Record<ArtVariant, ArtAsset> = {
   },
 };
 
+/** Implements the `stateError` helper in the floor packs module. */
 function stateError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** Implements the `percent` helper in the floor packs module. */
 function percent(done: number, total: number): number {
   return total > 0 ? Math.max(0, Math.min(100, Math.round((done / total) * 100))) : 0;
 }
@@ -71,15 +73,18 @@ export class FloorPackDownloads {
   private stopped = false;
   private task: Promise<void> | null = null;
 
+  /** Initializes the FloorPackDownloads instance and its dependencies. */
   constructor(options: FloorPackDownloadOptions) {
     this.options = options;
     this.assets = { ...DEFAULT_ASSETS, ...options.assets };
   }
 
+  /** Implements the `state` helper in the floor packs module. */
   state(): FloorPackDownload | null {
     return this.current ? { ...this.current } : null;
   }
 
+  /** Implements the `start` operation. */
   start(variant: ArtVariant): boolean {
     if (!(variant in this.assets) || (this.current && this.current.running)) return false;
     const asset = this.assets[variant];
@@ -94,6 +99,7 @@ export class FloorPackDownloads {
     return true;
   }
 
+  /** Implements the `cancel` operation. */
   cancel(): boolean {
     if (!this.current || !this.current.running) return false;
     this.stopped = true;
@@ -102,20 +108,24 @@ export class FloorPackDownloads {
     return true;
   }
 
+  /** Implements the `wait` operation. */
   async wait(): Promise<void> {
     await this.task;
   }
 
+  /** Implements the `update` operation. */
   private update(): void {
     if (this.current) this.options.onUpdate?.({ ...this.current });
   }
 
+  /** Implements the `target` helper in the floor packs module. */
   private target(variant: ArtVariant): string {
     return variant === "captures"
       ? join(this.options.dataFolder, "art", "nam-gear-art", "full")
       : join(this.options.dataFolder, "art", "real-gear", variant);
   }
 
+  /** Implements the `run` operation. */
   private async run(variant: ArtVariant, asset: ArtAsset): Promise<void> {
     const target = this.target(variant);
     const part = `${target}.zip.part`;
@@ -151,6 +161,7 @@ export class FloorPackDownloads {
     }
   }
 
+  /** Implements the `download` helper in the floor packs module. */
   private async download(part: string, asset: ArtAsset): Promise<void> {
     const response = await this.open(asset);
     if (!response.body) throw new Error("The download had no body.");
@@ -174,6 +185,7 @@ export class FloorPackDownloads {
     }
   }
 
+  /** Implements the `open` operation. */
   private async open(asset: ArtAsset): Promise<Response> {
     const repo = asset.repo ?? "Suddl3/hx-unbound-art";
     const tag = asset.tag ?? "real-gear-2026-12-02";
@@ -188,6 +200,7 @@ export class FloorPackDownloads {
     return response;
   }
 
+  /** Writes the body. */
   private async writeBody(
     body: AsyncIterable<Uint8Array>,
     writer: ReturnType<typeof createWriteStream>,
@@ -206,6 +219,7 @@ export class FloorPackDownloads {
     }
   }
 
+  /** Implements the `fail` helper in the floor packs module. */
   private fail(error: unknown, staging: string): void {
     removePath(staging);
     if (this.stopped || (error as Error).name === "AbortError") {

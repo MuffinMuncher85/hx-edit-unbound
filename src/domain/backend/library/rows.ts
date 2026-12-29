@@ -5,21 +5,25 @@ import { GEARS, VERSIONS, isInstrumentName, isVersionKey } from "./constants";
 import { instrumentOf } from "./rules";
 import type { CatalogEntry, IconResolver, LibraryRow, VersionRow } from "./types";
 
+/** Returns the entry text. */
 function entryText(entry: UnknownRecord, key: string): string {
   const value = entry[key];
   return typeof value === "string" ? value : value === undefined || value === null ? "" : String(value);
 }
 
+/** Implements the `entryArray` helper in the rows module. */
 function entryArray<T>(entry: UnknownRecord, key: string, fallback: T[]): T[] {
   const value = entry[key];
   return Array.isArray(value) ? (value as T[]) : fallback;
 }
 
+/** Implements the `entryRecord` helper in the rows module. */
 function entryRecord(entry: UnknownRecord, key: string): UnknownRecord {
   const value = entry[key];
   return isRecord(value) ? value : {};
 }
 
+/** Implements the `versionRows` helper in the rows module. */
 function versionRows(entry: UnknownRecord): VersionRow[] {
   const versions = entryRecord(entry, "versions");
   const rows: VersionRow[] = [];
@@ -38,6 +42,7 @@ function versionRows(entry: UnknownRecord): VersionRow[] {
   return rows;
 }
 
+/** Implements the `defaultVersionFor` helper in the rows module. */
 function defaultVersionFor(entry: UnknownRecord): string {
   const chosen = entry["defaultVersion"];
   return typeof chosen === "string" && Object.prototype.hasOwnProperty.call(entryRecord(entry, "versions"), chosen)
@@ -46,8 +51,11 @@ function defaultVersionFor(entry: UnknownRecord): string {
 }
 
 const DEFAULT_ICONS: IconResolver = {
+  /** Implements the `iconFor` helper in the rows module. */
   iconFor: (entry) => (typeof entry["icon"] === "string" ? entry["icon"] : ""),
+  /** Implements the `iconAuto` helper in the rows module. */
   iconAuto: () => "",
+  /** Implements the `iconChosen` helper in the rows module. */
   iconChosen: (entry, icon) => icon === entry["icon"],
 };
 

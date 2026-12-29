@@ -4,6 +4,7 @@ import type { MadeElement } from "./types";
 
 const doc: Document | null = typeof document !== "undefined" ? document : null;
 
+/** Implements the `make` operation. */
 export function make(tag: string, cls?: string, text?: string | null): MadeElement {
   if (!doc) throw new Error("No document to build the Floor look with");
   const n = doc.createElement(tag);
@@ -11,6 +12,7 @@ export function make(tag: string, cls?: string, text?: string | null): MadeEleme
   if (text !== undefined && text !== null) n.textContent = text;
   return n;
 }
+/** Implements the `status` helper in the dom module. */
 export function status(
   tone: string | null | undefined,
   text: string | undefined,

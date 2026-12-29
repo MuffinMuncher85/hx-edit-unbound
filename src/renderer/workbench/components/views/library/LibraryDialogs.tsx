@@ -13,8 +13,10 @@ import { number3, versionInfo } from "./libraryModel";
 import Dialog from "./LibraryDialogShell";
 import { LighterDialog, Replace128Dialog, ToolsDialog } from "./LibraryVersionDialogs";
 
+/** Returns the user key. */
 const userKey = (user: LibrarySlotUser): string => String(user.setlist) + ":" + String(user.preset);
 
+/** Implements the `ClearRowsUsers` helper in the library dialogs module. */
 function ClearRowsUsers({
   users,
   one,
@@ -58,6 +60,7 @@ function ClearRowsUsers({
   );
 }
 
+/** Implements the `ClearRowsDialog` helper in the library dialogs module. */
 function ClearRowsDialog({
   rows,
   onClose,
@@ -107,6 +110,7 @@ function ClearRowsDialog({
   );
 }
 
+/** Implements the `ClearUnusedDialog` helper in the library dialogs module. */
 function ClearUnusedDialog({
   rows,
   onClose,
@@ -157,6 +161,7 @@ function ClearUnusedDialog({
   );
 }
 
+/** Implements the `LayersDialog` helper in the library dialogs module. */
 function LayersDialog({
   row,
   onClose,
@@ -211,6 +216,7 @@ function LayersDialog({
   );
 }
 
+/** Implements the `LibraryDialogHost` helper in the library dialogs module. */
 export function LibraryDialogHost({
   dialog,
   fs,

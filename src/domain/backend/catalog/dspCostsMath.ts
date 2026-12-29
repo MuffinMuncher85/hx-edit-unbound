@@ -42,24 +42,29 @@ export interface FloorFirmwareLike {
   pedal_cost?: unknown;
 }
 
+/** Implements the `confirmGap` helper in the DSP costs math module. */
 export function confirmGap(kept: number): number {
   return Math.max(2.0, 0.15 * kept);
 }
 
+/** Implements the `base` helper in the DSP costs math module. */
 export function base(key: unknown): string {
   const text = String(key);
   const hash = text.indexOf("#");
   return hash === -1 ? text : text.slice(0, hash);
 }
 
+/** Checks whether the value is a NAM block. */
 export function isNam(key: unknown): boolean {
   return NAM_ENGINES.includes(base(key));
 }
 
+/** Implements the `numeric` helper in the DSP costs math module. */
 function numeric(value: unknown): number | undefined {
   return typeof value === "number" ? value : undefined;
 }
 
+/** Implements the `round1` helper in the DSP costs math module. */
 export function round1(value: number): number {
   if (!Number.isFinite(value)) return value;
   const sign = value < 0 || Object.is(value, -0) ? -1 : 1;
@@ -71,17 +76,20 @@ export function round1(value: number): number {
   return sign * ((rounded ? tenths + 1 : tenths) / 10);
 }
 
+/** Implements the `declaredOf` helper in the DSP costs math module. */
 export function declaredOf(firmware: { declared?: unknown } | null | undefined): UnknownRecord {
   if (!firmware || !("declared" in firmware)) return {};
   return isRecord(firmware.declared) ? { ...firmware.declared } : {};
 }
 
+/** Implements the `firmwareOf` helper in the DSP costs math module. */
 export function firmwareOf(firmware: FloorFirmwareLike | null | undefined): DspCostsFirmware | null {
   if (!firmware || firmware.source !== "floor") return null;
   const pedal = Boolean(firmware.pedal);
   return { namCost: firmware.nam_cost, pedal, pedalCost: pedal ? firmware.pedal_cost : null };
 }
 
+/** Implements the `deviceLost` helper in the DSP costs math module. */
 export function deviceLost(message: unknown): boolean {
   if (!isRecord(message)) return false;
   if (message.type === "toneTrace") {
@@ -93,11 +101,13 @@ export function deviceLost(message: unknown): boolean {
   return false;
 }
 
+/** Implements the `bounded` helper in the DSP costs math module. */
 export function bounded(model: string, cost: number, total: number, shared: boolean): [string, number] | null {
   if (!(cost > 0 && cost <= 75) || cost > total || (shared && cost >= total)) return null;
   return [model, cost];
 }
 
+/** Implements the `subtract` helper in the DSP costs math module. */
 function subtract(left: ModelCounts, right: ModelCounts): ModelCounts {
   const out: ModelCounts = new Map();
   for (const [key, count] of left) {
@@ -107,16 +117,19 @@ function subtract(left: ModelCounts, right: ModelCounts): ModelCounts {
   return out;
 }
 
+/** Implements the `increment` helper in the DSP costs math module. */
 function increment(counts: ModelCounts, key: string): void {
   counts.set(key, (counts.get(key) ?? 0) + 1);
 }
 
+/** Implements the `decrement` helper in the DSP costs math module. */
 function decrement(counts: ModelCounts, key: string): void {
   const remaining = (counts.get(key) ?? 0) - 1;
   if (remaining > 0) counts.set(key, remaining);
   else counts.delete(key);
 }
 
+/** Implements the `difference` helper in the DSP costs math module. */
 export function difference(before: ModelCounts, after: ModelCounts): [ModelCounts, ModelCounts] {
   const added = subtract(after, before);
   const removed = subtract(before, after);
@@ -132,6 +145,7 @@ export function difference(before: ModelCounts, after: ModelCounts): [ModelCount
   return [added, removed];
 }
 
+/** Implements the `modelsEqual` helper in the DSP costs math module. */
 export function modelsEqual(left: ModelCounts, right: ModelCounts): boolean {
   if (left.size !== right.size) return false;
   for (const [key, count] of left) {
@@ -140,27 +154,32 @@ export function modelsEqual(left: ModelCounts, right: ModelCounts): boolean {
   return true;
 }
 
+/** Returns the total count. */
 export function totalCount(counts: ModelCounts): number {
   let total = 0;
   for (const count of counts.values()) total += count;
   return total;
 }
 
+/** Returns the first key. */
 export function firstKey(counts: ModelCounts): string {
   for (const key of counts.keys()) return key;
   return "";
 }
 
+/** Checks whether two values refer to the same preset. */
 export function samePreset(left: PresetRef | null, right: PresetRef | null): boolean {
   if (left === null || right === null) return left === right;
   return left.setlist === right.setlist && left.number === right.number;
 }
 
+/** Implements the `presetOf` helper in the DSP costs math module. */
 function presetOf(state: unknown): PresetRef | null {
   if (!isRecord(state) || !isRecord(state.preset)) return null;
   return { setlist: state.preset.setlist ?? null, number: state.preset.number ?? null };
 }
 
+/** Implements the `modelsOf` helper in the DSP costs math module. */
 function modelsOf(state: unknown, dsp: number): ModelCounts {
   const counts: ModelCounts = new Map();
   if (!isRecord(state) || !Array.isArray(state.blocks)) return counts;
@@ -171,17 +190,20 @@ function modelsOf(state: unknown, dsp: number): ModelCounts {
   return counts;
 }
 
+/** Implements the `chainOf` helper in the DSP costs math module. */
 function chainOf(state: unknown, dsp: number): number {
   if (!isRecord(state) || !Array.isArray(state.blocks)) return 0;
   return state.blocks.filter((block) => isRecord(block) && block.dsp === dsp && CHAIN.test(String(block.id))).length;
 }
 
+/** Implements the `usedOf` helper in the DSP costs math module. */
 function usedOf(dsp: unknown, index: number): number | null {
   if (!Array.isArray(dsp) || dsp.length <= index) return null;
   const view = dsp[index];
   return isRecord(view) ? (numeric(view.used) ?? null) : null;
 }
 
+/** Implements the `readingOf` helper in the DSP costs math module. */
 export function readingOf(state: unknown, dsp: unknown, index: number): PathReading {
   return {
     preset: presetOf(state),
@@ -191,6 +213,7 @@ export function readingOf(state: unknown, dsp: unknown, index: number): PathRead
   };
 }
 
+/** Checks whether two values refer to the same reading. */
 export function sameReading(left: PathReading, right: PathReading): boolean {
   return (
     samePreset(left.preset, right.preset) &&
@@ -200,10 +223,12 @@ export function sameReading(left: PathReading, right: PathReading): boolean {
   );
 }
 
+/** Implements the `validStoredCost` helper in the DSP costs math module. */
 function validStoredCost(key: string, value: unknown): value is number {
   return KEY.test(key) && !isNam(key) && typeof value === "number" && value > 0 && value <= 75;
 }
 
+/** Implements the `storedCosts` helper in the DSP costs math module. */
 export function storedCosts(found: UnknownRecord): Record<string, number> {
   const costs: Record<string, number> = {};
   for (const [key, value] of Object.entries(found)) {
@@ -212,6 +237,7 @@ export function storedCosts(found: UnknownRecord): Record<string, number> {
   return costs;
 }
 
+/** Checks whether two values refer to the same firmware. */
 export function sameFirmware(left: UnknownRecord, right: UnknownRecord): boolean {
   const leftKeys = Object.keys(left).sort();
   const rightKeys = Object.keys(right).sort();

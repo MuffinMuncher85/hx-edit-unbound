@@ -1,3 +1,5 @@
+// Dismissible sticky notification rendered at the bottom of the page.
+
 import { createPortal } from "react-dom";
 
 interface StickyNoteProps {
