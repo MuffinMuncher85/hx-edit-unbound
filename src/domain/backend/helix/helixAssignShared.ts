@@ -1,6 +1,6 @@
 // Shared constants, shapes and validators for the controller/footswitch assignment codec.
 
-import { isRecord, type WireMap } from './wireMsgpack';
+import { isRecord, type WireMap } from "./wireMsgpack";
 
 export const ASSIGNMENTS_SECTION = 4;
 export const SWITCH_SECTION = 3;
@@ -48,7 +48,7 @@ export const FOOTSWITCH_LAST_INDEX = 11;
 export const SOURCE_ARRAY_LENGTH = 20;
 export const SWITCH_ON_BLOCK_KIND = 1;
 
-export type AssignmentKind = 'param' | 'bypass' | 'global';
+export type AssignmentKind = "param" | "bypass" | "global";
 
 export interface ParsedAssignment {
   kind: AssignmentKind;
@@ -92,12 +92,12 @@ export interface BypassMatch extends Match {
 }
 
 export function whole(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value);
+  return typeof value === "number" && Number.isInteger(value);
 }
 
 export function end(value: unknown): number | null {
-  if (typeof value === 'boolean') return value ? 1.0 : 0.0;
-  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+  if (typeof value === "boolean") return value ? 1.0 : 0.0;
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
 export function ccNumber(value: unknown): number | null {
@@ -129,7 +129,7 @@ export function paramEnds(params: unknown, index: number): [number | null, numbe
   if (!Array.isArray(params) || index < 0 || index >= params.length) return [null, null];
   const meta = params[index];
   if (!isRecord(meta)) return [null, null];
-  return [end(meta['min']), end(meta['max'])];
+  return [end(meta["min"]), end(meta["max"])];
 }
 
 export function midiCc(inner: WireMap): number | null {

@@ -1,22 +1,30 @@
 // catalog.json on disk: BOM-tolerant reads, damaged-catalog safety and atomic replacement with a backup.
 
 import {
-  closeSync, copyFileSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync,
+  closeSync,
+  copyFileSync,
+  existsSync,
+  fsyncSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  renameSync,
+  unlinkSync,
   writeFileSync,
-} from 'node:fs';
-import { basename, join } from 'node:path';
+} from "node:fs";
+import { basename, join } from "node:path";
 
-import { isRecord, type UnknownRecord } from '../../domain/backend/catalog/catalogRecord';
+import { isRecord, type UnknownRecord } from "../../domain/backend/catalog/catalogRecord";
 
 export class CatalogError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = 'CatalogError';
+    this.name = "CatalogError";
   }
 }
 
 function isNotFound(error: unknown): boolean {
-  return (error as NodeJS.ErrnoException | undefined)?.code === 'ENOENT';
+  return (error as NodeJS.ErrnoException | undefined)?.code === "ENOENT";
 }
 
 function describeError(error: unknown): string {
@@ -38,33 +46,35 @@ export class LibraryCatalogStore {
 
   constructor(folder: string) {
     this.folder = folder;
-    this.catalogPath = join(folder, 'catalog.json');
-    this.backupPath = join(folder, 'catalog.json.bak');
+    this.catalogPath = join(folder, "catalog.json");
+    this.backupPath = join(folder, "catalog.json.bak");
   }
 
   /** nam_library._read: a missing catalog is empty; an unreadable one is not. */
   read(forWrite = false): UnknownRecord {
     let text: string;
     try {
-      text = readFileSync(this.catalogPath, 'utf8');
+      text = readFileSync(this.catalogPath, "utf8");
     } catch (error) {
       if (isNotFound(error)) return {};
       if (forWrite) {
-        throw new CatalogError(`The NAM library catalog could not be read (${describeError(error)}). Nothing was changed.`);
+        throw new CatalogError(
+          `The NAM library catalog could not be read (${describeError(error)}). Nothing was changed.`,
+        );
       }
       return {};
     }
     let parsed: unknown;
     try {
-      parsed = JSON.parse(text.replace(/^\uFEFF/, ''));
+      parsed = JSON.parse(text.replace(/^\uFEFF/, ""));
     } catch {
       parsed = undefined;
     }
     if (!isRecord(parsed)) {
       if (forWrite) {
         throw new CatalogError(
-          `The NAM library catalog is damaged. Nothing was changed; restore ${basename(this.catalogPath)} `
-          + `from ${basename(this.backupPath)} in ${this.folder}.`,
+          `The NAM library catalog is damaged. Nothing was changed; restore ${basename(this.catalogPath)} ` +
+            `from ${basename(this.backupPath)} in ${this.folder}.`,
         );
       }
       return {};
@@ -76,18 +86,18 @@ export class LibraryCatalogStore {
   problem(): string | null {
     let text: string;
     try {
-      text = readFileSync(this.catalogPath, 'utf8');
+      text = readFileSync(this.catalogPath, "utf8");
     } catch (error) {
       if (isNotFound(error)) return null;
       return `its list of captures could not be opened: ${describeError(error)}`;
     }
     let parsed: unknown;
     try {
-      parsed = JSON.parse(text.replace(/^\uFEFF/, ''));
+      parsed = JSON.parse(text.replace(/^\uFEFF/, ""));
     } catch {
       parsed = undefined;
     }
-    return isRecord(parsed) ? null : 'its list of captures is damaged';
+    return isRecord(parsed) ? null : "its list of captures is damaged";
   }
 
   /** nam_library._write: replace the catalog atomically, keeping the previous one as a backup. */
@@ -95,8 +105,8 @@ export class LibraryCatalogStore {
     mkdirSync(this.folder, { recursive: true });
     const temporary = join(this.folder, `catalog.${process.pid}.tmp`);
     try {
-      writeFileSync(temporary, `${JSON.stringify(entries, null, 1)}\n`, 'utf8');
-      const handle = openSync(temporary, 'r+');
+      writeFileSync(temporary, `${JSON.stringify(entries, null, 1)}\n`, "utf8");
+      const handle = openSync(temporary, "r+");
       try {
         fsyncSync(handle);
       } finally {

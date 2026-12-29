@@ -49,8 +49,8 @@ export function viewSharedTransfer(buffer: SharedArrayBuffer): SharedTransfer {
 
 export function completeSharedTransfer(transfer: SharedTransfer, outcome: TransferOutcome): void {
   const bytes = outcome.ok
-    ? outcome.data ?? new Uint8Array(0)
-    : encoder.encode(outcome.error ?? 'the USB transfer failed');
+    ? (outcome.data ?? new Uint8Array(0))
+    : encoder.encode(outcome.error ?? "the USB transfer failed");
   const visible = bytes.length > transfer.payload.length ? bytes.subarray(0, transfer.payload.length) : bytes;
   transfer.payload.set(visible, 0);
   Atomics.store(transfer.control, LENGTH, visible.length);
@@ -62,11 +62,11 @@ export function completeSharedTransfer(transfer: SharedTransfer, outcome: Transf
 
 export function awaitSharedTransfer(transfer: SharedTransfer, waitMs: number): TransferResult | null {
   const waited = Atomics.wait(transfer.control, STATUS, PENDING, Math.max(1, Math.trunc(waitMs)));
-  if (waited === 'timed-out' || Atomics.load(transfer.control, STATUS) !== DONE) return null;
+  if (waited === "timed-out" || Atomics.load(transfer.control, STATUS) !== DONE) return null;
   const length = Atomics.load(transfer.control, LENGTH);
   const bytes = transfer.payload.slice(0, length);
   if (Atomics.load(transfer.control, OK) === 1) {
-    return { ok: true, data: bytes, timedOut: Atomics.load(transfer.control, FLAGS) === TIMED_OUT, error: '' };
+    return { ok: true, data: bytes, timedOut: Atomics.load(transfer.control, FLAGS) === TIMED_OUT, error: "" };
   }
   return { ok: false, data: new Uint8Array(0), timedOut: false, error: decoder.decode(bytes) };
 }

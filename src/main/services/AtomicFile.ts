@@ -1,10 +1,10 @@
 // Atomic whole-file replacements for the backend's small JSON and byte stores. Every write goes to a temporary
 // file in the destination's folder and is then moved into place, so a crash or full disk keeps the previous file.
 
-import { randomUUID } from 'node:crypto';
-import { promises as fs } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
-import { setTimeout as delay } from 'node:timers/promises';
+import { randomUUID } from "node:crypto";
+import { promises as fs } from "node:fs";
+import { basename, dirname, join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 
 export interface AtomicWriteOptions {
   retries?: number;
@@ -17,8 +17,11 @@ export interface AtomicJsonOptions extends AtomicWriteOptions {
 }
 
 function isPermissionError(error: unknown): boolean {
-  return !!error && typeof error === 'object'
-    && ['EACCES', 'EPERM'].includes(String((error as NodeJS.ErrnoException).code || ''));
+  return (
+    !!error &&
+    typeof error === "object" &&
+    ["EACCES", "EPERM"].includes(String((error as NodeJS.ErrnoException).code || ""))
+  );
 }
 
 async function retryingRename(from: string, to: string, retries: number, retryDelayMs: number): Promise<void> {
@@ -31,10 +34,14 @@ async function retryingRename(from: string, to: string, retries: number, retryDe
   }
 }
 
-export async function writeBytesAtomic(path: string, data: Uint8Array, options: AtomicWriteOptions = {}): Promise<void> {
+export async function writeBytesAtomic(
+  path: string,
+  data: Uint8Array,
+  options: AtomicWriteOptions = {},
+): Promise<void> {
   const folder = dirname(path);
   await fs.mkdir(folder, { recursive: true });
-  const temporary = join(folder, '.' + basename(path) + '.' + randomUUID() + '.tmp');
+  const temporary = join(folder, "." + basename(path) + "." + randomUUID() + ".tmp");
   try {
     await fs.writeFile(temporary, data);
     await retryingRename(temporary, path, options.retries ?? 0, options.retryDelayMs ?? 0);
@@ -49,7 +56,7 @@ export async function writeTextAtomic(path: string, text: string, options: Atomi
 
 function sortedValue(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(sortedValue);
-  if (!value || typeof value !== 'object') return value;
+  if (!value || typeof value !== "object") return value;
   const source = value as Record<string, unknown>;
   const sorted: Record<string, unknown> = {};
   for (const key of Object.keys(source).sort()) sorted[key] = sortedValue(source[key]);
@@ -58,6 +65,6 @@ function sortedValue(value: unknown): unknown {
 
 export async function writeJsonAtomic(path: string, value: unknown, options: AtomicJsonOptions = {}): Promise<void> {
   const valueToWrite = options.sortKeys ? sortedValue(value) : value;
-  const text = JSON.stringify(valueToWrite, null, options.indent ?? 2) + '\n';
+  const text = JSON.stringify(valueToWrite, null, options.indent ?? 2) + "\n";
   await writeTextAtomic(path, text, options);
 }

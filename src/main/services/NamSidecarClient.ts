@@ -1,8 +1,8 @@
 // The NAM sidecar as a child process: newline-delimited JSON requests on stdin, answers and progress
 // notifications on stdout. The client owns process lifetime and request correlation; no Electron imports.
 
-import { spawn, type ChildProcess } from 'node:child_process';
-import { resolve } from 'node:path';
+import { spawn, type ChildProcess } from "node:child_process";
+import { resolve } from "node:path";
 
 import type {
   INamProcessor,
@@ -18,7 +18,7 @@ import type {
   NamRenderOutput,
   NamToolsDownloadInput,
   NamToolsOutput,
-} from '../../domain/backend/nam';
+} from "../../domain/backend/nam";
 
 const KILL_GRACE_MS = 2000;
 const LOG_TAIL = 20;
@@ -33,15 +33,11 @@ interface PendingRequest {
 export interface NamSidecarSpawnOptions {
   cwd: string;
   env: NodeJS.ProcessEnv;
-  stdio: ['pipe', 'pipe', 'pipe'];
+  stdio: ["pipe", "pipe", "pipe"];
   windowsHide: boolean;
 }
 
-export type NamSidecarSpawn = (
-  command: string,
-  args: string[],
-  options: NamSidecarSpawnOptions,
-) => ChildProcess;
+export type NamSidecarSpawn = (command: string, args: string[], options: NamSidecarSpawnOptions) => ChildProcess;
 
 export interface NamSidecarOptions {
   // Executable that runs the sidecar script; override for a bundled Python or a test stub.
@@ -66,54 +62,57 @@ export class NamSidecarError extends Error {
 
   constructor(code: string, message: string) {
     super(message);
-    this.name = 'NamSidecarError';
+    this.name = "NamSidecarError";
     this.code = code;
   }
 }
 
 class LineReader {
-  private buffer = '';
+  private buffer = "";
 
   constructor(private readonly onLine: (line: string) => void) {}
 
   push(chunk: Buffer): void {
-    this.buffer += chunk.toString('utf8');
-    let cut = this.buffer.indexOf('\n');
+    this.buffer += chunk.toString("utf8");
+    let cut = this.buffer.indexOf("\n");
     while (cut >= 0) {
-      const line = this.buffer.slice(0, cut).replace(/\r$/, '');
+      const line = this.buffer.slice(0, cut).replace(/\r$/, "");
       this.buffer = this.buffer.slice(cut + 1);
       if (line) this.onLine(line);
-      cut = this.buffer.indexOf('\n');
+      cut = this.buffer.indexOf("\n");
     }
   }
 
   flush(): void {
-    const line = this.buffer.replace(/\r$/, '');
-    this.buffer = '';
+    const line = this.buffer.replace(/\r$/, "");
+    this.buffer = "";
     if (line) this.onLine(line);
   }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function messageText(value: unknown, fallback: string): string {
-  return typeof value === 'string' && value ? value : fallback;
+  return typeof value === "string" && value ? value : fallback;
 }
 
 function defaultCommand(): string {
-  return process.env.HX_EDIT_NAM_PYTHON || process.env.HX_EDIT_UNBOUND_PYTHON
-    || (process.platform === 'win32' ? 'python' : 'python3');
+  return (
+    process.env.HX_EDIT_NAM_PYTHON ||
+    process.env.HX_EDIT_UNBOUND_PYTHON ||
+    (process.platform === "win32" ? "python" : "python3")
+  );
 }
 
 function defaultScript(): string {
-  const root = typeof __dirname === 'string' ? resolve(__dirname, '../../..') : process.cwd();
-  return resolve(root, 'sidecar', 'nam', 'server.py');
+  const root = typeof __dirname === "string" ? resolve(__dirname, "../../..") : process.cwd();
+  return resolve(root, "sidecar", "nam", "server.py");
 }
 
 function delay(ms: number): Promise<void> {
-  return new Promise(resolveDelay => setTimeout(resolveDelay, ms));
+  return new Promise((resolveDelay) => setTimeout(resolveDelay, ms));
 }
 
 export class NamSidecarClient implements INamProcessor {
@@ -137,40 +136,39 @@ export class NamSidecarClient implements INamProcessor {
     this.args = options.args ?? [];
     this.script = options.script ?? defaultScript();
     this.cwd = options.cwd ?? process.cwd();
-    this.env = { PYTHONIOENCODING: 'utf-8', PYTHONUNBUFFERED: '1', ...process.env, ...options.env };
+    this.env = { PYTHONIOENCODING: "utf-8", PYTHONUNBUFFERED: "1", ...process.env, ...options.env };
     this.onStderr = options.onStderr;
-    this.spawnProcess = options.spawnProcess
-      ?? ((command, args, settings) => spawn(command, args, settings));
+    this.spawnProcess = options.spawnProcess ?? ((command, args, settings) => spawn(command, args, settings));
   }
 
   convert(input: NamConvertInput, options?: NamJobOptions): Promise<NamConvertOutput> {
-    return this.call<NamConvertOutput>('convert', input, options);
+    return this.call<NamConvertOutput>("convert", input, options);
   }
 
   optimize(input: NamOptimizeInput, options?: NamJobOptions): Promise<NamOptimizeOutput> {
-    return this.call<NamOptimizeOutput>('optimize', input, options);
+    return this.call<NamOptimizeOutput>("optimize", input, options);
   }
 
   render(input: NamRenderInput, options?: NamJobOptions): Promise<NamRenderOutput> {
-    return this.call<NamRenderOutput>('render', input, options);
+    return this.call<NamRenderOutput>("render", input, options);
   }
 
   measure(input: NamMeasureInput, options?: NamJobOptions): Promise<NamMeasureOutput> {
-    return this.call<NamMeasureOutput>('measure', input, options);
+    return this.call<NamMeasureOutput>("measure", input, options);
   }
 
   toolsDownload(input: NamToolsDownloadInput, options?: NamJobOptions): Promise<NamToolsOutput> {
-    return this.call<NamToolsOutput>('tools_download', input, options);
+    return this.call<NamToolsOutput>("tools_download", input, options);
   }
 
   ping(): Promise<NamPingResult> {
-    return this.call<NamPingResult>('ping', {});
+    return this.call<NamPingResult>("ping", {});
   }
 
   cancel(jobId: string): void {
     if (this.disposed || !this.child) return;
     try {
-      this.write(this.child, { id: this.nextIdValue('cancel'), method: 'cancel', params: { jobId } });
+      this.write(this.child, { id: this.nextIdValue("cancel"), method: "cancel", params: { jobId } });
     } catch {
       // The job already finished or its pipe closed; either way there is nothing left to cancel.
     }
@@ -187,9 +185,9 @@ export class NamSidecarClient implements INamProcessor {
     options?: NamJobOptions,
   ): Promise<T> {
     if (this.disposed) {
-      return Promise.reject(new NamSidecarError('disposed', 'The NAM sidecar has been disposed.'));
+      return Promise.reject(new NamSidecarError("disposed", "The NAM sidecar has been disposed."));
     }
-    const id = this.nextIdValue('nam');
+    const id = this.nextIdValue("nam");
     const jobId = options?.jobId ?? `job-${id}`;
     const child = this.ensureChild();
     const params = { ...input, jobId };
@@ -197,7 +195,7 @@ export class NamSidecarClient implements INamProcessor {
       const request: PendingRequest = {
         jobId,
         onProgress: options?.onProgress,
-        resolve: value => resolveCall(value as T),
+        resolve: (value) => resolveCall(value as T),
         reject: rejectCall,
       };
       this.pending.set(id, request);
@@ -207,7 +205,7 @@ export class NamSidecarClient implements INamProcessor {
       } catch (error) {
         this.pending.delete(id);
         this.pendingByJob.delete(jobId);
-        rejectCall(new NamSidecarError('write_failed', `Could not send ${method}: ${describe(error)}`));
+        rejectCall(new NamSidecarError("write_failed", `Could not send ${method}: ${describe(error)}`));
       }
     });
   }
@@ -222,16 +220,16 @@ export class NamSidecarClient implements INamProcessor {
     const child = this.spawnProcess(this.command, [...this.args, this.script], {
       cwd: this.cwd,
       env: this.env,
-      stdio: ['pipe', 'pipe', 'pipe'],
+      stdio: ["pipe", "pipe", "pipe"],
       windowsHide: true,
     });
     this.child = child;
-    const stdout = new LineReader(line => this.onStdoutLine(line));
-    const stderr = new LineReader(line => this.onStderrLine(line));
-    child.stdout?.on('data', (chunk: Buffer) => stdout.push(chunk));
-    child.stderr?.on('data', (chunk: Buffer) => stderr.push(chunk));
-    child.on('error', error => this.onChildError(child, error));
-    child.on('close', (code, signal) => this.onChildClose(child, stdout, stderr, code, signal));
+    const stdout = new LineReader((line) => this.onStdoutLine(line));
+    const stderr = new LineReader((line) => this.onStderrLine(line));
+    child.stdout?.on("data", (chunk: Buffer) => stdout.push(chunk));
+    child.stderr?.on("data", (chunk: Buffer) => stderr.push(chunk));
+    child.on("error", (error) => this.onChildError(child, error));
+    child.on("close", (code, signal) => this.onChildClose(child, stdout, stderr, code, signal));
     return child;
   }
 
@@ -240,10 +238,10 @@ export class NamSidecarClient implements INamProcessor {
     try {
       value = JSON.parse(line);
     } catch {
-      return;                         // library output is not protocol data; logs belong on stderr
+      return; // library output is not protocol data; logs belong on stderr
     }
     if (!isRecord(value)) return;
-    if (typeof value.method === 'string') {
+    if (typeof value.method === "string") {
       this.onNotification(value.method, value.params);
       return;
     }
@@ -251,7 +249,7 @@ export class NamSidecarClient implements INamProcessor {
   }
 
   private onNotification(method: string, params: unknown): void {
-    if (method !== 'progress' || !isRecord(params) || typeof params.jobId !== 'string') return;
+    if (method !== "progress" || !isRecord(params) || typeof params.jobId !== "string") return;
     const request = this.pendingByJob.get(params.jobId);
     if (!request?.onProgress) return;
     const progress: NamJobProgress = { jobId: params.jobId };
@@ -264,14 +262,14 @@ export class NamSidecarClient implements INamProcessor {
   }
 
   private onResponse(message: Record<string, unknown>): void {
-    if (typeof message.id !== 'string') return;
+    if (typeof message.id !== "string") return;
     const request = this.pending.get(message.id);
     if (!request) return;
     this.pending.delete(message.id);
     this.pendingByJob.delete(request.jobId);
     if (isRecord(message.error)) {
-      const code = messageText(message.error.code, 'operation_failed');
-      const detail = messageText(message.error.message, 'The NAM sidecar reported an error.');
+      const code = messageText(message.error.code, "operation_failed");
+      const detail = messageText(message.error.message, "The NAM sidecar reported an error.");
       request.reject(new NamSidecarError(code, detail));
       return;
     }
@@ -279,16 +277,15 @@ export class NamSidecarClient implements INamProcessor {
       request.resolve(message.result);
       return;
     }
-    request.reject(new NamSidecarError('protocol_error', 'The NAM sidecar sent neither a result nor an error.'));
+    request.reject(new NamSidecarError("protocol_error", "The NAM sidecar sent neither a result nor an error."));
   }
 
   private onChildError(child: ChildProcess, error: Error): void {
     if (this.child !== child) return;
     this.child = null;
-    this.failPending(new NamSidecarError(
-      'spawn_failed',
-      `Could not start the NAM sidecar (${this.command}): ${error.message}`,
-    ));
+    this.failPending(
+      new NamSidecarError("spawn_failed", `Could not start the NAM sidecar (${this.command}): ${error.message}`),
+    );
   }
 
   private onChildClose(
@@ -302,11 +299,13 @@ export class NamSidecarClient implements INamProcessor {
     stdout.flush();
     stderr.flush();
     this.child = null;
-    const exit = code === null ? 'unknown' : String(code);
-    this.failPending(new NamSidecarError(
-      'sidecar_exited',
-      `The NAM sidecar stopped (exit ${exit}${signal ? `, ${signal}` : ''}).${this.notes()}`,
-    ));
+    const exit = code === null ? "unknown" : String(code);
+    this.failPending(
+      new NamSidecarError(
+        "sidecar_exited",
+        `The NAM sidecar stopped (exit ${exit}${signal ? `, ${signal}` : ""}).${this.notes()}`,
+      ),
+    );
   }
 
   private onStderrLine(line: string): void {
@@ -320,15 +319,15 @@ export class NamSidecarClient implements INamProcessor {
   }
 
   private notes(): string {
-    return this.stderrTail.length ? `\n${this.stderrTail.join('\n')}` : '';
+    return this.stderrTail.length ? `\n${this.stderrTail.join("\n")}` : "";
   }
 
   private write(child: ChildProcess, message: object): void {
     const stdin = child.stdin;
     if (!stdin || stdin.destroyed || !stdin.writable) {
-      throw new NamSidecarError('write_failed', 'The NAM sidecar is not accepting requests.');
+      throw new NamSidecarError("write_failed", "The NAM sidecar is not accepting requests.");
     }
-    stdin.write(`${JSON.stringify(message)}\n`, 'utf8');
+    stdin.write(`${JSON.stringify(message)}\n`, "utf8");
   }
 
   private failPending(error: NamSidecarError): void {
@@ -341,11 +340,11 @@ export class NamSidecarClient implements INamProcessor {
   private async stop(): Promise<void> {
     this.disposed = true;
     const child = this.child;
-    this.failPending(new NamSidecarError('disposed', 'The NAM sidecar was disposed.'));
+    this.failPending(new NamSidecarError("disposed", "The NAM sidecar was disposed."));
     if (!child) return;
     const closed = this.waitForClose(child);
     try {
-      this.write(child, { id: this.nextIdValue('dispose'), method: 'dispose', params: {} });
+      this.write(child, { id: this.nextIdValue("dispose"), method: "dispose", params: {} });
     } catch {
       // Its input is already closed.
     }
@@ -365,12 +364,12 @@ export class NamSidecarClient implements INamProcessor {
 
   private waitForClose(child: ChildProcess): Promise<void> {
     if (child.exitCode !== null || child.signalCode !== null) return Promise.resolve();
-    return new Promise(resolveClose => child.once('close', () => resolveClose()));
+    return new Promise((resolveClose) => child.once("close", () => resolveClose()));
   }
 
   private kill(child: ChildProcess): void {
     try {
-      child.kill('SIGKILL');
+      child.kill("SIGKILL");
     } catch {
       // Already gone.
     }

@@ -1,17 +1,17 @@
 // Pure metadata used by focus_view's catalog: category labels, model parameter definitions, tints,
 // picture URLs and NAM capture kinds. No settings/file reads.
 
-import { isRecord, type UnknownRecord } from './catalogRecord';
+import { isRecord, type UnknownRecord } from "./catalogRecord";
 
 export const HOSTS = {
-  app: 'app.focus.example',
-  models: 'models.focus.example',
-  full: 'full.focus.example',
-  captures: 'captures.focus.example',
-  capturesfull: 'capturesfull.focus.example',
-  scenes: 'scenes.focus.example',
-  plates: 'plates.focus.example',
-  realgear: 'realgear.focus.example',
+  app: "app.focus.example",
+  models: "models.focus.example",
+  full: "full.focus.example",
+  captures: "captures.focus.example",
+  capturesfull: "capturesfull.focus.example",
+  scenes: "scenes.focus.example",
+  plates: "plates.focus.example",
+  realgear: "realgear.focus.example",
 } as const;
 
 export type FocusHost = keyof typeof HOSTS;
@@ -19,35 +19,35 @@ export type FocusHost = keyof typeof HOSTS;
 export const NAM_TINT: readonly number[] = [0xb0, 0x70, 0xe0];
 export const NEUTRAL: readonly number[] = [0x98, 0x98, 0x98];
 export const NAM_KINDS: readonly { name: string; gears: readonly string[] }[] = [
-  { name: 'NAM Amp', gears: ['amp', 'preamp'] },
-  { name: 'NAM Amp + cab', gears: ['amp-cab', 'amp-pedal-cab'] },
-  { name: 'NAM Cab', gears: ['cab'] },
-  { name: 'NAM Pedal', gears: ['pedal', 'pedal-amp'] },
-  { name: 'NAM Other', gears: [] },
+  { name: "NAM Amp", gears: ["amp", "preamp"] },
+  { name: "NAM Amp + cab", gears: ["amp-cab", "amp-pedal-cab"] },
+  { name: "NAM Cab", gears: ["cab"] },
+  { name: "NAM Pedal", gears: ["pedal", "pedal-amp"] },
+  { name: "NAM Other", gears: [] },
 ];
 export const SMALL_SCENE = { w: 800, h: 480, focus: [0.5, 0.625], zoom: 1.0, gain: 1.0 };
 
 export const CATEGORY_LABELS: Readonly<Record<string, string>> = {
-  amp: 'Amp',
-  preamp: 'Preamp',
-  distortion: 'Distortion',
-  cab: 'Cab',
-  'impulse response': 'IR',
-  dynamics: 'Dynamics',
-  eq: 'EQ',
-  modulation: 'Modulation',
-  delay: 'Delay',
-  reverb: 'Reverb',
-  filter: 'Filter',
-  pitchsynth: 'Pitch/Synth',
-  wah: 'Wah',
-  volumepan: 'Volume/Pan',
-  input: 'Input',
-  output: 'Output',
-  sendreturn: 'Send/Return',
-  split: 'Split',
-  merge: 'Merge',
-  looper: 'Looper',
+  amp: "Amp",
+  preamp: "Preamp",
+  distortion: "Distortion",
+  cab: "Cab",
+  "impulse response": "IR",
+  dynamics: "Dynamics",
+  eq: "EQ",
+  modulation: "Modulation",
+  delay: "Delay",
+  reverb: "Reverb",
+  filter: "Filter",
+  pitchsynth: "Pitch/Synth",
+  wah: "Wah",
+  volumepan: "Volume/Pan",
+  input: "Input",
+  output: "Output",
+  sendreturn: "Send/Return",
+  split: "Split",
+  merge: "Merge",
+  looper: "Looper",
 };
 
 export const CATEGORY_LABEL_KEYS: Readonly<Record<string, string>> = Object.fromEntries(
@@ -60,35 +60,35 @@ export interface FocusAssignment {
 }
 
 export const DEFAULT_ASSIGN: FocusAssignment = {
-  default: 'studio',
+  default: "studio",
   category: {
-    amp: 'stage',
-    preamp: 'stage',
-    distortion: 'studio',
-    cab: 'stage',
-    'impulse response': 'stage',
-    dynamics: 'studio',
-    eq: 'studio',
-    modulation: 'aurora',
-    delay: 'deep_sea',
-    reverb: 'cloud_sunset',
-    filter: 'ice_cave',
-    pitchsynth: 'space',
-    wah: 'studio',
-    volumepan: 'studio',
-    input: 'foh_desk',
-    output: 'rack',
-    sendreturn: 'patch_bay',
-    split: 'road_cases',
-    merge: 'black',
-    looper: 'soft_glow',
+    amp: "stage",
+    preamp: "stage",
+    distortion: "studio",
+    cab: "stage",
+    "impulse response": "stage",
+    dynamics: "studio",
+    eq: "studio",
+    modulation: "aurora",
+    delay: "deep_sea",
+    reverb: "cloud_sunset",
+    filter: "ice_cave",
+    pitchsynth: "space",
+    wah: "studio",
+    volumepan: "studio",
+    input: "foh_desk",
+    output: "rack",
+    sendreturn: "patch_bay",
+    split: "road_cases",
+    merge: "black",
+    looper: "soft_glow",
   },
 };
 
 function assignCategories(category: Record<string, string>, chosen: UnknownRecord): void {
   if (!isRecord(chosen.category)) return;
   for (const [key, value] of Object.entries(chosen.category)) {
-    if (typeof value === 'string') category[key] = value;
+    if (typeof value === "string") category[key] = value;
   }
 }
 
@@ -99,19 +99,12 @@ export function focusAssignment(settings: unknown): FocusAssignment {
   const chosen = isRecord(look.assign) ? look.assign : {};
   const category = { ...DEFAULT_ASSIGN.category };
   assignCategories(category, chosen);
-  const fallback = typeof chosen.default === 'string' ? chosen.default : DEFAULT_ASSIGN.default;
+  const fallback = typeof chosen.default === "string" ? chosen.default : DEFAULT_ASSIGN.default;
   return { default: fallback, category };
 }
 
-const HIDDEN = ['@enabled', '@stereo', '@bypassvolume', '@type', '@model', '@position', '@path'] as const;
-const RULE_KEYS = [
-  'format',
-  'formatUnits',
-  'dspToDisplayScale',
-  'minimumValue',
-  'maximumValue',
-  'isDiscrete',
-] as const;
+const HIDDEN = ["@enabled", "@stereo", "@bypassvolume", "@type", "@model", "@position", "@path"] as const;
+const RULE_KEYS = ["format", "formatUnits", "dspToDisplayScale", "minimumValue", "maximumValue", "isDiscrete"] as const;
 
 export interface ParameterSync {
   switch: string;
@@ -126,7 +119,7 @@ export interface ModelParameter {
   max: unknown;
   default: unknown;
   display: string;
-  kind: 'knob' | 'switch' | 'steps';
+  kind: "knob" | "switch" | "steps";
   whole?: true;
   sync?: ParameterSync;
 }
@@ -142,10 +135,10 @@ export function controlRules(controls: unknown, display: string): UnknownRecord 
   const source = isRecord(controls) ? controls : {};
   let spec: unknown = source[display] || {};
   const seen = new Set<unknown>();
-  while (isRecord(spec) && 'alias' in spec && !seen.has(spec.alias)) {
+  while (isRecord(spec) && "alias" in spec && !seen.has(spec.alias)) {
     const alias = spec.alias;
     seen.add(alias);
-    spec = typeof alias === 'string' ? source[alias] || {} : {};
+    spec = typeof alias === "string" ? source[alias] || {} : {};
   }
   if (!isRecord(spec)) return {};
   const out: UnknownRecord = {};
@@ -156,9 +149,9 @@ export function controlRules(controls: unknown, display: string): UnknownRecord 
 }
 
 function firstEntry(record: unknown): [string, unknown] {
-  if (!isRecord(record)) throw new Error('not a record');
+  if (!isRecord(record)) throw new Error("not a record");
   const entries = Object.entries(record);
-  if (entries.length === 0) throw new Error('empty record');
+  if (entries.length === 0) throw new Error("empty record");
   return entries[0] as [string, unknown];
 }
 
@@ -188,20 +181,30 @@ function orderKeys(order: unknown): KeyOrder[] {
 
 function displayOf(param: UnknownRecord): string {
   const display = param.displayType;
-  if (typeof display === 'string') return display;
-  return display === undefined || display === null ? '' : String(display);
+  if (typeof display === "string") return display;
+  return display === undefined || display === null ? "" : String(display);
 }
 
-function parameterItem(key: string, label: unknown, sync: [string, string] | undefined, param: UnknownRecord, controls: unknown): ModelParameter {
+function parameterItem(
+  key: string,
+  label: unknown,
+  sync: [string, string] | undefined,
+  param: UnknownRecord,
+  controls: unknown,
+): ModelParameter {
   const display = displayOf(param);
   const spec = controlRules(controls, display);
   const positions = spec.isDiscrete && Array.isArray(spec.format) ? spec.format : null;
   const hasPositions = positions !== null && positions.length > 0;
-  const kind: ModelParameter['kind'] =
-    param.valueType === 2 || (positions !== null && positions.length === 2) ? 'switch' : hasPositions ? 'steps' : 'knob';
+  const kind: ModelParameter["kind"] =
+    param.valueType === 2 || (positions !== null && positions.length === 2)
+      ? "switch"
+      : hasPositions
+        ? "steps"
+        : "knob";
   const item: ModelParameter = {
     id: key,
-    name: String(label || (typeof param.name === 'string' ? param.name : '') || key),
+    name: String(label || (typeof param.name === "string" ? param.name : "") || key),
     min: param.min ?? null,
     max: param.max ?? null,
     default: param.default ?? null,
@@ -217,21 +220,23 @@ export function modelParameters(model: UnknownRecord, order: unknown, controls: 
   const known = new Map<string, UnknownRecord>();
   for (const param of Array.isArray(model.params) ? model.params : []) {
     if (!isRecord(param)) continue;
-    const id = typeof param.symbolicID === 'string' ? param.symbolicID : '';
+    const id = typeof param.symbolicID === "string" ? param.symbolicID : "";
     known.set(id, param);
   }
   const usable = (key: string): boolean => {
     const param = known.get(key);
     if (!param) return false;
     return !(
-      param['stereo-only'] ||
-      key.startsWith('SyncSelect') ||
-      key.startsWith('TempoSync') ||
+      param["stereo-only"] ||
+      key.startsWith("SyncSelect") ||
+      key.startsWith("TempoSync") ||
       (HIDDEN as readonly string[]).includes(key)
     );
   };
-  const keys = orderKeys(order).filter(entry => known.has(entry.key) && !(HIDDEN as readonly string[]).includes(entry.key));
-  const listed = new Set(keys.map(entry => entry.key));
+  const keys = orderKeys(order).filter(
+    (entry) => known.has(entry.key) && !(HIDDEN as readonly string[]).includes(entry.key),
+  );
+  const listed = new Set(keys.map((entry) => entry.key));
   for (const key of known.keys()) {
     if (!listed.has(key) && usable(key)) keys.push({ key, label: undefined });
   }
@@ -242,7 +247,7 @@ export function modelParameters(model: UnknownRecord, order: unknown, controls: 
     const item = parameterItem(entry.key, entry.label, entry.sync, param, controls);
     if (entry.sync && known.has(entry.sync[0]) && known.has(entry.sync[1])) {
       const note = known.get(entry.sync[1]);
-      const min = note && Object.prototype.hasOwnProperty.call(note, 'min') ? note.min : 1;
+      const min = note && Object.prototype.hasOwnProperty.call(note, "min") ? note.min : 1;
       item.sync = { switch: entry.sync[0], note: entry.sync[1], min };
     }
     result.push(item);
@@ -252,7 +257,7 @@ export function modelParameters(model: UnknownRecord, order: unknown, controls: 
 
 /** A category colour ("0xB070E0") as RGB, or the neutral tint. */
 export function tint(text: unknown): number[] {
-  const normalized = String(text ?? '').trim();
+  const normalized = String(text ?? "").trim();
   if (!/^[+-]?(?:0[xX])?[0-9a-fA-F]+$/.test(normalized)) return [...NEUTRAL];
   const value = Number.parseInt(normalized, 16);
   return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
@@ -261,7 +266,7 @@ export function tint(text: unknown): number[] {
 function quote(value: string): string {
   return encodeURIComponent(value).replace(
     /[!'()*]/g,
-    character => `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
+    (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
   );
 }
 
@@ -275,6 +280,6 @@ export function quoteComponent(value: string): string {
 
 /** The final path component, accepting either separator. */
 export function basename(path: string): string {
-  const parts = path.split(/[\\/]/).filter(part => part.length > 0);
-  return parts[parts.length - 1] ?? '';
+  const parts = path.split(/[\\/]/).filter((part) => part.length > 0);
+  return parts[parts.length - 1] ?? "";
 }

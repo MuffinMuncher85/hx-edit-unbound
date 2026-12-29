@@ -1,8 +1,8 @@
 // Types and injected ports for the live USB session, ported from floor_live.py.
 
-import type { ServerMessage } from '../../../shared/protocol/messages';
-import type { WireMap } from '../helix/wireTypes';
-import type { UnknownRecord } from '../library/types';
+import type { ServerMessage } from "../../../shared/protocol/messages";
+import type { WireMap } from "../helix/wireTypes";
+import type { UnknownRecord } from "../library/types";
 import type {
   DemoLibraryView,
   DemoPresetState,
@@ -12,9 +12,9 @@ import type {
   SessionCatalog,
   SnapshotValueRecord,
   TonePort,
-} from '../session/types';
-import type { CurrentPreset } from '../usb/editor';
-import type { UsbMap, UsbValue } from '../usb/types';
+} from "../session/types";
+import type { CurrentPreset } from "../usb/editor";
+import type { UsbMap, UsbValue } from "../usb/types";
 
 export interface SymbolEntry {
   symbol: string;
@@ -73,7 +73,7 @@ export interface LiveEditor {
 
 export type LiveUnit = LiveEditor;
 
-export type LiveLibraryAction = 'library' | 'levels' | 'clear' | 'prefs';
+export type LiveLibraryAction = "library" | "levels" | "clear" | "prefs";
 
 /** Deferred persistent-library operations; the session never writes user data itself. */
 export interface LiveLibraryPort {
@@ -132,11 +132,7 @@ export interface LiveNativeHost {
 }
 
 export interface LiveNativePort {
-  importNative(
-    data: Uint8Array,
-    filename: string,
-    host: LiveNativeHost,
-  ): ServerMessage[] | Promise<ServerMessage[]>;
+  importNative(data: Uint8Array, filename: string, host: LiveNativeHost): ServerMessage[] | Promise<ServerMessage[]>;
   exportNative(
     suffix: string,
     host: LiveNativeHost,
@@ -157,13 +153,13 @@ export interface LivePresetRename {
   setlist: number;
   number: number;
   name: string;
-  state: 'asked' | 'ok' | 'failed';
+  state: "asked" | "ok" | "failed";
   error?: string;
 }
 
 export interface LiveLooking {
   setlist: number;
-  state: 'ok' | 'failed';
+  state: "ok" | "failed";
   names: string[];
 }
 
@@ -202,7 +198,7 @@ export interface LiveDeviceStatus {
 export class LiveError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = 'LiveError';
+    this.name = "LiveError";
   }
 }
 

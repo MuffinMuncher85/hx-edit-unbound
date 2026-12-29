@@ -1,11 +1,6 @@
 // The in-memory demo preset and its default parameter values (demo_session.demo_state/_defaults).
 
-import type {
-  DemoPresetState,
-  ParamValue,
-  SessionBlock,
-  SessionCatalog,
-} from './types';
+import type { DemoPresetState, ParamValue, SessionBlock, SessionCatalog } from "./types";
 
 export function defaultValues(
   model: { params?: { id?: string; default?: ParamValue }[] } | undefined,
@@ -28,23 +23,23 @@ export function modelFor(catalog: SessionCatalog, preferred: string, kind: strin
 function endpointBlocks(catalog: SessionCatalog): SessionBlock[] {
   const models = catalog.models ?? {};
   const blocks: SessionBlock[] = [];
-  if ('HD2_In' in models) {
-    blocks.push({ dsp: 0, id: 'inputA', model: 'HD2_In', position: 0, path: 0, enabled: true, input: 0 });
+  if ("HD2_In" in models) {
+    blocks.push({ dsp: 0, id: "inputA", model: "HD2_In", position: 0, path: 0, enabled: true, input: 0 });
   }
-  if ('HD2_Out' in models) {
-    blocks.push({ dsp: 0, id: 'outputA', model: 'HD2_Out', position: 9, path: 0, enabled: true, output: 0 });
+  if ("HD2_Out" in models) {
+    blocks.push({ dsp: 0, id: "outputA", model: "HD2_Out", position: 9, path: 0, enabled: true, output: 0 });
   }
   return blocks;
 }
 
 function chainBlocks(catalog: SessionCatalog, preferredAmp: string): SessionBlock[] {
-  const amp = modelFor(catalog, preferredAmp, 'amp');
-  if (!amp) throw new Error('The HX Edit catalog has no amp model to build the demo preset.');
+  const amp = modelFor(catalog, preferredAmp, "amp");
+  if (!amp) throw new Error("The HX Edit catalog has no amp model to build the demo preset.");
   const choices: (string | null)[] = [
     amp,
-    modelFor(catalog, 'HD2_Cab1x12USDeluxe', 'cab'),
-    modelFor(catalog, 'HD2_DelaySimpleDelay', 'delay'),
-    modelFor(catalog, 'HD2_ReverbPlate', 'reverb'),
+    modelFor(catalog, "HD2_Cab1x12USDeluxe", "cab"),
+    modelFor(catalog, "HD2_DelaySimpleDelay", "delay"),
+    modelFor(catalog, "HD2_ReverbPlate", "reverb"),
   ];
   const blocks: SessionBlock[] = [];
   for (const symbol of choices) {
@@ -63,28 +58,28 @@ function chainBlocks(catalog: SessionCatalog, preferredAmp: string): SessionBloc
 
 function insertEndpoints(blocks: SessionBlock[], catalog: SessionCatalog): SessionBlock[] {
   const endpoints = endpointBlocks(catalog);
-  const input = endpoints.find(block => block.id === 'inputA');
-  const output = endpoints.find(block => block.id === 'outputA');
+  const input = endpoints.find((block) => block.id === "inputA");
+  const output = endpoints.find((block) => block.id === "outputA");
   return [...(input ? [input] : []), ...blocks, ...(output ? [output] : [])];
 }
 
 export function demoState(catalog: SessionCatalog, presetNumber = 0): DemoPresetState {
-  const preferredAmp = presetNumber === 1 ? 'HD2_AmpGermanMahadeva' : 'HD2_AmpUSDeluxeVib';
+  const preferredAmp = presetNumber === 1 ? "HD2_AmpGermanMahadeva" : "HD2_AmpUSDeluxeVib";
   const blocks = insertEndpoints(chainBlocks(catalog, preferredAmp), catalog);
-  const selected = blocks.find(block => block.id.startsWith('block'));
-  if (!selected) throw new Error('The HX Edit catalog has no amp model to build the demo preset.');
+  const selected = blocks.find((block) => block.id.startsWith("block"));
+  if (!selected) throw new Error("The HX Edit catalog has no amp model to build the demo preset.");
   const values = defaultValues(catalog.models?.[selected.model]);
-  const presetNames = ['US Deluxe - Offline Demo', 'German Lead - Offline Demo'];
+  const presetNames = ["US Deluxe - Offline Demo", "German Lead - Offline Demo"];
   return {
     blocks,
     selected: { dsp: 0, id: selected.id },
     values,
-    preset: { setlist: 0, number: presetNumber, name: presetNames[presetNumber] ?? presetNames[0] ?? '' },
+    preset: { setlist: 0, number: presetNumber, name: presetNames[presetNumber] ?? presetNames[0] ?? "" },
     presets: [...presetNames],
-    snapshots: ['Clean', 'Edge', 'Lead', 'Ambient'],
+    snapshots: ["Clean", "Edge", "Lead", "Ambient"],
     snapshot: 0,
     tempo: 112.0,
-    topology: ['A', 'A'],
+    topology: ["A", "A"],
     captures: [],
     irs: [],
     versionCaptures: [],

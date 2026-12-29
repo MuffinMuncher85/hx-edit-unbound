@@ -1,7 +1,7 @@
 // MessagePack writer for the blob codec. Numbers with a float marker are written as float32,
 // matching Python msgpack's use_single_float; other integers use the shortest integer form.
 
-import { type WireMap, floatMarks } from './wireTypes';
+import { type WireMap, floatMarks } from "./wireTypes";
 
 const textEncoder = new TextEncoder();
 
@@ -208,15 +208,15 @@ function writeValue(writer: Writer, value: unknown, forceFloat: boolean): void {
     writer.writeByte(0xc0);
     return;
   }
-  if (typeof value === 'boolean') {
+  if (typeof value === "boolean") {
     writer.writeByte(value ? 0xc3 : 0xc2);
     return;
   }
-  if (typeof value === 'number') {
+  if (typeof value === "number") {
     writeNumber(writer, value, forceFloat);
     return;
   }
-  if (typeof value === 'string') {
+  if (typeof value === "string") {
     writeString(writer, value);
     return;
   }
@@ -232,7 +232,7 @@ function writeValue(writer: Writer, value: unknown, forceFloat: boolean): void {
     writeMap(writer, value as WireMap);
     return;
   }
-  throw new Error('cannot encode ' + Object.prototype.toString.call(value));
+  throw new Error("cannot encode " + Object.prototype.toString.call(value));
 }
 
 export function encodeMessagePack(value: unknown): Uint8Array {

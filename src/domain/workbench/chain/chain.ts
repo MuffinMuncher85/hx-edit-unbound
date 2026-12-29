@@ -2,7 +2,9 @@
 
 export const WORKBENCH_PLACES = 8;
 export const WORKBENCH_INTO_PATH_2: Readonly<Record<number, readonly string[]>> = Object.freeze({
-  2: ['A'], 3: ['B'], 4: ['A', 'B'],
+  2: ["A"],
+  3: ["B"],
+  4: ["A", "B"],
 });
 export const WORKBENCH_DROP_REACH = 44;
 
@@ -11,10 +13,7 @@ export interface BlockRefLike {
   id?: string;
 }
 
-export function sameBlock(
-  a: BlockRefLike | null | undefined,
-  b: BlockRefLike | null | undefined,
-): boolean {
+export function sameBlock(a: BlockRefLike | null | undefined, b: BlockRefLike | null | undefined): boolean {
   return !!a && !!b && a.dsp === b.dsp && a.id === b.id;
 }
 
@@ -93,20 +92,27 @@ export function workbenchNearestSlot(
 }
 
 export function workbenchName(list: unknown, code: unknown): string {
-  if (!Number.isInteger(code)) return '';
+  if (!Number.isInteger(code)) return "";
   const index = code as number;
-  const name = Array.isArray(list) && typeof list[index] === 'string'
-    ? list[index] as string
-    : index === 0 ? 'None' : `Input ${index}`;
-  return name.replace(/\s*\(.*\)\s*$/, '').trim();
+  const name =
+    Array.isArray(list) && typeof list[index] === "string"
+      ? (list[index] as string)
+      : index === 0
+        ? "None"
+        : `Input ${index}`;
+  return name.replace(/\s*\(.*\)\s*$/, "").trim();
 }
 
 export function workbenchShape(word: unknown): ChainShape | null {
-  if (typeof word !== 'string' || !/^S?AB?J?$/.test(word)
-    || (word.includes('J') && !word.includes('B'))
-    || (word.startsWith('S') && !word.includes('B'))) return null;
-  const laneB = word.includes('B');
-  return { laneB, split: laneB && word.startsWith('S'), join: laneB && word.endsWith('J') };
+  if (
+    typeof word !== "string" ||
+    !/^S?AB?J?$/.test(word) ||
+    (word.includes("J") && !word.includes("B")) ||
+    (word.startsWith("S") && !word.includes("B"))
+  )
+    return null;
+  const laneB = word.includes("B");
+  return { laneB, split: laneB && word.startsWith("S"), join: laneB && word.endsWith("J") };
 }
 
 export function workbenchPaths(
@@ -118,8 +124,8 @@ export function workbenchPaths(
   const inputs = names.inputs || [];
   const outputs = names.outputs || [];
   const find = (dsp: number, id: string): ChainBlock | null =>
-    all.find(block => block.dsp === dsp && block.id === id) || null;
-  const first = find(0, 'outputA');
+    all.find((block) => block.dsp === dsp && block.id === id) || null;
+  const first = find(0, "outputA");
   const fed = WORKBENCH_INTO_PATH_2[first?.output ?? 0] || [];
   const paths: ChainPath[] = [];
   for (const dsp of [0, 1]) paths.push(buildPath(all, dsp, inputs, outputs, fed, find, topology));
@@ -135,17 +141,23 @@ function buildPath(
   find: (dsp: number, id: string) => ChainBlock | null,
   topology: readonly unknown[],
 ): ChainPath {
-  const chain = all.filter(block => block.dsp === dsp && /^(block\d{1,2}|pending)$/.test(block.id)
-    && Number.isInteger(block.position) && (block.position as number) >= 0 && (block.position as number) < WORKBENCH_PLACES);
+  const chain = all.filter(
+    (block) =>
+      block.dsp === dsp &&
+      /^(block\d{1,2}|pending)$/.test(block.id) &&
+      Number.isInteger(block.position) &&
+      (block.position as number) >= 0 &&
+      (block.position as number) < WORKBENCH_PLACES,
+  );
   const a: (ChainBlock | null)[] = Array(WORKBENCH_PLACES).fill(null);
   const b: (ChainBlock | null)[] = Array(WORKBENCH_PLACES).fill(null);
   for (const block of chain) (block.path === 1 ? b : a)[block.position as number] = block;
-  const inputA = find(dsp, 'inputA');
-  const inputB = find(dsp, 'inputB');
-  const outputA = find(dsp, 'outputA');
-  const outputB = find(dsp, 'outputB');
-  const split = find(dsp, 'split');
-  const join = find(dsp, 'join');
+  const inputA = find(dsp, "inputA");
+  const inputB = find(dsp, "inputB");
+  const outputA = find(dsp, "outputA");
+  const outputB = find(dsp, "outputB");
+  const split = find(dsp, "split");
+  const join = find(dsp, "join");
   const fromPath1 = dsp === 1 ? fed : [];
   const shape = workbenchShape(topology[dsp]);
   const gap = (block: ChainBlock | null, fallback: number): number =>
@@ -162,7 +174,7 @@ function buildPath(
   });
   if (joinAt < splitAt) joinAt = splitAt;
   const inputName = (block: ChainBlock): string => {
-    if (dsp === 1 && fromPath1.includes(block.id === 'inputB' ? 'B' : 'A')) return 'Path 1';
+    if (dsp === 1 && fromPath1.includes(block.id === "inputB" ? "B" : "A")) return "Path 1";
     return workbenchName(inputs, block.input);
   };
   return {
@@ -196,11 +208,12 @@ function pathShape(
       ownOutput: shape.laneB && !shape.join,
     };
   }
-  const ownInput = !!inputB && (((inputB.input ?? 0) > 0) || fromPath1.includes('B'));
+  const ownInput = !!inputB && ((inputB.input ?? 0) > 0 || fromPath1.includes("B"));
   const laneB = b.some(Boolean) || ownInput;
-  const joinAt = join && Number.isInteger(join.position)
-    ? Math.min(WORKBENCH_PLACES, Math.max(0, join.position as number))
-    : WORKBENCH_PLACES;
+  const joinAt =
+    join && Number.isInteger(join.position)
+      ? Math.min(WORKBENCH_PLACES, Math.max(0, join.position as number))
+      : WORKBENCH_PLACES;
   const ownOutput = laneB && !!outputB && (outputB.output ?? 0) > 0 && joinAt >= WORKBENCH_PLACES;
   return { laneB, ownInput, ownOutput };
 }
@@ -209,43 +222,50 @@ export function workbenchSplitNote(
   split: ChainBlock | null | undefined,
   format: (key: string, value: unknown) => string,
 ): string {
-  if (!split) return '';
+  if (!split) return "";
   const values = split.values || {};
-  if (split.model === 'HD2_AppDSPFlowSplitY') {
-    const even = [values.BalanceA, values.BalanceB].every(value => typeof value !== 'number' || Math.abs(value - .5) < .005);
-    return even ? 'evenly to lanes A and B' : `A ${format('BalanceA', values.BalanceA)}, B ${format('BalanceB', values.BalanceB)}`;
+  if (split.model === "HD2_AppDSPFlowSplitY") {
+    const even = [values.BalanceA, values.BalanceB].every(
+      (value) => typeof value !== "number" || Math.abs(value - 0.5) < 0.005,
+    );
+    return even
+      ? "evenly to lanes A and B"
+      : `A ${format("BalanceA", values.BalanceA)}, B ${format("BalanceB", values.BalanceB)}`;
   }
-  if (split.model === 'HD2_AppDSPFlowSplitAB') return typeof values.RouteTo === 'number' ? format('RouteTo', values.RouteTo) : '';
-  if (split.model === 'HD2_AppDSPFlowSplitXOver') return typeof values.Frequency === 'number' ? 'at ' + format('Frequency', values.Frequency) : '';
-  if (split.model === 'HD2_AppDSPFlowSplitDyn') return typeof values.Threshold === 'number' ? 'over ' + format('Threshold', values.Threshold) : '';
-  return '';
+  if (split.model === "HD2_AppDSPFlowSplitAB")
+    return typeof values.RouteTo === "number" ? format("RouteTo", values.RouteTo) : "";
+  if (split.model === "HD2_AppDSPFlowSplitXOver")
+    return typeof values.Frequency === "number" ? "at " + format("Frequency", values.Frequency) : "";
+  if (split.model === "HD2_AppDSPFlowSplitDyn")
+    return typeof values.Threshold === "number" ? "over " + format("Threshold", values.Threshold) : "";
+  return "";
 }
 
 export function workbenchNodeGaps(path: ChainPath | null | undefined, which: string): number[] {
-  if (!path || !path.b || !(which === 'split' ? path.split : path.join)) return [];
+  if (!path || !path.b || !(which === "split" ? path.split : path.join)) return [];
   const used = path.b.map((block, place) => (block ? place : null)).filter((place): place is number => place !== null);
   const gaps: number[] = [];
   for (let k = 0; k <= WORKBENCH_PLACES; k++) {
-    const ok = which === 'split'
-      ? (!used.length || k <= Math.min(...used)) && k < (path.to as number)
-      : (!used.length || k >= Math.max(...used) + 1) && k > (path.from as number);
+    const ok =
+      which === "split"
+        ? (!used.length || k <= Math.min(...used)) && k < (path.to as number)
+        : (!used.length || k >= Math.max(...used) + 1) && k > (path.from as number);
     if (ok) gaps.push(k);
   }
   return gaps;
 }
 
 export function workbenchMixNote(join: ChainBlock | null | undefined): string {
-  if (!join || !join.values) return '';
-  const level = (value: unknown): string => (typeof value === 'number'
-    ? (Math.round(value * 10) / 10).toFixed(1).replace('-', '−') + ' dB'
-    : '?');
-  return `A ${level(join.values['A Level'])}, B ${level(join.values['B Level'])}`;
+  if (!join || !join.values) return "";
+  const level = (value: unknown): string =>
+    typeof value === "number" ? (Math.round(value * 10) / 10).toFixed(1).replace("-", "−") + " dB" : "?";
+  return `A ${level(join.values["A Level"])}, B ${level(join.values["B Level"])}`;
 }
 
 export const WORKBENCH_NOTE_GAP = 20;
 export const WORKBENCH_NOTE_LEAST = 40;
 
 export function workbenchNoteRoom(side: string, x: number, width: number, tag?: number): number {
-  const room = Math.floor(side === 'split' ? x - WORKBENCH_NOTE_GAP + (tag || 0) : width - x - WORKBENCH_NOTE_GAP);
+  const room = Math.floor(side === "split" ? x - WORKBENCH_NOTE_GAP + (tag || 0) : width - x - WORKBENCH_NOTE_GAP);
   return room >= WORKBENCH_NOTE_LEAST ? room : 0;
 }

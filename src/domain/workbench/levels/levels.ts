@@ -28,7 +28,7 @@ export interface LevelChoice {
 export const workbenchRound1 = (v: number): number => Math.round(v * 10) / 10 + 0;
 
 export const workbenchLevelKey = (row: LevelRow): string =>
-  [row.setlist ?? '', row.preset, row.name || '', row.snapshot].join(':');
+  [row.setlist ?? "", row.preset, row.name || "", row.snapshot].join(":");
 
 export function workbenchLevelOffset(choice: LevelChoice, row: LevelRow): number {
   const kept = (choice.offsets || {})[workbenchLevelKey(row)];
@@ -36,10 +36,10 @@ export function workbenchLevelOffset(choice: LevelChoice, row: LevelRow): number
 }
 
 export function workbenchLevelTarget(rows: LevelRow[], choice: LevelChoice): { value: number | null; why: string } {
-  const metric = choice.metric === 'peak' ? 'peak' : 'lufs';
+  const metric = choice.metric === "peak" ? "peak" : "lufs";
   const count = (row: LevelRow): number => (row.snapshots || [row.snapshot]).length;
-  if (choice.target === 'custom') return customTarget(choice);
-  if (typeof choice.target === 'string' && choice.target.startsWith('preset:')) {
+  if (choice.target === "custom") return customTarget(choice);
+  if (typeof choice.target === "string" && choice.target.startsWith("preset:")) {
     const presetTarget = presetTargetValue(rows, choice, metric, count);
     if (presetTarget) return presetTarget;
   }
@@ -48,34 +48,40 @@ export function workbenchLevelTarget(rows: LevelRow[], choice: LevelChoice): { v
 
 function customTarget(choice: LevelChoice): { value: number | null; why: string } {
   const typed = Number(choice.custom);
-  return choice.custom !== null && choice.custom !== '' && Number.isFinite(typed)
-    ? { value: typed, why: 'your own level' }
-    : { value: null, why: 'type a level' };
+  return choice.custom !== null && choice.custom !== "" && Number.isFinite(typed)
+    ? { value: typed, why: "your own level" }
+    : { value: null, why: "type a level" };
 }
 
 function presetTargetValue(
   rows: LevelRow[],
   choice: LevelChoice,
-  metric: 'lufs' | 'peak',
+  metric: "lufs" | "peak",
   count: (row: LevelRow) => number,
 ): { value: number; why: string } | null {
   const number = Number(String(choice.target).slice(7));
-  const mine = rows.filter(row => row.preset === number && Number.isFinite(row[metric]));
+  const mine = rows.filter((row) => row.preset === number && Number.isFinite(row[metric]));
   if (!mine.length) return null;
   const main = mine.reduce((a, b) => (count(b) > count(a) ? b : a));
   return {
     value: workbenchRound1((main[metric] as number) - workbenchLevelOffset(choice, main)),
-    why: `as loud as ${String(number).padStart(3, '0')} ${main.name || ''}`,
+    why: `as loud as ${String(number).padStart(3, "0")} ${main.name || ""}`,
   };
 }
 
-function medianTarget(rows: LevelRow[], choice: LevelChoice, metric: 'lufs' | 'peak'): { value: number | null; why: string } {
-  const values = rows.map(row => (row[metric] as number) - workbenchLevelOffset(choice, row))
-    .filter(Number.isFinite).sort((a, b) => a - b);
-  if (!values.length) return { value: null, why: 'the middle of what you scanned' };
+function medianTarget(
+  rows: LevelRow[],
+  choice: LevelChoice,
+  metric: "lufs" | "peak",
+): { value: number | null; why: string } {
+  const values = rows
+    .map((row) => (row[metric] as number) - workbenchLevelOffset(choice, row))
+    .filter(Number.isFinite)
+    .sort((a, b) => a - b);
+  if (!values.length) return { value: null, why: "the middle of what you scanned" };
   const m = values.length >> 1;
   const median = values.length % 2 ? (values[m] as number) : ((values[m - 1] as number) + (values[m] as number)) / 2;
-  return { value: Math.round(median * 2) / 2 + 0, why: 'the middle of what you scanned' };
+  return { value: Math.round(median * 2) / 2 + 0, why: "the middle of what you scanned" };
 }
 
 export interface LevelPlanRow extends LevelRow {
@@ -90,16 +96,16 @@ export interface LevelPlanRow extends LevelRow {
 }
 
 export function workbenchLevelPlan(rows: LevelRow[], choice: LevelChoice): LevelPlanRow[] {
-  const metric = choice.metric === 'peak' ? 'peak' : 'lufs';
+  const metric = choice.metric === "peak" ? "peak" : "lufs";
   const target = workbenchLevelTarget(rows, choice).value;
   const skipped = new Set(choice.skipped || []);
-  return rows.map(row => planRow(row, choice, metric, target, skipped));
+  return rows.map((row) => planRow(row, choice, metric, target, skipped));
 }
 
 function planRow(
   row: LevelRow,
   choice: LevelChoice,
-  metric: 'lufs' | 'peak',
+  metric: "lufs" | "peak",
   target: number | null,
   skipped: Set<number>,
 ): LevelPlanRow {
@@ -109,21 +115,33 @@ function planRow(
   let change = after == null || !Number.isFinite(now) ? null : workbenchRound1(after - (now as number));
   if (change != null && Math.abs(change) <= (row.varies ? 1.0 : 0.5)) change = 0;
   const held = heldReason(row, change);
-  const output = Number.isFinite(row.level) && Number.isFinite(change)
-    ? workbenchRound1((row.level as number) + (change as number))
-    : null;
-  return { ...row, key: workbenchLevelKey(row), now, offset, after, change, held, output, use: !held && change !== 0 && !skipped.has(row.preset) };
+  const output =
+    Number.isFinite(row.level) && Number.isFinite(change)
+      ? workbenchRound1((row.level as number) + (change as number))
+      : null;
+  return {
+    ...row,
+    key: workbenchLevelKey(row),
+    now,
+    offset,
+    after,
+    change,
+    held,
+    output,
+    use: !held && change !== 0 && !skipped.has(row.preset),
+  };
 }
 
 function heldReason(row: LevelRow, change: number | null): string {
   if (row.note) return row.note;
-  if (!Number.isFinite(change)) return 'not measured';
-  if (Math.abs(change as number) > WORKBENCH_LEVEL_TRIM) return `more than ${WORKBENCH_LEVEL_TRIM} dB away: check the sound itself`;
+  if (!Number.isFinite(change)) return "not measured";
+  if (Math.abs(change as number) > WORKBENCH_LEVEL_TRIM)
+    return `more than ${WORKBENCH_LEVEL_TRIM} dB away: check the sound itself`;
   if (Number.isFinite(row.peak) && (row.peak as number) + (change as number) > WORKBENCH_LEVEL_CEILING) {
     const p = (row.peak as number) + (change as number);
-    return `would peak at ${p > 0 ? '+' : p < 0 ? '−' : ''}${Math.abs(p).toFixed(1)} dBFS`;
+    return `would peak at ${p > 0 ? "+" : p < 0 ? "−" : ""}${Math.abs(p).toFixed(1)} dBFS`;
   }
-  return '';
+  return "";
 }
 
 export function workbenchLevelChanges(plan: readonly LevelPlanRow[]): Record<number, Record<string, number | null>> {

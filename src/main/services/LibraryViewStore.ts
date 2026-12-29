@@ -1,7 +1,7 @@
 // The library window's saved filters, layout and sort (nam_library.Library's view state).
 
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
 import {
   KEPT_VIEW_KEYS,
@@ -9,8 +9,8 @@ import {
   defaultViewState,
   updateViewState,
   type LibraryViewState,
-} from '../../domain/backend/library';
-import type { UnknownRecord } from '../../domain/backend/catalog/catalogRecord';
+} from "../../domain/backend/library";
+import type { UnknownRecord } from "../../domain/backend/catalog/catalogRecord";
 
 export class LibraryViewStore {
   readonly viewFile: string;
@@ -20,7 +20,7 @@ export class LibraryViewStore {
 
   constructor(folder: string) {
     this.folder = folder;
-    this.viewFile = join(folder, 'library-view.json');
+    this.viewFile = join(folder, "library-view.json");
     this.view = this.load();
   }
 
@@ -37,7 +37,7 @@ export class LibraryViewStore {
 
   private load(): LibraryViewState {
     try {
-      return applySavedView(JSON.parse(readFileSync(this.viewFile, 'utf8')));
+      return applySavedView(JSON.parse(readFileSync(this.viewFile, "utf8")));
     } catch {
       return defaultViewState();
     }
@@ -49,7 +49,7 @@ export class LibraryViewStore {
       const kept: UnknownRecord = {};
       for (const key of KEPT_VIEW_KEYS) kept[key] = this.view[key];
       const temporary = join(this.folder, `library-view.${process.pid}.tmp`);
-      writeFileSync(temporary, `${JSON.stringify(kept)}\n`, 'utf8');
+      writeFileSync(temporary, `${JSON.stringify(kept)}\n`, "utf8");
       renameSync(temporary, this.viewFile);
     } catch {
       // A failed write only costs the filters next launch.

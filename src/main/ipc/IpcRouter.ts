@@ -1,8 +1,8 @@
 // Sender-checked IPC registration: each controller declares its channels and verifies which window sent the request.
 
-import type { IpcMain, IpcMainInvokeEvent } from 'electron';
+import type { IpcMain, IpcMainInvokeEvent } from "electron";
 
-import type { InvokeChannel, InvokeRequest, InvokeResponse } from '../../shared/ipc/contracts';
+import type { InvokeChannel, InvokeRequest, InvokeResponse } from "../../shared/ipc/contracts";
 
 export interface IpcWindow {
   isDestroyed(): boolean;
@@ -11,7 +11,7 @@ export interface IpcWindow {
 }
 
 export interface IpcRouterOptions {
-  ipcMain: Pick<IpcMain, 'handle'>;
+  ipcMain: Pick<IpcMain, "handle">;
   getMainWindow(): IpcWindow | null;
   getKeyWindow(): IpcWindow | null;
 }
@@ -21,7 +21,7 @@ export interface IIpcController {
 }
 
 export class IpcRouter {
-  private readonly ipcMain: Pick<IpcMain, 'handle'>;
+  private readonly ipcMain: Pick<IpcMain, "handle">;
   private readonly getMainWindow: () => IpcWindow | null;
   private readonly getKeyWindow: () => IpcWindow | null;
 
@@ -42,11 +42,11 @@ export class IpcRouter {
     controller.register(this);
   }
 
-  isFromWorkbench(event: Pick<IpcMainInvokeEvent, 'sender'>): boolean {
+  isFromWorkbench(event: Pick<IpcMainInvokeEvent, "sender">): boolean {
     return this.isSender(this.getMainWindow(), event);
   }
 
-  isFromKeyWindow(event: Pick<IpcMainInvokeEvent, 'sender'>): boolean {
+  isFromKeyWindow(event: Pick<IpcMainInvokeEvent, "sender">): boolean {
     return this.isSender(this.getKeyWindow(), event);
   }
 
@@ -58,7 +58,7 @@ export class IpcRouter {
     return this.getKeyWindow();
   }
 
-  private isSender(window: IpcWindow | null, event: Pick<IpcMainInvokeEvent, 'sender'>): boolean {
+  private isSender(window: IpcWindow | null, event: Pick<IpcMainInvokeEvent, "sender">): boolean {
     return !!window && !window.isDestroyed() && event.sender === window.webContents;
   }
 }

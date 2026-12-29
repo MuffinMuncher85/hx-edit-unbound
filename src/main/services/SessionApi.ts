@@ -1,7 +1,7 @@
 // The subset of a session the local HTTP-shaped API serves; the demo session and the live worker client both
 // satisfy it. Library file routes are optional because the live session serves them through its own ports.
 
-import type { ServerMessage } from '../../shared/protocol/messages';
+import type { ServerMessage } from "../../shared/protocol/messages";
 
 export interface LocalSessionApi {
   bootMessages(): ServerMessage[] | Promise<ServerMessage[]>;

@@ -1,7 +1,7 @@
 // Builds the .hlx port's host from the live session's own state and editor.
 
-import type { ServerMessage } from '../../../shared/protocol/messages';
-import type { LiveHost, LiveNativeHost } from './liveTypes';
+import type { ServerMessage } from "../../../shared/protocol/messages";
+import type { LiveHost, LiveNativeHost } from "./liveTypes";
 
 export function liveNativeHost(host: LiveHost): LiveNativeHost {
   return {
@@ -9,13 +9,13 @@ export function liveNativeHost(host: LiveHost): LiveNativeHost {
     symbols: host.models.table,
     defaults: host.models.defaults,
     blob: host.blob,
-    presetName: String(host.state.preset.name || ''),
-    applyBlob: blob => host.applyBlob(blob),
+    presetName: String(host.state.preset.name || ""),
+    applyBlob: (blob) => host.applyBlob(blob),
     editor: host.editor,
     clock: host.clock,
-    adoptNativeResult: blob => adoptNativeResult(host, blob),
+    adoptNativeResult: (blob) => adoptNativeResult(host, blob),
     restorePresetAfterNativeImport: () => restorePresetAfterNativeImport(host),
-    reportExportError: message => {
+    reportExportError: (message) => {
       host.nativeExportError = message;
     },
   };

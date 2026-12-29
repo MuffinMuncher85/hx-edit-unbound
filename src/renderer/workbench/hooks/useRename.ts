@@ -1,5 +1,5 @@
-import { useWorkbench } from '../WorkbenchContext';
-import type { PresetRenameModel, SnapshotRenameModel } from '../models';
+import { useWorkbench } from "../WorkbenchContext";
+import type { PresetRenameModel, SnapshotRenameModel } from "../models";
 
 export interface RenameHook {
   preset: PresetRenameModel | null;
@@ -20,10 +20,10 @@ export function useRename(): RenameHook {
     preset: ui.presetRename || null,
     snapshot: ui.snapshotRename || null,
     beginPreset: () => actions.beginPresetRename(),
-    finishPreset: value => actions.finishPresetRename(value),
+    finishPreset: (value) => actions.finishPresetRename(value),
     cancelPreset: () => actions.cancelPresetRename(),
-    beginSnapshot: index => actions.beginSnapshotRename(index),
-    finishSnapshot: value => actions.finishSnapshotRename(value),
+    beginSnapshot: (index) => actions.beginSnapshotRename(index),
+    finishSnapshot: (value) => actions.finishSnapshotRename(value),
     cancelSnapshot: () => actions.cancelSnapshotRename(),
   };
 }

@@ -2,8 +2,8 @@
 // can be a pipe that has already closed, so mirroring is best effort: it must never throw an uncaught EPIPE or stop
 // later file logging.
 
-import fs from 'node:fs';
-import path from 'node:path';
+import fs from "node:fs";
+import path from "node:path";
 
 export interface ILogger {
   log(line: string): string;
@@ -11,7 +11,7 @@ export interface ILogger {
 
 export interface LogStream {
   write(text: string, callback?: (error?: Error | null) => void): unknown;
-  on(event: 'error', listener: () => void): unknown;
+  on(event: "error", listener: () => void): unknown;
   destroyed?: boolean;
   writableEnded?: boolean;
 }
@@ -32,8 +32,11 @@ export class DesktopLogger implements ILogger {
     this.file = file;
     this.now = now;
     this.stream = stream;
-    this.mirror = !!stream && typeof stream.write === 'function' && !stream.destroyed && !stream.writableEnded;
-    if (stream && typeof stream.on === 'function') stream.on('error', () => { this.stopMirror(); });
+    this.mirror = !!stream && typeof stream.write === "function" && !stream.destroyed && !stream.writableEnded;
+    if (stream && typeof stream.on === "function")
+      stream.on("error", () => {
+        this.stopMirror();
+      });
   }
 
   log(line: string): string {
@@ -55,7 +58,9 @@ export class DesktopLogger implements ILogger {
   private writeMirror(text: string): void {
     if (!this.mirror || !this.stream) return;
     try {
-      this.stream.write(`${text}\n`, (error?: Error | null) => { if (error) this.stopMirror(); });
+      this.stream.write(`${text}\n`, (error?: Error | null) => {
+        if (error) this.stopMirror();
+      });
     } catch {
       this.stopMirror();
     }
@@ -69,5 +74,5 @@ export class DesktopLogger implements ILogger {
 /** Compatibility factory: returns the log function, as the earlier module-level service did. */
 export function createDesktopLog(options: DesktopLoggerOptions): (line: string) => string {
   const logger = new DesktopLogger(options);
-  return line => logger.log(line);
+  return (line) => logger.log(line);
 }

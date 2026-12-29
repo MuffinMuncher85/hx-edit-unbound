@@ -6,9 +6,9 @@ import {
   footswitchForSource,
   forBlock,
   type ParameterControl,
-} from '../helix/helixAssign';
-import { isRecord } from '../catalog/catalogRecord';
-import { clone } from '../session/bytes';
+} from "../helix/helixAssign";
+import { isRecord } from "../catalog/catalogRecord";
+import { clone } from "../session/bytes";
 import type {
   ControlAssignment,
   DemoAssignment,
@@ -16,16 +16,10 @@ import type {
   ParamValue,
   SessionBlock,
   SessionModelParam,
-} from '../session/types';
-import {
-  assignmentBlock,
-  assignmentParams,
-  flatOf,
-  readSwitch,
-  type AssignmentContext,
-} from './liveAssignmentShared';
-import type { LiveHost } from './liveTypes';
-import { gridIndexOf } from './liveBlobRead';
+} from "../session/types";
+import { assignmentBlock, assignmentParams, flatOf, readSwitch, type AssignmentContext } from "./liveAssignmentShared";
+import type { LiveHost } from "./liveTypes";
+import { gridIndexOf } from "./liveBlobRead";
 
 const DEFAULT_CONTROL: ParameterControl = { controller: 0, min: 0.0, max: 1.0, cc: 0 };
 
@@ -33,7 +27,7 @@ export function applyAssignmentState(ctx: AssignmentContext): void {
   const host = ctx.host;
   const assignment = host.state.assign;
   const block = assignmentBlock(host);
-  if (!assignment || typeof assignment !== 'object' || !block) return;
+  if (!assignment || typeof assignment !== "object" || !block) return;
   const params = assignmentParams(host, block);
   const flat = flatOf(block);
   const grid = gridIndexOf(block);
@@ -63,9 +57,9 @@ function readControls(
   return result;
 }
 
-function readSnapshots(host: LiveHost, block: SessionBlock): DemoAssignment['snapshots'] {
+function readSnapshots(host: LiveHost, block: SessionBlock): DemoAssignment["snapshots"] {
   const identity = host.identity(block);
-  return host.snapshotValues.map(row => {
+  return host.snapshotValues.map((row) => {
     const found = isRecord(row) ? row[identity] : undefined;
     const record: Record<string, unknown> = isRecord(found) ? found : {};
     const enabled = record.enabled;
@@ -90,18 +84,18 @@ function setBypassSource(footswitch: FootswitchAssignment, source: number, cc: n
 function readFootswitch(ctx: AssignmentContext, flat: number): FootswitchAssignment {
   const footswitch: FootswitchAssignment = {
     index: null,
-    label: '',
+    label: "",
     color: 0,
     momentary: false,
     enabled: true,
     cc: 0,
   };
   for (const item of forBlock(ctx.host.sections, flat)) {
-    if (item.kind === 'bypass') setBypassSource(footswitch, item.source, item.cc);
+    if (item.kind === "bypass") setBypassSource(footswitch, item.source, item.cc);
   }
   if (footswitch.index !== null) {
     const found = readSwitch(ctx, footswitch.index);
-    footswitch.label = found.label || '';
+    footswitch.label = found.label || "";
     footswitch.color = found.color || 0;
     footswitch.momentary = Boolean(found.momentary);
   }

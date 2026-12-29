@@ -7,13 +7,13 @@ driver; HX Edit is never started or patched.
 
 ## Requirements
 
-| | |
-|---|---|
-| Windows | 64-bit Windows 10 or 11 |
-| HX Edit | Official Line 6 **HX Edit 3.82**, normally in `C:\Program Files (x86)\Line6\HX Edit` |
-| Helix | A Helix Floor with the [HX Unbound Floor](https://github.com/Suddl3/hx-unbound-floor) firmware for NAM editing and live USB |
-| Driver | The Line 6 USB driver installed by HX Edit (needed for live USB) |
-| Optional | A TONE3000 account and its **Publishable Key** (`t3k_pub_…`) |
+|          |                                                                                                                             |
+| -------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Windows  | 64-bit Windows 10 or 11                                                                                                     |
+| HX Edit  | Official Line 6 **HX Edit 3.82**, normally in `C:\Program Files (x86)\Line6\HX Edit`                                        |
+| Helix    | A Helix Floor with the [HX Unbound Floor](https://github.com/Suddl3/hx-unbound-floor) firmware for NAM editing and live USB |
+| Driver   | The Line 6 USB driver installed by HX Edit (needed for live USB)                                                            |
+| Optional | A TONE3000 account and its **Publishable Key** (`t3k_pub_…`)                                                                |
 
 The code recognises Helix Floor and Helix LT USB product IDs. No hardware is required to open the offline demo.
 
@@ -83,26 +83,26 @@ already on the machine; rebuilding the bundle first deletes managed files in `bu
 
 Developer-only environment variables:
 
-| Variable | Effect |
-|---|---|
-| `HX_EDIT_UNBOUND_RESOURCES` | The HX Edit 3.82 `res` folder; wins over the saved choice |
-| `HX_EDIT_UNBOUND_PYTHON` | Python interpreter used for the backend, tried first |
-| `HX_EDIT_UNBOUND_BACKEND` | Backend folder to run instead of the checkout or packaged backend |
-| `HX_EDIT_UNBOUND_DEVTOOLS=1` | View → Developer Tools and Reload in a packaged build |
-| `HX_EDIT_NAM_TRAIN_PYTHON` | A Python with the training packages (`torch`, Neural Amp Modeler) for optimization/A-B |
+| Variable                     | Effect                                                                                 |
+| ---------------------------- | -------------------------------------------------------------------------------------- |
+| `HX_EDIT_UNBOUND_RESOURCES`  | The HX Edit 3.82 `res` folder; wins over the saved choice                              |
+| `HX_EDIT_UNBOUND_PYTHON`     | Python interpreter used for the backend, tried first                                   |
+| `HX_EDIT_UNBOUND_BACKEND`    | Backend folder to run instead of the checkout or packaged backend                      |
+| `HX_EDIT_UNBOUND_DEVTOOLS=1` | View → Developer Tools and Reload in a packaged build                                  |
+| `HX_EDIT_NAM_TRAIN_PYTHON`   | A Python with the training packages (`torch`, Neural Amp Modeler) for optimization/A-B |
 
 ## Where things are kept
 
-| Path | Contents |
-|---|---|
-| `%APPDATA%\HX Edit Unbound\desktop.json` | The remembered HX Edit `res` folder |
-| `%APPDATA%\HX Edit Unbound\logs\desktop.log` | Startup, backend and fatal-error output |
-| `%LOCALAPPDATA%\HX Edit NAM\tone3000-publishable-key` | The saved TONE3000 Publishable Key, when you save one |
-| `%LOCALAPPDATA%\HX Edit NAM\NAM Library\` | The live session's persistent NAM library (`catalog.json` and the capture files) |
-| `%LOCALAPPDATA%\HX Edit NAM\train-venv\` | The optional Python environment for optimization and A/B |
-| `%LOCALAPPDATA%\HX Edit NAM\workbench\` | Converted payloads, A/B renders and work files |
-| `%LOCALAPPDATA%\HX Edit NAM\settings.json` | Floor look and Show gear as choices |
-| `%LOCALAPPDATA%\HX Edit NAM\workbench-prefs.json` | Levels preferences |
+| Path                                                  | Contents                                                                         |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `%APPDATA%\HX Edit Unbound\desktop.json`              | The remembered HX Edit `res` folder                                              |
+| `%APPDATA%\HX Edit Unbound\logs\desktop.log`          | Startup, backend and fatal-error output                                          |
+| `%LOCALAPPDATA%\HX Edit NAM\tone3000-publishable-key` | The saved TONE3000 Publishable Key, when you save one                            |
+| `%LOCALAPPDATA%\HX Edit NAM\NAM Library\`             | The live session's persistent NAM library (`catalog.json` and the capture files) |
+| `%LOCALAPPDATA%\HX Edit NAM\train-venv\`              | The optional Python environment for optimization and A/B                         |
+| `%LOCALAPPDATA%\HX Edit NAM\workbench\`               | Converted payloads, A/B renders and work files                                   |
+| `%LOCALAPPDATA%\HX Edit NAM\settings.json`            | Floor look and Show gear as choices                                              |
+| `%LOCALAPPDATA%\HX Edit NAM\workbench-prefs.json`     | Levels preferences                                                               |
 
 The live NAM library is persistent. The demo's seeded capture library, preset and edits live in memory for the run
 and are not written to disk. A TONE3000 selection is downloaded into the persistent library and mirrored into the
@@ -110,16 +110,16 @@ demo's in-memory copy.
 
 ## Troubleshooting
 
-| Symptom | Check |
-|---|---|
-| The app asks for HX Edit every launch | Confirm the selected folder contains `HelixModelDefs.bin`, `HX_ModelCatalog.bin` and `HelixControls.json`; or set `HX_EDIT_UNBOUND_RESOURCES` |
-| Banner says the demo is active although a Floor is connected | Quit HX Edit completely; check the Line 6 USB driver under Device Manager |
-| No live session and the banner names `pyusb`/`libusb` | Use the bundled build (it includes `libusb-package`), or rerun `npm install` for a development checkout |
-| The app cannot start: no Python runtime | Rebuild with the bundled runtime, or point `HX_EDIT_UNBOUND_PYTHON` at a Python with `msgpack` and `Pillow` |
-| Save does not appear to work | The top-bar **Save** and Ctrl+S export preset JSON. Use the **Save** control in the **Presets** view in a live session and confirm the flash write |
-| A NAM slot shows the wrong name or "IR" | Let Library read the slots again. Matching is by content id; a capture that is not in the library remains a plain IR |
-| Optimization or Hear reports that the training tools are missing | Accept the one-time download, or set `HX_EDIT_NAM_TRAIN_PYTHON` to a Python that imports `torch` and has `nam` installed |
-| Need the cause of a startup failure | Read the tail of `%APPDATA%\HX Edit Unbound\logs\desktop.log` |
+| Symptom                                                          | Check                                                                                                                                              |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The app asks for HX Edit every launch                            | Confirm the selected folder contains `HelixModelDefs.bin`, `HX_ModelCatalog.bin` and `HelixControls.json`; or set `HX_EDIT_UNBOUND_RESOURCES`      |
+| Banner says the demo is active although a Floor is connected     | Quit HX Edit completely; check the Line 6 USB driver under Device Manager                                                                          |
+| No live session and the banner names `pyusb`/`libusb`            | Use the bundled build (it includes `libusb-package`), or rerun `npm install` for a development checkout                                            |
+| The app cannot start: no Python runtime                          | Rebuild with the bundled runtime, or point `HX_EDIT_UNBOUND_PYTHON` at a Python with `msgpack` and `Pillow`                                        |
+| Save does not appear to work                                     | The top-bar **Save** and Ctrl+S export preset JSON. Use the **Save** control in the **Presets** view in a live session and confirm the flash write |
+| A NAM slot shows the wrong name or "IR"                          | Let Library read the slots again. Matching is by content id; a capture that is not in the library remains a plain IR                               |
+| Optimization or Hear reports that the training tools are missing | Accept the one-time download, or set `HX_EDIT_NAM_TRAIN_PYTHON` to a Python that imports `torch` and has `nam` installed                           |
+| Need the cause of a startup failure                              | Read the tail of `%APPDATA%\HX Edit Unbound\logs\desktop.log`                                                                                      |
 
 ## Manuals and further reading
 

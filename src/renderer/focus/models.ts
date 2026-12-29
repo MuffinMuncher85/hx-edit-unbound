@@ -1,8 +1,8 @@
 // Focus mode's typed state and look view model.
 
-import type { Catalog, CatalogModel } from '../../shared/types/catalog';
-import type { Block } from '../../shared/types/preset';
-import type { ParamShape } from '../shared/controls/useParamDrag';
+import type { Catalog, CatalogModel } from "../../shared/types/catalog";
+import type { Block } from "../../shared/types/preset";
+import type { ParamShape } from "../shared/controls/useParamDrag";
 
 export interface FocusModel extends CatalogModel {
   name?: string;

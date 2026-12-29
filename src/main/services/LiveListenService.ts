@@ -1,16 +1,16 @@
 // The live session's A/B Hear flow (nam_ab.py, library_backend.start_listen): pick a guitar source,
 // reuse or render a matched pair through the NAM sidecar, play original then pedal on this PC.
 
-import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 
-import type { INamProcessor, NamJobProgress, NamRenderInput } from '../../domain/backend/nam';
-import type { CatalogEntry } from '../../domain/backend/library';
-import { notice } from '../../domain/backend/session/messages';
-import type { ServerMessage } from '../../shared/protocol/messages';
-import type { LiveLibraryService } from './LiveLibraryService';
-import { errorText, identityText, jobFields, type PendingJob } from './LiveOptimizeShared';
-import { DefaultListenPlayer, type ListenPlayer } from './LiveListenPlayer';
+import type { INamProcessor, NamJobProgress, NamRenderInput } from "../../domain/backend/nam";
+import type { CatalogEntry } from "../../domain/backend/library";
+import { notice } from "../../domain/backend/session/messages";
+import type { ServerMessage } from "../../shared/protocol/messages";
+import type { LiveLibraryService } from "./LiveLibraryService";
+import { errorText, identityText, jobFields, type PendingJob } from "./LiveOptimizeShared";
+import { DefaultListenPlayer, type ListenPlayer } from "./LiveListenPlayer";
 import {
   LISTEN_SIDES,
   ListenRenders,
@@ -18,7 +18,7 @@ import {
   pickListenSource,
   type ListenSource,
   type ListenSourceOptions,
-} from './LiveListenSource';
+} from "./LiveListenSource";
 
 export interface LiveListenServiceOptions {
   library: LiveLibraryService;
@@ -26,7 +26,7 @@ export interface LiveListenServiceOptions {
   converterPath?: string;
   workspace: string;
   ready: () => boolean;
-  needTools: (doing: 'listen', pending: PendingJob) => ServerMessage[];
+  needTools: (doing: "listen", pending: PendingJob) => ServerMessage[];
   emit: (messages: ServerMessage[]) => void;
   notify: () => void;
   track: (task: Promise<void>) => void;
@@ -54,8 +54,8 @@ type Pair = { capture: string; version: string; key: string };
 type PairResult = Pair | { messages: ServerMessage[] };
 
 function listenFitterPath(converter: string): string {
-  const pinned = join(dirname(resolve(converter)), 'helix-lt-nam-fit', 'tools', 'nam_pedal.py');
-  return existsSync(pinned) ? pinned : join(dirname(converter), 'nam_pedal.py');
+  const pinned = join(dirname(resolve(converter)), "helix-lt-nam-fit", "tools", "nam_pedal.py");
+  return existsSync(pinned) ? pinned : join(dirname(converter), "nam_pedal.py");
 }
 
 function renderInput(args: RenderArgs, work: string): NamRenderInput {
@@ -64,7 +64,7 @@ function renderInput(args: RenderArgs, work: string): NamRenderInput {
     capture: args.capture,
     version: args.version,
     source: args.source.path,
-    out: join(work, 'pair'),
+    out: join(work, "pair"),
     start: args.source.start,
     ...(args.source.seconds !== null ? { seconds: args.source.seconds } : {}),
     ...(args.source.peak !== null ? { peak: args.source.peak } : {}),
@@ -77,7 +77,7 @@ export class LiveListenService {
   private readonly converterPath?: string;
   private readonly workspace: string;
   private readonly ready: () => boolean;
-  private readonly needTools: (doing: 'listen', pending: PendingJob) => ServerMessage[];
+  private readonly needTools: (doing: "listen", pending: PendingJob) => ServerMessage[];
   private readonly emit: (messages: ServerMessage[]) => void;
   private readonly notify: () => void;
   private readonly track: (task: Promise<void>) => void;
@@ -85,7 +85,7 @@ export class LiveListenService {
   private readonly player: ListenPlayer;
   private listening: Record<string, unknown> | null = null;
   private listenSource: string | null = null;
-  private renderJobId = '';
+  private renderJobId = "";
   private generation = 0;
   private playToken = 0;
   private counter = 0;
@@ -106,9 +106,11 @@ export class LiveListenService {
       ...(options.homeDir ? { homeDir: options.homeDir } : {}),
       ...(options.platform ? { platform: options.platform } : {}),
     };
-    this.player = options.player ?? new DefaultListenPlayer({
-      ...(options.platform ? { platform: options.platform } : {}),
-    });
+    this.player =
+      options.player ??
+      new DefaultListenPlayer({
+        ...(options.platform ? { platform: options.platform } : {}),
+      });
   }
 
   statusFields(): Record<string, unknown> {
@@ -119,18 +121,18 @@ export class LiveListenService {
   listenAction(identityValue: unknown, keyValue: unknown): ServerMessage[] {
     const identity = identityText(identityValue);
     const entry = identity ? this.library.repository.entries()[identity] : undefined;
-    if (!entry) return notice('That capture is not in the NAM library.');
+    if (!entry) return notice("That capture is not in the NAM library.");
     const source = pickListenSource(this.sourceOptions);
-    if (!source) return notice('Record your guitar in Levels first; Hear uses that recording.');
+    if (!source) return notice("Record your guitar in Levels first; Hear uses that recording.");
     this.listenSource = source.name;
-    const pair = this.pairFor(identity, entry, typeof keyValue === 'string' ? keyValue : '');
-    if ('messages' in pair) return pair.messages;
+    const pair = this.pairFor(identity, entry, typeof keyValue === "string" ? keyValue : "");
+    if ("messages" in pair) return pair.messages;
     if (!this.processor || !this.converterPath) {
-      return notice('Training tools are not available in this live session yet.');
+      return notice("Training tools are not available in this live session yet.");
     }
     if (!this.ready()) {
-      this.needTools('listen', { kind: 'listen', identity, key: pair.key });
-      return notice('Training tools are needed for Hear. Download them to continue.');
+      this.needTools("listen", { kind: "listen", identity, key: pair.key });
+      return notice("Training tools are needed for Hear. Download them to continue.");
     }
     return this.launch(identity, pair.key, pair.capture, pair.version, source);
   }
@@ -154,9 +156,9 @@ export class LiveListenService {
 
   private resolveSourceName(): string {
     try {
-      return pickListenSource(this.sourceOptions)?.name ?? '';
+      return pickListenSource(this.sourceOptions)?.name ?? "";
     } catch {
-      return '';
+      return "";
     }
   }
 
@@ -170,7 +172,7 @@ export class LiveListenService {
       return { messages: notice(errorText(error)) };
     }
     if (!capture || !existsSync(capture) || !existsSync(version)) {
-      return { messages: notice('This version or its original .nam is not on this PC.') };
+      return { messages: notice("This version or its original .nam is not on this PC.") };
     }
     return { capture, version, key };
   }
@@ -187,8 +189,8 @@ export class LiveListenService {
     this.player.stop();
     const processor = this.processor;
     const converter = this.converterPath;
-    if (!processor || !converter) return notice('Training tools are not available in this live session yet.');
-    const renders = new ListenRenders(join(this.workspace, 'ab-renders'));
+    if (!processor || !converter) return notice("Training tools are not available in this live session yet.");
+    const renders = new ListenRenders(join(this.workspace, "ab-renders"));
     let cache: string;
     try {
       cache = listenCacheKey(source, capture, version);
@@ -199,23 +201,25 @@ export class LiveListenService {
       this.playPair(identity, key, renders, cache);
       return [];
     }
-    const jobId = this.nextJobId('listen');
+    const jobId = this.nextJobId("listen");
     const token = this.generation;
     this.renderJobId = jobId;
     this.listening = { id: identity, key, running: true, source: source.name };
-    this.track(this.runRender({
-      processor,
-      fitter: listenFitterPath(converter),
-      renders,
-      cache,
-      source,
-      capture,
-      version,
-      identity,
-      key,
-      jobId,
-      token,
-    }));
+    this.track(
+      this.runRender({
+        processor,
+        fitter: listenFitterPath(converter),
+        renders,
+        cache,
+        source,
+        capture,
+        version,
+        identity,
+        key,
+        jobId,
+        token,
+      }),
+    );
     return [];
   }
 
@@ -229,12 +233,12 @@ export class LiveListenService {
   private async runRender(args: RenderArgs): Promise<void> {
     let work: string | null = null;
     try {
-      if (!existsSync(args.fitter)) throw new Error('This build has no helix-lt-nam tools/nam_pedal.py.');
+      if (!existsSync(args.fitter)) throw new Error("This build has no helix-lt-nam tools/nam_pedal.py.");
       mkdirSync(args.renders.folder, { recursive: true });
-      work = mkdtempSync(join(args.renders.folder, '.render-'));
+      work = mkdtempSync(join(args.renders.folder, ".render-"));
       await args.processor.render(renderInput(args, work), {
         jobId: args.jobId,
-        onProgress: progress => this.onRenderProgress(progress, args),
+        onProgress: (progress) => this.onRenderProgress(progress, args),
       });
       if (!this.current(args)) return;
       this.keepPair(args, work);
@@ -242,18 +246,18 @@ export class LiveListenService {
       if (this.current(args)) this.failRender(args, error);
     } finally {
       if (work) rmSync(work, { recursive: true, force: true });
-      if (this.renderJobId === args.jobId) this.renderJobId = '';
+      if (this.renderJobId === args.jobId) this.renderJobId = "";
     }
   }
 
   private keepPair(args: RenderArgs, work: string): void {
     const target = join(args.renders.folder, args.cache);
     rmSync(target, { recursive: true, force: true });
-    renameSync(join(work, 'pair'), target);
+    renameSync(join(work, "pair"), target);
     args.renders.prune();
     const match = args.renders.lookup(args.cache);
-    if (!match) throw new Error('The render was not kept.');
-    this.emit(notice('Hear: the matched original and version are ready.'));
+    if (!match) throw new Error("The render was not kept.");
+    this.emit(notice("Hear: the matched original and version are ready."));
     this.emit(this.library.messages());
     this.playPair(args.identity, args.key, args.renders, args.cache);
   }
@@ -273,7 +277,10 @@ export class LiveListenService {
 
   private failRender(args: RenderArgs, error: unknown): void {
     this.listening = {
-      id: args.identity, key: args.key, running: false, error: errorText(error),
+      id: args.identity,
+      key: args.key,
+      running: false,
+      error: errorText(error),
     };
     this.notify();
   }
@@ -316,8 +323,12 @@ export class LiveListenService {
     for (const which of LISTEN_SIDES) {
       if (token !== this.playToken || this.closed) return;
       this.listening = {
-        id: identity, key, running: false, which, playing: which,
-        source: this.listenSource ?? '',
+        id: identity,
+        key,
+        running: false,
+        which,
+        playing: which,
+        source: this.listenSource ?? "",
       };
       this.notify();
       await this.player.play(renders.path(cache, which));
@@ -330,7 +341,7 @@ export class LiveListenService {
   private cancelRender(): void {
     this.generation += 1;
     const jobId = this.renderJobId;
-    this.renderJobId = '';
+    this.renderJobId = "";
     if (jobId) this.processor?.cancel(jobId);
   }
 

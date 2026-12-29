@@ -79,20 +79,20 @@ These limits are documented as current behaviour, not planned features.
 
 ## Requirements
 
-| Requirement | Needed for |
-|---|---|
-| **Node.js 22 or newer** and **npm** | Installing dependencies and running/building the app |
-| **Python 3.10 or newer** | The development backend; not needed by a packaged app |
-| **HX Edit 3.82** | Its local model catalog and (for live USB) its platform library/driver |
-| **uv** | Building the packaged app and its bundled Python runtime |
-| **Xcode command line tools** | Building on macOS (for ad-hoc signing) |
-| **Windows x64** | Building the Windows installer |
-| **Helix Floor** with HX Unbound Floor firmware | Live editing and NAM blocks; optional for the demo |
+| Requirement                                    | Needed for                                                             |
+| ---------------------------------------------- | ---------------------------------------------------------------------- |
+| **Node.js 22 or newer** and **npm**            | Installing dependencies and running/building the app                   |
+| **Python 3.10 or newer**                       | The development backend; not needed by a packaged app                  |
+| **HX Edit 3.82**                               | Its local model catalog and (for live USB) its platform library/driver |
+| **uv**                                         | Building the packaged app and its bundled Python runtime               |
+| **Xcode command line tools**                   | Building on macOS (for ad-hoc signing)                                 |
+| **Windows x64**                                | Building the Windows installer                                         |
+| **Helix Floor** with HX Unbound Floor firmware | Live editing and NAM blocks; optional for the demo                     |
 
 HX Edit 3.82 is a data dependency: HX Edit Unbound reads its catalog but does not start HX Edit. If the catalog is in
 a non-standard location, the app asks for it once and remembers the answer. Close HX Edit while using the live USB
 Workbench, because it holds the same USB interface. The exact remaining files are listed in
-[HX Edit dependencies](docs/DEPENDENCY.MD).
+[HX Edit dependencies](docs/DEPENDENCY.md).
 
 ## Install dependencies
 
@@ -159,8 +159,9 @@ USB product IDs, but the validated pairing is a Floor with HX Unbound Floor firm
 Tests:
 
 ```bash
-npm test                                # Node tests: 78 pass, 2 skipped with HX Edit resources
-npm run test:unit                       # Vitest: 300 tests
+npm test                                # Node tests: 79 pass, 2 skipped with HX Edit resources
+npm run test:unit                       # Vitest: 342 tests
+npm run format:check                    # Prettier code-style check
 .venv/bin/python -m pytest -q           # backend pytest: 536 passed, 17 skipped at this checkout
 ```
 
@@ -220,16 +221,16 @@ See [docs/FRONTEND.md](docs/FRONTEND.md) for checkout layout, build details and 
 
 ## Project layout
 
-| Path | What it contains |
-|---|---|
-| [`src/`](src/), [`resources/`](resources/), [`test/`](test/) | The Electron app: main process, preload/IPC bridge, menus, the TypeScript demo/live hosts and USB worker, the React 19 renderer sources, app icons and Node/Vitest tests. The Vite config is [`vite.config.ts`](vite.config.ts) |
-| [`lib/legacy/`](lib/legacy/) | The Python oracle/reference backend: catalog, demo and live sessions, USB/editor protocol, HTTP API, NAM ML modules and the pytest suite |
-| [`sidecar/nam/`](sidecar/nam/) | The JSON-RPC sidecar for PyTorch/NumPy/SciPy NAM conversion, optimization, rendering and loudness measurement |
-| [`scripts/`](scripts/) | Root setup and build tooling: `setup-dependencies.mjs`, `bundle-backend.py`, macOS/Windows packagers, `after-pack.js` |
-| [`package.json`](package.json), [`package-lock.json`](package-lock.json) | Root npm commands, dependencies and electron-builder build settings |
-| [`config/`](config/), [`tsconfig.base.json`](tsconfig.base.json) | Per-process TypeScript configs, the Vitest config and the electron-builder wrapper; shared TypeScript compiler options stay at the root |
-| [`docs/`](docs/) | Player guides, manuals (HTML/PDF), live-Floor docs, change history, product notes and an archive of older screenshots |
-| [`.github/workflows/`](.github/workflows/) | Reusable macOS and Windows build workflows, tests and tagged release publishing |
+| Path                                                                     | What it contains                                                                                                                                                                                                                |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`src/`](src/), [`resources/`](resources/), [`test/`](test/)             | The Electron app: main process, preload/IPC bridge, menus, the TypeScript demo/live hosts and USB worker, the React 19 renderer sources, app icons and Node/Vitest tests. The Vite config is [`vite.config.ts`](vite.config.ts) |
+| [`lib/legacy/`](lib/legacy/)                                             | The Python oracle/reference backend: catalog, demo and live sessions, USB/editor protocol, HTTP API, NAM ML modules and the pytest suite                                                                                        |
+| [`sidecar/nam/`](sidecar/nam/)                                           | The JSON-RPC sidecar for PyTorch/NumPy/SciPy NAM conversion, optimization, rendering and loudness measurement                                                                                                                   |
+| [`scripts/`](scripts/)                                                   | Root setup and build tooling: `setup-dependencies.mjs`, `bundle-backend.py`, macOS/Windows packagers, `after-pack.js`                                                                                                           |
+| [`package.json`](package.json), [`package-lock.json`](package-lock.json) | Root npm commands, dependencies and electron-builder build settings                                                                                                                                                             |
+| [`config/`](config/), [`tsconfig.base.json`](tsconfig.base.json)         | Per-process TypeScript configs, the Vitest config and the electron-builder wrapper; shared TypeScript compiler options stay at the root                                                                                         |
+| [`docs/`](docs/)                                                         | Player guides, manuals (HTML/PDF), live-Floor docs, change history, product notes and an archive of older screenshots                                                                                                           |
+| [`.github/workflows/`](.github/workflows/)                               | Reusable macOS and Windows build workflows, tests and tagged release publishing                                                                                                                                                 |
 
 `build/backend/` and `build/renderer/` are generated and gitignored. The NAM converter files are in `lib/nam/`; the HX Unbound
 Floor tool is the `lib/hx-unbound-floor/` git submodule (fetch it with `git submodule update --init --recursive`

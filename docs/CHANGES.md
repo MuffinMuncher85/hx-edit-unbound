@@ -3,6 +3,13 @@
 This changelog describes the behaviour of the Electron desktop app in this repository. Earlier releases were
 script-based macOS/Windows launchers; those are retired and their old manuals are no longer shipped.
 
+## Repository formatting
+
+- JS/TS/TSX, JSON, YAML, Markdown, CSS and HTML now use Prettier (`npm run format`, `npm run format:check`). The
+  settings live in `package.json`: 120 columns and double quotes for TypeScript; `.prettierignore` excludes generated,
+  tool-managed, retired and data-only files. Python and the vendored tools stay outside Prettier. ESLint's file-length
+  warning is raised to 600 lines to account for the 120-column wrapping of the existing modules.
+
 ## TypeScript application, renderer and backend groundwork
 
 - The Electron source is now strict TypeScript with `allowJs: false`: main-process services and IPC controllers, preload, shared IPC/protocol contracts, the renderer, Focus Mode, and the pure Workbench domain under `src/domain/workbench/`. Main and preload compile to `build/main/` and `build/preload/`; Vite still builds the renderer.
@@ -116,7 +123,7 @@ script-based macOS/Windows launchers; those are retired and their old manuals ar
 - Floor Send already supplied the app's own model pictures through `floor_send.models_folder()` and the tools'
   `HX_ART_DIR`. The bundled Floor tools still need HX Edit's catalog/ID metadata and its icon directory listings to
   build their picture mapping.
-- Added [DEPENDENCY.MD](DEPENDENCY.MD), linked from the docs index and the setup guides: it lists the remaining HX
+- Added [DEPENDENCY.md](DEPENDENCY.md), linked from the docs index and the setup guides: it lists the remaining HX
   Edit data needed at startup, for live USB, for `.hlx` import/export and for the Floor tools, and what must replace
   each item before HX Edit can be uninstalled.
 

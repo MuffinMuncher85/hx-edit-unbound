@@ -234,7 +234,7 @@ class DemoStateTests(unittest.TestCase):
         self.assertEqual(session.handle({"name": "exit"}), [{"type": "demoNavigate", "href": "/"}])
         self.assertEqual(session.handle({"name": "menu", "value": "classic"})[0]["type"], "notice")
         header = (UI / "focus" / "components" / "FocusHeader.tsx").read_text(encoding="utf-8")
-        self.assertIn("ask('exit')", header)                     # (its Editor button)
+        self.assertIn('ask("exit")', header)                     # (its Editor button)
         focus = (UI / "focus_view.html").read_text(encoding="utf-8")
         self.assertNotIn("pane_controls.js", focus)
         self.assertNotIn("live-banner.js", focus)

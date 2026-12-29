@@ -1,4 +1,4 @@
-import { useWorkbench } from '../WorkbenchContext';
+import { useWorkbench } from "../WorkbenchContext";
 
 export interface SetlistBrowseHook {
   look(index: number): void;
@@ -10,7 +10,7 @@ export interface SetlistBrowseHook {
 export function useSetlistBrowse(): SetlistBrowseHook {
   const { actions } = useWorkbench();
   return {
-    look: index => actions.lookAtSetlist(index),
-    retry: setlist => actions.retrySetlist(setlist),
+    look: (index) => actions.lookAtSetlist(index),
+    retry: (setlist) => actions.retrySetlist(setlist),
   };
 }

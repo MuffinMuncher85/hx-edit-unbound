@@ -24,8 +24,8 @@ import {
   type AssignmentKind,
   type ParameterControl,
   type ParsedAssignment,
-} from './helixAssignShared';
-import type { WireMap } from './wireMsgpack';
+} from "./helixAssignShared";
+import type { WireMap } from "./wireMsgpack";
 
 export function parse(sections: unknown): ParsedAssignment[] {
   const found: ParsedAssignment[] = [];
@@ -83,14 +83,14 @@ function assignmentKind(
   globalTarget: unknown,
 ): { kind: AssignmentKind; param: number | null } | null {
   if (inner.has(K_BYPASS)) {
-    return whole(bypass) && bypass >= 0 ? { kind: 'bypass', param: null } : null;
+    return whole(bypass) && bypass >= 0 ? { kind: "bypass", param: null } : null;
   }
   if (target instanceof Map) {
     const param = target.get(K_TARGET_PARAM);
-    if (whole(param) && param >= 0) return { kind: 'param', param };
+    if (whole(param) && param >= 0) return { kind: "param", param };
   }
   if (inner.has(K_GLOBAL) && whole(globalTarget) && globalTarget >= 0) {
-    return { kind: 'global', param: null };
+    return { kind: "global", param: null };
   }
   return null;
 }
@@ -98,7 +98,7 @@ function assignmentKind(
 export function forBlock(sections: unknown, flat: unknown): ParsedAssignment[] {
   const block = flatBlock(flat);
   if (block === null) return [];
-  return parse(sections).filter(item => item.block === block);
+  return parse(sections).filter((item) => item.block === block);
 }
 
 export function controlsFor(
@@ -115,7 +115,7 @@ export function controlsFor(
     controls.set(index, { controller: 0, min: 0.0, max: 1.0, cc: 0 });
   }
   for (const assignment of parse(sections)) {
-    if (assignment.kind !== 'param' || assignment.setting) continue;
+    if (assignment.kind !== "param" || assignment.setting) continue;
     if (assignment.block !== block) continue;
     const index = assignment.param;
     if (index === null || index < 0 || index >= count) continue;
@@ -129,6 +129,5 @@ export function controlsFor(
   return controls;
 }
 
-
-export * from './helixAssignShared';
-export * from './helixAssignWrite';
+export * from "./helixAssignShared";
+export * from "./helixAssignWrite";

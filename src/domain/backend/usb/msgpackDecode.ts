@@ -1,8 +1,8 @@
 // MessagePack reader for the USB link. Like Python msgpack.unpackb(..., raw=True), every string and
 // binary value decodes to raw bytes; map keys stay the integer keys the editor service uses.
 
-import { ProtocolError } from './errors';
-import type { UsbMap, UsbValue } from './types';
+import { ProtocolError } from "./errors";
+import type { UsbMap, UsbValue } from "./types";
 
 class Reader {
   private readonly bytes: Uint8Array;
@@ -19,7 +19,7 @@ class Reader {
   }
 
   private need(count: number): void {
-    if (this.offset + count > this.bytes.length) throw new ProtocolError('incomplete MessagePack data');
+    if (this.offset + count > this.bytes.length) throw new ProtocolError("incomplete MessagePack data");
   }
 
   private u8(): number {
@@ -50,20 +50,19 @@ class Reader {
 
   private readFloat(size: 4 | 8): number {
     this.need(size);
-    const value = size === 4
-      ? this.view.getFloat32(this.offset, false)
-      : this.view.getFloat64(this.offset, false);
+    const value = size === 4 ? this.view.getFloat32(this.offset, false) : this.view.getFloat64(this.offset, false);
     this.offset += size;
     return value;
   }
 
   private readSigned(size: 1 | 2 | 4): number {
     this.need(size);
-    const read = size === 1
-      ? () => this.view.getInt8(this.offset)
-      : size === 2
-        ? () => this.view.getInt16(this.offset, false)
-        : () => this.view.getInt32(this.offset, false);
+    const read =
+      size === 1
+        ? () => this.view.getInt8(this.offset)
+        : size === 2
+          ? () => this.view.getInt16(this.offset, false)
+          : () => this.view.getInt32(this.offset, false);
     const value = read();
     this.offset += size;
     return value;
@@ -101,7 +100,7 @@ class Reader {
     if (head === 0xda) return this.slice(this.u16());
     if (head === 0xdb) return this.slice(this.u32());
     if (head >= 0xa0 && head <= 0xbf) return this.slice(head & 0x1f);
-    throw new ProtocolError('unsupported MessagePack type 0x' + head.toString(16));
+    throw new ProtocolError("unsupported MessagePack type 0x" + head.toString(16));
   }
 
   private readTagged(head: number): UsbValue {
@@ -138,6 +137,6 @@ class Reader {
 export function decodeUsbMessagePack(bytes: Uint8Array): UsbValue {
   const reader = new Reader(bytes);
   const value = reader.readValue();
-  if (reader.remaining > 0) throw new ProtocolError('trailing bytes after a MessagePack value');
+  if (reader.remaining > 0) throw new ProtocolError("trailing bytes after a MessagePack value");
   return value;
 }

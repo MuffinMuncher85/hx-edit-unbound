@@ -1,14 +1,14 @@
 // Optimizer and lighter-version jobs for the live session (library_backend.py): validate the capture,
 // run the NAM sidecar's optimize job, keep the produced version and report progress.
 
-import { mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
 
-import type { INamProcessor, NamJobProgress, NamOptimizeOutput } from '../../domain/backend/nam';
-import type { CatalogEntry } from '../../domain/backend/library';
-import { notice } from '../../domain/backend/session/messages';
-import type { ServerMessage } from '../../shared/protocol/messages';
-import type { LiveLibraryService } from './LiveLibraryService';
+import type { INamProcessor, NamJobProgress, NamOptimizeOutput } from "../../domain/backend/nam";
+import type { CatalogEntry } from "../../domain/backend/library";
+import { notice } from "../../domain/backend/session/messages";
+import type { ServerMessage } from "../../shared/protocol/messages";
+import type { LiveLibraryService } from "./LiveLibraryService";
 import {
   LIGHT_LAYERS,
   LIGHT_STEPS,
@@ -21,7 +21,7 @@ import {
   unlinkQuiet,
   type OptimizeKey,
   type PendingJob,
-} from './LiveOptimizeShared';
+} from "./LiveOptimizeShared";
 
 export interface LiveVersionJobsOptions {
   library: LiveLibraryService;
@@ -29,7 +29,7 @@ export interface LiveVersionJobsOptions {
   converterPath?: string;
   workspace: string;
   ready: () => boolean;
-  needTools: (doing: 'optimize' | 'light', pending: PendingJob) => ServerMessage[];
+  needTools: (doing: "optimize" | "light", pending: PendingJob) => ServerMessage[];
   emit: (messages: ServerMessage[]) => void;
   notify: () => void;
   track: (task: Promise<void>) => void;
@@ -41,14 +41,14 @@ export class LiveVersionJobs {
   private readonly converterPath?: string;
   private readonly workspace: string;
   private readonly ready: () => boolean;
-  private readonly needTools: (doing: 'optimize' | 'light', pending: PendingJob) => ServerMessage[];
+  private readonly needTools: (doing: "optimize" | "light", pending: PendingJob) => ServerMessage[];
   private readonly emit: (messages: ServerMessage[]) => void;
   private readonly notify: () => void;
   private readonly track: (task: Promise<void>) => void;
   private optimize: Record<string, unknown> | null = null;
   private light: Record<string, unknown> | null = null;
-  private optimizeJobId = '';
-  private lightJobId = '';
+  private optimizeJobId = "";
+  private lightJobId = "";
   private counter = 0;
   private closed = false;
 
@@ -71,44 +71,44 @@ export class LiveVersionJobs {
   optimizeAction(identityValue: unknown, keyValue: unknown): ServerMessage[] {
     const identity = identityText(identityValue);
     const entry = identity ? this.library.repository.entries()[identity] : undefined;
-    if (!entry) return notice('That capture is not in the NAM library.');
-    if (typeof keyValue !== 'string' || !OPTIMIZE_KEYS.has(keyValue)) return notice('Unknown lighter version.');
+    if (!entry) return notice("That capture is not in the NAM library.");
+    if (typeof keyValue !== "string" || !OPTIMIZE_KEYS.has(keyValue)) return notice("Unknown lighter version.");
     const key = keyValue as OptimizeKey;
-    if (key === 'pedal' && String(entry.gear ?? '').toLowerCase() !== 'pedal') {
-      return notice('The Pedal version is for pedal captures only.');
+    if (key === "pedal" && String(entry.gear ?? "").toLowerCase() !== "pedal") {
+      return notice("The Pedal version is for pedal captures only.");
     }
-    if (entry.canTrain === false) return notice('This capture has no original .nam file to train from.');
-    if (!this.engineAvailable()) return notice('Training tools are not available in this live session yet.');
-    if (!this.ready()) return this.needTools('optimize', { kind: 'optimize', identity, key });
+    if (entry.canTrain === false) return notice("This capture has no original .nam file to train from.");
+    if (!this.engineAvailable()) return notice("Training tools are not available in this live session yet.");
+    if (!this.ready()) return this.needTools("optimize", { kind: "optimize", identity, key });
     return this.launchOptimize(identity, key, entry);
   }
 
   lightAction(identityValue: unknown, specValue: unknown): ServerMessage[] {
-    const spec = typeof specValue === 'string' ? specValue : '';
-    const cut = spec.indexOf(':');
-    const layers = cut < 0 ? '' : spec.slice(0, cut);
-    const quality = cut < 0 ? '' : spec.slice(cut + 1);
+    const spec = typeof specValue === "string" ? specValue : "";
+    const cut = spec.indexOf(":");
+    const layers = cut < 0 ? "" : spec.slice(0, cut);
+    const quality = cut < 0 ? "" : spec.slice(cut + 1);
     if (!LIGHT_LAYERS.has(layers) || !Object.prototype.hasOwnProperty.call(LIGHT_STEPS, quality)) {
-      return notice('Choose a layer count and a training length.');
+      return notice("Choose a layer count and a training length.");
     }
     const identity = identityText(identityValue);
     const entry = identity ? this.library.repository.entries()[identity] : undefined;
-    if (!entry) return notice('That capture is not in the NAM library.');
-    if (entry.canTrain === false) return notice('This capture has no original .nam file to train from.');
-    if (!this.engineAvailable()) return notice('Training tools are not available in this live session yet.');
-    if (!this.ready()) return this.needTools('light', { kind: 'light', identity, spec });
+    if (!entry) return notice("That capture is not in the NAM library.");
+    if (entry.canTrain === false) return notice("This capture has no original .nam file to train from.");
+    if (!this.engineAvailable()) return notice("Training tools are not available in this live session yet.");
+    if (!this.ready()) return this.needTools("light", { kind: "light", identity, spec });
     return this.launchLight(identity, layers, quality, entry);
   }
 
-  cancel(kind: 'optimize' | 'light'): void {
-    const jobId = kind === 'optimize' ? this.optimizeJobId : this.lightJobId;
+  cancel(kind: "optimize" | "light"): void {
+    const jobId = kind === "optimize" ? this.optimizeJobId : this.lightJobId;
     if (jobId) this.processor?.cancel(jobId);
   }
 
   close(): void {
     this.closed = true;
-    this.cancel('optimize');
-    this.cancel('light');
+    this.cancel("optimize");
+    this.cancel("light");
   }
 
   private engineAvailable(): boolean {
@@ -117,10 +117,10 @@ export class LiveVersionJobs {
 
   private launchOptimize(identity: string, key: OptimizeKey, entry: CatalogEntry): ServerMessage[] {
     const capture = this.library.repository.originalPath(identity, entry);
-    if (!capture) return notice('This capture has no original .nam file to train from.');
+    if (!capture) return notice("This capture has no original .nam file to train from.");
     const processor = this.processor;
     const converter = this.converterPath;
-    if (!processor || !converter) return notice('Training tools are not available in this live session yet.');
+    if (!processor || !converter) return notice("Training tools are not available in this live session yet.");
     const output = join(this.workspace, `${identity}.${key}.part`);
     try {
       mkdirSync(this.workspace, { recursive: true });
@@ -128,10 +128,14 @@ export class LiveVersionJobs {
       this.optimize = { id: identity, key, error: errorText(error), running: false };
       return notice(errorText(error));
     }
-    const jobId = this.nextJobId('optimize');
+    const jobId = this.nextJobId("optimize");
     this.optimizeJobId = jobId;
     this.optimize = {
-      id: identity, key, running: true, step: 0, steps: key === 'pedal' ? 0 : STANDARD_STEPS,
+      id: identity,
+      key,
+      running: true,
+      step: 0,
+      steps: key === "pedal" ? 0 : STANDARD_STEPS,
     };
     this.light = null;
     this.track(this.runOptimize(processor, converter, jobId, identity, key, capture, output));
@@ -148,23 +152,34 @@ export class LiveVersionJobs {
     output: string,
   ): Promise<void> {
     try {
-      const result = await processor.optimize({
-        fitter: '', capture, source: capture, version: key, output, converter,
-      }, { jobId, onProgress: progress => this.onOptimizeProgress(progress, identity, key) });
+      const result = await processor.optimize(
+        {
+          fitter: "",
+          capture,
+          source: capture,
+          version: key,
+          output,
+          converter,
+        },
+        { jobId, onProgress: (progress) => this.onOptimizeProgress(progress, identity, key) },
+      );
       this.keepOptimize(identity, key, output, result);
     } catch (error) {
       this.failOptimize(identity, key, output, error);
     } finally {
-      if (this.optimizeJobId === jobId) this.optimizeJobId = '';
+      if (this.optimizeJobId === jobId) this.optimizeJobId = "";
     }
   }
 
   private onOptimizeProgress(progress: NamJobProgress, identity: string, key: string): void {
     if (this.closed) return;
     const state: Record<string, unknown> = {
-      ...(this.optimize ?? {}), ...jobFields(progress), id: identity, key,
+      ...(this.optimize ?? {}),
+      ...jobFields(progress),
+      id: identity,
+      key,
     };
-    state['running'] = !state['done'] && !state['error'];
+    state["running"] = !state["done"] && !state["error"];
     this.optimize = state;
     this.notify();
   }
@@ -172,21 +187,30 @@ export class LiveVersionJobs {
   private failOptimize(identity: string, key: string, output: string, error: unknown): void {
     unlinkQuiet(output);
     this.optimize = {
-      ...(this.optimize ?? {}), id: identity, key, running: false,
-      error: errorText(error), ...(cancelledError(error) ? { cancelled: true } : {}),
+      ...(this.optimize ?? {}),
+      id: identity,
+      key,
+      running: false,
+      error: errorText(error),
+      ...(cancelledError(error) ? { cancelled: true } : {}),
     };
     this.notify();
   }
 
   private keepOptimize(identity: string, key: OptimizeKey, output: string, result: NamOptimizeOutput): void {
     const state: Record<string, unknown> = {
-      ...(this.optimize ?? {}), ...result, id: identity, key, running: false, done: true,
+      ...(this.optimize ?? {}),
+      ...result,
+      id: identity,
+      key,
+      running: false,
+      done: true,
     };
     try {
-      const metric = key === 'pedal' ? result.esr : result.after;
+      const metric = key === "pedal" ? result.esr : result.after;
       this.library.repository.addVersion(identity, key, output, {
-        ...(typeof metric === 'number' ? { error: metric } : {}),
-        ...(typeof result.converter === 'string' ? { converter: result.converter } : {}),
+        ...(typeof metric === "number" ? { error: metric } : {}),
+        ...(typeof result.converter === "string" ? { converter: result.converter } : {}),
       });
       unlinkQuiet(output);
       this.optimize = state;
@@ -203,10 +227,10 @@ export class LiveVersionJobs {
 
   private launchLight(identity: string, layers: string, quality: string, entry: CatalogEntry): ServerMessage[] {
     const capture = this.library.repository.originalPath(identity, entry);
-    if (!capture) return notice('This capture has no original .nam file to train from.');
+    if (!capture) return notice("This capture has no original .nam file to train from.");
     const processor = this.processor;
     const converter = this.converterPath;
-    if (!processor || !converter) return notice('Training tools are not available in this live session yet.');
+    if (!processor || !converter) return notice("Training tools are not available in this live session yet.");
     const output = join(this.workspace, `${identity}.light${layers}.part`);
     try {
       mkdirSync(this.workspace, { recursive: true });
@@ -214,12 +238,17 @@ export class LiveVersionJobs {
       this.light = { id: identity, error: errorText(error), running: false };
       return notice(errorText(error));
     }
-    const key = 'light' + layers;
-    const jobId = this.nextJobId('light');
+    const key = "light" + layers;
+    const jobId = this.nextJobId("light");
     this.lightJobId = jobId;
     this.light = {
-      id: identity, key, running: true, step: 0,
-      steps: LIGHT_STEPS[quality] ?? STANDARD_STEPS, layers: Number(layers), quality,
+      id: identity,
+      key,
+      running: true,
+      step: 0,
+      steps: LIGHT_STEPS[quality] ?? STANDARD_STEPS,
+      layers: Number(layers),
+      quality,
     };
     this.track(this.runLight(processor, converter, jobId, identity, layers, quality, capture, output));
     return [];
@@ -235,27 +264,39 @@ export class LiveVersionJobs {
     capture: string,
     output: string,
   ): Promise<void> {
-    const key = 'light' + layers;
+    const key = "light" + layers;
     const steps = LIGHT_STEPS[quality] ?? STANDARD_STEPS;
     try {
-      const result = await processor.optimize({
-        fitter: '', capture, source: capture, version: key, output, converter,
-        layers: Number(layers), steps,
-      }, { jobId, onProgress: progress => this.onLightProgress(progress, identity, key) });
+      const result = await processor.optimize(
+        {
+          fitter: "",
+          capture,
+          source: capture,
+          version: key,
+          output,
+          converter,
+          layers: Number(layers),
+          steps,
+        },
+        { jobId, onProgress: (progress) => this.onLightProgress(progress, identity, key) },
+      );
       this.keepLight(identity, layers, key, output, result);
     } catch (error) {
       this.failLight(identity, layers, key, output, error);
     } finally {
-      if (this.lightJobId === jobId) this.lightJobId = '';
+      if (this.lightJobId === jobId) this.lightJobId = "";
     }
   }
 
   private onLightProgress(progress: NamJobProgress, identity: string, key: string): void {
     if (this.closed) return;
     const state: Record<string, unknown> = {
-      ...(this.light ?? {}), ...jobFields(progress), id: identity, key,
+      ...(this.light ?? {}),
+      ...jobFields(progress),
+      id: identity,
+      key,
     };
-    state['running'] = !state['done'] && !state['error'];
+    state["running"] = !state["done"] && !state["error"];
     this.light = state;
     this.notify();
   }
@@ -263,35 +304,40 @@ export class LiveVersionJobs {
   private failLight(identity: string, layers: string, key: string, output: string, error: unknown): void {
     unlinkQuiet(output);
     this.light = {
-      ...(this.light ?? {}), id: identity, key, layers: Number(layers), running: false,
-      error: errorText(error), ...(cancelledError(error) ? { cancelled: true } : {}),
+      ...(this.light ?? {}),
+      id: identity,
+      key,
+      layers: Number(layers),
+      running: false,
+      error: errorText(error),
+      ...(cancelledError(error) ? { cancelled: true } : {}),
     };
     this.notify();
   }
 
-  private keepLight(
-    identity: string,
-    layers: string,
-    key: string,
-    output: string,
-    result: NamOptimizeOutput,
-  ): void {
+  private keepLight(identity: string, layers: string, key: string, output: string, result: NamOptimizeOutput): void {
     const state: Record<string, unknown> = {
-      ...(this.light ?? {}), ...result, id: identity, key, layers: Number(layers), running: false, done: true,
+      ...(this.light ?? {}),
+      ...result,
+      id: identity,
+      key,
+      layers: Number(layers),
+      running: false,
+      done: true,
     };
-    const versionKey = key === 'light16' || key === 'light14' ? key : null;
+    const versionKey = key === "light16" || key === "light14" ? key : null;
     if (versionKey === null) {
       unlinkQuiet(output);
       this.light = state;
       this.notify();
-      this.emit(notice('That layer count has no Floor block; the trained file was not kept.'));
+      this.emit(notice("That layer count has no Floor block; the trained file was not kept."));
       return;
     }
     try {
       const metric = result.after;
       this.library.repository.addVersion(identity, versionKey, output, {
-        ...(typeof metric === 'number' ? { error: metric } : {}),
-        ...(typeof result.converter === 'string' ? { converter: result.converter } : {}),
+        ...(typeof metric === "number" ? { error: metric } : {}),
+        ...(typeof result.converter === "string" ? { converter: result.converter } : {}),
       });
       unlinkQuiet(output);
       this.light = { ...state, key: versionKey };

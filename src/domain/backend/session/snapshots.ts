@@ -1,14 +1,18 @@
 // Snapshot-value records for a block (demo_session._reset_block_snapshots).
 
-import { clone } from './bytes';
-import { defaultValues } from './demoState';
-import type { DemoContext, SessionBlock, SnapshotBlockRecord } from './types';
+import { clone } from "./bytes";
+import { defaultValues } from "./demoState";
+import type { DemoContext, SessionBlock, SnapshotBlockRecord } from "./types";
 
-function shiftValues(record: SnapshotBlockRecord, model: { params?: { id?: string; default?: number | boolean | string | null; min?: number; max?: number }[] }, index: number): void {
+function shiftValues(
+  record: SnapshotBlockRecord,
+  model: { params?: { id?: string; default?: number | boolean | string | null; min?: number; max?: number }[] },
+  index: number,
+): void {
   for (const param of model.params ?? []) {
     if (!param.id) continue;
     const value = param.default ?? record.values[param.id];
-    if (typeof value !== 'number' || typeof param.min !== 'number' || typeof param.max !== 'number') continue;
+    if (typeof value !== "number" || typeof param.min !== "number" || typeof param.max !== "number") continue;
     record.values[param.id] = Math.min(param.max, Math.max(param.min, value + (param.max - param.min) * index * 0.06));
   }
 }

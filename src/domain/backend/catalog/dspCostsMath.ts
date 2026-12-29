@@ -1,14 +1,14 @@
 // Pure DSP-cost helpers from dsp_costs.py: firmware identities, meter readings, model counts and the
 // bounded/held measurement rules. The stateful measurement lives in dspCosts.ts.
 
-import { isRecord, type UnknownRecord } from './catalogRecord';
-import { NAM_ENGINES } from './namCatalog';
+import { isRecord, type UnknownRecord } from "./catalogRecord";
+import { NAM_ENGINES } from "./namCatalog";
 
 export const SETTLE = 5.0;
 export const GIVE_UP = 30.0;
 export const LOST_QUIET = 30.0;
 export const AGREE = 1.0;
-export const DEVICE_ERRORS: readonly string[] = ['-8212'];
+export const DEVICE_ERRORS: readonly string[] = ["-8212"];
 
 const CHAIN = /^block\d{1,2}$/;
 const KEY = /^[A-Za-z0-9_]{3,64}$/;
@@ -48,7 +48,7 @@ export function confirmGap(kept: number): number {
 
 export function base(key: unknown): string {
   const text = String(key);
-  const hash = text.indexOf('#');
+  const hash = text.indexOf("#");
   return hash === -1 ? text : text.slice(0, hash);
 }
 
@@ -57,48 +57,43 @@ export function isNam(key: unknown): boolean {
 }
 
 function numeric(value: unknown): number | undefined {
-  return typeof value === 'number' ? value : undefined;
+  return typeof value === "number" ? value : undefined;
 }
 
 export function round1(value: number): number {
   if (!Number.isFinite(value)) return value;
   const sign = value < 0 || Object.is(value, -0) ? -1 : 1;
-  const [integer, fraction = ''] = Math.abs(value).toFixed(20).split('.');
-  const tenths = Number(integer ?? '0') * 10 + Number(fraction[0] ?? '0');
-  const second = Number(fraction[1] ?? '0');
+  const [integer, fraction = ""] = Math.abs(value).toFixed(20).split(".");
+  const tenths = Number(integer ?? "0") * 10 + Number(fraction[0] ?? "0");
+  const second = Number(fraction[1] ?? "0");
   const more = /[1-9]/.test(fraction.slice(2));
   const rounded = second > 5 || (second === 5 && more) || (second === 5 && !more && tenths % 2 !== 0);
   return sign * ((rounded ? tenths + 1 : tenths) / 10);
 }
 
 export function declaredOf(firmware: { declared?: unknown } | null | undefined): UnknownRecord {
-  if (!firmware || !('declared' in firmware)) return {};
+  if (!firmware || !("declared" in firmware)) return {};
   return isRecord(firmware.declared) ? { ...firmware.declared } : {};
 }
 
 export function firmwareOf(firmware: FloorFirmwareLike | null | undefined): DspCostsFirmware | null {
-  if (!firmware || firmware.source !== 'floor') return null;
+  if (!firmware || firmware.source !== "floor") return null;
   const pedal = Boolean(firmware.pedal);
   return { namCost: firmware.nam_cost, pedal, pedalCost: pedal ? firmware.pedal_cost : null };
 }
 
 export function deviceLost(message: unknown): boolean {
   if (!isRecord(message)) return false;
-  if (message.type === 'toneTrace') {
-    const found = ERROR_CODE.exec(String(message.error || ''));
-    return found !== null && DEVICE_ERRORS.includes(found[1] ?? '');
+  if (message.type === "toneTrace") {
+    const found = ERROR_CODE.exec(String(message.error || ""));
+    return found !== null && DEVICE_ERRORS.includes(found[1] ?? "");
   }
-  if (message.type === 'automaticSlotStatus') return message.state === 'disconnected';
-  if (message.type === 'dspMeter') return message.event === 'read-failed';
+  if (message.type === "automaticSlotStatus") return message.state === "disconnected";
+  if (message.type === "dspMeter") return message.event === "read-failed";
   return false;
 }
 
-export function bounded(
-  model: string,
-  cost: number,
-  total: number,
-  shared: boolean,
-): [string, number] | null {
+export function bounded(model: string, cost: number, total: number, shared: boolean): [string, number] | null {
   if (!(cost > 0 && cost <= 75) || cost > total || (shared && cost >= total)) return null;
   return [model, cost];
 }
@@ -127,7 +122,9 @@ export function difference(before: ModelCounts, after: ModelCounts): [ModelCount
   const removed = subtract(before, after);
   const gone = [...removed.entries()].flatMap(([key, count]) => Array.from({ length: count }, () => key));
   for (const key of gone) {
-    const twin = [...added.keys()].find(other => base(other) === base(key) && other.includes('#') !== key.includes('#'));
+    const twin = [...added.keys()].find(
+      (other) => base(other) === base(key) && other.includes("#") !== key.includes("#"),
+    );
     if (twin === undefined) continue;
     decrement(added, twin);
     decrement(removed, key);
@@ -151,7 +148,7 @@ export function totalCount(counts: ModelCounts): number {
 
 export function firstKey(counts: ModelCounts): string {
   for (const key of counts.keys()) return key;
-  return '';
+  return "";
 }
 
 export function samePreset(left: PresetRef | null, right: PresetRef | null): boolean {
@@ -176,17 +173,22 @@ function modelsOf(state: unknown, dsp: number): ModelCounts {
 
 function chainOf(state: unknown, dsp: number): number {
   if (!isRecord(state) || !Array.isArray(state.blocks)) return 0;
-  return state.blocks.filter(block => isRecord(block) && block.dsp === dsp && CHAIN.test(String(block.id))).length;
+  return state.blocks.filter((block) => isRecord(block) && block.dsp === dsp && CHAIN.test(String(block.id))).length;
 }
 
 function usedOf(dsp: unknown, index: number): number | null {
   if (!Array.isArray(dsp) || dsp.length <= index) return null;
   const view = dsp[index];
-  return isRecord(view) ? numeric(view.used) ?? null : null;
+  return isRecord(view) ? (numeric(view.used) ?? null) : null;
 }
 
 export function readingOf(state: unknown, dsp: unknown, index: number): PathReading {
-  return { preset: presetOf(state), models: modelsOf(state, index), chain: chainOf(state, index), used: usedOf(dsp, index) };
+  return {
+    preset: presetOf(state),
+    models: modelsOf(state, index),
+    chain: chainOf(state, index),
+    used: usedOf(dsp, index),
+  };
 }
 
 export function sameReading(left: PathReading, right: PathReading): boolean {
@@ -199,7 +201,7 @@ export function sameReading(left: PathReading, right: PathReading): boolean {
 }
 
 function validStoredCost(key: string, value: unknown): value is number {
-  return KEY.test(key) && !isNam(key) && typeof value === 'number' && value > 0 && value <= 75;
+  return KEY.test(key) && !isNam(key) && typeof value === "number" && value > 0 && value <= 75;
 }
 
 export function storedCosts(found: UnknownRecord): Record<string, number> {

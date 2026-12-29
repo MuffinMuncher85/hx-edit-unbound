@@ -11,47 +11,55 @@ import type {
   MenuItemConstructorOptions,
   Protocol,
   Shell,
-} from 'electron';
+} from "electron";
 
-import type { MenuActions } from './MenuBuilder';
-import { MenuBuilder } from './MenuBuilder';
-import { openWebExternal, revealDataFolder } from './ApplicationShell';
-import { BackendBootstrap } from './BackendBootstrap';
-import type { DialogLike } from './BackendBootstrap';
-import { TsDemoBootstrap } from './TsDemoBootstrap';
-import { TsLiveBootstrap } from './TsLiveBootstrap';
-import { chooseSessionMode } from './SessionMode';
-import { WindowManager } from './WindowManager';
-import { APP_ORIGIN, APP_SCHEME, AppProtocolService } from '../services/AppProtocolService';
-import type { BackendProcessManager } from '../services/BackendProcessManager';
-import { BackendProcessManager as BackendManager } from '../services/BackendProcessManager';
-import { UsbHardwareService } from '../services/UsbHardwareService';
-import type { LiveSessionWorkerClient } from '../services/LiveSessionWorkerClient';
-import type { DemoApiService } from '../services/DemoApiService';
-import type { IConfigStore } from '../services/ConfigStore';
-import type { ILogger } from '../services/DesktopLogger';
-import type { DialogAdapter, ILibraryDialogService, LibraryOptions, NativeImageAdapter } from '../services/LibraryDialogService';
-import { LibraryDialogService } from '../services/LibraryDialogService';
-import { notice } from '../services/libraryFiles';
-import type { IPathResolver } from '../services/PathResolver';
-import type { IToneKeyStore } from '../services/ToneKeyStore';
-import { LibraryIpcController } from '../ipc/LibraryIpcController';
-import { IpcRouter } from '../ipc/IpcRouter';
-import { PresetIpcController } from '../ipc/PresetIpcController';
-import { SessionIpcController } from '../ipc/SessionIpcController';
-import { ToneKeyIpcController } from '../ipc/ToneKeyIpcController';
-import type { ServerMessage } from '../../shared/protocol/messages';
+import type { MenuActions } from "./MenuBuilder";
+import { MenuBuilder } from "./MenuBuilder";
+import { openWebExternal, revealDataFolder } from "./ApplicationShell";
+import { BackendBootstrap } from "./BackendBootstrap";
+import type { DialogLike } from "./BackendBootstrap";
+import { TsDemoBootstrap } from "./TsDemoBootstrap";
+import { TsLiveBootstrap } from "./TsLiveBootstrap";
+import { chooseSessionMode } from "./SessionMode";
+import { WindowManager } from "./WindowManager";
+import { APP_ORIGIN, APP_SCHEME, AppProtocolService } from "../services/AppProtocolService";
+import type { BackendProcessManager } from "../services/BackendProcessManager";
+import { BackendProcessManager as BackendManager } from "../services/BackendProcessManager";
+import { UsbHardwareService } from "../services/UsbHardwareService";
+import type { LiveSessionWorkerClient } from "../services/LiveSessionWorkerClient";
+import type { DemoApiService } from "../services/DemoApiService";
+import type { IConfigStore } from "../services/ConfigStore";
+import type { ILogger } from "../services/DesktopLogger";
+import type {
+  DialogAdapter,
+  ILibraryDialogService,
+  LibraryOptions,
+  NativeImageAdapter,
+} from "../services/LibraryDialogService";
+import { LibraryDialogService } from "../services/LibraryDialogService";
+import { notice } from "../services/libraryFiles";
+import type { IPathResolver } from "../services/PathResolver";
+import type { IToneKeyStore } from "../services/ToneKeyStore";
+import { LibraryIpcController } from "../ipc/LibraryIpcController";
+import { IpcRouter } from "../ipc/IpcRouter";
+import { PresetIpcController } from "../ipc/PresetIpcController";
+import { SessionIpcController } from "../ipc/SessionIpcController";
+import { ToneKeyIpcController } from "../ipc/ToneKeyIpcController";
+import type { ServerMessage } from "../../shared/protocol/messages";
 
 export interface ApplicationOptions {
   app: App;
   BrowserWindow: new (options: BrowserWindowConstructorOptions) => ElectronBrowserWindow;
-  Menu: { buildFromTemplate(template: MenuItemConstructorOptions[]): Menu; setApplicationMenu(menu: Menu | null): void };
+  Menu: {
+    buildFromTemplate(template: MenuItemConstructorOptions[]): Menu;
+    setApplicationMenu(menu: Menu | null): void;
+  };
   dialog: DialogAdapter;
   messageDialog: DialogLike;
   nativeImage: NativeImageAdapter;
-  ipcMain: Pick<IpcMain, 'handle'>;
-  protocol: Pick<Protocol, 'registerSchemesAsPrivileged' | 'handle'>;
-  shell: Pick<Shell, 'openExternal' | 'openPath'>;
+  ipcMain: Pick<IpcMain, "handle">;
+  protocol: Pick<Protocol, "registerSchemesAsPrivileged" | "handle">;
+  shell: Pick<Shell, "openExternal" | "openPath">;
   netFetch: (url: string, init?: RequestInit) => Promise<Response>;
   paths: IPathResolver;
   configStore: IConfigStore;
@@ -97,7 +105,7 @@ export class Application {
       appOrigin: APP_ORIGIN,
       windowTitle: options.windowTitle,
       devTools: this.devTools,
-      log: line => this.log(line),
+      log: (line) => this.log(line),
     });
     this.router = new IpcRouter({
       ipcMain: options.ipcMain,
@@ -107,27 +115,30 @@ export class Application {
   }
 
   start(): void {
-    this.options.protocol.registerSchemesAsPrivileged([{
-      scheme: APP_SCHEME,
-      privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true },
-    }]);
+    this.options.protocol.registerSchemesAsPrivileged([
+      {
+        scheme: APP_SCHEME,
+        privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true },
+      },
+    ]);
     const gotLock = this.options.app.requestSingleInstanceLock();
     if (!gotLock) {
       this.options.app.quit();
       return;
     }
     this.registerAppEvents();
-    this.options.app.whenReady()
+    this.options.app
+      .whenReady()
       .then(() => this.onReady())
-      .catch(error => this.showFatal(error));
+      .catch((error) => this.showFatal(error));
   }
 
   private registerAppEvents(): void {
     const app = this.options.app;
-    app.on('second-instance', () => this.windowManager.focusMain());
-    app.on('window-all-closed', () => app.quit());
-    app.on('before-quit', event => this.onBeforeQuit(event));
-    app.on('activate', () => {
+    app.on("second-instance", () => this.windowManager.focusMain());
+    app.on("window-all-closed", () => app.quit());
+    app.on("before-quit", (event) => this.onBeforeQuit(event));
+    app.on("activate", () => {
       if (!this.windowManager.getMainWindow() && (this.backendUrl || this.localApi)) this.createWorkbenchWindow();
     });
   }
@@ -155,7 +166,7 @@ export class Application {
       applicationName: this.options.appName,
       applicationVersion: this.options.app.getVersion(),
       version: `Electron ${process.versions.electron}`,
-      credits: 'The Workbench editor, in one app.',
+      credits: "The Workbench editor, in one app.",
     });
     try {
       await this.startBackend();
@@ -172,11 +183,11 @@ export class Application {
   private async startBackend(): Promise<void> {
     const choice = await chooseSessionMode(this.options.env, () => this.detectUsbHelix());
     this.options.logger.log(`session mode: ${choice.mode} (${choice.reason})`);
-    if (choice.mode === 'ts-demo') {
+    if (choice.mode === "ts-demo") {
       await this.startTsDemo();
       return;
     }
-    if (choice.mode === 'live') {
+    if (choice.mode === "live") {
       try {
         await this.startTsLive();
         return;
@@ -196,13 +207,15 @@ export class Application {
       appName: this.options.appName,
       platform: process.platform,
       env: this.options.env,
-      relaunch: JSON.stringify(this.options.app.isPackaged
-        ? [process.execPath]
-        : [process.execPath, this.options.app.getAppPath()]),
-      createBackend: options => (this.options.createBackend ?? (value => new BackendManager(value)))(options),
+      relaunch: JSON.stringify(
+        this.options.app.isPackaged ? [process.execPath] : [process.execPath, this.options.app.getAppPath()],
+      ),
+      createBackend: (options) => (this.options.createBackend ?? ((value) => new BackendManager(value)))(options),
       isQuitting: () => this.quitting,
       onHandover: () => this.options.app.quit(),
-      onExit: (code, signal) => { void this.onBackendExit(code, signal); },
+      onExit: (code, signal) => {
+        void this.onBackendExit(code, signal);
+      },
     });
     const started = await bootstrap.start();
     this.backend = started.backend;
@@ -211,7 +224,7 @@ export class Application {
   }
 
   private async startTsDemo(liveError?: string): Promise<void> {
-    this.log('ts demo: starting');
+    this.log("ts demo: starting");
     const bootstrap = new TsDemoBootstrap({
       ...this.hostOptions(),
       ...(liveError ? { liveError } : {}),
@@ -224,7 +237,7 @@ export class Application {
   }
 
   private async startTsLive(): Promise<void> {
-    this.log('ts live: starting');
+    this.log("ts live: starting");
     const bootstrap = new TsLiveBootstrap(this.hostOptions());
     const started = await bootstrap.start();
     this.localApi = started.api;
@@ -245,7 +258,12 @@ export class Application {
       appName: this.options.appName,
       toneKey: this.options.toneKey,
       openBrowser: async (url: string): Promise<boolean> => {
-        try { await this.options.shell.openExternal(url); return true; } catch { return false; }
+        try {
+          await this.options.shell.openExternal(url);
+          return true;
+        } catch {
+          return false;
+        }
       },
     };
   }
@@ -261,11 +279,11 @@ export class Application {
 
   private async onBackendExit(code: number | null, signal: NodeJS.Signals | null): Promise<void> {
     await this.options.messageDialog.showMessageBox({
-      type: 'error',
+      type: "error",
       title: this.options.appName,
-      message: 'The Workbench stopped',
-      detail: `Its local server exited (code ${code}${signal ? `, ${signal}` : ''}). Details are in ${this.options.logFilePath}.`,
-      buttons: ['Quit'],
+      message: "The Workbench stopped",
+      detail: `Its local server exited (code ${code}${signal ? `, ${signal}` : ""}). Details are in ${this.options.logFilePath}.`,
+      buttons: ["Quit"],
     });
     this.quitting = true;
     this.options.app.quit();
@@ -274,18 +292,24 @@ export class Application {
   private handleProtocol(): void {
     const service = new AppProtocolService({
       rendererRoot: this.options.paths.rendererPageRoot({ packaged: this.options.app.isPackaged }),
-      backendUrl: this.backendUrl ?? '',
+      backendUrl: this.backendUrl ?? "",
       bootConfig: this.bootConfig,
       ...(this.localApi ? { localApi: this.localApi } : {}),
       fetchImpl: this.options.netFetch,
     });
-    this.options.protocol.handle(APP_SCHEME, request => service.handle(request));
+    this.options.protocol.handle(APP_SCHEME, (request) => service.handle(request));
   }
 
   private registerIpc(): void {
     this.router.register(new LibraryIpcController(() => this.library));
     this.router.register(new PresetIpcController(() => this.library));
-    this.router.register(new SessionIpcController({ getLocalApi: () => this.localApi, getBackendUrl: () => this.backendUrl, fetchImpl: this.options.netFetch }));
+    this.router.register(
+      new SessionIpcController({
+        getLocalApi: () => this.localApi,
+        getBackendUrl: () => this.backendUrl,
+        fetchImpl: this.options.netFetch,
+      }),
+    );
     this.router.register(new ToneKeyIpcController(this.options.toneKey));
   }
 
@@ -294,7 +318,7 @@ export class Application {
     const libraryOptions: LibraryOptions = {
       dialog: this.options.dialog,
       nativeImage: this.options.nativeImage,
-      baseUrl: this.localApi ? APP_ORIGIN : this.backendUrl ?? '',
+      baseUrl: this.localApi ? APP_ORIGIN : (this.backendUrl ?? ""),
       window,
     };
     if (this.localApi) libraryOptions.fetchImpl = this.demoFetch(this.localApi);
@@ -303,7 +327,7 @@ export class Application {
 
   private demoFetch(api: DemoApiService): typeof fetch {
     return (input, init) => {
-      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
       return api.handle(new Request(url, init));
     };
   }
@@ -311,7 +335,7 @@ export class Application {
   private installMenu(): void {
     const builder = new MenuBuilder({
       actions: this.menuActions(),
-      isMac: process.platform === 'darwin',
+      isMac: process.platform === "darwin",
       devTools: this.devTools,
       appName: this.options.appName,
     });
@@ -320,21 +344,21 @@ export class Application {
 
   private menuActions(): MenuActions {
     const library = (): ILibraryDialogService => {
-      if (!this.library) throw new Error('The library is not ready.');
+      if (!this.library) throw new Error("The library is not ready.");
       return this.library;
     };
     return {
-      importNam: () => this.tool(() => library().choose({ kind: 'nam' })),
-      importNamFolder: () => this.tool(() => library().choose({ kind: 'namFolder' })),
+      importNam: () => this.tool(() => library().choose({ kind: "nam" })),
+      importNamFolder: () => this.tool(() => library().choose({ kind: "namFolder" })),
       openNative: () => this.tool(() => library().openNative()),
       importJson: () => this.tool(() => library().importJson()),
       exportPreset: () => this.tool(() => library().exportPreset()),
       exportHls: () => this.tool(() => library().exportHls()),
-      tuner: () => this.windowManager.sendPageAction('tuner'),
+      tuner: () => this.windowManager.sendPageAction("tuner"),
       toneKey: () => this.windowManager.openKeyWindow(),
       revealData: () => revealDataFolder(this.options.paths, this.options.shell),
-      nextPreset: () => this.windowManager.sendPageAction('nextPreset'),
-      reloadFloor: () => this.windowManager.sendPageAction('reloadFloor'),
+      nextPreset: () => this.windowManager.sendPageAction("nextPreset"),
+      reloadFloor: () => this.windowManager.sendPageAction("reloadFloor"),
       openDocs: () => openWebExternal(this.options.shell, this.options.docsUrl),
       openProject: () => openWebExternal(this.options.shell, this.options.projectUrl),
     };
@@ -343,8 +367,8 @@ export class Application {
   private tool(work: () => Promise<ServerMessage[]>): Promise<ServerMessage[]> {
     return Promise.resolve()
       .then(work)
-      .then(messages => this.windowManager.sendMessages(messages))
-      .catch(error => this.windowManager.sendMessages(notice((error as Error).message)));
+      .then((messages) => this.windowManager.sendMessages(messages))
+      .catch((error) => this.windowManager.sendMessages(notice((error as Error).message)));
   }
 
   private async showFatal(error: unknown): Promise<void> {
@@ -352,11 +376,11 @@ export class Application {
     this.log(`fatal: ${detail}`);
     try {
       await this.options.messageDialog.showMessageBox({
-        type: 'error',
+        type: "error",
         title: this.options.appName,
-        message: 'HX Edit Unbound could not start',
+        message: "HX Edit Unbound could not start",
         detail: `${detail}\n\nDetails are in ${this.options.logFilePath}.`,
-        buttons: ['Quit'],
+        buttons: ["Quit"],
       });
     } catch {
       // No display to ask on.
@@ -366,9 +390,11 @@ export class Application {
   }
 
   private resolveDevTools(): boolean {
-    return !this.options.app.isPackaged
-      || this.options.argv.includes('--devtools')
-      || this.options.env.HX_EDIT_UNBOUND_DEVTOOLS === '1';
+    return (
+      !this.options.app.isPackaged ||
+      this.options.argv.includes("--devtools") ||
+      this.options.env.HX_EDIT_UNBOUND_DEVTOOLS === "1"
+    );
   }
 
   private log(line: string): void {

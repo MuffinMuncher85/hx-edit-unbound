@@ -29,4 +29,3 @@ export interface LookState {
   assign?: { default?: string; category?: Record<string, string> };
   factory?: { default?: string; category?: Record<string, string> };
 }
-

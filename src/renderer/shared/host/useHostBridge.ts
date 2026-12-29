@@ -1,11 +1,11 @@
 // The page's only connection to the preload host. One bridge owns the window.hxApi / legacy hxWebview
 // listener and holds messages until the current page has registered its receiver.
 
-import { createContext, createElement, useContext, useEffect, useState } from 'react';
-import type { ReactNode } from 'react';
-import type { HostMessageEvent, WorkbenchApi } from '../../../shared/ipc/preload-api';
-import type { ServerMessage } from '../../../shared/protocol/messages';
-import type { LiveStatus } from '../../../shared/types/app';
+import { createContext, createElement, useContext, useEffect, useState } from "react";
+import type { ReactNode } from "react";
+import type { HostMessageEvent, WorkbenchApi } from "../../../shared/ipc/preload-api";
+import type { ServerMessage } from "../../../shared/protocol/messages";
+import type { LiveStatus } from "../../../shared/types/app";
 
 export interface HostBridge {
   ask(name: string, value?: unknown): void;
@@ -20,7 +20,7 @@ export interface HostBridge {
 const HostBridgeContext = createContext<HostBridge | null>(null);
 
 export function createHostBridge(
-  host: WorkbenchApi | null | undefined = typeof window !== 'undefined' ? (window.hxApi || window.hxWebview) : null,
+  host: WorkbenchApi | null | undefined = typeof window !== "undefined" ? window.hxApi || window.hxWebview : null,
 ): HostBridge {
   let receiver: ((message: ServerMessage) => void) | null = null;
   let connected = false;
@@ -28,11 +28,11 @@ export function createHostBridge(
   const queue: ServerMessage[] = [];
 
   const deliver = (message: ServerMessage): void => {
-    if (typeof receiver === 'function') receiver(message);
+    if (typeof receiver === "function") receiver(message);
     else queue.push(message);
   };
   const setReceiver = (next: ((message: ServerMessage) => void) | null): (() => void) => {
-    receiver = typeof next === 'function' ? next : null;
+    receiver = typeof next === "function" ? next : null;
     if (receiver) {
       const pending = queue.splice(0);
       for (const message of pending) receiver(message);
@@ -42,28 +42,31 @@ export function createHostBridge(
     };
   };
   const ask = (name: string, value?: unknown): void => {
-    if (host && typeof host.postMessage === 'function') {
+    if (host && typeof host.postMessage === "function") {
       host.postMessage(JSON.stringify({ name, value: value ?? null }));
     }
   };
   const liveStatus = (): Promise<LiveStatus> => {
-    if (!host || typeof host.liveStatus !== 'function') return Promise.reject(new Error('The live status is not available.'));
+    if (!host || typeof host.liveStatus !== "function")
+      return Promise.reject(new Error("The live status is not available."));
     return host.liveStatus();
   };
   const reloadBoot = (): Promise<ServerMessage[]> => {
-    if (!host || typeof host.reloadBoot !== 'function') return Promise.reject(new Error('The boot state is not available.'));
+    if (!host || typeof host.reloadBoot !== "function")
+      return Promise.reject(new Error("The boot state is not available."));
     return host.reloadBoot();
   };
   const connect = (): void => {
-    if (connected || !host || typeof host.addEventListener !== 'function') return;
+    if (connected || !host || typeof host.addEventListener !== "function") return;
     connected = true;
-    listener = event => deliver(event && event.data !== undefined ? event.data : event as unknown as ServerMessage);
-    host.addEventListener('message', listener);
+    listener = (event) => deliver(event && event.data !== undefined ? event.data : (event as unknown as ServerMessage));
+    host.addEventListener("message", listener);
   };
   const disconnect = (): void => {
     if (!connected) return;
     connected = false;
-    if (host && typeof host.removeEventListener === 'function' && listener) host.removeEventListener('message', listener);
+    if (host && typeof host.removeEventListener === "function" && listener)
+      host.removeEventListener("message", listener);
     listener = null;
   };
 
@@ -84,7 +87,7 @@ export function HostBridgeProvider({ bridge, children }: { bridge?: HostBridge |
 
 export function useHostBridge(): HostBridge {
   const bridge = useContext(HostBridgeContext);
-  if (!bridge) throw new Error('useHostBridge must be used inside HostBridgeProvider');
+  if (!bridge) throw new Error("useHostBridge must be used inside HostBridgeProvider");
   return bridge;
 }
 

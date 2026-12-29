@@ -1,5 +1,5 @@
-import type { CSSProperties, ReactNode } from 'react';
-import type { Block } from '../../../../shared/types/preset';
+import type { CSSProperties, ReactNode } from "react";
+import type { Block } from "../../../../shared/types/preset";
 
 interface BlockTileProps {
   block: Block;
@@ -11,11 +11,18 @@ interface BlockTileProps {
 }
 
 export default function BlockTile({ block, name, tint, selected, onClick, children }: BlockTileProps) {
-  const className = 'blk' + (selected ? ' sel' : '') + (block.enabled ? '' : ' off')
-    + (block.path === 1 && /^block/.test(block.id) ? ' low' : '');
+  const className =
+    "blk" +
+    (selected ? " sel" : "") +
+    (block.enabled ? "" : " off") +
+    (block.path === 1 && /^block/.test(block.id) ? " low" : "");
   return (
-    <button className={className} style={{ '--c': (tint || []).join(' ') } as CSSProperties} onClick={onClick}
-      title={(name || '') + (block.enabled ? '' : ' (bypassed)')}>
+    <button
+      className={className}
+      style={{ "--c": (tint || []).join(" ") } as CSSProperties}
+      onClick={onClick}
+      title={(name || "") + (block.enabled ? "" : " (bypassed)")}
+    >
       {children || <span className="nm">{name}</span>}
     </button>
   );

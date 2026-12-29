@@ -1,9 +1,9 @@
 // Filesystem-backed persistent NAM library: catalog.json, capture/version files and uploaded pictures.
 // Domain rules live in src/domain/backend/library; this class only reads, writes and reports.
 
-import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
 
 import {
   UPLOADED_PATTERN,
@@ -29,14 +29,14 @@ import {
   type CatalogEntry,
   type SlotInventory,
   type VersionKey,
-} from '../../domain/backend/library';
-import { isRecord, type UnknownRecord } from '../../domain/backend/catalog/catalogRecord';
-import { LibraryCatalogStore } from './LibraryCatalogStore';
-import { LibraryCaptureFiles } from './LibraryCaptureFiles';
-import { LibraryExports } from './LibraryExports';
-import { LibraryPictures } from './LibraryPictures';
+} from "../../domain/backend/library";
+import { isRecord, type UnknownRecord } from "../../domain/backend/catalog/catalogRecord";
+import { LibraryCatalogStore } from "./LibraryCatalogStore";
+import { LibraryCaptureFiles } from "./LibraryCaptureFiles";
+import { LibraryExports } from "./LibraryExports";
+import { LibraryPictures } from "./LibraryPictures";
 
-export { CatalogError } from './LibraryCatalogStore';
+export { CatalogError } from "./LibraryCatalogStore";
 
 export interface LibraryRepositoryOptions {
   now?: () => Date;
@@ -59,12 +59,12 @@ export interface VersionOptions {
 }
 
 function sha256(data: Uint8Array): string {
-  return createHash('sha256').update(data).digest('hex');
+  return createHash("sha256").update(data).digest("hex");
 }
 
 function localDate(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
@@ -77,7 +77,7 @@ function unlinkQuiet(path: string): void {
 }
 
 function defaultSlotInventory(): SlotInventory {
-  return { generation: -1, state: 'unverified', entries: [], remembered: new Set() };
+  return { generation: -1, state: "unverified", entries: [], remembered: new Set() };
 }
 
 interface StoredPayload {
@@ -112,7 +112,7 @@ export class LibraryRepository {
       inspectWavPayload: options.inspectWavPayload,
     });
     this.now = options.now ?? (() => new Date());
-    this.isKnownIcon = options.isKnownIcon ?? (identity => !UPLOADED_PATTERN.test(identity));
+    this.isKnownIcon = options.isKnownIcon ?? ((identity) => !UPLOADED_PATTERN.test(identity));
   }
 
   subscribe(callback: () => void): () => void {
@@ -132,14 +132,20 @@ export class LibraryRepository {
     }
   }
 
-  readCatalog(forWrite = false): UnknownRecord { return this.catalog.read(forWrite); }
-  catalogProblem(): string | null { return this.catalog.problem(); }
-  writeCatalog(entries: UnknownRecord): void { this.catalog.write(entries); }
+  readCatalog(forWrite = false): UnknownRecord {
+    return this.catalog.read(forWrite);
+  }
+  catalogProblem(): string | null {
+    return this.catalog.problem();
+  }
+  writeCatalog(entries: UnknownRecord): void {
+    this.catalog.write(entries);
+  }
 
   private storedPayload(key: string, version: unknown): StoredPayload | null {
-    if (!isVersionKey(key) || VERSIONS[key].extension !== '.nam' || !isRecord(version)) return null;
-    const payload = version['payload'];
-    return typeof payload === 'string' && VERSION_PAYLOAD_PATTERN.test(payload) ? { key, payload } : null;
+    if (!isVersionKey(key) || VERSIONS[key].extension !== ".nam" || !isRecord(version)) return null;
+    const payload = version["payload"];
+    return typeof payload === "string" && VERSION_PAYLOAD_PATTERN.test(payload) ? { key, payload } : null;
   }
 
   private collectVersionPayloads(
@@ -157,7 +163,7 @@ export class LibraryRepository {
     const found = new Map<string, { identity: string; key: VersionKey }>();
     for (const [identity, value] of Object.entries(catalog)) {
       if (!isRecord(value)) continue;
-      const versions = isRecord(value['versions']) ? value['versions'] : {};
+      const versions = isRecord(value["versions"]) ? value["versions"] : {};
       this.collectVersionPayloads(identity, versions, found);
     }
     return found;
@@ -169,7 +175,7 @@ export class LibraryRepository {
     versionPayloads: ReadonlyMap<string, { identity: string; key: VersionKey }>,
   ): Parameters<typeof decorateEntry>[2] {
     return {
-      originalAvailable: (entry.format ?? '.nam') === '.nam' || this.originalPath(identity, entry) !== null,
+      originalAvailable: (entry.format ?? ".nam") === ".nam" || this.originalPath(identity, entry) !== null,
       payloads: this.payloadIndex.get(identity),
       versionPayloads,
       slotInventory: this.slotInventory,
@@ -190,7 +196,9 @@ export class LibraryRepository {
     return result;
   }
 
-  sourcePath(identity: string, entry: CatalogEntry): { path: string; extension: '.nam' | '.wav' } { return this.files.sourcePath(identity, entry); }
+  sourcePath(identity: string, entry: CatalogEntry): { path: string; extension: ".nam" | ".wav" } {
+    return this.files.sourcePath(identity, entry);
+  }
 
   originalPath(identity: string, entry?: CatalogEntry): string | null {
     if (entry) return this.files.originalPath(identity, entry);
@@ -198,7 +206,9 @@ export class LibraryRepository {
     return isRecord(value) ? this.files.originalPath(identity, value as CatalogEntry) : null;
   }
 
-  versionPath(identity: string, key: string): string { return this.files.versionPath(identity, key); }
+  versionPath(identity: string, key: string): string {
+    return this.files.versionPath(identity, key);
+  }
 
   add(capturePath: string, options: AddCaptureOptions = {}): { identity: string; isNew: boolean } {
     return this.addData(readFileSync(capturePath), basename(capturePath), options);
@@ -258,12 +268,12 @@ export class LibraryRepository {
   }
 
   removePicture(identity: string): number {
-    if (!UPLOADED_PATTERN.test(identity)) throw new Error('Only uploaded icons can be deleted.');
+    if (!UPLOADED_PATTERN.test(identity)) throw new Error("Only uploaded icons can be deleted.");
     const entries = this.readCatalog(true);
     let users = 0;
     for (const value of Object.values(entries)) {
-      if (!isRecord(value) || value['icon'] !== identity) continue;
-      delete value['icon'];
+      if (!isRecord(value) || value["icon"] !== identity) continue;
+      delete value["icon"];
       users += 1;
     }
     if (users > 0) this.writeCatalog(entries);
@@ -272,14 +282,16 @@ export class LibraryRepository {
     return users;
   }
 
-  uploadedPictures(): string[] { return this.pictures.list(); }
+  uploadedPictures(): string[] {
+    return this.pictures.list();
+  }
 
   /** nam_library.set_slot_inventory: consume the observer's accepted, atomic view. */
   setSlotInventory(value: unknown): boolean {
     const inventory = validateSlotInventory(value);
     if (!inventory || inventory.generation < this.slotInventory.generation) return false;
     this.slotInventory = inventory;
-    if (inventory.state !== 'refreshing') this.pendingSlots.clear();
+    if (inventory.state !== "refreshing") this.pendingSlots.clear();
     this.changed();
     return true;
   }
@@ -296,7 +308,7 @@ export class LibraryRepository {
   /** In-memory payload evidence; inspecting the converted WAV is left to the caller. */
   registerPayloadId(identity: string, payload: string): void {
     if (!Object.prototype.hasOwnProperty.call(this.readCatalog(), identity)) {
-      throw new Error('Library capture identity changed');
+      throw new Error("Library capture identity changed");
     }
     const payloads = this.payloadIndex.get(identity) ?? new Set<string>();
     payloads.add(payload);
@@ -317,7 +329,7 @@ export class LibraryRepository {
 
   addVersion(identity: string, key: string, made: string, options: VersionOptions = {}): VersionKey {
     const data = readFileSync(made);
-    if (data.length === 0) throw new Error('The optimized version is empty');
+    if (data.length === 0) throw new Error("The optimized version is empty");
     const target = this.versionPath(identity, key);
     const entries = this.readCatalog(true);
     const entry = entries[identity];
@@ -389,7 +401,7 @@ export class LibraryRepository {
     }
     const entry = value as CatalogEntry;
     const source = this.sourcePath(identity, entry).path;
-    const original = (entry.format ?? '.nam') === '.wav' ? this.originalPath(identity, entry) : null;
+    const original = (entry.format ?? ".nam") === ".wav" ? this.originalPath(identity, entry) : null;
     this.writeCatalog(entries);
     unlinkQuiet(source);
     if (original) unlinkQuiet(original);
@@ -398,9 +410,12 @@ export class LibraryRepository {
   }
 
   /** nam_library.export: copy a capture under its readable User IR name. */
-  export(identity: string, directory: string, original = false): string { return this.exports.exportCapture(identity, directory, original); }
+  export(identity: string, directory: string, original = false): string {
+    return this.exports.exportCapture(identity, directory, original);
+  }
 
   /** nam_library.export_version: copy a kept version for HX Edit under its tagged name. */
-  exportVersion(identity: string, key: string, directory: string): string { return this.exports.exportVersion(identity, key, directory); }
-
+  exportVersion(identity: string, key: string, directory: string): string {
+    return this.exports.exportVersion(identity, key, directory);
+  }
 }

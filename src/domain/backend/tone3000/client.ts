@@ -2,12 +2,12 @@
 // the OAuth callback server, PKCE randomness and the browser opener; the domain owns request
 // shaping, validation and response mapping.
 
-import { isRecord, type UnknownRecord } from '../catalog/catalogRecord';
-import { API } from './constants';
-import { readToneUrl, type ToneFetch } from './download';
-import { ToneError } from './errors';
-import { validateToneForImport } from './models';
-import { modelsQuery, tokenFormBody, toneApiUrl } from './urls';
+import { isRecord, type UnknownRecord } from "../catalog/catalogRecord";
+import { API } from "./constants";
+import { readToneUrl, type ToneFetch } from "./download";
+import { ToneError } from "./errors";
+import { validateToneForImport } from "./models";
+import { modelsQuery, tokenFormBody, toneApiUrl } from "./urls";
 
 export type ToneBrowserOpener = (url: string) => boolean | Promise<boolean>;
 
@@ -36,14 +36,14 @@ export interface ToneTokenExchange {
 
 export interface HttpToneClientOptions {
   fetch: ToneFetch;
-  select: ToneClient['select'];
+  select: ToneClient["select"];
 }
 
 function parseJson(data: Uint8Array): unknown {
   try {
-    return JSON.parse(new TextDecoder('utf-8').decode(data)) as unknown;
+    return JSON.parse(new TextDecoder("utf-8").decode(data)) as unknown;
   } catch {
-    throw new ToneError('TONE3000 returned an invalid response.');
+    throw new ToneError("TONE3000 returned an invalid response.");
   }
 }
 
@@ -53,8 +53,8 @@ async function readJson(fetchImpl: ToneFetch, url: string, token: string): Promi
 
 function isA2Entry(model: unknown): boolean {
   if (!isRecord(model)) return false;
-  const version = model['architecture_version'];
-  return version === 2 || version === '2';
+  const version = model["architecture_version"];
+  return version === 2 || version === "2";
 }
 
 function pageModels(fetchImpl: ToneFetch, toneId: number, token: string, page: number): Promise<unknown> {
@@ -62,14 +62,14 @@ function pageModels(fetchImpl: ToneFetch, toneId: number, token: string, page: n
 }
 
 function modelPage(batch: unknown): { models: unknown[]; totalPages: number } {
-  if (!isRecord(batch) || !Array.isArray(batch['data'])) {
-    throw new ToneError('TONE3000 returned an invalid model list.');
+  if (!isRecord(batch) || !Array.isArray(batch["data"])) {
+    throw new ToneError("TONE3000 returned an invalid model list.");
   }
-  const total = batch['total_pages'];
-  if (typeof total !== 'number' || !Number.isFinite(total)) {
-    throw new ToneError('TONE3000 returned an invalid model list.');
+  const total = batch["total_pages"];
+  if (typeof total !== "number" || !Number.isFinite(total)) {
+    throw new ToneError("TONE3000 returned an invalid model list.");
   }
-  return { models: batch['data'].filter(isA2Entry), totalPages: total };
+  return { models: batch["data"].filter(isA2Entry), totalPages: total };
 }
 
 async function fetchToneModels(fetchImpl: ToneFetch, toneId: number, token: string): Promise<unknown[]> {
@@ -85,10 +85,10 @@ async function fetchToneModels(fetchImpl: ToneFetch, toneId: number, token: stri
 /** tone3000.get_tone: the validated tone and every A2 model, following the page cap. */
 export async function fetchTone(fetchImpl: ToneFetch, toneId: number, token: string): Promise<ToneLookup> {
   const tone = await readJson(fetchImpl, toneApiUrl(toneId), token);
-  if (!isRecord(tone)) throw new ToneError('TONE3000 returned an invalid tone.');
+  if (!isRecord(tone)) throw new ToneError("TONE3000 returned an invalid tone.");
   validateToneForImport(tone);
   const models = await fetchToneModels(fetchImpl, toneId, token);
-  if (models.length === 0) throw new ToneError('This tone has no A2 profiles.');
+  if (models.length === 0) throw new ToneError("This tone has no A2 profiles.");
   return { tone, models };
 }
 
@@ -96,8 +96,8 @@ export async function fetchTone(fetchImpl: ToneFetch, toneId: number, token: str
 export async function exchangeToneCode(fetchImpl: ToneFetch, request: ToneTokenExchange): Promise<string> {
   const form = tokenFormBody(request);
   const payload = parseJson(await readToneUrl(fetchImpl, `${API}/oauth/token`, { form }));
-  const token = isRecord(payload) ? payload['access_token'] : undefined;
-  if (typeof token !== 'string' || !token) throw new ToneError('TONE3000 did not return an access token.');
+  const token = isRecord(payload) ? payload["access_token"] : undefined;
+  if (typeof token !== "string" || !token) throw new ToneError("TONE3000 did not return an access token.");
   return token;
 }
 

@@ -1,7 +1,7 @@
 // The renderer asset folder (ui_assets.py): candidate paths without filesystem checks. The host decides
 // which directory exists; the checkout fallback keeps the first candidate when none does.
 
-export const UI_ASSET_ENV = 'HX_EDIT_UNBOUND_RENDERER';
+export const UI_ASSET_ENV = "HX_EDIT_UNBOUND_RENDERER";
 
 export interface UiAssetCandidateOptions {
   env?: Readonly<Record<string, string | undefined>>;
@@ -10,13 +10,13 @@ export interface UiAssetCandidateOptions {
 }
 
 function isWindowsPath(path: string): boolean {
-  return /^[A-Za-z]:[\\/]/.test(path) || (path.includes('\\') && !path.includes('/'));
+  return /^[A-Za-z]:[\\/]/.test(path) || (path.includes("\\") && !path.includes("/"));
 }
 
 function joinPath(base: string, ...parts: string[]): string {
-  const separator = isWindowsPath(base) ? '\\' : '/';
+  const separator = isWindowsPath(base) ? "\\" : "/";
   let out = base;
-  for (const part of parts) out = `${out.replace(/[\\/]+$/, '')}${separator}${part}`;
+  for (const part of parts) out = `${out.replace(/[\\/]+$/, "")}${separator}${part}`;
   return out;
 }
 
@@ -26,9 +26,9 @@ export function uiAssetCandidates(options: UiAssetCandidateOptions): string[] {
   if (configured) return [configured];
   const moduleDir = options.moduleDir;
   return [
-    joinPath(moduleDir, '..', '..', '..', 'src', 'renderer'),
-    joinPath(moduleDir, '..', '..', 'src', 'renderer'),
-    joinPath(moduleDir, '..', '..', 'app.asar.unpacked', 'src', 'renderer'),
+    joinPath(moduleDir, "..", "..", "..", "src", "renderer"),
+    joinPath(moduleDir, "..", "..", "src", "renderer"),
+    joinPath(moduleDir, "..", "..", "app.asar.unpacked", "src", "renderer"),
   ];
 }
 
@@ -37,5 +37,5 @@ export function resolveUiAssetsDirectory(
   candidates: readonly string[],
   isDirectory: (folder: string) => boolean,
 ): string {
-  return candidates.find(candidate => isDirectory(candidate)) ?? candidates[0] ?? '';
+  return candidates.find((candidate) => isDirectory(candidate)) ?? candidates[0] ?? "";
 }

@@ -1,7 +1,7 @@
 // Copy a kept capture or version for HX Edit under its readable User IR name (nam_library.export*).
 
-import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 import {
   VERSIONS,
@@ -10,8 +10,8 @@ import {
   slotNames,
   versionExportName,
   type CatalogEntry,
-} from '../../domain/backend/library';
-import { exportDestination, realPath, type LibraryCaptureFiles } from './LibraryCaptureFiles';
+} from "../../domain/backend/library";
+import { exportDestination, realPath, type LibraryCaptureFiles } from "./LibraryCaptureFiles";
 
 export interface LibraryExportsOptions {
   entries: () => Record<string, CatalogEntry>;
@@ -19,7 +19,7 @@ export interface LibraryExportsOptions {
 }
 
 function sha256(data: Uint8Array): string {
-  return createHash('sha256').update(data).digest('hex');
+  return createHash("sha256").update(data).digest("hex");
 }
 
 export class LibraryExports {
@@ -41,14 +41,14 @@ export class LibraryExports {
     if (!entry) throw new Error(identity);
     let source = this.files.sourcePath(identity, entry);
     let expected = identity;
-    if (original && source.extension === '.wav') {
+    if (original && source.extension === ".wav") {
       const originalPath = this.files.originalPath(identity, entry);
-      if (originalPath === null) throw new Error('This capture has no original .nam');
-      source = { path: originalPath, extension: '.nam' };
-      expected = typeof entry.original === 'string' ? entry.original : identity;
+      if (originalPath === null) throw new Error("This capture has no original .nam");
+      source = { path: originalPath, extension: ".nam" };
+      expected = typeof entry.original === "string" ? entry.original : identity;
     }
     const name = slotNames(entries)[identity];
-    if (!isValidExportName(name)) throw new Error('Local capture export name is not a filename');
+    if (!isValidExportName(name)) throw new Error("Local capture export name is not a filename");
     const destination = exportDestination(directory, name + source.extension);
     const raw = readFileSync(source.path);
     this.verify(source.extension, raw, expected, identity);
@@ -71,15 +71,15 @@ export class LibraryExports {
     return destination;
   }
 
-  private verify(extension: '.nam' | '.wav', raw: Uint8Array, expected: string, identity: string): void {
-    if (extension === '.wav') {
+  private verify(extension: ".nam" | ".wav", raw: Uint8Array, expected: string, identity: string): void {
+    if (extension === ".wav") {
       if (!this.inspectWavPayload) return;
       const inspected = this.inspectWavPayload(raw);
-      if (inspected.kind !== 'nam' || inspected.contentId !== identity) {
-        throw new Error('Kept WAV no longer matches its library identity');
+      if (inspected.kind !== "nam" || inspected.contentId !== identity) {
+        throw new Error("Kept WAV no longer matches its library identity");
       }
       return;
     }
-    if (sha256(raw) !== expected) throw new Error('Kept NAM no longer matches its library identity');
+    if (sha256(raw) !== expected) throw new Error("Kept NAM no longer matches its library identity");
   }
 }

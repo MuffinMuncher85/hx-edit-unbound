@@ -1,33 +1,37 @@
-import { useEffect } from 'react';
-import WorkbenchHeader from './components/topbar/WorkbenchHeader';
-import WorkbenchSide from './components/drawers/WorkbenchSide';
-import WorkbenchBoard from './components/chain/WorkbenchBoard';
-import WorkbenchInspector from './components/inspector/WorkbenchInspector';
-import WorkbenchTool from './components/WorkbenchTool';
-import WorkbenchView from './components/WorkbenchView';
-import WorkbenchFirmwareNote from './components/WorkbenchFirmwareNote';
-import StageScene from './components/chain/StageScene';
-import StickyNote from '../shared/components/StickyNote';
-import WorkbenchConfirm from './components/WorkbenchConfirm';
-import KnobDefs from './components/KnobDefs';
-import WorkbenchPicturePicker from './components/WorkbenchPicturePicker';
-import WorkbenchLeaveDialog from './components/WorkbenchLeaveDialog';
-import Tuner from './components/Tuner';
-import { WorkbenchProvider, useWorkbench } from './WorkbenchContext';
+import { useEffect } from "react";
+import WorkbenchHeader from "./components/topbar/WorkbenchHeader";
+import WorkbenchSide from "./components/drawers/WorkbenchSide";
+import WorkbenchBoard from "./components/chain/WorkbenchBoard";
+import WorkbenchInspector from "./components/inspector/WorkbenchInspector";
+import WorkbenchTool from "./components/WorkbenchTool";
+import WorkbenchView from "./components/WorkbenchView";
+import WorkbenchFirmwareNote from "./components/WorkbenchFirmwareNote";
+import StageScene from "./components/chain/StageScene";
+import StickyNote from "../shared/components/StickyNote";
+import WorkbenchConfirm from "./components/WorkbenchConfirm";
+import KnobDefs from "./components/KnobDefs";
+import WorkbenchPicturePicker from "./components/WorkbenchPicturePicker";
+import WorkbenchLeaveDialog from "./components/WorkbenchLeaveDialog";
+import Tuner from "./components/Tuner";
+import { WorkbenchProvider, useWorkbench } from "./WorkbenchContext";
 
 function WorkbenchShell() {
   const { ui, dispatch } = useWorkbench();
   const frame = ui.view || {};
-  const appClass = 'app lay-' + (frame.layout || 'workbench')
-    + (frame.full ? ' full' : '') + (frame.half ? ' half' : '') + (frame.drawer ? ' with-drawer' : '');
+  const appClass =
+    "app lay-" +
+    (frame.layout || "workbench") +
+    (frame.full ? " full" : "") +
+    (frame.half ? " half" : "") +
+    (frame.drawer ? " with-drawer" : "");
   useEffect(() => {
     const prevent = (event: Event): void => event.preventDefault();
-    addEventListener('dragstart', prevent);
-    return () => removeEventListener('dragstart', prevent);
+    addEventListener("dragstart", prevent);
+    return () => removeEventListener("dragstart", prevent);
   }, []);
   return (
     <div className={appClass}>
-      <StickyNote text={ui.sticky} onDismiss={() => dispatch({ type: 'sticky', text: '' })} />
+      <StickyNote text={ui.sticky} onDismiss={() => dispatch({ type: "sticky", text: "" })} />
       <WorkbenchConfirm />
       <KnobDefs />
       <WorkbenchPicturePicker />

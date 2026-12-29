@@ -1,9 +1,9 @@
 // The app's own desktop.json settings, read defensively and written atomically.
 
-import fs from 'node:fs';
-import path from 'node:path';
+import fs from "node:fs";
+import path from "node:path";
 
-import type { ILogger } from './DesktopLogger';
+import type { ILogger } from "./DesktopLogger";
 
 export interface IConfigStore {
   load(): Record<string, unknown>;
@@ -12,12 +12,12 @@ export interface IConfigStore {
 
 export interface ConfigStoreOptions {
   file: string;
-  logger?: Pick<ILogger, 'log'>;
+  logger?: Pick<ILogger, "log">;
 }
 
 export class ConfigStore implements IConfigStore {
   private readonly file: string;
-  private readonly logger?: Pick<ILogger, 'log'>;
+  private readonly logger?: Pick<ILogger, "log">;
 
   constructor({ file, logger }: ConfigStoreOptions) {
     this.file = file;
@@ -26,10 +26,8 @@ export class ConfigStore implements IConfigStore {
 
   load(): Record<string, unknown> {
     try {
-      const value: unknown = JSON.parse(fs.readFileSync(this.file, 'utf8'));
-      return value && typeof value === 'object' && !Array.isArray(value)
-        ? value as Record<string, unknown>
-        : {};
+      const value: unknown = JSON.parse(fs.readFileSync(this.file, "utf8"));
+      return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
     } catch {
       return {};
     }

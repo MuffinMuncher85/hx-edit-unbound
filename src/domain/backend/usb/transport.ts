@@ -1,6 +1,6 @@
 // The transport I/O boundary: a link moves whole USB transfers, the port routes their messages.
 
-import type { Stream } from './stream';
+import type { Stream } from "./stream";
 
 export interface UsbLinkLike {
   readonly mtu: number;

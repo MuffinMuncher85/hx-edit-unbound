@@ -1,21 +1,9 @@
 // The blob-side routing helpers: split/mixer bodies, lane B readiness and the end-of-path routes.
 
-import {
-  BlobError,
-  K_BODY,
-  K_TYPE,
-  TYPE_JOIN,
-  TYPE_SPLIT,
-  grid,
-  isBlock,
-} from '../helix/helixBlob';
-import { asMap } from '../helix/wireMsgpack';
-import type { WireMap } from '../helix/wireTypes';
-import {
-  JOIN_NODE,
-  ROUTE_BRANCH,
-  SPLIT_NODE,
-} from './liveModels';
+import { BlobError, K_BODY, K_TYPE, TYPE_JOIN, TYPE_SPLIT, grid, isBlock } from "../helix/helixBlob";
+import { asMap } from "../helix/wireMsgpack";
+import type { WireMap } from "../helix/wireTypes";
+import { JOIN_NODE, ROUTE_BRANCH, SPLIT_NODE } from "./liveModels";
 
 export interface RoutingBodies {
   splitBody: WireMap;
@@ -26,7 +14,7 @@ export interface RoutingBodies {
 }
 
 export function ensureBody(entry: unknown): WireMap {
-  if (!(entry instanceof Map)) throw new BlobError('that path entry has no body');
+  if (!(entry instanceof Map)) throw new BlobError("that path entry has no body");
   const body = asMap(entry.get(K_BODY));
   if (body) return body;
   const created = new Map<unknown, unknown>();
@@ -42,12 +30,7 @@ export function ensureLaneBody(parent: WireMap, key: number): WireMap {
   return created;
 }
 
-function ensureNode(
-  entries: unknown[],
-  index: number,
-  key: number,
-  type: number,
-): { body: WireMap; node: WireMap } {
+function ensureNode(entries: unknown[], index: number, key: number, type: number): { body: WireMap; node: WireMap } {
   let entry = asMap(entries[index]);
   if (!entry) {
     entry = new Map<unknown, unknown>([
@@ -69,11 +52,11 @@ export function routingBodies(sections: WireMap, dsp: number): RoutingBodies {
 }
 
 export function laneBHasBlock(entries: readonly unknown[]): boolean {
-  return entries.slice(11, 19).some(entry => isBlock(entry));
+  return entries.slice(11, 19).some((entry) => isBlock(entry));
 }
 
 function whole(value: unknown): number | null {
-  return typeof value === 'number' && Number.isInteger(value) ? value : null;
+  return typeof value === "number" && Number.isInteger(value) ? value : null;
 }
 
 export function laneBReady(sections: WireMap, dsp: number, place: number): void {
@@ -102,16 +85,11 @@ function moveSplitForLaneB(bodies: RoutingBodies, hasSplit: boolean, place: numb
   if (current === null || current > place) bodies.splitNode.set(13, Math.max(1, place));
 }
 
-function moveJoinForLaneB(
-  bodies: RoutingBodies,
-  hasJoin: boolean,
-  hasSplit: boolean,
-  place: number,
-): void {
+function moveJoinForLaneB(bodies: RoutingBodies, hasJoin: boolean, hasSplit: boolean, place: number): void {
   if (!hasJoin) return;
   const current = whole(bodies.joinNode.get(13));
   if (current !== null && current >= place + 1) return;
-  const splitPlace = hasSplit ? whole(bodies.splitNode.get(13)) ?? 0 : 0;
+  const splitPlace = hasSplit ? (whole(bodies.splitNode.get(13)) ?? 0) : 0;
   bodies.joinNode.set(13, Math.max(place + 1, splitPlace + 1));
 }
 

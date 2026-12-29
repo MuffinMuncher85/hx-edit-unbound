@@ -9,14 +9,14 @@ model pictures are now the app's own generated renders (see [Bundled model art](
 
 ## At a glance
 
-| Area | HX Edit data still read | Needed when |
-|---|---|---|
-| App startup and core Workbench/Focus catalog | `HelixModelDefs.bin`, `HX_ModelCatalog.bin`, `HelixControls.json` | **Always**, even in the offline demo |
-| Live USB editing | `Helix.sym`, plus `HelixModelDefs.bin` for parameter defaults | Live editing |
-| macOS USB link | `HX Edit.app/Contents/MacOS/libusb-1.0.0.dylib` | Live editing on macOS |
-| Windows USB link | The Line 6 USB driver installed by HX Edit | Live editing on Windows |
-| `.hlx` import/export | `HX_ModelCatalog.json`, the 19 `.models` files and `Helix.sym` via the built-in Python converter | Only when using `.hlx` import/export |
-| Floor look / Art packs / Send / Apply | `HX_ModelCatalog.json`, `Helix.sym`, and directory listings from `icons_models` and `icons_category` | Only for the Floor tools |
+| Area                                         | HX Edit data still read                                                                              | Needed when                          |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| App startup and core Workbench/Focus catalog | `HelixModelDefs.bin`, `HX_ModelCatalog.bin`, `HelixControls.json`                                    | **Always**, even in the offline demo |
+| Live USB editing                             | `Helix.sym`, plus `HelixModelDefs.bin` for parameter defaults                                        | Live editing                         |
+| macOS USB link                               | `HX Edit.app/Contents/MacOS/libusb-1.0.0.dylib`                                                      | Live editing on macOS                |
+| Windows USB link                             | The Line 6 USB driver installed by HX Edit                                                           | Live editing on Windows              |
+| `.hlx` import/export                         | `HX_ModelCatalog.json`, the 19 `.models` files and `Helix.sym` via the built-in Python converter     | Only when using `.hlx` import/export |
+| Floor look / Art packs / Send / Apply        | `HX_ModelCatalog.json`, `Helix.sym`, and directory listings from `icons_models` and `icons_category` | Only for the Floor tools             |
 
 The app asks for HX Edit's `res` folder once and remembers it in its own `desktop.json`; it also accepts a copied
 `res` folder. On this development Mac the three startup files total about 1.1 MiB, `Helix.sym` adds about 0.12 MiB,

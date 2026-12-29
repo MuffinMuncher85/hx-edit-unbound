@@ -1,9 +1,9 @@
 // The USB link over an already-selected bulk interface. The Node `usb` binding lives in
 // src/main/services/UsbNodeAdapter.ts; this class only moves transfers and maps timeouts.
 
-import { ProtocolError } from './errors';
-import type { UsbLinkLike } from './transport';
-import type { UsbTrace } from './types';
+import { ProtocolError } from "./errors";
+import type { UsbLinkLike } from "./transport";
+import type { UsbTrace } from "./types";
 
 export interface UsbBulkDevice {
   // Returns the number of bytes written, or throws a transport error.
@@ -49,10 +49,10 @@ export class UsbLink implements UsbLinkLike {
     try {
       written = this.device.write(this.outEndpoint, data, 5000);
     } catch (error) {
-      throw new ProtocolError('the USB write failed: ' + String(error));
+      throw new ProtocolError("the USB write failed: " + String(error));
     }
     if (written !== data.length) {
-      throw new ProtocolError('short USB write (' + written + ' of ' + data.length + ' bytes)');
+      throw new ProtocolError("short USB write (" + written + " of " + data.length + " bytes)");
     }
   }
 
@@ -60,7 +60,7 @@ export class UsbLink implements UsbLinkLike {
     try {
       return this.device.read(this.inEndpoint, this.mtu, timeoutMs) ?? new Uint8Array(0);
     } catch (error) {
-      throw new ProtocolError('the USB read failed: ' + String(error));
+      throw new ProtocolError("the USB read failed: " + String(error));
     }
   }
 
@@ -73,12 +73,12 @@ export class UsbLink implements UsbLinkLike {
     try {
       this.device.releaseInterface?.(0);
     } catch (error) {
-      this.trace('floor usb: could not release the interface (' + String(error) + ')');
+      this.trace("floor usb: could not release the interface (" + String(error) + ")");
     }
     try {
       this.device.close?.();
     } catch (error) {
-      this.trace('floor usb: could not dispose the USB resources (' + String(error) + ')');
+      this.trace("floor usb: could not dispose the USB resources (" + String(error) + ")");
     }
   }
 }

@@ -128,7 +128,8 @@ class SlotCountTests(unittest.TestCase):
         page = (UI / 'workbench' / 'services' / 'Tone3000Service.ts').read_text(encoding='utf-8')
         library = (UI / 'workbench' / 'components' / 'views' / 'library' / 'libraryModel.ts').read_text(encoding='utf-8')
         self.assertIn('const slotCount = workbenchSlotCount(state.captures, state.irs, state.otherCaptures);', library)
-        self.assertIn('captures: slotCount.captures + (state.slot128 ? 1 : 0), irs: slotCount.irs,', library)
+        self.assertIn('captures: slotCount.captures + (state.slot128 ? 1 : 0),', library)
+        self.assertIn('irs: slotCount.irs,', library)
         self.assertIn('return workbenchSlotCount(state?.captures, state?.irs, state?.otherCaptures).used;', page)
         self.assertNotIn('(state.captures || []).length + (state.otherCaptures || []).length', page)
 

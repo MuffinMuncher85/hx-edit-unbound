@@ -1,6 +1,6 @@
 // Text helpers for the unit's NUL-terminated names and its raw preset bytes.
 
-import { UsbArgumentError } from './errors';
+import { UsbArgumentError } from "./errors";
 
 const textDecoder = new TextDecoder();
 
@@ -9,15 +9,15 @@ export function decodeName(value: unknown): string {
     const end = value.indexOf(0);
     return textDecoder.decode(end >= 0 ? value.subarray(0, end) : value);
   }
-  if (typeof value === 'string') {
-    const end = value.indexOf('\0');
+  if (typeof value === "string") {
+    const end = value.indexOf("\0");
     return end >= 0 ? value.slice(0, end) : value;
   }
-  return value ? String(value) : '';
+  return value ? String(value) : "";
 }
 
 export function irText(value: unknown): string | null {
-  if (typeof value === 'string') return value;
+  if (typeof value === "string") return value;
   if (value instanceof Uint8Array) return decodeName(value);
   return null;
 }
@@ -26,7 +26,7 @@ export function asciiField(name: string, width = 16): Uint8Array {
   const bytes = new Uint8Array(Math.max(width, name.length));
   for (let index = 0; index < name.length; index++) {
     const code = name.charCodeAt(index);
-    if (code > 0x7f) throw new UsbArgumentError('a Helix preset name is ASCII text');
+    if (code > 0x7f) throw new UsbArgumentError("a Helix preset name is ASCII text");
     bytes[index] = code;
   }
   return bytes;

@@ -70,13 +70,13 @@ doit être présent.
 
 ## Variables utiles
 
-| Variable | Effet |
-|---|---|
-| `HX_EDIT_UNBOUND_PYTHON` | Interpréteur à essayer en premier |
-| `HX_EDIT_UNBOUND_RESOURCES` | Dossier `res` de HX Edit 3.82 ; prioritaire sur le choix mémorisé |
-| `HX_EDIT_UNBOUND_BACKEND` | Dossier du backend à utiliser à la place de ceux prévus |
-| `HX_EDIT_UNBOUND_DEVTOOLS=1` | Outils de développement et Recharger dans un build empaqueté |
-| `HX_EDIT_UNBOUND_RENDERER` | Chemin réel du renderer, posé par le processus principal Electron |
+| Variable                     | Effet                                                             |
+| ---------------------------- | ----------------------------------------------------------------- |
+| `HX_EDIT_UNBOUND_PYTHON`     | Interpréteur à essayer en premier                                 |
+| `HX_EDIT_UNBOUND_RESOURCES`  | Dossier `res` de HX Edit 3.82 ; prioritaire sur le choix mémorisé |
+| `HX_EDIT_UNBOUND_BACKEND`    | Dossier du backend à utiliser à la place de ceux prévus           |
+| `HX_EDIT_UNBOUND_DEVTOOLS=1` | Outils de développement et Recharger dans un build empaqueté      |
+| `HX_EDIT_UNBOUND_RENDERER`   | Chemin réel du renderer, posé par le processus principal Electron |
 
 ## Reconstruire et vérifier
 

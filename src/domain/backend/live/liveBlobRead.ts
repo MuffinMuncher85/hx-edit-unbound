@@ -10,21 +10,12 @@ import {
   entryIndex,
   grid,
   isBlock,
-} from '../helix/helixBlob';
-import {
-  snapshotEnabled,
-  snapshotRecords,
-  snapshotValues,
-} from '../helix/helixSnapshots';
-import { asMap } from '../helix/wireMsgpack';
-import type { WireMap } from '../helix/wireTypes';
-import { clone } from '../session/bytes';
-import type {
-  ParamValue,
-  SessionBlock,
-  SnapshotBlockRecord,
-  SnapshotValueRecord,
-} from '../session/types';
+} from "../helix/helixBlob";
+import { snapshotEnabled, snapshotRecords, snapshotValues } from "../helix/helixSnapshots";
+import { asMap } from "../helix/wireMsgpack";
+import type { WireMap } from "../helix/wireTypes";
+import { clone } from "../session/bytes";
+import type { ParamValue, SessionBlock, SnapshotBlockRecord, SnapshotValueRecord } from "../session/types";
 import {
   ENTRY_VALUES,
   INPUT_PARAMS,
@@ -46,8 +37,8 @@ import {
   parametersOf,
   symbolOf,
   valueOf,
-} from './liveModels';
-import type { LiveModelContext } from './liveTypes';
+} from "./liveModels";
+import type { LiveModelContext } from "./liveTypes";
 
 function bodyOf(entry: unknown): WireMap {
   if (!(entry instanceof Map)) return new Map();
@@ -60,7 +51,7 @@ function entryAt(entries: readonly unknown[], index: number): unknown {
 
 function routeWord(body: WireMap, key: number): number {
   const value = body.get(key);
-  return typeof value === 'number' && Number.isInteger(value) ? value : 0;
+  return typeof value === "number" && Number.isInteger(value) ? value : 0;
 }
 
 export function routeInput(body: WireMap): number {
@@ -73,7 +64,7 @@ export function routeOutput(body: WireMap): number {
 
 export function placeOf(entry: WireMap): number {
   const value = entry.get(13);
-  return typeof value === 'number' && Number.isInteger(value) ? value : 0;
+  return typeof value === "number" && Number.isInteger(value) ? value : 0;
 }
 
 function blockAt(body: WireMap, names: readonly string[]): Record<string, ParamValue> {
@@ -88,12 +79,12 @@ function blockAt(body: WireMap, names: readonly string[]): Record<string, ParamV
 }
 
 export function gridIndexOf(block: SessionBlock): number | null {
-  const ident = String(block.id ?? '');
-  if (ident === 'inputA') return 0;
-  if (ident === 'outputA') return 9;
-  if (ident === 'split') return 10;
-  if (ident === 'join') return 19;
-  if (!ident.startsWith('block') || !/^\d+$/.test(ident.slice(5))) return null;
+  const ident = String(block.id ?? "");
+  if (ident === "inputA") return 0;
+  if (ident === "outputA") return 9;
+  if (ident === "split") return 10;
+  if (ident === "join") return 19;
+  if (!ident.startsWith("block") || !/^\d+$/.test(ident.slice(5))) return null;
   const position = Number(ident.slice(5));
   const lane = Math.floor(position / BLOCKS_PER_LANE);
   const place = position % BLOCKS_PER_LANE;
@@ -103,13 +94,13 @@ export function gridIndexOf(block: SessionBlock): number | null {
 
 export function entryOf(sections: WireMap, block: SessionBlock): unknown {
   if (block.dsp !== 0 && block.dsp !== 1) return null;
-  const ident = String(block.id ?? '');
+  const ident = String(block.id ?? "");
   const entries = grid(sections, block.dsp);
-  if (ident === 'inputA') return entries[0];
-  if (ident === 'outputA') return entries[9];
-  if (ident === 'split') return entries[10];
-  if (ident === 'join') return entries[19];
-  if (!ident.startsWith('block') || !/^\d+$/.test(ident.slice(5))) return null;
+  if (ident === "inputA") return entries[0];
+  if (ident === "outputA") return entries[9];
+  if (ident === "split") return entries[10];
+  if (ident === "join") return entries[19];
+  if (!ident.startsWith("block") || !/^\d+$/.test(ident.slice(5))) return null;
   const position = Number(ident.slice(5));
   const lane = Math.floor(position / BLOCKS_PER_LANE);
   const place = position % BLOCKS_PER_LANE;
@@ -118,7 +109,7 @@ export function entryOf(sections: WireMap, block: SessionBlock): unknown {
 }
 
 function laneBlocks(ctx: LiveModelContext, dsp: number, entries: readonly unknown[]): SessionBlock[] {
-  return [0, 1].flatMap(lane => laneBlocksForLane(ctx, dsp, lane, entries));
+  return [0, 1].flatMap((lane) => laneBlocksForLane(ctx, dsp, lane, entries));
 }
 
 function laneBlocksForLane(
@@ -175,19 +166,61 @@ export function deviceBlocks(ctx: LiveModelContext, sections: WireMap): SessionB
     const split = asMap(splitBody.get(SPLIT_NODE)) ?? new Map();
     const join = asMap(joinBody.get(JOIN_NODE)) ?? new Map();
     blocks.push(
-      endpoint({ dsp, id: 'inputA', model: INPUT_SYMBOLS[dsp] ?? '', position: 0, path: 0,
-        input: routeInput(inputBody), values: blockAt(inputBody, INPUT_PARAMS) }),
-      endpoint({ dsp, id: 'inputB', model: INPUT_SYMBOLS[dsp] ?? '', position: 0, path: 1,
-        input: routeInput(laneBInput), values: blockAt(laneBInput, INPUT_PARAMS) }),
+      endpoint({
+        dsp,
+        id: "inputA",
+        model: INPUT_SYMBOLS[dsp] ?? "",
+        position: 0,
+        path: 0,
+        input: routeInput(inputBody),
+        values: blockAt(inputBody, INPUT_PARAMS),
+      }),
+      endpoint({
+        dsp,
+        id: "inputB",
+        model: INPUT_SYMBOLS[dsp] ?? "",
+        position: 0,
+        path: 1,
+        input: routeInput(laneBInput),
+        values: blockAt(laneBInput, INPUT_PARAMS),
+      }),
       ...laneBlocks(ctx, dsp, entries),
-      endpoint({ dsp, id: 'outputA', model: OUTPUT_SYMBOL, position: 9, path: 0,
-        output: routeOutput(outputBody), values: blockAt(outputBody, OUTPUT_PARAMS) }),
-      endpoint({ dsp, id: 'outputB', model: OUTPUT_SYMBOL, position: 9, path: 1,
-        output: routeOutput(laneBOutput), values: blockAt(laneBOutput, OUTPUT_PARAMS) }),
-      { dsp, id: 'split', model: symbolOf(ctx, split.get(8)) || SPLIT_SYMBOLS[0],
-        position: placeOf(split), path: 0, enabled: splitEnabled(split), values: flowValues(ctx, split) },
-      { dsp, id: 'join', model: symbolOf(ctx, join.get(8)) || JOIN_SYMBOL,
-        position: placeOf(join), path: 0, enabled: splitEnabled(join), values: flowValues(ctx, join) },
+      endpoint({
+        dsp,
+        id: "outputA",
+        model: OUTPUT_SYMBOL,
+        position: 9,
+        path: 0,
+        output: routeOutput(outputBody),
+        values: blockAt(outputBody, OUTPUT_PARAMS),
+      }),
+      endpoint({
+        dsp,
+        id: "outputB",
+        model: OUTPUT_SYMBOL,
+        position: 9,
+        path: 1,
+        output: routeOutput(laneBOutput),
+        values: blockAt(laneBOutput, OUTPUT_PARAMS),
+      }),
+      {
+        dsp,
+        id: "split",
+        model: symbolOf(ctx, split.get(8)) || SPLIT_SYMBOLS[0],
+        position: placeOf(split),
+        path: 0,
+        enabled: splitEnabled(split),
+        values: flowValues(ctx, split),
+      },
+      {
+        dsp,
+        id: "join",
+        model: symbolOf(ctx, join.get(8)) || JOIN_SYMBOL,
+        position: placeOf(join),
+        path: 0,
+        enabled: splitEnabled(join),
+        values: flowValues(ctx, join),
+      },
     );
   }
   return blocks;
@@ -201,9 +234,9 @@ export function topologyWord(sections: WireMap, dsp: number): string {
   const entries = grid(sections, dsp);
   const split = Boolean(bodyOf(entries[10]).get(ROUTE_BRANCH));
   const join = Boolean(bodyOf(entries[19]).get(ROUTE_BRANCH));
-  const laneB = entries.slice(11, 19).some(entry => isBlock(entry));
-  if (!(split || join || laneB)) return 'A';
-  return `${split ? 'S' : ''}AB${join ? 'J' : ''}`;
+  const laneB = entries.slice(11, 19).some((entry) => isBlock(entry));
+  if (!(split || join || laneB)) return "A";
+  return `${split ? "S" : ""}AB${join ? "J" : ""}`;
 }
 
 interface SnapshotPlace {

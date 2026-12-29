@@ -1,4 +1,4 @@
-const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const WINDOW = 2048;
 
 export interface Pitch {
@@ -27,7 +27,7 @@ export function findPitch(input: Float32Array, rate: number): Pitch | null {
       sum += delta * delta;
     }
     running += sum;
-    diff[tau] = running ? sum * tau / running : 1;
+    diff[tau] = running ? (sum * tau) / running : 1;
   }
   for (let tau = Math.max(2, tauMin); tau < tauMax; tau++) {
     if (diff[tau]! >= 0.15) continue;
@@ -41,13 +41,15 @@ function pitchAt(diff: Float32Array, tau: number, rate: number): Pitch | null {
   const a = diff[tau - 1] ?? 0;
   const b = diff[tau] ?? 0;
   const c = diff[tau + 1] ?? 0;
-  const shift = (a - 2 * b + c) ? (a - c) / (2 * (a - 2 * b + c)) : 0;
+  const shift = a - 2 * b + c ? (a - c) / (2 * (a - 2 * b + c)) : 0;
   const hz = rate / (tau + shift);
   if (hz < 40 || hz > 1500) return null;
   const midi = 69 + 12 * Math.log2(hz / 440);
   const rounded = Math.round(midi);
   return {
-    name: NAMES[(rounded % 12 + 12) % 12] || 'C', octave: Math.floor(rounded / 12) - 1,
-    hz, cents: Math.round((midi - rounded) * 100),
+    name: NAMES[((rounded % 12) + 12) % 12] || "C",
+    octave: Math.floor(rounded / 12) - 1,
+    hz,
+    cents: Math.round((midi - rounded) * 100),
   };
 }

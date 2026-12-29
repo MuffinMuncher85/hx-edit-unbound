@@ -1,8 +1,8 @@
 // Inspector and picker view models the Workbench page renders.
 
-import type { Block } from '../../shared/types/preset';
-import type { FormatCatalog } from '../shared/controls/format';
-import type { ParamShape } from '../shared/controls/useParamDrag';
+import type { Block } from "../../shared/types/preset";
+import type { FormatCatalog } from "../shared/controls/format";
+import type { ParamShape } from "../shared/controls/useParamDrag";
 
 export type InspectorAsk = (name: string, value?: unknown) => void;
 export type InspectorParam = ParamShape;
@@ -174,10 +174,7 @@ export interface InspectorPickerTab {
   on: boolean;
 }
 
-export type InspectorPickerEntry =
-  | { heading: string }
-  | { note: string }
-  | { choice: InspectorPickerChoice };
+export type InspectorPickerEntry = { heading: string } | { note: string } | { choice: InspectorPickerChoice };
 
 export interface InspectorPickerSpace {
   left: number;
@@ -234,4 +231,3 @@ export interface InspectorModel {
   dsp?: Record<string, unknown> | null;
   costs?: Record<string, number>;
 }
-

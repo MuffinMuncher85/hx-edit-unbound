@@ -1,9 +1,9 @@
 // The Workbench's NAM library view: the shell that owns the dialog state and renders the captures or slots tab.
 
-import { Component, useEffect, useRef, useState } from 'react';
-import type { ErrorInfo, ReactNode } from 'react';
-import { useOptionalWorkbench } from '../../WorkbenchContext';
-import type { WorkbenchActions } from '../../WorkbenchFacade';
+import { Component, useEffect, useRef, useState } from "react";
+import type { ErrorInfo, ReactNode } from "react";
+import { useOptionalWorkbench } from "../../WorkbenchContext";
+import type { WorkbenchActions } from "../../WorkbenchFacade";
 import type {
   LibraryAsk,
   LibraryConfirm,
@@ -13,10 +13,10 @@ import type {
   LibraryFloorStatus,
   LibraryResolvedModel,
   LibraryViewModel,
-} from './library/libraryTypes';
-import { LibraryDialogHost } from './library/LibraryDialogs';
-import LibraryCapturesTab from './library/LibraryCapturesTab';
-import LibrarySlotsTab from './library/LibrarySlotsTab';
+} from "./library/libraryTypes";
+import { LibraryDialogHost } from "./library/LibraryDialogs";
+import LibraryCapturesTab from "./library/LibraryCapturesTab";
+import LibrarySlotsTab from "./library/LibrarySlotsTab";
 
 export interface LibraryViewProps {
   data?: LibraryViewModel;
@@ -33,7 +33,7 @@ function LibraryViewContent({ data, actions, ask, confirm }: LibraryViewProps = 
   const [dialog, setDialog] = useState<LibraryDialogState | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const toolsSeen = useRef(0);
-  const asked128 = useRef('');
+  const asked128 = useRef("");
   const contextView = context ? (context.ui.libraryView as LibraryViewModel | null | undefined) : null;
   const modelData = data || contextView;
   const expanded: LibraryExpandedModel | null = modelData ? { ...modelData, ask: send, confirm: askConfirm } : null;
@@ -43,20 +43,20 @@ function LibraryViewContent({ data, actions, ask, confirm }: LibraryViewProps = 
   useEffect(() => {
     if (toolsAsk && toolsAsk.n !== toolsSeen.current) {
       toolsSeen.current = toolsAsk.n;
-      setDialog({ kind: 'tools', what: toolsAsk.do });
+      setDialog({ kind: "tools", what: toolsAsk.do });
     }
   }, [toolsAsk]);
   useEffect(() => {
     const taken = Array.isArray(fs.replace) ? fs.replace : [];
     const first = taken[0];
     if (taken.length === 1 && first && first[0] === 128 && !fs.busy) {
-      const name = String(first[1] || 'something');
+      const name = String(first[1] || "something");
       if (asked128.current !== name) {
         asked128.current = name;
-        const timer = setTimeout(() => setDialog({ kind: 'replace128', name }), 0);
+        const timer = setTimeout(() => setDialog({ kind: "replace128", name }), 0);
         return () => clearTimeout(timer);
       }
-    } else if (!taken.length) asked128.current = '';
+    } else if (!taken.length) asked128.current = "";
     return undefined;
   }, [fs.replace, fs.busy]);
 
@@ -68,16 +68,23 @@ function LibraryViewContent({ data, actions, ask, confirm }: LibraryViewProps = 
   const closeDialog = (): void => setDialog(null);
   const doClear = async (rows: LibraryDialogRow[]): Promise<void> => {
     closeDialog();
-    if (await act.libClear?.(rows.map(row => row.slot))) act.libSet?.({ checked: [] });
+    if (await act.libClear?.(rows.map((row) => row.slot))) act.libSet?.({ checked: [] });
   };
   return (
     <>
-      {tab === 'slots'
-        ? <LibrarySlotsTab model={resolved} act={act} openDialog={openDialog} />
-        : (
-          <LibraryCapturesTab model={resolved} act={act} send={send} askConfirm={askConfirm}
-            menuOpen={menuOpen} onMenuOpen={setMenuOpen} openDialog={openDialog} />
-        )}
+      {tab === "slots" ? (
+        <LibrarySlotsTab model={resolved} act={act} openDialog={openDialog} />
+      ) : (
+        <LibraryCapturesTab
+          model={resolved}
+          act={act}
+          send={send}
+          askConfirm={askConfirm}
+          menuOpen={menuOpen}
+          onMenuOpen={setMenuOpen}
+          openDialog={openDialog}
+        />
+      )}
       <LibraryDialogHost dialog={dialog} fs={fs} onClose={closeDialog} onClearRows={doClear} onAsk={send} />
     </>
   );
@@ -89,12 +96,10 @@ class LibraryErrorBoundary extends Component<{ children?: ReactNode }, { error: 
     return { error };
   }
   override componentDidCatch(error: Error, info: ErrorInfo): void {
-    console.error('Library view failed', error, info.componentStack);
+    console.error("Library view failed", error, info.componentStack);
   }
   override render(): ReactNode {
-    return this.state.error
-      ? <div className="waiting">The library view could not be shown.</div>
-      : this.props.children;
+    return this.state.error ? <div className="waiting">The library view could not be shown.</div> : this.props.children;
   }
 }
 

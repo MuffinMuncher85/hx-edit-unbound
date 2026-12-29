@@ -1,83 +1,146 @@
-import { useState } from 'react';
-import type { CSSProperties } from 'react';
-import FallbackImage from '../../../shared/components/FallbackImage';
-import DemoTonePanel from '../../../shared/components/DemoTonePanel';
-import { useOptionalWorkbench } from '../../WorkbenchContext';
-import type { WorkbenchActions } from '../../WorkbenchFacade';
-import type { ToneGroup, ToneListItem, TonePlaying, ToneProfile, ToneStatus, ToneTrayModel } from '../../view-models';
+import { useState } from "react";
+import type { CSSProperties } from "react";
+import FallbackImage from "../../../shared/components/FallbackImage";
+import DemoTonePanel from "../../../shared/components/DemoTonePanel";
+import { useOptionalWorkbench } from "../../WorkbenchContext";
+import type { WorkbenchActions } from "../../WorkbenchFacade";
+import type { ToneGroup, ToneListItem, TonePlaying, ToneProfile, ToneStatus, ToneTrayModel } from "../../view-models";
 
-const boot = typeof window !== 'undefined' ? (window.__HX_BOOT__ || { demo: false, live: false }) : { demo: false, live: false };
+const boot =
+  typeof window !== "undefined" ? window.__HX_BOOT__ || { demo: false, live: false } : { demo: false, live: false };
 
-interface ToneTone { profiles: ToneProfile[]; profile?: number | null; title?: string }
+interface ToneTone {
+  profiles: ToneProfile[];
+  profile?: number | null;
+  title?: string;
+}
 
-function ReplaceRow({ replace, send }: { replace: Array<[number, string]>; send: (name: string, value?: unknown) => void }) {
-  const [slot, setSlot] = useState(String(replace[replace.length - 1]?.[0] ?? ''));
+function ReplaceRow({
+  replace,
+  send,
+}: {
+  replace: Array<[number, string]>;
+  send: (name: string, value?: unknown) => void;
+}) {
+  const [slot, setSlot] = useState(String(replace[replace.length - 1]?.[0] ?? ""));
   return (
     <div className="row2">
-      <select value={slot} onChange={event => setSlot(event.target.value)}>
-        {replace.map(([number, name]) => <option key={number} value={String(number)}>User IR {number} · {name}</option>)}
+      <select value={slot} onChange={(event) => setSlot(event.target.value)}>
+        {replace.map(([number, name]) => (
+          <option key={number} value={String(number)}>
+            User IR {number} · {name}
+          </option>
+        ))}
       </select>
-      <button className="btn sm" title="Deletes the profile in that slot and auditions this one there"
-        onClick={() => send('tray', { do: 'replace', slot: Number(slot) })}>Replace</button>
+      <button
+        className="btn sm"
+        title="Deletes the profile in that slot and auditions this one there"
+        onClick={() => send("tray", { do: "replace", slot: Number(slot) })}
+      >
+        Replace
+      </button>
     </div>
   );
 }
 
-function ProfilePick({ tone, send }: { tone: ToneTone | null | undefined; send: (name: string, value?: unknown) => void }) {
+function ProfilePick({
+  tone,
+  send,
+}: {
+  tone: ToneTone | null | undefined;
+  send: (name: string, value?: unknown) => void;
+}) {
   if (!tone || tone.profiles.length <= 1) return null;
   const current = tone.profile === null || tone.profile === undefined ? null : tone.profiles[tone.profile] || null;
   return (
-    <label className="profile">Profile
-      <select value={current ? String(current.id) : ''}
-        onChange={event => { if (event.target.value) send('tray', { do: 'profile', id: Number(event.target.value) }); }}>
+    <label className="profile">
+      Profile
+      <select
+        value={current ? String(current.id) : ""}
+        onChange={(event) => {
+          if (event.target.value) send("tray", { do: "profile", id: Number(event.target.value) });
+        }}
+      >
         {tone.profile === null || tone.profile === undefined ? <option value="">Choose a profile…</option> : null}
-        {tone.profiles.map(profile => <option key={profile.id} value={String(profile.id)}>{profile.name}</option>)}
+        {tone.profiles.map((profile) => (
+          <option key={profile.id} value={String(profile.id)}>
+            {profile.name}
+          </option>
+        ))}
       </select>
     </label>
   );
 }
 
 function ToneItem({ item }: { item: ToneListItem }) {
-  const getting = item.state === 'getting';
-  const failed = item.state === 'failed';
+  const getting = item.state === "getting";
+  const failed = item.state === "failed";
   return (
-    <div className={'ti' + (failed ? ' hot' : '')}>
+    <div className={"ti" + (failed ? " hot" : "")}>
       <FallbackImage urls={item.iconUrls || []} small loading="lazy" alt="" />
-      <b>{item.name}</b><small>{item.sub}</small>
+      <b>{item.name}</b>
+      <small>{item.sub}</small>
       <div className="act">
-        {getting ? <><span className="wait">Getting ready</span><u><i /></u></> : null}
+        {getting ? (
+          <>
+            <span className="wait">Getting ready</span>
+            <u>
+              <i />
+            </u>
+          </>
+        ) : null}
         {failed ? <span className="bad">{item.tag}</span> : null}
-        {item.state === 'floor' ? <span className="ok">{item.tag}</span> : null}
+        {item.state === "floor" ? <span className="ok">{item.tag}</span> : null}
       </div>
     </div>
   );
 }
 
-function Tray({ tray, send, onOpenLibrary }: { tray: ToneTrayModel; send: (name: string, value?: unknown) => void; onOpenLibrary?: () => void }) {
+function Tray({
+  tray,
+  send,
+  onOpenLibrary,
+}: {
+  tray: ToneTrayModel;
+  send: (name: string, value?: unknown) => void;
+  onOpenLibrary?: () => void;
+}) {
   const tone = tray.tone;
   const playing: TonePlaying | null | undefined = tray.playing;
   return (
     <aside className="tray">
-      <div><b style={{ fontSize: 16, fontWeight: 600 }}>From TONE3000</b>
-        <div className="note2">Click a tone on the site to hear it. Nothing changes for good until you say so.</div></div>
+      <div>
+        <b style={{ fontSize: 16, fontWeight: 600 }}>From TONE3000</b>
+        <div className="note2">Click a tone on the site to hear it. Nothing changes for good until you say so.</div>
+      </div>
       <div className="list">
         <div className="plays">
           <h5>Plays on</h5>
           {tray.noChoiceNote ? <div className="note2">{tray.noChoiceNote}</div> : null}
           {tray.ask ? <div className="askline">Which block should play it? Click one.</div> : null}
           {tray.choices.length ? (
-            <div className={'tiles' + (tray.ask ? ' asking' : '')}>
-              {tray.choices.map(choice => (
-                <button key={choice.dsp + ':' + choice.id} className={(choice.on ? 'on' : '') + (choice.enabled ? '' : ' off') + (choice.pedal ? ' pedal' : '')}
-                  title={choice.title} disabled={choice.pedal || choice.on}
-                  onClick={() => send('tray', { do: 'target', dsp: choice.dsp, id: choice.id })}>
+            <div className={"tiles" + (tray.ask ? " asking" : "")}>
+              {tray.choices.map((choice) => (
+                <button
+                  key={choice.dsp + ":" + choice.id}
+                  className={(choice.on ? "on" : "") + (choice.enabled ? "" : " off") + (choice.pedal ? " pedal" : "")}
+                  title={choice.title}
+                  disabled={choice.pedal || choice.on}
+                  onClick={() => send("tray", { do: "target", dsp: choice.dsp, id: choice.id })}
+                >
                   <FallbackImage urls={choice.pictures || []} small alt="" />
-                  {choice.name}<small>{choice.pedal ? 'NAM Pedal block' : choice.path}</small>
+                  {choice.name}
+                  <small>{choice.pedal ? "NAM Pedal block" : choice.path}</small>
                 </button>
               ))}
             </div>
           ) : null}
-          {tray.target && tray.choices.length > 1 ? <div className="note2">Picked the wrong one? Click the other block: the preview moves there and this block gets its own capture back.</div> : null}
+          {tray.target && tray.choices.length > 1 ? (
+            <div className="note2">
+              Picked the wrong one? Click the other block: the preview moves there and this block gets its own capture
+              back.
+            </div>
+          ) : null}
         </div>
         {playing ? (
           <div className="np">
@@ -85,46 +148,114 @@ function Tray({ tray, send, onOpenLibrary }: { tray: ToneTrayModel; send: (name:
               <FallbackImage urls={playing.iconUrls || []} small loading="lazy" alt="" />
               <div>
                 <b>{playing.name}</b>
-                <small><span className="eq">{[5, 10, 7].map(height => <i key={height} style={{ height }} />)}</span>
-                  Playing on <em>{playing.where}</em>. Nothing is saved.{playing.kept ? ' It is in your library.' : ''}</small>
+                <small>
+                  <span className="eq">
+                    {[5, 10, 7].map((height) => (
+                      <i key={height} style={{ height }} />
+                    ))}
+                  </span>
+                  Playing on <em>{playing.where}</em>. Nothing is saved.{playing.kept ? " It is in your library." : ""}
+                </small>
               </div>
             </div>
             <ProfilePick tone={tone} send={send} />
             <div className="acts">
-              <button className="btn" title="End the preview: the block plays its own capture again" onClick={() => send('tray', { do: 'end', trial: tray.trial })}>Stop</button>
-              <button className="btn pri" style={{ '--c': '176 112 224' } as CSSProperties} disabled={!tray.freeSlots.length}
-                title={tray.freeSlots.length ? 'Load it into slot ' + tray.freeFirst + ' (the lowest free one) and keep it on this block. The preset is not saved.' : 'No free slot on the Floor: free one in the NAM library first.'}
-                onClick={() => send('tray', { do: 'save', trial: tray.trial, slot: tray.freeFirst })}>
-                {tray.freeSlots.length ? 'Load on Floor · slot ' + tray.freeFirst : 'Load on Floor'}</button>
-              {!playing.kept ? <button className="btn wide" title="Add it to your library on this PC. Nothing changes on the Floor." onClick={() => send('tray', { do: 'keep', trial: tray.trial })}>Keep on this PC</button> : null}
+              <button
+                className="btn"
+                title="End the preview: the block plays its own capture again"
+                onClick={() => send("tray", { do: "end", trial: tray.trial })}
+              >
+                Stop
+              </button>
+              <button
+                className="btn pri"
+                style={{ "--c": "176 112 224" } as CSSProperties}
+                disabled={!tray.freeSlots.length}
+                title={
+                  tray.freeSlots.length
+                    ? "Load it into slot " +
+                      tray.freeFirst +
+                      " (the lowest free one) and keep it on this block. The preset is not saved."
+                    : "No free slot on the Floor: free one in the NAM library first."
+                }
+                onClick={() => send("tray", { do: "save", trial: tray.trial, slot: tray.freeFirst })}
+              >
+                {tray.freeSlots.length ? "Load on Floor · slot " + tray.freeFirst : "Load on Floor"}
+              </button>
+              {!playing.kept ? (
+                <button
+                  className="btn wide"
+                  title="Add it to your library on this PC. Nothing changes on the Floor."
+                  onClick={() => send("tray", { do: "keep", trial: tray.trial })}
+                >
+                  Keep on this PC
+                </button>
+              ) : null}
             </div>
           </div>
         ) : tone && tone.profiles.length > 1 ? (
           <div className="np">
-            <div className="row"><FallbackImage urls={[]} small alt="" /><div><b>{tone.title}</b><small>Pick a profile to hear it.</small></div></div>
+            <div className="row">
+              <FallbackImage urls={[]} small alt="" />
+              <div>
+                <b>{tone.title}</b>
+                <small>Pick a profile to hear it.</small>
+              </div>
+            </div>
             <ProfilePick tone={tone} send={send} />
           </div>
         ) : null}
-        {tray.said ? <div className={'said' + (tray.busy ? ' busy' : '')}><span>{tray.said}</span></div> : null}
+        {tray.said ? (
+          <div className={"said" + (tray.busy ? " busy" : "")}>
+            <span>{tray.said}</span>
+          </div>
+        ) : null}
         {tray.replace.length ? <ReplaceRow replace={tray.replace} send={send} /> : null}
-        {(tray.canRetry || tray.offerPreview || tray.offerPage) ? (
+        {tray.canRetry || tray.offerPreview || tray.offerPage ? (
           <div className="row2">
-            {tray.canRetry ? <button className="btn sm" onClick={() => send('tray', { do: 'retry' })}>Try again</button> : null}
-            {tray.offerPreview ? <button className="btn sm" title="Hear the tone picked on the block again" onClick={() => send('tray', { do: 'preview' })}>Preview</button> : null}
-            {tray.offerPage ? <button className="link" title="Open this tone's page on TONE3000" onClick={() => send('tray', { do: 'source' })}>View on TONE3000</button> : null}
+            {tray.canRetry ? (
+              <button className="btn sm" onClick={() => send("tray", { do: "retry" })}>
+                Try again
+              </button>
+            ) : null}
+            {tray.offerPreview ? (
+              <button
+                className="btn sm"
+                title="Hear the tone picked on the block again"
+                onClick={() => send("tray", { do: "preview" })}
+              >
+                Preview
+              </button>
+            ) : null}
+            {tray.offerPage ? (
+              <button
+                className="link"
+                title="Open this tone's page on TONE3000"
+                onClick={() => send("tray", { do: "source" })}
+              >
+                View on TONE3000
+              </button>
+            ) : null}
           </div>
         ) : null}
         {tray.groups.map((group: ToneGroup) => (
-          <div key={group.title} style={{ display: 'contents' }}>
+          <div key={group.title} style={{ display: "contents" }}>
             <h5>{group.title}</h5>
-            {group.items.map((item, index) => <ToneItem key={item.name + ':' + index} item={item} />)}
+            {group.items.map((item, index) => (
+              <ToneItem key={item.name + ":" + index} item={item} />
+            ))}
           </div>
         ))}
         {tray.emptyText ? <span className="note2">{tray.emptyText}</span> : null}
         {tray.text ? <span className="note2">{tray.text}</span> : null}
       </div>
-      <div className="bar">Free slots on the Floor <b className="num">{tray.floorFree}</b><span className="sp" />
-        <button className="btn sm" onClick={() => onOpenLibrary?.()}>Open the library</button></div>
+      <div className="bar">
+        Free slots on the Floor <b className="num">{tray.floorFree}</b>
+        <span className="sp" />
+        <button className="btn sm" onClick={() => onOpenLibrary?.()}>
+          Open the library
+        </button>
+      </div>
     </aside>
   );
 }
@@ -146,11 +277,22 @@ export default function Tone3000View({ tone, ask, demo, onOpenLibrary, tray, act
   const act: Partial<WorkbenchActions> = actions || context?.actions || {};
   const isDemo = demo !== undefined ? demo : boot.demo;
   const main = (
-    <div className="tonev" style={{ maxWidth: 760, margin: '8px auto', padding: '8px 24px 24px',
-      display: 'grid', gap: 14, alignContent: 'start' }}>
+    <div
+      className="tonev"
+      style={{
+        maxWidth: 760,
+        margin: "8px auto",
+        padding: "8px 24px 24px",
+        display: "grid",
+        gap: 14,
+        alignContent: "start",
+      }}
+    >
       <h2>TONE3000</h2>
-      <p>TONE3000 opens in your browser. Sign in there, choose an A2 tone and the first compatible model is
-        downloaded into your NAM library. Then open Library to put that capture on the Floor.</p>
+      <p>
+        TONE3000 opens in your browser. Sign in there, choose an A2 tone and the first compatible model is downloaded
+        into your NAM library. Then open Library to put that capture on the Floor.
+      </p>
       {status.running ? (
         <>
           <div className="waiting">
@@ -158,25 +300,39 @@ export default function Tone3000View({ tone, ask, demo, onOpenLibrary, tray, act
               <div className="notopen">
                 <b>TONE3000 did not open.</b>
                 <span>{ui.toneOpenError}</span>
-                <button className="btn" onClick={() => act.toneRetry?.()}>Try again</button>
+                <button className="btn" onClick={() => act.toneRetry?.()}>
+                  Try again
+                </button>
               </div>
-            ) : status.text || 'Waiting for your choice on TONE3000…'}
+            ) : (
+              status.text || "Waiting for your choice on TONE3000…"
+            )}
           </div>
-          <button className="btn" onClick={() => send('tone', { do: 'cancel' })}>Cancel</button>
+          <button className="btn" onClick={() => send("tone", { do: "cancel" })}>
+            Cancel
+          </button>
         </>
       ) : (
-        <button className="btn pri" onClick={() => send('tone', { do: 'choose' })}>Browse TONE3000…</button>
+        <button className="btn pri" onClick={() => send("tone", { do: "choose" })}>
+          Browse TONE3000…
+        </button>
       )}
       {status.error ? <p className="note2">{status.error}</p> : null}
       {!status.running && !status.done ? (
-        <p className="note2">A saved Publishable Key is needed. Use Workbench → TONE3000 Publishable Key… to add or replace it.</p>
+        <p className="note2">
+          A saved Publishable Key is needed. Use Workbench → TONE3000 Publishable Key… to add or replace it.
+        </p>
       ) : null}
       {status.done && status.identity ? (
-        <p className="note2">Added to the NAM library: {status.model_name || status.tone_name || status.identity}
-          {status.model_id ? ' · model ' + status.model_id : ''}</p>
+        <p className="note2">
+          Added to the NAM library: {status.model_name || status.tone_name || status.identity}
+          {status.model_id ? " · model " + status.model_id : ""}
+        </p>
       ) : null}
       {status.done && status.identity && onOpenLibrary ? (
-        <button className="btn" onClick={onOpenLibrary}>Open the NAM library</button>
+        <button className="btn" onClick={onOpenLibrary}>
+          Open the NAM library
+        </button>
       ) : null}
       {isDemo ? <DemoTonePanel ask={send} /> : null}
     </div>

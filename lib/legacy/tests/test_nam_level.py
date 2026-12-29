@@ -834,10 +834,10 @@ class LevelPageTests(unittest.TestCase):
         page = self.page()
         panel = page[page.index('<section id="levelPanel"'):]
         panel = panel[:panel.index('</section>')]
-        buttons = re.findall(r'<button id="(\w+)"', panel)
+        buttons = re.findall(r'<button\b[^>]*\bid="(\w+)"', panel, flags=re.S)
         self.assertEqual(set(buttons), {'levelMeasureGuitar', 'levelRemoveGuitar', 'levelScan', 'levelCancel', 'levelApply', 'levelUndo'})
         for button in buttons:
-            self.assertIn("q('#%s').onclick" % button, page, button)
+            self.assertIn(f'q("#{button}").onclick', page, button)
 
     def test_the_page_script_parses(self):
         import shutil

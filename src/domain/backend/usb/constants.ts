@@ -2,10 +2,10 @@
 
 export const VID_LINE6 = 0x0e41;
 export const PRODUCTS: Readonly<Record<number, string>> = {
-  0x4248: 'Helix Floor',
-  0x424a: 'Helix LT',
+  0x4248: "Helix Floor",
+  0x424a: "Helix LT",
 };
-export const LIBUSB_NAME = 'libusb-1.0.0.dylib';
+export const LIBUSB_NAME = "libusb-1.0.0.dylib";
 
 export interface ServiceAddress {
   readonly local: number;
@@ -85,5 +85,5 @@ export const F_HBREQ = 0x20;
 export const RX_BUF = 0x1000;
 export const HB_INTERVAL = 1.0;
 
-export const PENDING = Symbol('usb-pending');
+export const PENDING = Symbol("usb-pending");
 export type Pending = typeof PENDING;

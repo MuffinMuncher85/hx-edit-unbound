@@ -1,6 +1,6 @@
 // Typed chain-board view models published by the Workbench facade.
 
-import type { InspectorBlockView } from './models';
+import type { InspectorBlockView } from "./models";
 
 export interface BoardTile extends InspectorBlockView {
   gear?: string[];

@@ -18,9 +18,9 @@ import {
   isBlock,
   setBlockEnabled,
   setBlockValue,
-} from './helixBlob';
-import { asMap, type WireMap } from './wireMsgpack';
-import { GRID_SIZE } from './helixBlob';
+} from "./helixBlob";
+import { asMap, type WireMap } from "./wireMsgpack";
+import { GRID_SIZE } from "./helixBlob";
 
 export interface SnapshotRecord {
   slot: number;
@@ -34,7 +34,7 @@ export interface SnapshotRecord {
 const textDecoder = new TextDecoder();
 
 function whole(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value);
+  return typeof value === "number" && Number.isInteger(value);
 }
 
 function snapshotSection(sections: WireMap): WireMap {
@@ -57,8 +57,8 @@ function snapshotEntry(sections: WireMap, index: number): WireMap | null {
 
 function snapshotText(value: unknown): string {
   if (value instanceof Uint8Array) return textDecoder.decode(value);
-  if (typeof value === 'string') return value;
-  return value ? String(value) : '';
+  if (typeof value === "string") return value;
+  return value ? String(value) : "";
 }
 
 export function snapshotNames(sections: WireMap): string[] {
@@ -66,8 +66,8 @@ export function snapshotNames(sections: WireMap): string[] {
   for (const raw of snapshotEntries(sections)) {
     const snapshot = asMap(raw);
     if (!snapshot) continue;
-    const name = snapshotText(snapshot.get(SNAPSHOT_NAME) || '');
-    names.push((name.split('\0')[0] ?? '').trim());
+    const name = snapshotText(snapshot.get(SNAPSHOT_NAME) || "");
+    names.push((name.split("\0")[0] ?? "").trim());
   }
   return names;
 }
@@ -75,7 +75,7 @@ export function snapshotNames(sections: WireMap): string[] {
 export function tempo(sections: WireMap): number {
   const section = asMap(sections.get(5));
   const value = section?.get(K_TEMPO);
-  return typeof value === 'number' ? Number(value) : 0.0;
+  return typeof value === "number" ? Number(value) : 0.0;
 }
 
 export function snapshotTempos(sections: WireMap): (number | null)[] {
@@ -83,7 +83,7 @@ export function snapshotTempos(sections: WireMap): (number | null)[] {
   for (const raw of snapshotEntries(sections)) {
     const snapshot = asMap(raw);
     const value = snapshot?.get(SNAPSHOT_TEMPO);
-    out.push(typeof value === 'number' ? Number(value) : null);
+    out.push(typeof value === "number" ? Number(value) : null);
   }
   return out;
 }
@@ -98,7 +98,7 @@ export function snapshotIndex(sections: WireMap): number {
 
 export function setSnapshotIndex(sections: WireMap, index: number): void {
   const section = asMap(sections.get(K_SNAPSHOTS));
-  if (!section) throw new BlobError('the preset has no snapshot section');
+  if (!section) throw new BlobError("the preset has no snapshot section");
   const count = Math.max(snapshotEntries(sections).length, 1);
   if (!whole(index) || index < 0 || index >= count) throw new BlobError(`no snapshot ${index}`);
   section.set(K_SNAPSHOT_CURRENT, index);
@@ -107,7 +107,7 @@ export function setSnapshotIndex(sections: WireMap, index: number): void {
 export function setSnapshotName(sections: WireMap, index: number, name: string): void {
   const snapshot = snapshotEntry(sections, index);
   if (!snapshot) throw new BlobError(`no snapshot ${index}`);
-  snapshot.set(SNAPSHOT_NAME, String(name) + '\0');
+  snapshot.set(SNAPSHOT_NAME, String(name) + "\0");
 }
 
 export function snapshotRecords(sections: WireMap): SnapshotRecord[] {
@@ -145,7 +145,7 @@ export function snapshotRecord(
 ): SnapshotRecord | null {
   return (
     snapshotRecords(sections).find(
-      record => record.dsp === dsp && record.grid === gridIndex && record.param === param,
+      (record) => record.dsp === dsp && record.grid === gridIndex && record.param === param,
     ) ?? null
   );
 }
@@ -163,29 +163,17 @@ export function snapshotValues(sections: WireMap, index: number): Map<number, un
   return out;
 }
 
-export function setSnapshotValue(
-  sections: WireMap,
-  index: number,
-  rowIndex: number,
-  value: unknown,
-): boolean {
+export function setSnapshotValue(sections: WireMap, index: number, rowIndex: number, value: unknown): boolean {
   const snapshot = snapshotEntry(sections, index);
   const rows = snapshot?.get(SNAPSHOT_VALUES);
   if (!Array.isArray(rows)) return false;
-  const row = rows.find(
-    item => Array.isArray(item) && item.length >= 3 && whole(item[1]) && item[1] === rowIndex,
-  );
+  const row = rows.find((item) => Array.isArray(item) && item.length >= 3 && whole(item[1]) && item[1] === rowIndex);
   if (!Array.isArray(row)) return false;
   row[2] = value;
   return true;
 }
 
-function enabledRow(
-  sections: WireMap,
-  index: number,
-  dsp: number,
-  gridIndex: number,
-): unknown[] | null {
+function enabledRow(sections: WireMap, index: number, dsp: number, gridIndex: number): unknown[] | null {
   const snapshot = snapshotEntry(sections, index);
   const rows = snapshot?.get(SNAPSHOT_ENABLED);
   if ((dsp !== 0 && dsp !== 1) || !whole(gridIndex) || gridIndex < 0 || gridIndex >= GRID_SIZE) {
@@ -197,12 +185,7 @@ function enabledRow(
   return Array.isArray(row) && row.length >= 2 ? row : null;
 }
 
-export function snapshotEnabled(
-  sections: WireMap,
-  index: number,
-  dsp: number,
-  gridIndex: number,
-): boolean | null {
+export function snapshotEnabled(sections: WireMap, index: number, dsp: number, gridIndex: number): boolean | null {
   const row = enabledRow(sections, index, dsp, gridIndex);
   return row ? Boolean(row[1]) : null;
 }
@@ -240,12 +223,7 @@ function snapshotGrid(sections: WireMap, dsp: number): unknown[] | null {
   }
 }
 
-function applyEnabledRows(
-  sections: WireMap,
-  index: number,
-  dsp: number,
-  entries: unknown[],
-): void {
+function applyEnabledRows(sections: WireMap, index: number, dsp: number, entries: unknown[]): void {
   for (const [position, entry] of entries.entries()) {
     if (!isBlock(entry)) continue;
     const enabled = snapshotEnabled(sections, index, dsp, position);
@@ -259,11 +237,7 @@ function applyRecords(sections: WireMap, values: Map<number, unknown>): void {
   }
 }
 
-function applyRecord(
-  sections: WireMap,
-  record: SnapshotRecord,
-  values: Map<number, unknown>,
-): void {
+function applyRecord(sections: WireMap, record: SnapshotRecord, values: Map<number, unknown>): void {
   if (!values.has(record.row)) return;
   const entry = gridEntry(sections, record.dsp, record.grid);
   if (!isBlock(entry)) return;

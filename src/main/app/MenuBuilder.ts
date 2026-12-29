@@ -1,6 +1,6 @@
 // The desktop app's native menus. Plain objects, so node --test can check the shape without a running Electron.
 
-import type { MenuItemConstructorOptions } from 'electron';
+import type { MenuItemConstructorOptions } from "electron";
 
 export interface MenuActions {
   importNam(): unknown;
@@ -19,8 +19,19 @@ export interface MenuActions {
 }
 
 export const MENU_ACTION_NAMES = [
-  'importNam', 'importNamFolder', 'openNative', 'importJson', 'exportPreset', 'exportHls', 'tuner',
-  'toneKey', 'revealData', 'nextPreset', 'reloadFloor', 'openDocs', 'openProject',
+  "importNam",
+  "importNamFolder",
+  "openNative",
+  "importJson",
+  "exportPreset",
+  "exportHls",
+  "tuner",
+  "toneKey",
+  "revealData",
+  "nextPreset",
+  "reloadFloor",
+  "openDocs",
+  "openProject",
 ] as const;
 
 export type MenuActionName = (typeof MENU_ACTION_NAMES)[number];
@@ -62,110 +73,119 @@ export class MenuBuilder {
   private item(label: string, action: MenuActionName, extra: Partial<MenuItem> = {}): MenuItem {
     return {
       label,
-      click: () => { void this.actions[action](); },
+      click: () => {
+        void this.actions[action]();
+      },
       ...extra,
     };
   }
 
   private separator(): MenuItem {
-    return { type: 'separator' };
+    return { type: "separator" };
   }
 
   private appMenu(): MenuItem {
     return {
       label: this.appName,
       submenu: [
-        { role: 'about' },
+        { role: "about" },
         this.separator(),
-        { role: 'services' },
+        { role: "services" },
         this.separator(),
-        { role: 'hide' },
-        { role: 'hideOthers' },
-        { role: 'unhide' },
+        { role: "hide" },
+        { role: "hideOthers" },
+        { role: "unhide" },
         this.separator(),
-        { role: 'quit' },
+        { role: "quit" },
       ],
     };
   }
 
   private fileMenu(): MenuItem {
     return {
-      label: 'File',
+      label: "File",
       submenu: [
-        this.item('Import NAM Captures…', 'importNam'),
-        this.item('Import a Folder of NAM Captures…', 'importNamFolder'),
+        this.item("Import NAM Captures…", "importNam"),
+        this.item("Import a Folder of NAM Captures…", "importNamFolder"),
         this.separator(),
-        this.item('Open Helix File (HLX, HLS, HLB)…', 'openNative'),
-        this.item('Import Preset JSON…', 'importJson'),
-        this.item('Export Preset JSON…', 'exportPreset', { accelerator: 'CmdOrCtrl+S' }),
-        this.item('Export Helix File…', 'exportHls'),
+        this.item("Open Helix File (HLX, HLS, HLB)…", "openNative"),
+        this.item("Import Preset JSON…", "importJson"),
+        this.item("Export Preset JSON…", "exportPreset", { accelerator: "CmdOrCtrl+S" }),
+        this.item("Export Helix File…", "exportHls"),
         this.separator(),
-        this.item('Reload From Helix Floor', 'reloadFloor'),
+        this.item("Reload From Helix Floor", "reloadFloor"),
         this.separator(),
-        this.isMac ? { role: 'close' } : { role: 'quit' },
+        this.isMac ? { role: "close" } : { role: "quit" },
       ],
     };
   }
 
   private editMenu(): MenuItem {
     return {
-      label: 'Edit',
+      label: "Edit",
       submenu: [
-        { role: 'undo' },
-        { role: 'redo' },
+        { role: "undo" },
+        { role: "redo" },
         this.separator(),
-        { role: 'cut' },
-        { role: 'copy' },
-        { role: 'paste' },
-        { role: 'selectAll' },
+        { role: "cut" },
+        { role: "copy" },
+        { role: "paste" },
+        { role: "selectAll" },
       ],
     };
   }
 
   private workbenchMenu(): MenuItem {
     return {
-      label: 'Workbench',
+      label: "Workbench",
       submenu: [
-        this.item('Tuner', 'tuner', { accelerator: 'CmdOrCtrl+T' }),
+        this.item("Tuner", "tuner", { accelerator: "CmdOrCtrl+T" }),
         this.separator(),
-        this.item('TONE3000 Publishable Key…', 'toneKey'),
-        this.item('Reveal Data Folder', 'revealData'),
+        this.item("TONE3000 Publishable Key…", "toneKey"),
+        this.item("Reveal Data Folder", "revealData"),
         this.separator(),
-        this.item('Switch Demo Preset', 'nextPreset'),
+        this.item("Switch Demo Preset", "nextPreset"),
       ],
     };
   }
 
   private viewMenu(): MenuItem {
     return {
-      label: 'View',
+      label: "View",
       submenu: [
-        { role: 'resetZoom' },
-        { role: 'zoomIn' },
-        { role: 'zoomOut' },
+        { role: "resetZoom" },
+        { role: "zoomIn" },
+        { role: "zoomOut" },
         this.separator(),
-        { role: 'togglefullscreen' },
-        ...(this.devTools ? [this.separator(), { role: 'reload' as const }, { role: 'forceReload' as const }, { role: 'toggleDevTools' as const }] : []),
+        { role: "togglefullscreen" },
+        ...(this.devTools
+          ? [
+              this.separator(),
+              { role: "reload" as const },
+              { role: "forceReload" as const },
+              { role: "toggleDevTools" as const },
+            ]
+          : []),
       ],
     };
   }
 
   private windowMenu(): MenuItem {
     return {
-      label: 'Window',
+      label: "Window",
       submenu: this.isMac
-        ? [{ role: 'minimize' }, { role: 'zoom' }, this.separator(), { role: 'front' }]
-        : [{ role: 'minimize' }, { role: 'close' }],
+        ? [{ role: "minimize" }, { role: "zoom" }, this.separator(), { role: "front" }]
+        : [{ role: "minimize" }, { role: "close" }],
     };
   }
 
   private helpMenu(): MenuItem {
     return {
-      label: 'Help',
+      label: "Help",
       submenu: [
-        this.item('HX Edit Unbound Documentation', 'openDocs'),
-        this.item('HX Edit Unbound on GitHub', 'openProject'),
-        ...(this.isMac ? [] : [this.separator(), { role: 'about' as const }]),
+        this.item("HX Edit Unbound Documentation", "openDocs"),
+        this.item("HX Edit Unbound on GitHub", "openProject"),
+        ...(this.isMac ? [] : [this.separator(), { role: "about" as const }]),
       ],
     };
   }

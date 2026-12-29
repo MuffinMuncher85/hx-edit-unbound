@@ -3,14 +3,14 @@
 export class ToneError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = 'ToneError';
+    this.name = "ToneError";
   }
 }
 
 /** tone_session._message: what a failed selection shows in its status. */
 export function toneErrorMessage(error: unknown): string {
   if (error instanceof Error) return error.message.trim() || error.name;
-  if (typeof error === 'string') return error.trim() || 'Error';
+  if (typeof error === "string") return error.trim() || "Error";
   const text = String(error).trim();
-  return text || 'Error';
+  return text || "Error";
 }

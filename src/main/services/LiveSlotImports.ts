@@ -1,13 +1,13 @@
 // Dropped captures and WAV impulse responses: keep the file in the NAM library and put it in the lowest free
 // User IR slot, or report the missing prerequisite before anything is written to the Floor.
 
-import { basename } from 'node:path';
+import { basename } from "node:path";
 
-import type { ServerMessage } from '../../shared/protocol/messages';
-import { contentIdOfSamples } from '../../domain/backend/live/liveSlots';
-import { asciiName, checkNam, fileStem, keepEnd } from '../../domain/backend/library';
-import { samplesFromWav } from '../../domain/backend/ir';
-import type { LiveSlotService } from './LiveSlotService';
+import type { ServerMessage } from "../../shared/protocol/messages";
+import { contentIdOfSamples } from "../../domain/backend/live/liveSlots";
+import { asciiName, checkNam, fileStem, keepEnd } from "../../domain/backend/library";
+import { samplesFromWav } from "../../domain/backend/ir";
+import type { LiveSlotService } from "./LiveSlotService";
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -15,8 +15,9 @@ function errorText(error: unknown): string {
 
 function floorSlots(value: unknown): number[] {
   if (!Array.isArray(value)) return [];
-  return value.filter((slot): slot is number => typeof slot === 'number' && Number.isInteger(slot)
-    && slot >= 1 && slot <= 127);
+  return value.filter(
+    (slot): slot is number => typeof slot === "number" && Number.isInteger(slot) && slot >= 1 && slot <= 127,
+  );
 }
 
 export async function importCaptureAction(
@@ -24,9 +25,9 @@ export async function importCaptureAction(
   data: Uint8Array,
   filename: string,
 ): Promise<ServerMessage[]> {
-  const name = basename(filename || 'capture.nam');
-  if (!name.toLowerCase().endsWith('.nam') || data.length === 0) {
-    return slots.notice('Choose a valid .nam file.');
+  const name = basename(filename || "capture.nam");
+  if (!name.toLowerCase().endsWith(".nam") || data.length === 0) {
+    return slots.notice("Choose a valid .nam file.");
   }
   try {
     checkNam(data);
@@ -39,7 +40,7 @@ export async function importCaptureAction(
   }
   let identity: string;
   try {
-    identity = slots.library.repository.addData(data, name, { source: 'file' }).identity;
+    identity = slots.library.repository.addData(data, name, { source: "file" }).identity;
   } catch (error) {
     return slots.notice(errorText(error));
   }
@@ -47,18 +48,17 @@ export async function importCaptureAction(
   const entry = slots.entry(identity) ?? {};
   const installed = floorSlots(entry.irSlots);
   if (installed.length) {
-    return [...messages, ...slots.notice(`${String(entry.name || name)} is already on the Floor in User IR slot ${installed[0]}.`)];
+    return [
+      ...messages,
+      ...slots.notice(`${String(entry.name || name)} is already on the Floor in User IR slot ${installed[0]}.`),
+    ];
   }
   return [...messages, ...(await installCapture(slots, identity, name))];
 }
 
-async function installCapture(
-  slots: LiveSlotService,
-  identity: string,
-  sourceName: string,
-): Promise<ServerMessage[]> {
+async function installCapture(slots: LiveSlotService, identity: string, sourceName: string): Promise<ServerMessage[]> {
   const free = slots.freeSlots();
-  if (!free.length) return slots.notice('All 127 User IR slots are full. Clear a slot in the Library first.');
+  if (!free.length) return slots.notice("All 127 User IR slots are full. Clear a slot in the Library first.");
   const slot = free[0]!;
   slots.busy = true;
   try {
@@ -72,7 +72,7 @@ async function installCapture(
   slots.sync();
   slots.applyState();
   const entry = slots.entry(identity) ?? {};
-  const label = typeof entry.name === 'string' && entry.name ? entry.name : sourceName;
+  const label = typeof entry.name === "string" && entry.name ? entry.name : sourceName;
   return [
     ...slots.stateMessage(),
     ...slots.libraryMessages(),
@@ -80,14 +80,10 @@ async function installCapture(
   ];
 }
 
-export function importIrAction(
-  slots: LiveSlotService,
-  data: Uint8Array,
-  filename: string,
-): ServerMessage[] {
-  const name = basename(filename || 'impulse.wav');
-  if (!name.toLowerCase().endsWith('.wav') || data.length === 0) {
-    return slots.notice('Choose a valid .wav impulse response.');
+export function importIrAction(slots: LiveSlotService, data: Uint8Array, filename: string): ServerMessage[] {
+  const name = basename(filename || "impulse.wav");
+  if (!name.toLowerCase().endsWith(".wav") || data.length === 0) {
+    return slots.notice("Choose a valid .wav impulse response.");
   }
   let samples: number[];
   let contentId: string;
@@ -108,11 +104,10 @@ function installIr(
   slots: LiveSlotService,
   ir: { name: string; samples: number[]; contentId: string },
 ): ServerMessage[] {
-  const duplicate = [...slots.device.content.entries()]
-    .find(([slot, found]) => slot < 128 && found === ir.contentId);
+  const duplicate = [...slots.device.content.entries()].find(([slot, found]) => slot < 128 && found === ir.contentId);
   if (duplicate) return slots.notice(`That IR is already in User IR slot ${duplicate[0]}.`);
   const free = slots.freeSlots();
-  if (!free.length) return slots.notice('All 127 User IR slots are full. Clear a slot in the Library first.');
+  if (!free.length) return slots.notice("All 127 User IR slots are full. Clear a slot in the Library first.");
   const slot = free[0]!;
   const label = keepEnd(asciiName(fileStem(ir.name)), 31);
   slots.busy = true;

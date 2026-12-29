@@ -24,13 +24,13 @@ import {
   OP_UPLOAD_IR,
   PENDING,
   type Pending,
-} from './constants';
-import type { Channel } from './channel';
-import { sleepSeconds } from './binary';
-import { FloorUsbError, ProtocolError, UsbArgumentError } from './errors';
-import { assertIrSlot, decodeIrList, decodeIrSamples, encodeIrSamples, irChecksum } from './ir';
-import { irText } from './names';
-import { isUsbMap, mapGet, usbMap, type UsbValue } from './types';
+} from "./constants";
+import type { Channel } from "./channel";
+import { sleepSeconds } from "./binary";
+import { FloorUsbError, ProtocolError, UsbArgumentError } from "./errors";
+import { assertIrSlot, decodeIrList, decodeIrSamples, encodeIrSamples, irChecksum } from "./ir";
+import { irText } from "./names";
+import { isUsbMap, mapGet, usbMap, type UsbValue } from "./types";
 
 export interface IrOperationsContext {
   channel(): Channel;
@@ -44,7 +44,7 @@ export interface UploadIrOptions {
 }
 
 function requireValue(reply: UsbValue | Pending, label: string): UsbValue {
-  if (reply === PENDING) throw new ProtocolError(label + ' was answered as pending');
+  if (reply === PENDING) throw new ProtocolError(label + " was answered as pending");
   return reply;
 }
 
@@ -61,9 +61,15 @@ export class IrOperations {
     const channel = this.context.channel();
     channel.request(OP_END, usbMap());
     channel.request(OP_LIST_SETLISTS, null);
-    channel.request(OP_LIST_PRESETS, usbMap([[K_SETLIST, 0], [K_ARGS, 2]]));
+    channel.request(
+      OP_LIST_PRESETS,
+      usbMap([
+        [K_SETLIST, 0],
+        [K_ARGS, 2],
+      ]),
+    );
     channel.request(OP_READY, null);
-    const reply = requireValue(channel.request(OP_LIST_IRS, usbMap([[K_ARGS, 2]])), 'the IR list reply');
+    const reply = requireValue(channel.request(OP_LIST_IRS, usbMap([[K_ARGS, 2]])), "the IR list reply");
     channel.request(OP_BEGIN, usbMap());
     return decodeIrList(reply);
   }
@@ -78,10 +84,7 @@ export class IrOperations {
   }
 
   slots(): [number, string][] {
-    const reply = requireValue(
-      this.context.channel().request(OP_LIST_IRS, usbMap([[K_ARGS, 2]])),
-      'the IR list reply',
-    );
+    const reply = requireValue(this.context.channel().request(OP_LIST_IRS, usbMap([[K_ARGS, 2]])), "the IR list reply");
     return decodeIrList(reply);
   }
 
@@ -91,10 +94,10 @@ export class IrOperations {
     if (!held.some(([heldSlot]) => heldSlot === target)) return null;
     const reply = requireValue(
       this.context.channel().request(OP_IR_DESCRIPTOR, usbMap([[K_IR_SLOT, target]])),
-      'the IR descriptor reply',
+      "the IR descriptor reply",
     );
     if (reply === null) return null;
-    if (!isUsbMap(reply)) throw new ProtocolError('the impulse-response descriptor was not a map');
+    if (!isUsbMap(reply)) throw new ProtocolError("the impulse-response descriptor was not a map");
     const name = irText(mapGet(reply, K_NAME));
     if (name === null) return null;
     const checksum = mapGet(reply, K_IR_CHECKSUM);
@@ -105,9 +108,15 @@ export class IrOperations {
     const target = assertIrSlot(slot);
     const held = this.bootstrap();
     if (!held.some(([heldSlot]) => heldSlot === target)) return null;
-    const reply = this.context.channel().request(OP_IR_SAMPLES, usbMap([[K_IR_SLOT, target], [K_ARGS, 2]]));
-    if (reply === null) throw new ProtocolError('the device returned no samples for a listed impulse-response slot');
-    if (reply === PENDING) throw new ProtocolError('the IR sample reply was pending');
+    const reply = this.context.channel().request(
+      OP_IR_SAMPLES,
+      usbMap([
+        [K_IR_SLOT, target],
+        [K_ARGS, 2],
+      ]),
+    );
+    if (reply === null) throw new ProtocolError("the device returned no samples for a listed impulse-response slot");
+    if (reply === PENDING) throw new ProtocolError("the IR sample reply was pending");
     return decodeIrSamples(reply);
   }
 
@@ -122,26 +131,32 @@ export class IrOperations {
 
   upload(slot: number, name: string, samples: readonly number[], options: UploadIrOptions = {}): void {
     const target = assertIrSlot(slot);
-    if (typeof name !== 'string') throw new UsbArgumentError('an impulse-response name is a string');
+    if (typeof name !== "string") throw new UsbArgumentError("an impulse-response name is a string");
     const blob = encodeIrSamples(samples);
     const code = blob.length / 4 <= 1024 ? 2 : 3;
     this.clearSameNamedSlot(target, name);
     const channel = this.context.channel();
-    channel.request(OP_UPLOAD_IR, usbMap([
-      [K_IR_SLOT, target],
-      [K_IR_CHECKSUM, irChecksum(blob)],
-      [K_NAME, name],
-      [K_IR_FORMAT_A, 1],
-      [K_IR_FORMAT_B, code],
-      [123, false],
-      [124, false],
-      [125, 0],
-      [K_IR_SAMPLES, blob],
-    ]), { timeout: options.timeout ?? Math.max(this.context.timeout, 10) });
+    channel.request(
+      OP_UPLOAD_IR,
+      usbMap([
+        [K_IR_SLOT, target],
+        [K_IR_CHECKSUM, irChecksum(blob)],
+        [K_NAME, name],
+        [K_IR_FORMAT_A, 1],
+        [K_IR_FORMAT_B, code],
+        [123, false],
+        [124, false],
+        [125, 0],
+        [K_IR_SAMPLES, blob],
+      ]),
+      { timeout: options.timeout ?? Math.max(this.context.timeout, 10) },
+    );
     channel.request(OP_END, usbMap());
-    const shown = this.wait(slots => slots.some(([heldSlot, heldName]) =>
-      heldSlot === target && heldName.trim() === name.trim()));
-    if (!shown) throw new FloorUsbError('IR slot ' + target + ' did not show ' + JSON.stringify(name) + ' after the upload');
+    const shown = this.wait((slots) =>
+      slots.some(([heldSlot, heldName]) => heldSlot === target && heldName.trim() === name.trim()),
+    );
+    if (!shown)
+      throw new FloorUsbError("IR slot " + target + " did not show " + JSON.stringify(name) + " after the upload");
   }
 
   private clearSameNamedSlot(target: number, name: string): void {
@@ -151,17 +166,23 @@ export class IrOperations {
     const channel = this.context.channel();
     channel.request(OP_CLEAR_IR, usbMap([[K_IR_SLOT, target]]));
     channel.request(OP_END, usbMap());
-    if (!this.wait(slots => slots.every(([heldSlot]) => heldSlot !== target))) {
-      throw new FloorUsbError('IR slot ' + target + ' did not empty before its replacement upload');
+    if (!this.wait((slots) => slots.every(([heldSlot]) => heldSlot !== target))) {
+      throw new FloorUsbError("IR slot " + target + " did not empty before its replacement upload");
     }
     this.bootstrap();
   }
 
   rename(slot: number, name: string): void {
     const target = assertIrSlot(slot);
-    if (typeof name !== 'string') throw new UsbArgumentError('an impulse-response name is a string');
+    if (typeof name !== "string") throw new UsbArgumentError("an impulse-response name is a string");
     this.bootstrap();
-    this.context.channel().request(OP_RENAME_IR, usbMap([[K_IR_SLOT, target], [K_NAME, name]]));
+    this.context.channel().request(
+      OP_RENAME_IR,
+      usbMap([
+        [K_IR_SLOT, target],
+        [K_NAME, name],
+      ]),
+    );
   }
 
   clear(slot: number): void {
@@ -174,5 +195,5 @@ export class IrOperations {
 }
 
 function validChecksum(value: UsbValue | undefined): value is number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0;
+  return typeof value === "number" && Number.isInteger(value) && value >= 0;
 }

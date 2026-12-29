@@ -119,7 +119,7 @@ class CaptureIconPlumbingTests(unittest.TestCase):
             self.assertIn(f'"{ident}": "data:image/png;base64,', page)
         self.assertIn('"icon": "wah_pedal", "iconChosen": true, "iconAuto": "green_screamer"', page)
         self.assertIn('"label": "Pedals"', page)
-        self.assertIn("host?.postMessage('icon:' + row.id + ':' + (ident || ''))", page)
+        self.assertIn('host?.postMessage("icon:" + row.id + ":" + (ident || ""))', page)
         self.assertNotIn('$iconGroups', page)
 
 

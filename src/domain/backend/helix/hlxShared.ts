@@ -1,11 +1,11 @@
 // Shared .hlx wire constants, result shapes and small numeric validators.
 
-import type { ParamKind } from './hlxModels';
+import type { ParamKind } from "./hlxModels";
 
 export class HlxConvertError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = 'HlxConvertError';
+    this.name = "HlxConvertError";
   }
 }
 
@@ -81,12 +81,12 @@ export function f32(value: number): number {
 }
 
 export function uint(value: unknown): number | null {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : null;
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null;
 }
 
 export function numberOrNull(value: unknown): number | null {
-  if (typeof value === 'boolean') return value ? 1.0 : 0.0;
-  if (typeof value === 'number') return f32(value);
+  if (typeof value === "boolean") return value ? 1.0 : 0.0;
+  if (typeof value === "number") return f32(value);
   return null;
 }
 
@@ -96,12 +96,12 @@ export function readValues(array: unknown): number[] {
   const out: number[] = [];
   for (const item of values) {
     const value = numberOrNull(item);
-    if (value === null) throw new HlxConvertError('a parameter value is not numeric');
+    if (value === null) throw new HlxConvertError("a parameter value is not numeric");
     out.push(value);
   }
   return out;
 }
 
 export function whole(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value);
+  return typeof value === "number" && Number.isInteger(value);
 }

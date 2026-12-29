@@ -1,9 +1,9 @@
 // Plays an A/B render on the PC's default output, never the Floor (nam_ab.Player). macOS uses afplay,
 // Windows PowerShell's SoundPlayer after checking the default device, Linux aplay/paplay/ffplay.
 
-import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { statSync } from 'node:fs';
-import { delimiter, join } from 'node:path';
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { statSync } from "node:fs";
+import { delimiter, join } from "node:path";
 
 export interface ListenPlayer {
   play(path: string): Promise<void>;
@@ -21,13 +21,13 @@ interface PlaybackCommand {
   env?: NodeJS.ProcessEnv;
 }
 
-const FLOOR_WORDS = ['helix', 'line 6'];
-const UNAVAILABLE = 'Playback on this PC is not available.';
+const FLOOR_WORDS = ["helix", "line 6"];
+const UNAVAILABLE = "Playback on this PC is not available.";
 const WINDOWS_PLAY = [
   "$p = [Environment]::GetEnvironmentVariable('HX_AB_LISTEN_WAV')",
-  '$player = New-Object System.Media.SoundPlayer $p',
-  '$player.PlaySync()',
-].join('; ');
+  "$player = New-Object System.Media.SoundPlayer $p",
+  "$player.PlaySync()",
+].join("; ");
 
 const WINDOWS_CAPS = `using System;
 using System.Runtime.InteropServices;
@@ -53,23 +53,23 @@ public static class HxOut {
 
 const WINDOWS_OUTPUT_SCRIPT = [
   `Add-Type -TypeDefinition @'\n${WINDOWS_CAPS}\n'@ -Language CSharp`,
-  '[HxOut]::Get()',
-].join('\n');
+  "[HxOut]::Get()",
+].join("\n");
 
 export function isFloorOutput(name: string | null): boolean {
   if (!name) return false;
   const lower = name.toLowerCase();
-  return FLOOR_WORDS.some(word => lower.includes(word));
+  return FLOOR_WORDS.some((word) => lower.includes(word));
 }
 
 function windowsDefaultOutput(): string | null {
   try {
-    const result = spawnSync(
-      'powershell.exe',
-      ['-NoProfile', '-NonInteractive', '-Command', WINDOWS_OUTPUT_SCRIPT],
-      { encoding: 'utf8', windowsHide: true, timeout: 8000 },
-    );
-    if (result.status !== 0 || typeof result.stdout !== 'string') return null;
+    const result = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", WINDOWS_OUTPUT_SCRIPT], {
+      encoding: "utf8",
+      windowsHide: true,
+      timeout: 8000,
+    });
+    if (result.status !== 0 || typeof result.stdout !== "string") return null;
     return result.stdout.trim().split(/\r?\n/).at(-1)?.trim() || null;
   } catch {
     return null;
@@ -85,7 +85,7 @@ function isFile(path: string): boolean {
 }
 
 function findOnPath(name: string): string | null {
-  const folders = (process.env.PATH ?? '').split(delimiter);
+  const folders = (process.env.PATH ?? "").split(delimiter);
   for (const folder of folders) {
     if (!folder) continue;
     const candidate = join(folder, name);
@@ -96,9 +96,9 @@ function findOnPath(name: string): string | null {
 
 function linuxCommand(path: string): PlaybackCommand | null {
   const choices: { name: string; args: string[] }[] = [
-    { name: 'aplay', args: ['-q'] },
-    { name: 'paplay', args: [] },
-    { name: 'ffplay', args: ['-nodisp', '-autoexit', '-loglevel', 'quiet'] },
+    { name: "aplay", args: ["-q"] },
+    { name: "paplay", args: [] },
+    { name: "ffplay", args: ["-nodisp", "-autoexit", "-loglevel", "quiet"] },
   ];
   for (const choice of choices) {
     const file = findOnPath(choice.name);
@@ -108,15 +108,15 @@ function linuxCommand(path: string): PlaybackCommand | null {
 }
 
 function commandFor(platform: NodeJS.Platform, path: string): PlaybackCommand | null {
-  if (platform === 'win32') {
+  if (platform === "win32") {
     return {
-      file: 'powershell.exe',
-      args: ['-NoProfile', '-NonInteractive', '-Command', WINDOWS_PLAY],
+      file: "powershell.exe",
+      args: ["-NoProfile", "-NonInteractive", "-Command", WINDOWS_PLAY],
       env: { ...process.env, HX_AB_LISTEN_WAV: path },
     };
   }
-  if (platform === 'darwin') return { file: 'afplay', args: [path] };
-  if (platform === 'linux') return linuxCommand(path);
+  if (platform === "darwin") return { file: "afplay", args: [path] };
+  if (platform === "linux") return linuxCommand(path);
   return null;
 }
 
@@ -128,17 +128,19 @@ export class DefaultListenPlayer implements ListenPlayer {
 
   constructor(options: DefaultListenPlayerOptions = {}) {
     this.platform = options.platform ?? process.platform;
-    this.outputName = options.outputName ?? (() => this.platform === 'win32' ? windowsDefaultOutput() : null);
+    this.outputName = options.outputName ?? (() => (this.platform === "win32" ? windowsDefaultOutput() : null));
   }
 
   play(path: string): Promise<void> {
     this.stop();
     const name = this.outputName();
     if (isFloorOutput(name)) {
-      return Promise.reject(new Error(
-        `Windows plays sound on "${name}", the Floor. Choose your PC's speakers or headphones `
-        + 'as the default output in Windows, then listen again.',
-      ));
+      return Promise.reject(
+        new Error(
+          `Windows plays sound on "${name}", the Floor. Choose your PC's speakers or headphones ` +
+            "as the default output in Windows, then listen again.",
+        ),
+      );
     }
     const command = commandFor(this.platform, path);
     if (!command) return Promise.reject(new Error(UNAVAILABLE));
@@ -156,7 +158,7 @@ export class DefaultListenPlayer implements ListenPlayer {
     this.stopped = false;
     return new Promise((resolvePlay, rejectPlay) => {
       const child = spawn(command.file, command.args, {
-        stdio: 'ignore',
+        stdio: "ignore",
         windowsHide: true,
         ...(command.env ? { env: command.env } : {}),
       });
@@ -169,9 +171,9 @@ export class DefaultListenPlayer implements ListenPlayer {
         if (error) rejectPlay(error);
         else resolvePlay();
       };
-      child.once('error', error => finish(error));
-      child.once('close', code => {
-        finish(code && !this.stopped ? new Error('The playback failed.') : undefined);
+      child.once("error", (error) => finish(error));
+      child.once("close", (code) => {
+        finish(code && !this.stopped ? new Error("The playback failed.") : undefined);
       });
     });
   }

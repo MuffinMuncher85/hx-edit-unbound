@@ -1,6 +1,6 @@
 // Selected-block assignment records and the catalog's offered model list.
 
-import { clone } from './bytes';
+import { clone } from "./bytes";
 import type {
   ControlAssignment,
   DemoAssignment,
@@ -10,7 +10,7 @@ import type {
   SessionBlock,
   SessionCatalog,
   SnapshotBlockRecord,
-} from './types';
+} from "./types";
 
 export function defaultControls(params: readonly { id?: string }[]): Record<string, ControlAssignment> {
   const controls: Record<string, ControlAssignment> = {};
@@ -21,13 +21,16 @@ export function defaultControls(params: readonly { id?: string }[]): Record<stri
 }
 
 export function applySavedControls(controls: Record<string, ControlAssignment>, saved: DemoAssignment): void {
-  if (!saved.controls || typeof saved.controls !== 'object') return;
+  if (!saved.controls || typeof saved.controls !== "object") return;
   for (const [key, item] of Object.entries(saved.controls)) {
-    if (key in controls && item && typeof item === 'object') controls[key] = clone(item) as ControlAssignment;
+    if (key in controls && item && typeof item === "object") controls[key] = clone(item) as ControlAssignment;
   }
 }
 
-export function assignmentSnapshots(ctx: DemoContext, block: SessionBlock): { on: boolean; values: Record<string, ParamValue> }[] {
+export function assignmentSnapshots(
+  ctx: DemoContext,
+  block: SessionBlock,
+): { on: boolean; values: Record<string, ParamValue> }[] {
   const snapshots: { on: boolean; values: Record<string, ParamValue> }[] = [];
   for (let index = 0; index < ctx.state.snapshots.length; index += 1) {
     const value: SnapshotBlockRecord = ctx.record(block, index);
@@ -38,9 +41,14 @@ export function assignmentSnapshots(ctx: DemoContext, block: SessionBlock): { on
 
 export function footswitchFor(saved: DemoAssignment): FootswitchAssignment {
   const defaults: FootswitchAssignment = {
-    index: null, color: 0, label: '', momentary: false, enabled: true, cc: 0,
+    index: null,
+    color: 0,
+    label: "",
+    momentary: false,
+    enabled: true,
+    cc: 0,
   };
-  if (!saved.footswitch || typeof saved.footswitch !== 'object') return defaults;
+  if (!saved.footswitch || typeof saved.footswitch !== "object") return defaults;
   const merged = { ...defaults, ...clone(saved.footswitch) };
   merged.index = saved.footswitch.index ?? null;
   return merged as FootswitchAssignment;
@@ -53,7 +61,7 @@ export function offeredModelsFromCatalog(catalog: SessionCatalog): Set<string> {
   }
   if (offered.size > 0) return offered;
   for (const [symbol, model] of Object.entries(catalog.models ?? {})) {
-    if (model.key && symbol !== 'HD2_In' && symbol !== 'HD2_Out') offered.add(symbol);
+    if (model.key && symbol !== "HD2_In" && symbol !== "HD2_Out") offered.add(symbol);
   }
   return offered;
 }

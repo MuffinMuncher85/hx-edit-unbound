@@ -1,9 +1,9 @@
 // Optional Node `usb` (libusb) adapter for device discovery. It is loaded dynamically: the app builds and
 // runs without the native package, and only a live USB session would need it installed.
 
-import { VID_LINE6 } from '../../domain/backend/usb/constants';
-import type { UsbDeviceEnumerator } from '../../domain/backend/usb/device';
-import type { UsbDetectedDevice as DetectedDevice } from '../../domain/backend/usb/types';
+import { VID_LINE6 } from "../../domain/backend/usb/constants";
+import type { UsbDeviceEnumerator } from "../../domain/backend/usb/device";
+import type { UsbDetectedDevice as DetectedDevice } from "../../domain/backend/usb/types";
 
 interface NodeUsbDescriptor {
   idVendor?: number;
@@ -13,10 +13,7 @@ interface NodeUsbDescriptor {
 
 interface NodeUsbDevice {
   deviceDescriptor?: NodeUsbDescriptor;
-  getStringDescriptor?: (
-    index: number,
-    callback: (error: unknown, value?: string) => void,
-  ) => unknown;
+  getStringDescriptor?: (index: number, callback: (error: unknown, value?: string) => void) => unknown;
 }
 
 interface NodeUsbApi {
@@ -26,21 +23,21 @@ interface NodeUsbApi {
 const SERIAL_TIMEOUT_MS = 500;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function asNodeUsbApi(value: unknown): NodeUsbApi | null {
-  if (!isRecord(value) || typeof value.getDeviceList !== 'function') return null;
+  if (!isRecord(value) || typeof value.getDeviceList !== "function") return null;
   return value as unknown as NodeUsbApi;
 }
 
 function unwrapModule(loaded: unknown): unknown {
   if (!isRecord(loaded)) return loaded;
-  return 'getDeviceList' in loaded ? loaded : loaded.default;
+  return "getDeviceList" in loaded ? loaded : loaded.default;
 }
 
 export async function loadUsbNodeModule(): Promise<NodeUsbApi | null> {
-  const packageName = 'usb';
+  const packageName = "usb";
   try {
     const loaded: unknown = await import(packageName);
     return asNodeUsbApi(unwrapModule(loaded));
@@ -51,23 +48,23 @@ export async function loadUsbNodeModule(): Promise<NodeUsbApi | null> {
 
 function readDescriptor(index: number, device: NodeUsbDevice): Promise<string> {
   const reader = device.getStringDescriptor;
-  if (reader === undefined) return Promise.resolve('');
-  return new Promise(resolve => {
-    const timer = setTimeout(() => resolve(''), SERIAL_TIMEOUT_MS);
+  if (reader === undefined) return Promise.resolve("");
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(""), SERIAL_TIMEOUT_MS);
     const finish = (value: string): void => {
       clearTimeout(timer);
       resolve(value);
     };
     try {
       const result = reader.call(device, index, (error: unknown, value?: string) => {
-        finish(error ? '' : value ?? '');
+        finish(error ? "" : (value ?? ""));
       });
-      if (typeof result === 'string') finish(result);
-      else if (isRecord(result) && typeof result.then === 'function') {
-        void Promise.resolve(result).then(value => finish(typeof value === 'string' ? value : ''));
+      if (typeof result === "string") finish(result);
+      else if (isRecord(result) && typeof result.then === "function") {
+        void Promise.resolve(result).then((value) => finish(typeof value === "string" ? value : ""));
       }
     } catch {
-      finish('');
+      finish("");
     }
   });
 }
@@ -76,10 +73,9 @@ async function describeDevice(device: NodeUsbDevice): Promise<DetectedDevice | n
   const descriptor = device.deviceDescriptor;
   if (descriptor === undefined || descriptor.idVendor !== VID_LINE6) return null;
   const product = descriptor.idProduct;
-  if (typeof product !== 'number') return null;
-  const serial = typeof descriptor.iSerialNumber === 'number'
-    ? await readDescriptor(descriptor.iSerialNumber, device)
-    : '';
+  if (typeof product !== "number") return null;
+  const serial =
+    typeof descriptor.iSerialNumber === "number" ? await readDescriptor(descriptor.iSerialNumber, device) : "";
   return { product, serial };
 }
 

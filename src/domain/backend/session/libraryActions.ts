@@ -1,12 +1,12 @@
 // In-memory demo library actions: edits, capture slots, dropped slots and the library page's Floor asks.
 
-import type { ServerMessage } from '../../../shared/protocol/messages';
-import { isRecord } from '../catalog/catalogRecord';
-import { isWholeNumber } from './bytes';
-import { captureAction } from './blockActions';
-import { sessionMessage } from './messages';
-import { checkedLibrary } from './settings';
-import type { CaptureRow, DemoContext } from './types';
+import type { ServerMessage } from "../../../shared/protocol/messages";
+import { isRecord } from "../catalog/catalogRecord";
+import { isWholeNumber } from "./bytes";
+import { captureAction } from "./blockActions";
+import { sessionMessage } from "./messages";
+import { checkedLibrary } from "./settings";
+import type { CaptureRow, DemoContext } from "./types";
 
 function entrySlots(ctx: DemoContext, identity: string): number[] {
   const entry = ctx.libraryEntries[identity];
@@ -22,19 +22,19 @@ export function syncCaptureSlot(ctx: DemoContext, identity: string, slot: number
   const capture: CaptureRow = {
     slot,
     id: identity,
-    name: typeof entry.name === 'string' ? entry.name : '',
-    gear: typeof entry.gear === 'string' ? entry.gear : '',
-    icon: '',
+    name: typeof entry.name === "string" ? entry.name : "",
+    gear: typeof entry.gear === "string" ? entry.gear : "",
+    icon: "",
   };
-  ctx.state.captures = ctx.state.captures.filter(item => item.slot !== slot);
+  ctx.state.captures = ctx.state.captures.filter((item) => item.slot !== slot);
   const view = ctx.libraryView();
-  const row = view.rows.find(item => item.id === identity);
-  capture.icon = row?.icon ?? '';
+  const row = view.rows.find((item) => item.id === identity);
+  capture.icon = row?.icon ?? "";
   ctx.state.captures.push(capture);
 }
 
 function freeSlot(ctx: DemoContext): number | null {
-  const used = new Set([...ctx.state.captures, ...ctx.state.irs].map(item => item.slot));
+  const used = new Set([...ctx.state.captures, ...ctx.state.irs].map((item) => item.slot));
   for (let slot = 1; slot < 128; slot += 1) {
     if (!used.has(slot)) return slot;
   }
@@ -42,29 +42,33 @@ function freeSlot(ctx: DemoContext): number | null {
 }
 
 export function editLibraryAction(ctx: DemoContext, value: unknown): ServerMessage[] {
-  if (isRecord(value) && value.do === 'iconDelete' && typeof value.value === 'string'
-    && value.value in ctx.demoPictures) {
+  if (
+    isRecord(value) &&
+    value.do === "iconDelete" &&
+    typeof value.value === "string" &&
+    value.value in ctx.demoPictures
+  ) {
     deleteIcon(ctx, value.value);
     return ctx.libraryMessage();
   }
   const checked = checkedLibrary(value, ctx.libraryEntries);
-  if (!checked) return ctx.notice('That library change does not apply to the local demo sample.');
+  if (!checked) return ctx.notice("That library change does not apply to the local demo sample.");
   const [action, identity, choice] = checked;
-  if (action === 'remove' && identity) {
+  if (action === "remove" && identity) {
     delete ctx.libraryEntries[identity];
     delete ctx.namBytes[identity];
-  } else if (action === 'gear' && identity) {
+  } else if (action === "gear" && identity) {
     ctx.libraryEntries[identity]!.gear = String(choice);
-  } else if (action === 'instrument' && identity) {
+  } else if (action === "instrument" && identity) {
     if (choice) ctx.libraryEntries[identity]!.instrument = String(choice);
     else delete ctx.libraryEntries[identity]!.instrument;
-  } else if (action === 'icon' && identity) {
+  } else if (action === "icon" && identity) {
     if (choice) ctx.libraryEntries[identity]!.icon = String(choice);
     else delete ctx.libraryEntries[identity]!.icon;
-  } else if (action === 'iconDelete' && typeof choice === 'string') {
+  } else if (action === "iconDelete" && typeof choice === "string") {
     deleteIcon(ctx, choice);
   } else {
-    return ctx.notice('That library action is for the demo’s local content only.');
+    return ctx.notice("That library action is for the demo’s local content only.");
   }
   return ctx.libraryMessage();
 }
@@ -79,37 +83,37 @@ function deleteIcon(ctx: DemoContext, choice: string): void {
 export function clearSlotsAction(ctx: DemoContext, value: unknown): ServerMessage[] {
   const slots = isRecord(value) ? value.slots : undefined;
   if (!Array.isArray(slots) || slots.length === 0 || !slots.every(isWholeNumber)) {
-    return ctx.notice('Invalid demo slots.');
+    return ctx.notice("Invalid demo slots.");
   }
-  const used = new Set(ctx.state.blocks.map(block => block.slot).filter(isWholeNumber));
-  if (slots.some(slot => used.has(slot))) {
-    return ctx.notice('A block in the demo preset still uses this slot.');
+  const used = new Set(ctx.state.blocks.map((block) => block.slot).filter(isWholeNumber));
+  if (slots.some((slot) => used.has(slot))) {
+    return ctx.notice("A block in the demo preset still uses this slot.");
   }
   const removed = new Set(slots);
-  ctx.state.captures = ctx.state.captures.filter(item => !removed.has(item.slot));
-  ctx.state.irs = ctx.state.irs.filter(item => !removed.has(item.slot));
+  ctx.state.captures = ctx.state.captures.filter((item) => !removed.has(item.slot));
+  ctx.state.irs = ctx.state.irs.filter((item) => !removed.has(item.slot));
   for (const entry of Object.values(ctx.libraryEntries)) {
     const own = entrySlotsOf(entry);
-    entry.irSlots = own.filter(slot => !removed.has(slot));
+    entry.irSlots = own.filter((slot) => !removed.has(slot));
   }
   return [...ctx.messages(), ...ctx.libraryMessage()];
 }
 
-function entrySlotsOf(entry: DemoContext['libraryEntries'][string]): number[] {
-  const slots = entry['irSlots'];
+function entrySlotsOf(entry: DemoContext["libraryEntries"][string]): number[] {
+  const slots = entry["irSlots"];
   return Array.isArray(slots) ? slots.filter(isWholeNumber) : [];
 }
 
 function applyLibraryCapture(ctx: DemoContext, identity: string): ServerMessage[] {
   const entry = ctx.libraryEntries[identity];
-  if (!entry) return ctx.notice('The capture is not in the demo library.');
+  if (!entry) return ctx.notice("The capture is not in the demo library.");
   const selected = ctx.state.selected;
   const block = isRecord(selected) ? ctx.findBlock(selected, true) : null;
-  if (!block) return ctx.notice('Select a block in the chain to assign a capture to it.');
+  if (!block) return ctx.notice("Select a block in the chain to assign a capture to it.");
   let slot = entrySlots(ctx, identity)[0];
   if (slot === undefined) {
     const found = freeSlot(ctx);
-    if (found === null) return ctx.notice('All 127 demo capture slots are full.');
+    if (found === null) return ctx.notice("All 127 demo capture slots are full.");
     slot = found;
     syncCaptureSlot(ctx, identity, slot);
   }
@@ -117,58 +121,67 @@ function applyLibraryCapture(ctx: DemoContext, identity: string): ServerMessage[
 }
 
 function openStatus(): ServerMessage[] {
-  return [sessionMessage('status', {
-    navigation: true, can_install: true, can_audition: true, busy: false, trial: null,
-    replace: [], can_train: false, can_optimize: false, levelPage: false,
-    text: 'Demo session: changes stay in memory; no Floor or audio connection.',
-  })];
+  return [
+    sessionMessage("status", {
+      navigation: true,
+      can_install: true,
+      can_audition: true,
+      busy: false,
+      trial: null,
+      replace: [],
+      can_train: false,
+      can_optimize: false,
+      levelPage: false,
+      text: "Demo session: changes stay in memory; no Floor or audio connection.",
+    }),
+  ];
 }
 
 function floorRemove(ctx: DemoContext, identity: string): ServerMessage[] {
   const entry = ctx.libraryEntries[identity];
-  if (!entry) return ctx.notice('That action needs the Floor or the audio engine.');
+  if (!entry) return ctx.notice("That action needs the Floor or the audio engine.");
   const slots = entrySlots(ctx, identity);
-  const used = new Set(ctx.state.blocks.map(block => block.slot).filter(isWholeNumber));
-  if (slots.some(slot => used.has(slot))) return ctx.notice('A block in the demo preset still uses this slot.');
-  ctx.state.captures = ctx.state.captures.filter(item => !slots.includes(item.slot));
+  const used = new Set(ctx.state.blocks.map((block) => block.slot).filter(isWholeNumber));
+  if (slots.some((slot) => used.has(slot))) return ctx.notice("A block in the demo preset still uses this slot.");
+  ctx.state.captures = ctx.state.captures.filter((item) => !slots.includes(item.slot));
   entry.irSlots = [];
   entry.rememberedSlots = [];
   return [...ctx.messages(), ...ctx.libraryMessage()];
 }
 
 export function libraryFloorAction(ctx: DemoContext, value: unknown): ServerMessage[] {
-  if (!isRecord(value)) return ctx.notice('Invalid library action.');
+  if (!isRecord(value)) return ctx.notice("Invalid library action.");
   const doing = value.do;
   const identity = value.arg;
-  if (doing === 'open' && value.page === 'library') return openStatus();
-  if (doing === 'close') return [sessionMessage('closed', {})];
-  if ((doing === 'load' || doing === 'use') && typeof identity === 'string') {
+  if (doing === "open" && value.page === "library") return openStatus();
+  if (doing === "close") return [sessionMessage("closed", {})];
+  if ((doing === "load" || doing === "use") && typeof identity === "string") {
     const result = applyLibraryCapture(ctx, identity);
-    return result[0]?.type === 'state' ? [...result, ...ctx.libraryMessage()] : result;
+    return result[0]?.type === "state" ? [...result, ...ctx.libraryMessage()] : result;
   }
-  if (doing === 'pick' && typeof identity === 'string' && identity in ctx.libraryEntries) {
+  if (doing === "pick" && typeof identity === "string" && identity in ctx.libraryEntries) {
     ctx.tonePreview = identity;
-    return ctx.notice('Visual preview selected. The demo plays no sound.');
+    return ctx.notice("Visual preview selected. The demo plays no sound.");
   }
-  if (doing === 'end') {
+  if (doing === "end") {
     ctx.tonePreview = null;
-    return ctx.notice('Demo preview ended.');
+    return ctx.notice("Demo preview ended.");
   }
-  if (doing === 'floorRemove' && typeof identity === 'string' && identity in ctx.libraryEntries) {
+  if (doing === "floorRemove" && typeof identity === "string" && identity in ctx.libraryEntries) {
     return floorRemove(ctx, identity);
   }
-  return ctx.notice('That action needs the Floor or the audio engine.');
+  return ctx.notice("That action needs the Floor or the audio engine.");
 }
 
 export function demoToneAction(ctx: DemoContext, value: unknown): ServerMessage[] {
-  const identity = isRecord(value) && typeof value.id === 'string' ? value.id : null;
+  const identity = isRecord(value) && typeof value.id === "string" ? value.id : null;
   let slot: unknown = isRecord(value) ? value.slot : undefined;
   if (identity && identity in ctx.libraryEntries) slot = entrySlots(ctx, identity).at(0) ?? null;
-  if (slot === null || slot === undefined) return ctx.notice('Choose a demo tone.');
+  if (slot === null || slot === undefined) return ctx.notice("Choose a demo tone.");
   if (isRecord(value) && value.preview === true) {
     ctx.tonePreview = identity || String(slot);
-    return ctx.notice('Tone selected for show only; no sound is played in the offline demo.');
+    return ctx.notice("Tone selected for show only; no sound is played in the offline demo.");
   }
-  if (!isRecord(ctx.state.selected)) return ctx.notice('Select a chain block before assigning this tone.');
+  if (!isRecord(ctx.state.selected)) return ctx.notice("Select a chain block before assigning this tone.");
   return captureAction(ctx, { ...ctx.state.selected, slot });
 }

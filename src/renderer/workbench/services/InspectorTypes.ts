@@ -1,10 +1,10 @@
 // Types shared by the inspector service and its view-model builders.
 
-import type { CaptureFacts, ModelFacts } from './BlockFactsService';
-import type { BlockFactsService } from './BlockFactsService';
-import type { ChainService } from './ChainService';
-import type { HistoryService } from './HistoryService';
-import type { ServerSnapshot } from './ServerSnapshotStore';
+import type { CaptureFacts, ModelFacts } from "./BlockFactsService";
+import type { BlockFactsService } from "./BlockFactsService";
+import type { ChainService } from "./ChainService";
+import type { HistoryService } from "./HistoryService";
+import type { ServerSnapshot } from "./ServerSnapshotStore";
 
 export interface InspectorPickingAdd {
   name: string;

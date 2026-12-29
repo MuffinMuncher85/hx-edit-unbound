@@ -1,18 +1,11 @@
 // .hlx import plan: a symbolic document becomes the model, value and bypass steps the live
 // session applies, with positions resolved against a template blob.
 
-import { formatPythonFloat } from './hlxJson';
-import { Catalog, type SymbolInfo } from './hlxModels';
-import {
-  HlxConvertError,
-  errorText,
-  numberOrNull,
-  uint,
-  type HlxPlan,
-  type HlxPlanStep,
-} from './hlxShared';
-import { HlxPreset, decodePreset } from './hlxPreset';
-import { isRecord } from './wireMsgpack';
+import { formatPythonFloat } from "./hlxJson";
+import { Catalog, type SymbolInfo } from "./hlxModels";
+import { HlxConvertError, errorText, numberOrNull, uint, type HlxPlan, type HlxPlanStep } from "./hlxShared";
+import { HlxPreset, decodePreset } from "./hlxPreset";
+import { isRecord } from "./wireMsgpack";
 
 interface BuiltSlot {
   model: number;
@@ -28,20 +21,14 @@ function numbered(node: Record<string, unknown>, prefix: string): [number, strin
     const rest = key.slice(prefix.length);
     if (/^\d+$/.test(rest)) found.push([Number(rest), key]);
   }
-  return found.sort((left, right) =>
-    left[0] !== right[0] ? left[0] - right[0] : left[1] < right[1] ? -1 : 1,
-  );
+  return found.sort((left, right) => (left[0] !== right[0] ? left[0] - right[0] : left[1] < right[1] ? -1 : 1));
 }
 
 function explicitlyPlaced(node: unknown): boolean {
-  return isRecord(node) && ('@slot' in node || '@position' in node);
+  return isRecord(node) && ("@slot" in node || "@position" in node);
 }
 
-function valuesFor(
-  symbol: SymbolInfo,
-  node: Record<string, unknown>,
-  catalog: Catalog,
-): number[] {
+function valuesFor(symbol: SymbolInfo, node: Record<string, unknown>, catalog: Catalog): number[] {
   const values: number[] = [];
   symbol.parameters.forEach((name, index) => {
     let value: number;
@@ -64,46 +51,42 @@ function valuesFor(
     }
     values.push(value);
   });
-  if (!Object.prototype.hasOwnProperty.call(node, '@unnamed')) return values;
-  const extra = node['@unnamed'];
-  if (!Array.isArray(extra)) throw new HlxConvertError('@unnamed parameters are not an array');
+  if (!Object.prototype.hasOwnProperty.call(node, "@unnamed")) return values;
+  const extra = node["@unnamed"];
+  if (!Array.isArray(extra)) throw new HlxConvertError("@unnamed parameters are not an array");
   extra.forEach((raw, index) => {
     const value = numberOrNull(raw);
     if (value === null) throw new HlxConvertError(`unnamed parameter ${index} is not numeric`);
     if (!Number.isFinite(value)) {
-      throw new HlxConvertError('an unnamed parameter is not a finite number');
+      throw new HlxConvertError("an unnamed parameter is not a finite number");
     }
     values.push(value);
   });
   return values;
 }
 
-function buildSlot(
-  node: Record<string, unknown>,
-  cab: Record<string, unknown> | null,
-  catalog: Catalog,
-): BuiltSlot {
-  const name = node['@model'];
-  if (typeof name !== 'string') throw new HlxConvertError('no @model');
-  if ('@stereo' in node && typeof node['@stereo'] !== 'boolean') {
-    throw new HlxConvertError('@stereo is not a boolean value');
+function buildSlot(node: Record<string, unknown>, cab: Record<string, unknown> | null, catalog: Catalog): BuiltSlot {
+  const name = node["@model"];
+  if (typeof name !== "string") throw new HlxConvertError("no @model");
+  if ("@stereo" in node && typeof node["@stereo"] !== "boolean") {
+    throw new HlxConvertError("@stereo is not a boolean value");
   }
   const symbol = catalog.resolve(name, node);
   if (!symbol) throw new HlxConvertError(`the catalog does not know ${name}`);
   const values = valuesFor(symbol, node, catalog);
   let paired: [number, number[]] | null = null;
   if (cab !== null) {
-    const cabName = typeof cab['@model'] === 'string' ? cab['@model'] : '';
+    const cabName = typeof cab["@model"] === "string" ? cab["@model"] : "";
     const cabSymbol = catalog.resolve(cabName, cab);
     if (!cabSymbol) throw new HlxConvertError(`the catalog does not know the cab ${cabName}`);
     paired = [cabSymbol.number, valuesFor(cabSymbol, cab, catalog)];
   }
   let enabled = true;
-  if ('@enabled' in node) {
-    if (typeof node['@enabled'] !== 'boolean') {
-      throw new HlxConvertError('@enabled is not a boolean value');
+  if ("@enabled" in node) {
+    if (typeof node["@enabled"] !== "boolean") {
+      throw new HlxConvertError("@enabled is not a boolean value");
     }
-    enabled = node['@enabled'];
+    enabled = node["@enabled"];
   }
   if (catalog.typeTag(symbol.number, paired !== null) === null) {
     throw new HlxConvertError(`no engine class for ${name}`);
@@ -115,7 +98,7 @@ function buildSlot(
 }
 
 function planRuns(preset: HlxPreset): number[][] {
-  return preset.paths.map(path => {
+  return preset.paths.map((path) => {
     const run: number[] = [];
     if (path.input !== null && path.output !== null) {
       for (let at = path.input + 1; at < path.output; at++) run.push(at);
@@ -130,10 +113,7 @@ function planRuns(preset: HlxPreset): number[][] {
 function parseDocument(document: string | Uint8Array): Record<string, unknown> {
   let text: string;
   try {
-    text =
-      typeof document === 'string'
-        ? document
-        : new TextDecoder('utf-8', { fatal: true }).decode(document);
+    text = typeof document === "string" ? document : new TextDecoder("utf-8", { fatal: true }).decode(document);
   } catch (error) {
     throw new HlxConvertError(`parse .hlx: ${errorText(error)}`);
   }
@@ -144,20 +124,16 @@ function parseDocument(document: string | Uint8Array): Record<string, unknown> {
     throw new HlxConvertError(`parse .hlx: ${errorText(error)}`);
   }
   if (!isRecord(parsed)) {
-    throw new HlxConvertError('parse .hlx: the document is not a JSON object');
+    throw new HlxConvertError("parse .hlx: the document is not a JSON object");
   }
   return parsed;
 }
 
-export function planHlx(
-  document: string | Uint8Array,
-  templateBlob: Uint8Array,
-  catalog: Catalog,
-): HlxPlan {
+export function planHlx(document: string | Uint8Array, templateBlob: Uint8Array, catalog: Catalog): HlxPlan {
   const parsed = parseDocument(document);
   const preset = decodePreset(templateBlob, true);
-  const data = isRecord(parsed['data']) ? parsed['data'] : null;
-  const tone = data ? data['tone'] : null;
+  const data = isRecord(parsed["data"]) ? parsed["data"] : null;
+  const tone = data ? data["tone"] : null;
   const runs = planRuns(preset);
   const skipped: string[] = [];
   const placed = new Map<number, BuiltSlot>();
@@ -181,15 +157,13 @@ export function planHlx(
       }),
     });
     if (built.paired !== null) {
-      warnings.push(
-        `block ${position}: its paired cab is placed, but the cab's own settings are not applied`,
-      );
+      warnings.push(`block ${position}: its paired cab is placed, but the cab's own settings are not applied`);
     }
   }
-  const meta = data && isRecord(data['meta']) ? data['meta'] : null;
-  const rawName = meta ? meta['name'] : undefined;
+  const meta = data && isRecord(data["meta"]) ? data["meta"] : null;
+  const rawName = meta ? meta["name"] : undefined;
   return {
-    name: typeof rawName === 'string' ? rawName : '(unnamed)',
+    name: typeof rawName === "string" ? rawName : "(unnamed)",
     steps,
     skipped,
     warnings,
@@ -205,12 +179,9 @@ function planDsp(
   placed: Map<number, BuiltSlot>,
   skipped: string[],
 ): void {
-  const named = numbered(dsp, 'block');
-  named.sort(
-    (left, right) =>
-      Number(!explicitlyPlaced(dsp[left[1]])) - Number(!explicitlyPlaced(dsp[right[1]])),
-  );
-  const cabNodes = numbered(dsp, 'cab');
+  const named = numbered(dsp, "block");
+  named.sort((left, right) => Number(!explicitlyPlaced(dsp[left[1]])) - Number(!explicitlyPlaced(dsp[right[1]])));
+  const cabNodes = numbered(dsp, "cab");
   const used = new Set<number>();
   for (const [_number, key] of named) {
     const node = dsp[key];
@@ -235,8 +206,8 @@ function placeBlock(
 ): void {
   const explicit = explicitlyPlaced(node);
   let branch = 0;
-  if ('@path' in node) {
-    const parsed = uint(node['@path']);
+  if ("@path" in node) {
+    const parsed = uint(node["@path"]);
     if (parsed === null) {
       skipped.push(`${key}: @path is not a non-negative integer`);
       return;
@@ -249,7 +220,7 @@ function placeBlock(
     skipped.push(`${key}: its recorded position is outside this chain`);
     return;
   }
-  const position = recorded ?? run.find(slot => !used.has(slot)) ?? null;
+  const position = recorded ?? run.find((slot) => !used.has(slot)) ?? null;
   if (position === null) {
     skipped.push(`${key}: the chain has no room left`);
     return;
@@ -282,9 +253,9 @@ function recordedSlot(
   branch: number,
   preset: HlxPreset,
 ): number | null {
-  if ('@slot' in node) return uint(node['@slot']);
-  if (!('@position' in node)) return null;
-  const position = uint(node['@position']);
+  if ("@slot" in node) return uint(node["@slot"]);
+  if (!("@position" in node)) return null;
+  const position = uint(node["@position"]);
   return position !== null ? preset.slotOf(dspNumber, branch, position) : null;
 }
 
@@ -294,8 +265,8 @@ function findCab(
   recorded: number | null,
   cabNodes: [number, string][],
 ): Record<string, unknown> | null {
-  const cabName = node['@cab'];
-  let cabValue: unknown = typeof cabName === 'string' ? (dsp[cabName] ?? null) : null;
+  const cabName = node["@cab"];
+  let cabValue: unknown = typeof cabName === "string" ? (dsp[cabName] ?? null) : null;
   if (cabValue === null && recorded !== null) {
     cabValue = cabAt(dsp, cabNodes, recorded);
   }
@@ -309,7 +280,7 @@ function cabAt(
 ): Record<string, unknown> | null {
   for (const [_cabNumber, cabKey] of cabNodes) {
     const candidate = dsp[cabKey];
-    if (isRecord(candidate) && uint(candidate['@slot']) === recorded) return candidate;
+    if (isRecord(candidate) && uint(candidate["@slot"]) === recorded) return candidate;
   }
   return null;
 }
@@ -324,21 +295,19 @@ function checkJunctions(
   if (dspNumber >= preset.paths.length) return;
   const path = preset.paths[dspNumber]!;
   const junctions: [string, number | null][] = [
-    ['split', path.split],
-    ['join', path.join],
+    ["split", path.split],
+    ["join", path.join],
   ];
   for (const [nodeKey, junction] of junctions) {
     const wantedNode = dsp[nodeKey];
-    const wanted = isRecord(wantedNode) ? wantedNode['@model'] : null;
-    if (typeof wanted !== 'string') continue;
+    const wanted = isRecord(wantedNode) ? wantedNode["@model"] : null;
+    if (typeof wanted !== "string") continue;
     const junctionNumber = junction !== null ? preset.junctionModel(junction) : null;
     const holdingSymbol = junctionNumber !== null ? catalog.symbol(junctionNumber) : null;
     const holding = holdingSymbol ? holdingSymbol.symbol : null;
     if (holding === wanted) continue;
     if (holding !== null) {
-      skipped.push(
-        `dsp${dspNumber}/${nodeKey}: the file wants ${wanted}, the chain has ${holding}`,
-      );
+      skipped.push(`dsp${dspNumber}/${nodeKey}: the file wants ${wanted}, the chain has ${holding}`);
     } else {
       skipped.push(`dsp${dspNumber}/${nodeKey}: the file wants ${wanted}, the chain has no ${nodeKey}`);
     }

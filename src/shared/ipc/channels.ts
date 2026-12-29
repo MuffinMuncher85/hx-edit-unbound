@@ -2,18 +2,18 @@
 // stops a rename from reaching only one side of the context-isolation boundary.
 
 export const IPC_CHANNELS = Object.freeze({
-  messages: 'hx:messages',
-  action: 'hx:action',
-  choose: 'hx:choose',
-  drop: 'hx:drop-files',
-  savePreset: 'hx:save-preset',
-  boot: 'hx:boot',
-  command: 'hx:command',
-  liveStatus: 'hx:live-status',
-  keyStatus: 'hx:key-status',
-  keySave: 'hx:key-save',
-  keyRemove: 'hx:key-remove',
-  keyClose: 'hx:key-close',
+  messages: "hx:messages",
+  action: "hx:action",
+  choose: "hx:choose",
+  drop: "hx:drop-files",
+  savePreset: "hx:save-preset",
+  boot: "hx:boot",
+  command: "hx:command",
+  liveStatus: "hx:live-status",
+  keyStatus: "hx:key-status",
+  keySave: "hx:key-save",
+  keyRemove: "hx:key-remove",
+  keyClose: "hx:key-close",
 } as const);
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];

@@ -1,11 +1,11 @@
 // Typed request/response and event maps for the preload-to-main IPC boundary.
 
-import type { IPC_CHANNELS } from './channels';
-import type { ServerMessage } from '../protocol/messages';
-import type { LiveStatus } from '../types/app';
+import type { IPC_CHANNELS } from "./channels";
+import type { ServerMessage } from "../protocol/messages";
+import type { LiveStatus } from "../types/app";
 
-export type LibraryChooseKind = 'nam' | 'namFolder' | 'picture' | 'export' | 'open';
-export type DropKind = 'captures' | 'irs';
+export type LibraryChooseKind = "nam" | "namFolder" | "picture" | "export" | "open";
+export type DropKind = "captures" | "irs";
 
 export interface LibraryChoice {
   kind: LibraryChooseKind;
@@ -31,7 +31,7 @@ export interface ToneKeyResult {
   error?: string;
 }
 
-export type MenuAction = 'tuner' | 'nextPreset' | 'reloadFloor';
+export type MenuAction = "tuner" | "nextPreset" | "reloadFloor";
 
 export interface CommandRequest {
   name: string;
@@ -57,7 +57,7 @@ export interface IpcEventMap {
 }
 
 export type InvokeChannel = keyof IpcInvokeMap;
-export type InvokeRequest<C extends InvokeChannel> = IpcInvokeMap[C]['request'];
-export type InvokeResponse<C extends InvokeChannel> = IpcInvokeMap[C]['response'];
+export type InvokeRequest<C extends InvokeChannel> = IpcInvokeMap[C]["request"];
+export type InvokeResponse<C extends InvokeChannel> = IpcInvokeMap[C]["response"];
 export type EventChannel = keyof IpcEventMap;
 export type EventPayload<C extends EventChannel> = IpcEventMap[C];

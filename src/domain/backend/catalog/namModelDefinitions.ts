@@ -1,7 +1,7 @@
 // The model tables derived from HelixModelDefs.bin: DSP loads, block types, IR-slot parameters and
 // the picture-render table (HELIXModelDefs / icons.json). Inputs are decoded msgpack/JSON values.
 
-import { isRecord, recordNumber, recordText, recordValue, type UnknownRecord } from './catalogRecord';
+import { isRecord, recordNumber, recordText, recordValue, type UnknownRecord } from "./catalogRecord";
 
 export const BLOCK_TYPES: Readonly<Record<number, number>> = { 1: 1, 13: 1, 2: 2, 19: 2, 16: 5, 15: 6 };
 
@@ -11,12 +11,12 @@ export interface ModelLoadFigures {
 }
 
 function modelParams(model: UnknownRecord): UnknownRecord[] {
-  const params = recordValue(model, 'params');
+  const params = recordValue(model, "params");
   return Array.isArray(params) ? params.filter(isRecord) : [];
 }
 
 function figure(value: unknown): number | null {
-  return typeof value === 'number' ? value : null;
+  return typeof value === "number" ? value : null;
 }
 
 /** {symbol: (mono load, stereo load)} from decoded definitions. */
@@ -25,11 +25,11 @@ export function modelLoadFigures(definitions: unknown): Record<string, ModelLoad
   if (!Array.isArray(definitions)) return loads;
   for (const model of definitions) {
     if (!isRecord(model)) continue;
-    const symbol = recordText(model, 'symbolicID');
+    const symbol = recordText(model, "symbolicID");
     if (!symbol) continue;
     loads[symbol] = {
-      load: figure(recordNumber(model, 'load')),
-      loadStereo: figure(recordNumber(model, 'load_stereo')),
+      load: figure(recordNumber(model, "load")),
+      loadStereo: figure(recordNumber(model, "load_stereo")),
     };
   }
   return loads;
@@ -60,11 +60,11 @@ export function modelTypes(definitions: unknown): Record<string, number> {
   if (!Array.isArray(definitions)) return types;
   for (const model of definitions) {
     if (!isRecord(model)) continue;
-    const symbol = recordText(model, 'symbolicID');
+    const symbol = recordText(model, "symbolicID");
     if (!symbol) continue;
-    const category = recordValue(model, 'category');
-    if (typeof category !== 'number' || !Number.isInteger(category) || category === 0) continue;
-    const trails = modelParams(model).some(param => recordText(param, 'symbolicID') === '@trails');
+    const category = recordValue(model, "category");
+    if (typeof category !== "number" || !Number.isInteger(category) || category === 0) continue;
+    const trails = modelParams(model).some((param) => recordText(param, "symbolicID") === "@trails");
     types[symbol] = BLOCK_TYPES[category] ?? (trails ? 7 : 0);
   }
   return types;
@@ -76,14 +76,14 @@ export function irParameters(definitions: unknown): Record<string, string[]> {
   if (!Array.isArray(definitions)) return catalog;
   for (const model of definitions) {
     if (!isRecord(model)) continue;
-    const symbol = recordText(model, 'symbolicID');
+    const symbol = recordText(model, "symbolicID");
     if (!symbol) continue;
     const params = modelParams(model)
-      .filter(param => recordText(param, 'displayType') === 'ir_select')
-      .map(param => recordText(param, 'symbolicID') ?? '');
+      .filter((param) => recordText(param, "displayType") === "ir_select")
+      .map((param) => recordText(param, "symbolicID") ?? "");
     const previous = catalog[symbol];
     if (previous === undefined) catalog[symbol] = params;
-    else if (previous.join('\0') !== params.join('\0')) throw new Error(`Conflicting IR parameters for ${symbol}.`);
+    else if (previous.join("\0") !== params.join("\0")) throw new Error(`Conflicting IR parameters for ${symbol}.`);
   }
   return catalog;
 }
@@ -100,8 +100,8 @@ export function modelRenderEntries(icons: unknown): Record<string, ModelRenderEn
   for (const [name, entry] of Object.entries(source)) {
     if (!isRecord(entry)) continue;
     const value: ModelRenderEntry = {};
-    if (typeof entry.render === 'string') value.render = entry.render;
-    if (typeof entry.full === 'string') value.full = entry.full;
+    if (typeof entry.render === "string") value.render = entry.render;
+    if (typeof entry.full === "string") value.full = entry.full;
     entries[name] = value;
   }
   return entries;

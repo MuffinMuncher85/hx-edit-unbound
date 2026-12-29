@@ -1,6 +1,6 @@
 // Shapes of the local session's Levels payloads (LevelFlow) and the page's kept preferences.
 
-import type { LevelRow as DomainLevelRow } from '../../../domain/workbench';
+import type { LevelRow as DomainLevelRow } from "../../../domain/workbench";
 
 export interface LevelGuitar {
   id: string;

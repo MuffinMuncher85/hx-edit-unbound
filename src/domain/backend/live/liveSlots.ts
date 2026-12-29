@@ -1,22 +1,22 @@
 // Pure User-IR slot helpers from live_slots.py: preview names, the page's slot DTOs and version keys.
 
-import { inspectPayload } from './floorInventory';
-import { wavFromSamples } from '../ir';
-import { VERSIONS, asciiName, isVersionKey, type CatalogEntry } from '../library';
+import { inspectPayload } from "./floorInventory";
+import { wavFromSamples } from "../ir";
+import { VERSIONS, asciiName, isVersionKey, type CatalogEntry } from "../library";
 
-export const PREVIEW_PREFIX = '~HXUB ';
+export const PREVIEW_PREFIX = "~HXUB ";
 export const PREVIEW_SLOT = 128;
 
 export const VERSION_MODELS: Readonly<Record<string, string>> = {
-  pedal: 'HD2_AmpNAMPedal',
-  light16: 'HD2_AmpNAMLite16',
-  light14: 'HD2_AmpNAMLite14',
+  pedal: "HD2_AmpNAMPedal",
+  light16: "HD2_AmpNAMLite16",
+  light14: "HD2_AmpNAMLite14",
 };
 
 export class SlotError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = 'SlotError';
+    this.name = "SlotError";
   }
 }
 
@@ -49,8 +49,8 @@ export interface SlotStateInput {
 }
 
 export function previewName(name: string): string {
-  const plain = asciiName(String(name || 'Preview')).replace(/~/g, '-');
-  const text = (PREVIEW_PREFIX + plain).slice(0, 31).replace(/[ .]+$/, '');
+  const plain = asciiName(String(name || "Preview")).replace(/~/g, "-");
+  const text = (PREVIEW_PREFIX + plain).slice(0, 31).replace(/[ .]+$/, "");
   return text || PREVIEW_PREFIX.trim();
 }
 
@@ -63,15 +63,15 @@ function inSlotRange(slot: number): boolean {
 }
 
 function uniqueSlots(slots: readonly unknown[]): number[] {
-  return [...new Set(slots.filter((slot): slot is number => typeof slot === 'number' && inSlotRange(slot)))];
+  return [...new Set(slots.filter((slot): slot is number => typeof slot === "number" && inSlotRange(slot)))];
 }
 
 function captureName(entry: CatalogEntry): string {
-  return typeof entry.name === 'string' ? entry.name : '';
+  return typeof entry.name === "string" ? entry.name : "";
 }
 
 function entryGear(entry: CatalogEntry): string {
-  return typeof entry.gear === 'string' ? entry.gear : '';
+  return typeof entry.gear === "string" ? entry.gear : "";
 }
 
 export function slotStateFields(input: SlotStateInput): SlotStateFields {
@@ -92,7 +92,7 @@ export function slotStateFields(input: SlotStateInput): SlotStateFields {
     .filter(([slot]) => slot >= 1 && slot < PREVIEW_SLOT && !used.has(slot))
     .sort(([left], [right]) => left - right)
     .map(([slot, name]) => ({ slot, name }));
-  const slot128 = input.names.has(PREVIEW_SLOT) ? { name: input.names.get(PREVIEW_SLOT) ?? '' } : null;
+  const slot128 = input.names.has(PREVIEW_SLOT) ? { name: input.names.get(PREVIEW_SLOT) ?? "" } : null;
   return { captures, irs, versionCaptures: versions, otherCaptures: [], slot128 };
 }
 

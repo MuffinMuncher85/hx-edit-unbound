@@ -1,16 +1,16 @@
 // The live session's view of the unit's model ids: Helix.sym, the model definitions and its parameters.
 
-import { asMap } from '../helix/wireMsgpack';
-import type { WireMap } from '../helix/wireTypes';
-import { K_BODY, K_BODY_VALUES, K_VALUES } from '../helix/helixBlob';
-import type { ParamValue, SessionCatalog, SessionModelParam } from '../session/types';
-import type { LiveModelContext, ModelDefaults, SymbolEntry } from './liveTypes';
+import { asMap } from "../helix/wireMsgpack";
+import type { WireMap } from "../helix/wireTypes";
+import { K_BODY, K_BODY_VALUES, K_VALUES } from "../helix/helixBlob";
+import type { ParamValue, SessionCatalog, SessionModelParam } from "../session/types";
+import type { LiveModelContext, ModelDefaults, SymbolEntry } from "./liveTypes";
 
 export const KIND_EFFECT = 1;
 export const KIND_DELAY = 8;
 export const KIND_AMP = 17;
 
-export const GRAMMAR_SWITCHES = ['@trails'] as const;
+export const GRAMMAR_SWITCHES = ["@trails"] as const;
 
 export const PLACEABLE_KEYS: Readonly<Record<string, number>> = {
   amp: KIND_AMP,
@@ -20,19 +20,19 @@ export const PLACEABLE_KEYS: Readonly<Record<string, number>> = {
 };
 
 export const SPLIT_SYMBOLS = [
-  'HD2_AppDSPFlowSplitAB',
-  'HD2_AppDSPFlowSplitXOver',
-  'HD2_AppDSPFlowSplitY',
-  'HD2_AppDSPFlowSplitDyn',
+  "HD2_AppDSPFlowSplitAB",
+  "HD2_AppDSPFlowSplitXOver",
+  "HD2_AppDSPFlowSplitY",
+  "HD2_AppDSPFlowSplitDyn",
 ] as const;
 
-export const INPUT_PARAMS = ['noiseGate', 'threshold', 'decay'] as const;
-export const OUTPUT_PARAMS = ['pan', 'gain'] as const;
-export const JOIN_SYMBOL = 'HD2_AppDSPFlowJoin';
-export const OUTPUT_SYMBOL = 'HD2_AppDSPFlowOutput';
+export const INPUT_PARAMS = ["noiseGate", "threshold", "decay"] as const;
+export const OUTPUT_PARAMS = ["pan", "gain"] as const;
+export const JOIN_SYMBOL = "HD2_AppDSPFlowJoin";
+export const OUTPUT_SYMBOL = "HD2_AppDSPFlowOutput";
 export const INPUT_SYMBOLS: Readonly<Record<number, string>> = {
-  0: 'HD2_AppDSPFlow1Input',
-  1: 'HD2_AppDSPFlow2Input',
+  0: "HD2_AppDSPFlow1Input",
+  1: "HD2_AppDSPFlow2Input",
 };
 
 export const INPUT_ROUTE = 5;
@@ -58,36 +58,32 @@ export function buildModelContext(
 }
 
 export function symbolOf(ctx: LiveModelContext, modelId: unknown): string {
-  if (typeof modelId !== 'number' || !Number.isInteger(modelId)) return '';
-  return ctx.table[modelId]?.symbol ?? '';
+  if (typeof modelId !== "number" || !Number.isInteger(modelId)) return "";
+  return ctx.table[modelId]?.symbol ?? "";
 }
 
 export function variantOf(symbol: string): { base: string; stereo: boolean | null } {
-  if (symbol.length > 4 && symbol.endsWith('Mono')) {
+  if (symbol.length > 4 && symbol.endsWith("Mono")) {
     return { base: symbol.slice(0, -4), stereo: false };
   }
-  if (symbol.length > 6 && symbol.endsWith('Stereo')) {
+  if (symbol.length > 6 && symbol.endsWith("Stereo")) {
     return { base: symbol.slice(0, -6), stereo: true };
   }
   return { base: symbol, stereo: null };
 }
 
 export function parametersOf(ctx: LiveModelContext, modelId: unknown): string[] {
-  const entry =
-    typeof modelId === 'number' && Number.isInteger(modelId) ? ctx.table[modelId] : undefined;
+  const entry = typeof modelId === "number" && Number.isInteger(modelId) ? ctx.table[modelId] : undefined;
   if (entry && entry.parameters.length > 0) return [...entry.parameters];
   const model = ctx.catalog.models?.[symbolOf(ctx, modelId)];
   return (model?.params ?? [])
-    .map(param => param.id)
-    .filter((id): id is string => typeof id === 'string' && id !== '' && !id.startsWith('@'));
+    .map((param) => param.id)
+    .filter((id): id is string => typeof id === "string" && id !== "" && !id.startsWith("@"));
 }
 
-export function catalogSymbol(
-  ctx: LiveModelContext,
-  modelId: unknown,
-): { symbol: string; stereo: boolean | null } {
+export function catalogSymbol(ctx: LiveModelContext, modelId: unknown): { symbol: string; stereo: boolean | null } {
   const symbol = symbolOf(ctx, modelId);
-  if (!symbol) return { symbol: '', stereo: null };
+  if (!symbol) return { symbol: "", stereo: null };
   const models = ctx.catalog.models ?? {};
   if (symbol in models) return { symbol, stereo: variantOf(symbol).stereo };
   const variant = variantOf(symbol);
@@ -96,8 +92,8 @@ export function catalogSymbol(
 
 export function variantId(ctx: LiveModelContext, symbol: string, stereo: boolean): number | null {
   const { base } = variantOf(symbol);
-  const wanted = stereo ? 'Stereo' : 'Mono';
-  const other = stereo ? 'Mono' : 'Stereo';
+  const wanted = stereo ? "Stereo" : "Mono";
+  const other = stereo ? "Mono" : "Stereo";
   for (const name of [symbol, base + wanted, base + other, base]) {
     const found = ctx.bySymbol.get(name);
     if (found !== undefined) return found;
@@ -111,28 +107,28 @@ export function variantId(ctx: LiveModelContext, symbol: string, stereo: boolean
 
 export function kindOf(ctx: LiveModelContext, symbol: string): number | null {
   const key = ctx.catalog.models?.[symbol]?.key;
-  return key ? PLACEABLE_KEYS[key] ?? null : null;
+  return key ? (PLACEABLE_KEYS[key] ?? null) : null;
 }
 
 type ParamDefinition = SessionModelParam;
 
-function fallbackValue(name: string, param: ParamDefinition | undefined, fallback: Record<string, ParamValue>): ParamValue {
-  return param ? param.default ?? null : fallback[name] ?? null;
+function fallbackValue(
+  name: string,
+  param: ParamDefinition | undefined,
+  fallback: Record<string, ParamValue>,
+): ParamValue {
+  return param ? (param.default ?? null) : (fallback[name] ?? null);
 }
 
 function typedValue(name: string, value: ParamValue, param: ParamDefinition | undefined): ParamValue {
-  if (param?.kind === 'switch') return Boolean(value);
-  if (typeof value === 'boolean' || name.startsWith('TempoSync')) return Boolean(value);
-  if (typeof value === 'number' && Number.isInteger(value)) return value;
-  if (typeof value === 'number') return param?.whole ? Math.round(value) : value;
+  if (param?.kind === "switch") return Boolean(value);
+  if (typeof value === "boolean" || name.startsWith("TempoSync")) return Boolean(value);
+  if (typeof value === "number" && Number.isInteger(value)) return value;
+  if (typeof value === "number") return param?.whole ? Math.round(value) : value;
   return 0.0;
 }
 
-export function newModelValues(
-  ctx: LiveModelContext,
-  modelId: number,
-  symbol: string,
-): unknown[] | null {
+export function newModelValues(ctx: LiveModelContext, modelId: number, symbol: string): unknown[] | null {
   const model = ctx.catalog.models?.[symbol] ?? {};
   const known = new Map<string, ParamDefinition>();
   for (const param of model.params ?? []) {
@@ -142,8 +138,8 @@ export function newModelValues(
   if (names.length === 0) return null;
   const base = variantOf(symbol).base;
   const fallback = ctx.defaults[symbol] ?? ctx.defaults[base] ?? {};
-  const values = names.map(name => typedValue(name, fallbackValue(name, known.get(name), fallback), known.get(name)));
-  const trails = known.get('@trails');
+  const values = names.map((name) => typedValue(name, fallbackValue(name, known.get(name), fallback), known.get(name)));
+  const trails = known.get("@trails");
   if (trails) values.push(Boolean(trails.default));
   return values;
 }
@@ -189,7 +185,7 @@ export function flowValues(ctx: LiveModelContext, entry: WireMap): Record<string
   const bundle = asMap(entry.get(ENTRY_VALUES));
   const values = bundle?.get(K_VALUES);
   const list = Array.isArray(values) ? values : [];
-  const symbol = typeof modelId === 'number' ? symbolOf(ctx, modelId) : '';
+  const symbol = typeof modelId === "number" ? symbolOf(ctx, modelId) : "";
   const params = ctx.catalog.models?.[symbol]?.params ?? [];
   const out: Record<string, ParamValue> = {};
   params.forEach((param, index) => {
@@ -199,7 +195,7 @@ export function flowValues(ctx: LiveModelContext, entry: WireMap): Record<string
 }
 
 export function valueOf(value: unknown): ParamValue {
-  if (typeof value === 'number' || typeof value === 'string' || typeof value === 'boolean' || value === null) {
+  if (typeof value === "number" || typeof value === "string" || typeof value === "boolean" || value === null) {
     return value;
   }
   return null;

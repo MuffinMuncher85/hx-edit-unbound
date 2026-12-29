@@ -1,9 +1,9 @@
 // Typed view models the Workbench page renders. The facade's services build these shapes; components read them
 // through WorkbenchContext.
 
-import type { InspectorModel, InspectorPickerModel, InspectorPickItem } from './inspector-models';
+import type { InspectorModel, InspectorPickerModel, InspectorPickItem } from "./inspector-models";
 
-export * from './inspector-models';
+export * from "./inspector-models";
 
 export interface ConfirmModel {
   id: number;
@@ -65,7 +65,15 @@ export interface TransportModel {
 }
 
 export interface AppMenuModel {
-  layouts: Array<{ name: string; label: string; words: string; tag: string; ready: boolean; on: boolean; thumb: string }>;
+  layouts: Array<{
+    name: string;
+    label: string;
+    words: string;
+    tag: string;
+    ready: boolean;
+    on: boolean;
+    thumb: string;
+  }>;
   menuRow: boolean;
   menuBar: boolean;
   realNames: boolean;
@@ -146,7 +154,7 @@ export interface ToolCardModel {
 }
 
 export interface MiniBlockModel {
-  block: import('../../shared/types/preset').Block;
+  block: import("../../shared/types/preset").Block;
   name: string;
   pictures: string[];
   tint: number[];
@@ -209,7 +217,7 @@ export interface DrawerChipModel {
 }
 
 export interface DrawerModel {
-  which: 'captures' | 'irs';
+  which: "captures" | "irs";
   title: string;
   countText: string;
   search: string;
@@ -227,7 +235,7 @@ export interface DrawerModel {
 }
 
 export interface LibraryDragTargetModel {
-  kind: 'tile' | 'slot';
+  kind: "tile" | "slot";
   dsp: number;
   id?: string;
   lane?: number;
@@ -286,8 +294,8 @@ export interface PresetDrawerModel {
 export interface DrawerMenuItem {
   x: number;
   y: number;
-  which: 'captures' | 'irs';
-  item: DrawerRowModel['item'];
+  which: "captures" | "irs";
+  item: DrawerRowModel["item"];
   name: string;
 }
 

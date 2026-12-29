@@ -1,14 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
-import type { CSSProperties, ReactElement } from 'react';
-import { packsView } from '../../../floor_packs/packs-view';
-import type { ActionModel, ArtLocal, FloorSend, FloorState, ViewRow } from '../../../floor_packs/types';
+import { useEffect, useRef, useState } from "react";
+import type { CSSProperties, ReactElement } from "react";
+import { packsView } from "../../../floor_packs/packs-view";
+import type { ActionModel, ArtLocal, FloorSend, FloorState, ViewRow } from "../../../floor_packs/types";
 
-function Status({tone, text, small, warn}: {tone?: string; text?: string; small?: string; warn?: string}) {
+function Status({ tone, text, small, warn }: { tone?: string; text?: string; small?: string; warn?: string }) {
   return (
-    <span className={'ap-st ' + (tone || 'none')}>
+    <span className={"ap-st " + (tone || "none")}>
       <span>{text}</span>
       {small || warn ? (
-        <small>{small || ''}{warn ? <span className="ap-warn">{warn}</span> : null}</small>
+        <small>
+          {small || ""}
+          {warn ? <span className="ap-warn">{warn}</span> : null}
+        </small>
       ) : null}
     </span>
   );
@@ -31,15 +34,23 @@ interface RowEntry {
 // The Art packs tab, rendered from the framework-free packsView() model. The pure modules under
 // floor_packs/ remain the single source of wording; this component only holds this tab's local
 // confirmations and forwards each action's ask.
-export default function ArtPacksView({send, state, buttonClass = ''}: ArtPacksViewProps) {
-  const [local, setLocal] = useState<ArtLocal>({confirm: false, applyAsk: false, sheet: false, changed: false, choice: null});
+export default function ArtPacksView({ send, state, buttonClass = "" }: ArtPacksViewProps) {
+  const [local, setLocal] = useState<ArtLocal>({
+    confirm: false,
+    applyAsk: false,
+    sheet: false,
+    changed: false,
+    choice: null,
+  });
   const previous = useRef<FloorState | null | undefined>(null);
 
-  useEffect(() => { send('refresh'); }, [send]);
+  useEffect(() => {
+    send("refresh");
+  }, [send]);
   useEffect(() => {
     const old = previous.current;
     previous.current = state;
-    setLocal(current => ({
+    setLocal((current) => ({
       ...current,
       changed: current.changed || !!(state && old && state.choice !== old.choice),
       choice: state && state.choice === current.choice ? null : current.choice,
@@ -48,30 +59,59 @@ export default function ArtPacksView({send, state, buttonClass = ''}: ArtPacksVi
 
   const act = (action: ActionModel | null | undefined): void => {
     if (!action) return;
-    if (action.do === 'confirm') { setLocal(l => ({...l, confirm: true, applyAsk: false})); return; }
-    if (action.do === 'applyAsk') { setLocal(l => ({...l, applyAsk: true, confirm: false})); return; }
-    if (action.do === 'cancel') { setLocal(l => ({...l, confirm: false, applyAsk: false})); return; }
-    if (action.do === 'apply') { setLocal(l => ({...l, applyAsk: false})); send('apply'); return; }
-    if (action.do === 'sheet') { setLocal(l => ({...l, sheet: !l.sheet})); return; }
-    if (action.do === 'send') { setLocal(l => ({...l, confirm: false})); send('send'); return; }
-    if (action.do === 'use') {
-      setLocal(l => ({...l, changed: true, choice: action.choice}));
-      send('use', {choice: action.choice});
+    if (action.do === "confirm") {
+      setLocal((l) => ({ ...l, confirm: true, applyAsk: false }));
       return;
     }
-    if (action.do === 'artGet') { send('artGet', {variant: action.variant}); return; }
+    if (action.do === "applyAsk") {
+      setLocal((l) => ({ ...l, applyAsk: true, confirm: false }));
+      return;
+    }
+    if (action.do === "cancel") {
+      setLocal((l) => ({ ...l, confirm: false, applyAsk: false }));
+      return;
+    }
+    if (action.do === "apply") {
+      setLocal((l) => ({ ...l, applyAsk: false }));
+      send("apply");
+      return;
+    }
+    if (action.do === "sheet") {
+      setLocal((l) => ({ ...l, sheet: !l.sheet }));
+      return;
+    }
+    if (action.do === "send") {
+      setLocal((l) => ({ ...l, confirm: false }));
+      send("send");
+      return;
+    }
+    if (action.do === "use") {
+      setLocal((l) => ({ ...l, changed: true, choice: action.choice }));
+      send("use", { choice: action.choice });
+      return;
+    }
+    if (action.do === "artGet") {
+      send("artGet", { variant: action.variant });
+      return;
+    }
     send(action.do);
   };
 
   const btn = (action: ActionModel | undefined, primary?: boolean): ReactElement | null => {
     if (!action) return null;
     const cls = buttonClass
-      ? buttonClass + (primary ? ' pri' : '')
-      : 'ap-btn' + (primary ? ' ap-pri' : '') + (action.ghost || primary === false ? ' ap-ghost' : '');
+      ? buttonClass + (primary ? " pri" : "")
+      : "ap-btn" + (primary ? " ap-pri" : "") + (action.ghost || primary === false ? " ap-ghost" : "");
     return (
-      <button key={(action.do || '') + (action.label || '')} className={cls} disabled={!!action.disabled}
-        style={buttonClass && primary ? {'--c': '176 112 224'} as CSSProperties : undefined}
-        onClick={() => act(action)}>{action.label}</button>
+      <button
+        key={(action.do || "") + (action.label || "")}
+        className={cls}
+        disabled={!!action.disabled}
+        style={buttonClass && primary ? ({ "--c": "176 112 224" } as CSSProperties) : undefined}
+        onClick={() => act(action)}
+      >
+        {action.label}
+      </button>
     );
   };
 
@@ -81,32 +121,40 @@ export default function ArtPacksView({send, state, buttonClass = ''}: ArtPacksVi
   const groups: Array<GroupEntry | RowEntry> = [];
   let group: string | null = null;
   for (const row of v.rows) {
-    if (row.group && row.group !== group) { group = row.group; groups.push({group: row.group}); }
-    groups.push({row});
+    if (row.group && row.group !== group) {
+      group = row.group;
+      groups.push({ group: row.group });
+    }
+    groups.push({ row });
   }
 
   return (
     <div className="apk">
-      <div className={'ap-card' + (card.calm ? ' calm' : '')}>
+      <div className={"ap-card" + (card.calm ? " calm" : "")}>
         <h3>{card.title}</h3>
         {card.line ? <p>{card.line}</p> : null}
         {card.line2 ? <p>{card.line2}</p> : null}
         {restart ? (
           <div className="ap-note ap-restart">
             {restart.text}
-            <button className="ap-link" onClick={() => act(restart.link)}>{restart.link.label}</button>
+            <button className="ap-link" onClick={() => act(restart.link)}>
+              {restart.link.label}
+            </button>
           </div>
         ) : null}
         {card.note ? <div className="ap-note">{card.note}</div> : null}
         {card.primary || card.quiet ? (
           <div className="ap-act">
             {card.confirm ? (
-              <div className="ap-pair">{btn(card.quiet, false)}{btn(card.primary, true)}</div>
+              <div className="ap-pair">
+                {btn(card.quiet, false)}
+                {btn(card.primary, true)}
+              </div>
             ) : (
               <>
                 {card.primary ? btn(card.primary, true) : null}
                 {card.primary && card.primary.sub ? <small>{card.primary.sub}</small> : null}
-                {card.quiet ? btn({...card.quiet, ghost: true}, false) : null}
+                {card.quiet ? btn({ ...card.quiet, ghost: true }, false) : null}
               </>
             )}
           </div>
@@ -115,9 +163,16 @@ export default function ArtPacksView({send, state, buttonClass = ''}: ArtPacksVi
 
       <div className="ap-choice">
         <div className="ap-seg" role="radiogroup">
-          {v.choice.options.map(option => (
-            <button key={option.id} className={option.on ? 'on' : ''} role="radio"
-              aria-checked={option.on} onClick={() => { if (!option.on) act({do: 'use', choice: option.id}); }}>
+          {v.choice.options.map((option) => (
+            <button
+              key={option.id}
+              className={option.on ? "on" : ""}
+              role="radio"
+              aria-checked={option.on}
+              onClick={() => {
+                if (!option.on) act({ do: "use", choice: option.id });
+              }}
+            >
               {option.label}
             </button>
           ))}
@@ -134,9 +189,12 @@ export default function ArtPacksView({send, state, buttonClass = ''}: ArtPacksVi
             <div>On your Floor{v.floorHead ? <small>{v.floorHead}</small> : null}</div>
           </div>
           {groups.map((entry, index) => {
-            if ('group' in entry) return (
-              <div key={'group:' + index} className="ap-grp">{entry.group}</div>
-            );
+            if ("group" in entry)
+              return (
+                <div key={"group:" + index} className="ap-grp">
+                  {entry.group}
+                </div>
+              );
             const r = entry.row;
             const pcAction = r.pc.action;
             const floorLink = r.floor.link;
@@ -144,8 +202,14 @@ export default function ArtPacksView({send, state, buttonClass = ''}: ArtPacksVi
             return (
               <div key={r.id} className="ap-row">
                 <div className="ap-pack">
-                  <span className={'ap-th ' + r.thumb}>
-                    {r.thumb !== 'ap-scn' ? <><i /><i /><i /></> : null}
+                  <span className={"ap-th " + r.thumb}>
+                    {r.thumb !== "ap-scn" ? (
+                      <>
+                        <i />
+                        <i />
+                        <i />
+                      </>
+                    ) : null}
                   </span>
                   <span>
                     <b>{r.title}</b>
@@ -157,9 +221,16 @@ export default function ArtPacksView({send, state, buttonClass = ''}: ArtPacksVi
                   <span className="ap-cell-head">On this PC</span>
                   <Status tone={r.pc.tone} text={r.pc.text} small={r.pc.small} />
                   {r.pc.bar !== undefined ? (
-                    <span className="ap-bar"><i style={{width: Math.round(100 * r.pc.bar) + '%'}} /></span>
+                    <span className="ap-bar">
+                      <i style={{ width: Math.round(100 * r.pc.bar) + "%" }} />
+                    </span>
                   ) : null}
-                  {pcAction ? <><span className="ap-sp" />{btn({...pcAction}, pcAction.ghost ? false : undefined)}</> : null}
+                  {pcAction ? (
+                    <>
+                      <span className="ap-sp" />
+                      {btn({ ...pcAction }, pcAction.ghost ? false : undefined)}
+                    </>
+                  ) : null}
                 </div>
                 <div>
                   <span className="ap-cell-head">On your Floor</span>
@@ -168,12 +239,18 @@ export default function ArtPacksView({send, state, buttonClass = ''}: ArtPacksVi
                     <small className="ap-quiet">
                       {r.floor.note}
                       {floorLink ? (
-                        <button className="ap-link" disabled={!!floorLink.disabled}
-                          onClick={() => act(floorLink)}>{floorLink.label}</button>
+                        <button className="ap-link" disabled={!!floorLink.disabled} onClick={() => act(floorLink)}>
+                          {floorLink.label}
+                        </button>
                       ) : null}
                     </small>
                   ) : null}
-                  {floorAction ? <><span className="ap-sp" />{btn({...floorAction}, floorAction.ghost ? false : undefined)}</> : null}
+                  {floorAction ? (
+                    <>
+                      <span className="ap-sp" />
+                      {btn({ ...floorAction }, floorAction.ghost ? false : undefined)}
+                    </>
+                  ) : null}
                 </div>
               </div>
             );
@@ -182,18 +259,32 @@ export default function ArtPacksView({send, state, buttonClass = ''}: ArtPacksVi
       ) : null}
 
       <div className="ap-foot">
-        <span>{v.foot}</span><span className="ap-sp" />
-        <button className="ap-link" disabled={v.check.disabled} onClick={() => act(v.check)}>{v.check.label}</button>
-        <button className="ap-link" onClick={() => act({do: 'sheet'})}>Floor connection…</button>
+        <span>{v.foot}</span>
+        <span className="ap-sp" />
+        <button className="ap-link" disabled={v.check.disabled} onClick={() => act(v.check)}>
+          {v.check.label}
+        </button>
+        <button className="ap-link" onClick={() => act({ do: "sheet" })}>
+          Floor connection…
+        </button>
       </div>
 
       {v.sheet ? (
         <div className="ap-sheet">
-          <h4>{v.sheet.title}<span className="ap-sp" />
-            <button className="ap-link" onClick={() => act({do: 'sheet'})}>Close</button>
+          <h4>
+            {v.sheet.title}
+            <span className="ap-sp" />
+            <button className="ap-link" onClick={() => act({ do: "sheet" })}>
+              Close
+            </button>
           </h4>
           <dl>
-            {v.sheet.items.map(([key, words]) => <span key={key} style={{display: 'contents'}}><dt>{key}</dt><dd>{words}</dd></span>)}
+            {v.sheet.items.map(([key, words]) => (
+              <span key={key} style={{ display: "contents" }}>
+                <dt>{key}</dt>
+                <dd>{words}</dd>
+              </span>
+            ))}
           </dl>
         </div>
       ) : null}

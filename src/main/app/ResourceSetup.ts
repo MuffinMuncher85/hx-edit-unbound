@@ -1,9 +1,9 @@
 // Finds HX Edit 3.82's catalog folder and remembers the player's choice; shared by the Python and TypeScript
 // startup paths.
 
-import type { DialogLike } from './BackendBootstrap';
-import type { IConfigStore } from '../services/ConfigStore';
-import type { IPathResolver } from '../services/PathResolver';
+import type { DialogLike } from "./BackendBootstrap";
+import type { IConfigStore } from "../services/ConfigStore";
+import type { IPathResolver } from "../services/PathResolver";
 
 export interface ResourceSetupOptions {
   appName: string;
@@ -18,7 +18,7 @@ export class ResourceSetup {
   constructor(private readonly options: ResourceSetupOptions) {}
 
   async resolve(config: Record<string, unknown>): Promise<string | null> {
-    const saved = typeof config.resources === 'string' ? config.resources : null;
+    const saved = typeof config.resources === "string" ? config.resources : null;
     const found = this.options.paths.findResources({
       override: this.options.env.HX_EDIT_UNBOUND_RESOURCES || saved,
       platform: this.options.platform,
@@ -29,18 +29,18 @@ export class ResourceSetup {
 
   private async askForResources(config: Record<string, unknown>): Promise<string | null> {
     const answer = await this.options.dialog.showMessageBox({
-      type: 'info',
+      type: "info",
       title: this.options.appName,
-      message: 'Find Line 6 HX Edit 3.82',
+      message: "Find Line 6 HX Edit 3.82",
       detail: this.resourceDetail(),
-      buttons: ['Choose Folder…', 'Quit'],
+      buttons: ["Choose Folder…", "Quit"],
       defaultId: 0,
       cancelId: 1,
     });
     if (answer.response !== 0) return null;
     const picked = await this.options.dialog.showOpenDialog({
-      title: 'Choose HX Edit 3.82’s res folder',
-      properties: ['openDirectory'],
+      title: "Choose HX Edit 3.82’s res folder",
+      properties: ["openDirectory"],
     });
     if (picked.canceled || !picked.filePaths.length) return null;
     return this.acceptPickedResources(picked.filePaths[0] as string, config);
@@ -53,30 +53,36 @@ export class ResourceSetup {
       return folder;
     }
     await this.options.dialog.showMessageBox({
-      type: 'error',
+      type: "error",
       title: this.options.appName,
-      message: 'That folder is not HX Edit 3.82’s res folder',
-      detail: 'HelixModelDefs.bin, HX_ModelCatalog.bin and HelixControls.json were not found there.',
-      buttons: ['OK'],
+      message: "That folder is not HX Edit 3.82’s res folder",
+      detail: "HelixModelDefs.bin, HX_ModelCatalog.bin and HelixControls.json were not found there.",
+      buttons: ["OK"],
     });
     return null;
   }
 
   private resourceDetail(): string {
-    if (this.options.platform === 'darwin') {
-      return 'HX Edit Unbound reads the model catalog from Line 6 HX Edit 3.82 (HelixModelDefs.bin, '
-        + 'HX_ModelCatalog.bin and HelixControls.json).\n\n'
-        + 'It was not found in /Applications/Line6/HX Edit.app. Install HX Edit 3.82, or choose its “res” folder '
-        + '(inside HX Edit.app › Contents › Resources) now.';
+    if (this.options.platform === "darwin") {
+      return (
+        "HX Edit Unbound reads the model catalog from Line 6 HX Edit 3.82 (HelixModelDefs.bin, " +
+        "HX_ModelCatalog.bin and HelixControls.json).\n\n" +
+        "It was not found in /Applications/Line6/HX Edit.app. Install HX Edit 3.82, or choose its “res” folder " +
+        "(inside HX Edit.app › Contents › Resources) now."
+      );
     }
-    if (this.options.platform === 'win32') {
-      return 'HX Edit Unbound reads the model catalog from Line 6 HX Edit 3.82 (HelixModelDefs.bin, '
-        + 'HX_ModelCatalog.bin and HelixControls.json).\n\n'
-        + 'It was not found under C:\\Program Files (x86)\\Line6\\HX Edit\\res or '
-        + 'C:\\Program Files\\Line6\\HX Edit\\res. Install HX Edit 3.82, or choose its “res” folder now.';
+    if (this.options.platform === "win32") {
+      return (
+        "HX Edit Unbound reads the model catalog from Line 6 HX Edit 3.82 (HelixModelDefs.bin, " +
+        "HX_ModelCatalog.bin and HelixControls.json).\n\n" +
+        "It was not found under C:\\Program Files (x86)\\Line6\\HX Edit\\res or " +
+        "C:\\Program Files\\Line6\\HX Edit\\res. Install HX Edit 3.82, or choose its “res” folder now."
+      );
     }
-    return 'HX Edit Unbound reads the model catalog from Line 6 HX Edit 3.82 (HelixModelDefs.bin, '
-      + 'HX_ModelCatalog.bin and HelixControls.json).\n\n'
-      + 'Install HX Edit 3.82, or choose its “res” folder now.';
+    return (
+      "HX Edit Unbound reads the model catalog from Line 6 HX Edit 3.82 (HelixModelDefs.bin, " +
+      "HX_ModelCatalog.bin and HelixControls.json).\n\n" +
+      "Install HX Edit 3.82, or choose its “res” folder now."
+    );
   }
 }

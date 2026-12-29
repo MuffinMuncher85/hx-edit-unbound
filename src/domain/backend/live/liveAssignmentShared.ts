@@ -1,12 +1,12 @@
 // Shared constants, caches and small helpers for the live controller/footswitch assignment port.
 
-import { isRecord } from '../catalog/catalogRecord';
-import { GRID_SIZE } from '../helix/helixAssign';
-import type { ServerMessage } from '../../../shared/protocol/messages';
-import type { SessionBlock, SessionModelParam } from '../session/types';
-import { usbMap } from '../usb/types';
-import type { LiveHost } from './liveTypes';
-import { gridIndexOf } from './liveBlobRead';
+import { isRecord } from "../catalog/catalogRecord";
+import { GRID_SIZE } from "../helix/helixAssign";
+import type { ServerMessage } from "../../../shared/protocol/messages";
+import type { SessionBlock, SessionModelParam } from "../session/types";
+import { usbMap } from "../usb/types";
+import type { LiveHost } from "./liveTypes";
+import { gridIndexOf } from "./liveBlobRead";
 
 export const ASSIGN_OP = 37;
 export const ASSIGN_MIN_OP = 65;
@@ -24,7 +24,7 @@ export const K_MOMENTARY = 65;
 export const K_NAME = 109;
 export const K_LED = 66;
 
-export const TABLE_FAILURE = 'The unit’s assignment table cannot hold that change.';
+export const TABLE_FAILURE = "The unit’s assignment table cannot hold that change.";
 
 export interface SwitchConfig {
   label: string;
@@ -41,7 +41,7 @@ const decoder = new TextDecoder();
 
 export function assignmentBlock(host: LiveHost): SessionBlock | null {
   const block = host.findBlock(host.state.selected, false);
-  if (!block || !String(block.id).startsWith('block')) return null;
+  if (!block || !String(block.id).startsWith("block")) return null;
   return block;
 }
 
@@ -55,7 +55,7 @@ export function selectedExactly(host: LiveHost, block: SessionBlock): boolean {
 export function assignmentParams(host: LiveHost, block: SessionBlock): SessionModelParam[] {
   const params = host.catalog.models?.[block.model]?.params;
   if (!Array.isArray(params)) return [];
-  return params.filter(param => isRecord(param) && Boolean(param.id));
+  return params.filter((param) => isRecord(param) && Boolean(param.id));
 }
 
 export function flatOf(block: SessionBlock): number | null {
@@ -71,7 +71,7 @@ export function pushAssignment(ctx: AssignmentContext, previous: Uint8Array): Se
 }
 
 function emptySwitch(): SwitchConfig {
-  return { label: '', momentary: false, color: 0 };
+  return { label: "", momentary: false, color: 0 };
 }
 
 function replyGet(reply: unknown, key: number): unknown {
@@ -85,7 +85,7 @@ function replyText(value: unknown): string {
     const cut = value.indexOf(0);
     return decoder.decode(cut >= 0 ? value.subarray(0, cut) : value);
   }
-  return typeof value === 'string' ? value : '';
+  return typeof value === "string" ? value : "";
 }
 
 function switchReply(reply: unknown): SwitchConfig {
@@ -94,7 +94,7 @@ function switchReply(reply: unknown): SwitchConfig {
   return {
     label: replyText(replyGet(reply, K_NAME)),
     momentary: Boolean(replyGet(reply, K_MOMENTARY)),
-    color: typeof led === 'number' && Number.isInteger(led) ? led : 0,
+    color: typeof led === "number" && Number.isInteger(led) ? led : 0,
   };
 }
 

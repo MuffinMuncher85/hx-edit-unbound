@@ -1,6 +1,6 @@
 // Catalog mutations on the parsed entries object, kept free of filesystem access.
 
-import { isRecord, type UnknownRecord } from '../catalog/catalogRecord';
+import { isRecord, type UnknownRecord } from "../catalog/catalogRecord";
 import {
   IR_NAME_LIMIT,
   VERSION_PAYLOAD_PATTERN,
@@ -10,9 +10,9 @@ import {
   isVersionKey,
   type InstrumentName,
   type VersionKey,
-} from './constants';
-import { fileStem, versionQuality } from './rules';
-import type { CatalogEntry, EntryDecoration, VersionRecord } from './types';
+} from "./constants";
+import { fileStem, versionQuality } from "./rules";
+import type { CatalogEntry, EntryDecoration, VersionRecord } from "./types";
 
 function hasOwn(record: UnknownRecord, key: string): boolean {
   return Object.prototype.hasOwnProperty.call(record, key);
@@ -30,7 +30,7 @@ function requiredEntry(entries: UnknownRecord, identity: string): CatalogEntry {
 }
 
 function texts(value: unknown): string {
-  return value === undefined || value === null ? '' : String(value);
+  return value === undefined || value === null ? "" : String(value);
 }
 
 function versionsOf(entry: CatalogEntry): Record<string, unknown> {
@@ -53,17 +53,17 @@ export function addCaptureEntry(
   input: AddCaptureInput,
 ): { entry: CatalogEntry; isNew: boolean } {
   const stem = fileStem(input.fileName);
-  const irName = stem.slice(0, IR_NAME_LIMIT).replace(/[ .]+$/, '') || 'NAM';
+  const irName = stem.slice(0, IR_NAME_LIMIT).replace(/[ .]+$/, "") || "NAM";
   const isNew = !hasOwn(entries, input.identity);
   const existing = recordAt(entries, input.identity);
   const entry: CatalogEntry = existing ?? { added: input.date };
   if (!existing) entries[input.identity] = entry;
-  if (!hasOwn(entry, 'name')) entry.name = input.name || stem;
-  if (!hasOwn(entry, 'irName')) entry.irName = irName;
-  if (!hasOwn(entry, 'gear')) {
+  if (!hasOwn(entry, "name")) entry.name = input.name || stem;
+  if (!hasOwn(entry, "irName")) entry.irName = irName;
+  if (!hasOwn(entry, "gear")) {
     entry.gear = input.gear !== undefined && input.gear !== null ? input.gear : input.dataGear;
   }
-  if (input.source && (input.source !== 'file' || !hasOwn(entry, 'source'))) {
+  if (input.source && (input.source !== "file" || !hasOwn(entry, "source"))) {
     entry.source = input.source;
   }
   return { entry, isNew };
@@ -79,7 +79,7 @@ export function updateCaptureEntry(entries: UnknownRecord, identity: string, cha
   const entry = requiredEntry(entries, identity);
   if (change.gear !== undefined && change.gear !== null) {
     if (!isGearName(change.gear)) throw new Error(`Unknown type: ${change.gear}`);
-    if (!hasOwn(entry, 'sourceGear')) entry.sourceGear = texts(entry.gear);
+    if (!hasOwn(entry, "sourceGear")) entry.sourceGear = texts(entry.gear);
     entry.gear = change.gear;
     entry.gearOverride = change.gear;
   }
@@ -92,7 +92,7 @@ export function updateCaptureEntry(entries: UnknownRecord, identity: string, cha
 /** nam_library.reset_gear: go back to the gear read from the capture's own metadata. */
 export function resetGearEntry(entries: UnknownRecord, identity: string): CatalogEntry {
   const entry = requiredEntry(entries, identity);
-  if (hasOwn(entry, 'sourceGear')) entry.gear = texts(entry.sourceGear);
+  if (hasOwn(entry, "sourceGear")) entry.gear = texts(entry.sourceGear);
   delete entry.gearOverride;
   return entry;
 }
@@ -122,10 +122,10 @@ export function setDefaultVersionEntry(
   identity: string,
   key: string | null | undefined,
 ): CatalogEntry {
-  const chosen = key === null || key === undefined || key === '' || key === 'original' ? null : key;
+  const chosen = key === null || key === undefined || key === "" || key === "original" ? null : key;
   if (chosen !== null && !isVersionKey(chosen)) throw new Error(`Unknown version: ${chosen}`);
   const entry = requiredEntry(entries, identity);
-  if (chosen !== null && !hasOwn(versionsOf(entry), chosen)) throw new Error('This capture has no such version.');
+  if (chosen !== null && !hasOwn(versionsOf(entry), chosen)) throw new Error("This capture has no such version.");
   if (chosen === null) delete entry.defaultVersion;
   else entry.defaultVersion = chosen;
   return entry;
@@ -133,9 +133,9 @@ export function setDefaultVersionEntry(
 
 /** nam_library.default_version: the kept version key, else 'original'. */
 export function defaultVersionOf(entry: unknown): string {
-  if (!isRecord(entry)) return 'original';
-  const key = entry['defaultVersion'];
-  return isVersionKey(key) && hasOwn(versionsOf(entry), key) ? key : 'original';
+  if (!isRecord(entry)) return "original";
+  const key = entry["defaultVersion"];
+  return isVersionKey(key) && hasOwn(versionsOf(entry), key) ? key : "original";
 }
 
 export interface VersionRecordInput {
@@ -149,9 +149,9 @@ export function makeVersionRecord(input: VersionRecordInput): VersionRecord {
   const record: VersionRecord = {
     added: input.added,
     size: input.size,
-    converter: String(input.converter ?? '').slice(0, 80),
+    converter: String(input.converter ?? "").slice(0, 80),
   };
-  if (typeof input.error === 'number' && Number.isFinite(input.error) && input.error >= 0) {
+  if (typeof input.error === "number" && Number.isFinite(input.error) && input.error >= 0) {
     record.error = Math.round(input.error * 1e6) / 1e6;
   }
   return record;
@@ -167,7 +167,7 @@ export function addVersionEntry(
 ): VersionKey {
   if (!isVersionKey(key)) throw new Error(`Unknown version: ${key}`);
   const entry = requiredEntry(entries, identity);
-  if (!originalAvailable) throw new Error('Only a capture with its original .nam can be optimized');
+  if (!originalAvailable) throw new Error("Only a capture with its original .nam can be optimized");
   const versions = versionsOf(entry);
   versions[key] = record;
   entry.versions = versions;
@@ -190,39 +190,36 @@ export function removeVersionEntry(entries: UnknownRecord, identity: string, key
 
 /** nam_library.register_version_payload: remember the payload a .nam version converts to. */
 export function setVersionPayload(entries: UnknownRecord, identity: string, key: string, payload: string): boolean {
-  if (!isVersionKey(key) || VERSIONS[key].extension !== '.nam') {
+  if (!isVersionKey(key) || VERSIONS[key].extension !== ".nam") {
     throw new Error(`Not a converted version: ${key}`);
   }
-  if (!VERSION_PAYLOAD_PATTERN.test(payload)) throw new Error('Converted version is not a NAM payload');
+  if (!VERSION_PAYLOAD_PATTERN.test(payload)) throw new Error("Converted version is not a NAM payload");
   const entry = recordAt(entries, identity);
   const versions = entry ? versionsOf(entry) : {};
   const version = versions[key];
-  if (!isRecord(version)) throw new Error('This capture has no such version');
-  if (version['payload'] === payload) return false;
-  version['payload'] = payload;
+  if (!isRecord(version)) throw new Error("This capture has no such version");
+  if (version["payload"] === payload) return false;
+  version["payload"] = payload;
   return true;
 }
 
 /** nam_library.attach_original: attach the .nam behind a kept WAV, keeping its identity. */
 export function attachOriginalEntry(entries: UnknownRecord, identity: string, original: string): CatalogEntry {
   const entry = requiredEntry(entries, identity);
-  if ((entry.format ?? '.nam') !== '.wav') throw new Error('Only a kept WAV takes an original .nam');
-  const duplicate = hasOwn(entries, original)
-    || Object.values(entries).some(other => isRecord(other) && other !== entry && other['original'] === original);
-  if (duplicate) throw new Error('That .nam is already in the library');
+  if ((entry.format ?? ".nam") !== ".wav") throw new Error("Only a kept WAV takes an original .nam");
+  const duplicate =
+    hasOwn(entries, original) ||
+    Object.values(entries).some((other) => isRecord(other) && other !== entry && other["original"] === original);
+  if (duplicate) throw new Error("That .nam is already in the library");
   entry.original = original;
   return entry;
 }
 
 /** nam_library.entries: decorate an entry with versions, version quality and slot evidence. */
-export function decorateEntry(
-  identity: string,
-  entry: CatalogEntry,
-  decoration: EntryDecoration = {},
-): CatalogEntry {
+export function decorateEntry(identity: string, entry: CatalogEntry, decoration: EntryDecoration = {}): CatalogEntry {
   const versions: Record<string, Record<string, unknown>> = {};
   for (const [key, value] of Object.entries(versionsOf(entry))) {
-    if (isVersionKey(key) && isRecord(value)) versions[key] = { ...value, quality: versionQuality(value['error']) };
+    if (isVersionKey(key) && isRecord(value)) versions[key] = { ...value, quality: versionQuality(value["error"]) };
   }
   const slotEntries = decoration.slotInventory?.entries ?? [];
   const payloads = decoration.payloads ?? new Set<string>();
@@ -233,7 +230,7 @@ export function decorateEntry(
     else slotContent.set(content, [slot]);
   }
   const irSlots = [...payloads]
-    .flatMap(payload => slotContent.get(payload) ?? [])
+    .flatMap((payload) => slotContent.get(payload) ?? [])
     .sort((left, right) => left - right);
   const versionSlots: Record<string, number[]> = {};
   for (const [payload, found] of decoration.versionPayloads ?? []) {
@@ -247,12 +244,12 @@ export function decorateEntry(
     .sort((left, right) => left - right);
   return {
     ...entry,
-    canTrain: (entry.format ?? '.nam') === '.nam' || Boolean(decoration.originalAvailable),
+    canTrain: (entry.format ?? ".nam") === ".nam" || Boolean(decoration.originalAvailable),
     versions,
     irSlots,
     versionSlots,
-    slotState: decoration.slotInventory?.state ?? 'unverified',
-    rememberedSlots: irSlots.filter(slot => remembered.has(slot)),
+    slotState: decoration.slotInventory?.state ?? "unverified",
+    rememberedSlots: irSlots.filter((slot) => remembered.has(slot)),
     pendingSlots,
   };
 }

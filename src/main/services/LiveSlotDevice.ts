@@ -1,9 +1,9 @@
 // The unit's User IR slot memory: list/read it, write a slot and prove the read-back, or put the previous
 // slot back when the write or the following block edit fails.
 
-import type { LiveEditor } from '../../domain/backend/live/liveTypes';
-import { SlotError, contentIdOfSamples } from '../../domain/backend/live/liveSlots';
-import type { LibraryRepository } from './LibraryRepository';
+import type { LiveEditor } from "../../domain/backend/live/liveTypes";
+import { SlotError, contentIdOfSamples } from "../../domain/backend/live/liveSlots";
+import type { LibraryRepository } from "./LibraryRepository";
 
 export interface SlotPayload {
   name: string;
@@ -28,20 +28,30 @@ export class LiveSlotDevice {
   private contentMap = new Map<number, string>();
   private epoch = 0;
   synced = false;
-  error = '';
+  error = "";
 
   constructor(private readonly options: LiveSlotDeviceOptions) {}
 
-  get names(): ReadonlyMap<number, string> { return this.namesMap; }
-  get content(): ReadonlyMap<number, string> { return this.contentMap; }
+  get names(): ReadonlyMap<number, string> {
+    return this.namesMap;
+  }
+  get content(): ReadonlyMap<number, string> {
+    return this.contentMap;
+  }
 
   slots(): [number, string][] {
     return [...this.namesMap.entries()].sort(([left], [right]) => left - right);
   }
 
-  occupied(slot: number): boolean { return this.namesMap.has(slot); }
-  nameOf(slot: number): string | undefined { return this.namesMap.get(slot); }
-  contentOf(slot: number): string | undefined { return this.contentMap.get(slot); }
+  occupied(slot: number): boolean {
+    return this.namesMap.has(slot);
+  }
+  nameOf(slot: number): string | undefined {
+    return this.namesMap.get(slot);
+  }
+  contentOf(slot: number): string | undefined {
+    return this.contentMap.get(slot);
+  }
 
   readSlot(slot: number): SlotSnapshot | null {
     const found = this.options.editor.readIr(slot - 1);
@@ -124,7 +134,7 @@ export class LiveSlotDevice {
   }
 
   private readListed(names: Map<number, string>, content: Map<number, string>): string {
-    let failure = '';
+    let failure = "";
     for (const slot of [...names.keys()].sort((left, right) => left - right)) {
       if (slot === 128) continue;
       const problem = this.readIntoInventory(slot, names, content);
@@ -136,23 +146,21 @@ export class LiveSlotDevice {
   private readIntoInventory(slot: number, names: Map<number, string>, content: Map<number, string>): string {
     try {
       const found = this.options.editor.readIr(slot - 1);
-      if (!found) return '';
+      if (!found) return "";
       names.set(slot, String(found[0]));
       content.set(slot, contentIdOfSamples(found[1]));
-      return '';
+      return "";
     } catch (error) {
       return errorText(error);
     }
   }
 
   private storeInventory(content: ReadonlyMap<number, string>): void {
-    const entries = [...content.entries()]
-      .filter(([slot]) => slot < 128)
-      .sort(([left], [right]) => left - right);
+    const entries = [...content.entries()].filter(([slot]) => slot < 128).sort(([left], [right]) => left - right);
     try {
       this.options.repository.setSlotInventory({
         epoch: this.epoch,
-        state: 'verified',
+        state: "verified",
         entries,
         remembered: [],
       });

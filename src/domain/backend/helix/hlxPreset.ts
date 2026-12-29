@@ -1,7 +1,7 @@
 // The parsed l6-helix preset layout the .hlx converter reads: DSP grids, paths, lanes, junctions,
 // tempo and snapshots.
 
-import { BlobError, decode, grid, type WireMap } from './helixBlob';
+import { BlobError, decode, grid, type WireMap } from "./helixBlob";
 import {
   HlxConvertError,
   K_ATTACH,
@@ -34,8 +34,8 @@ import {
   uint,
   whole,
   type HlxSnapshot,
-} from './hlxShared';
-import { asMap } from './wireMsgpack';
+} from "./hlxShared";
+import { asMap } from "./wireMsgpack";
 
 const textDecoder = new TextDecoder();
 
@@ -126,7 +126,7 @@ export class Path {
 
   rowBase(branch: number): number | null {
     if (branch > 0) {
-      const lane = this.lanes.find(item => item.branch === branch);
+      const lane = this.lanes.find((item) => item.branch === branch);
       return lane ? lane.start : this.split !== null ? this.split + 1 : null;
     }
     if (this.input !== null) return this.input + 1;
@@ -155,7 +155,7 @@ export class HlxPreset {
       offset += entries.length;
     }
     if (this.slots.length === 0) {
-      throw new HlxConvertError('the blob is not a parseable l6-helix document');
+      throw new HlxConvertError("the blob is not a parseable l6-helix document");
     }
     this.paths = this.buildLayout();
   }
@@ -196,9 +196,9 @@ export class HlxPreset {
       const splitAt = this.attachOf(path.split) ?? path.input ?? 0;
       const joinAt = path.join !== null ? this.attachOf(path.join) : null;
       const cutoff = joinAt ?? this.slots.length;
-      path.head = straight.filter(position => position < splitAt);
-      path.tail = straight.filter(position => position >= cutoff);
-      const upper = straight.filter(position => position >= splitAt && position < cutoff);
+      path.head = straight.filter((position) => position < splitAt);
+      path.tail = straight.filter((position) => position >= cutoff);
+      const upper = straight.filter((position) => position >= splitAt && position < cutoff);
       path.lanes = [
         new Lane(0, upper, splitAt, Math.min(cutoff, this.slots.length)),
         new Lane(1, [...branch], path.split + 1, path.join ?? this.slots.length),
@@ -258,7 +258,7 @@ export class HlxPreset {
   tempo(): number | null {
     const section = asMap(this.sections.get(K_SETTINGS));
     const value = section?.get(K_TEMPO);
-    if (typeof value !== 'number') return null;
+    if (typeof value !== "number") return null;
     return f32(value);
   }
 
@@ -266,25 +266,23 @@ export class HlxPreset {
     const section = asMap(this.sections.get(K_SNAPSHOT_SECTION));
     const entries = section?.get(K_SNAPSHOTS);
     if (!Array.isArray(entries)) return [];
-    return entries.map(entry => this.snapshotOf(entry));
+    return entries.map((entry) => this.snapshotOf(entry));
   }
 
   private snapshotOf(entry: unknown): HlxSnapshot {
     if (!(entry instanceof Map)) {
-      return { name: '', tempo: null, valid: false, named: false, enabled: [] };
+      return { name: "", tempo: null, valid: false, named: false, enabled: [] };
     }
     let rawName = entry.get(K_SNAPSHOT_NAME);
     if (rawName instanceof Uint8Array) rawName = textDecoder.decode(rawName);
-    const name = typeof rawName === 'string' ? (rawName.split('\0')[0] ?? '') : '';
+    const name = typeof rawName === "string" ? (rawName.split("\0")[0] ?? "") : "";
     const elapsed = entry.get(K_SNAPSHOT_TEMPO);
-    const tempo = typeof elapsed === 'number' ? f32(elapsed) : null;
+    const tempo = typeof elapsed === "number" ? f32(elapsed) : null;
     const enabled: (boolean | null)[] = [];
     const pairs = entry.get(K_SNAPSHOT_SLOTS);
     if (Array.isArray(pairs)) {
       for (const pair of pairs) {
-        enabled.push(
-          Array.isArray(pair) && pair.length > 1 && typeof pair[1] === 'boolean' ? pair[1] : null,
-        );
+        enabled.push(Array.isArray(pair) && pair.length > 1 && typeof pair[1] === "boolean" ? pair[1] : null);
       }
     }
     return {
@@ -302,7 +300,7 @@ export function decodePreset(blob: Uint8Array, template: boolean): HlxPreset {
     return new HlxPreset(decode(blob).sections);
   } catch (error) {
     if (!(error instanceof BlobError)) throw error;
-    const what = template ? 'the live edit buffer' : 'the blob';
+    const what = template ? "the live edit buffer" : "the blob";
     throw new HlxConvertError(`${what} is not a parseable l6-helix document`);
   }
 }

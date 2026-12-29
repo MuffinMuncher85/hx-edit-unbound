@@ -1,17 +1,11 @@
 // The unit's preset blob ("l6-helix"): MessagePack sections read and written with the offset table.
 // Sections are Maps with the wire's integer keys; unchanged sections are copied from the original bytes.
 
-import {
-  asMap,
-  decodeMessagePackAt,
-  encodeMessagePack,
-  markFloatKeys,
-  type WireMap,
-} from './wireMsgpack';
+import { asMap, decodeMessagePackAt, encodeMessagePack, markFloatKeys, type WireMap } from "./wireMsgpack";
 
-export type { WireMap } from './wireMsgpack';
+export type { WireMap } from "./wireMsgpack";
 
-export const MAGIC = 'l6-helix\0';
+export const MAGIC = "l6-helix\0";
 export const TABLE_BYTES = 48;
 export const SECTION_ORDER = [0, 1, 3, 4, 2, 5, 6, 7, 10] as const;
 export const SECTION_DSP = [0, 1] as const;
@@ -60,7 +54,7 @@ export const K_TEMPO = 16;
 export class BlobError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = 'BlobError';
+    this.name = "BlobError";
   }
 }
 
@@ -74,7 +68,7 @@ export interface RawSection {
   bytes: Uint8Array;
 }
 
-export type Place = ['input'] | ['output'] | ['split'] | ['join'] | ['block', 0 | 1, number];
+export type Place = ["input"] | ["output"] | ["split"] | ["join"] | ["block", 0 | 1, number];
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -92,10 +86,10 @@ export function decode(blob: Uint8Array): DecodedBlob {
     sections = third.value;
     end = third.end;
   } catch (error) {
-    throw new BlobError('not a preset blob: ' + errorText(error));
+    throw new BlobError("not a preset blob: " + errorText(error));
   }
-  if (typeof magic !== 'string' || !magic.startsWith('l6-helix') || !(sections instanceof Map)) {
-    throw new BlobError('not a preset blob');
+  if (typeof magic !== "string" || !magic.startsWith("l6-helix") || !(sections instanceof Map)) {
+    throw new BlobError("not a preset blob");
   }
   if (end !== blob.length) {
     throw new BlobError(`trailing bytes after the preset map (${end} of ${blob.length} used)`);
@@ -109,7 +103,7 @@ export function rawSections(blob: Uint8Array): Map<unknown, RawSection> {
   let at = table.end;
   const head = blob[at];
   if (head === undefined || (head & 0xf0) !== 0x80) {
-    throw new BlobError('the preset map is not a fixmap');
+    throw new BlobError("the preset map is not a fixmap");
   }
   const count = head & 0x0f;
   at += 1;
@@ -169,7 +163,7 @@ export function encode(magic: string, sections: WireMap, like?: Uint8Array | nul
   const head = encodeMessagePack(magic);
   const tableHeader = Uint8Array.of(0xda, 0x00, TABLE_BYTES);
   const mapOffset = head.length + tableHeader.length + TABLE_BYTES;
-  if (sections.size > 15) throw new BlobError('too many sections for the table');
+  if (sections.size > 15) throw new BlobError("too many sections for the table");
   const body: Uint8Array[] = [Uint8Array.of(0x80 | sections.size)];
   const offsets = new Map<unknown, number>();
   let bodyLength = 1;
@@ -198,7 +192,7 @@ export function grid(sections: WireMap, dsp: number): unknown[] {
 }
 
 function whole(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value);
+  return typeof value === "number" && Number.isInteger(value);
 }
 
 export function entryIndex(lane: number, position: number): number {
@@ -210,12 +204,12 @@ export function entryIndex(lane: number, position: number): number {
 
 export function place(index: number): Place {
   for (const [name, at] of Object.entries(ENDS)) {
-    if (index === at) return [name as 'input' | 'output' | 'split' | 'join'];
+    if (index === at) return [name as "input" | "output" | "split" | "join"];
   }
   for (const lane of [0, 1] as const) {
     const indexes: readonly number[] = LANES[lane];
     const position = indexes.indexOf(index);
-    if (position >= 0) return ['block', lane, position];
+    if (position >= 0) return ["block", lane, position];
   }
   throw new BlobError(`no grid place at ${index}`);
 }
@@ -235,7 +229,7 @@ export function blockModel(entry: WireMap): number {
   const body = asMap(entry.get(K_BODY));
   const model = asMap(body?.get(K_BODY_MODEL));
   const id = model?.get(K_MODEL_ID);
-  if (!whole(id)) throw new BlobError('the block has no model');
+  if (!whole(id)) throw new BlobError("the block has no model");
   return id;
 }
 
@@ -253,14 +247,14 @@ export function blockEnabled(entry: WireMap): boolean {
 
 export function setBlockEnabled(entry: WireMap, enabled: boolean): void {
   const body = asMap(entry.get(K_BODY));
-  if (!body) throw new BlobError('that entry is not a block');
+  if (!body) throw new BlobError("that entry is not a block");
   body.set(K_BODY_ENABLED, Boolean(enabled));
 }
 
 export function blockValues(entry: WireMap): unknown[] {
   const body = asMap(entry.get(K_BODY));
   const values = asMap(body?.get(K_BODY_VALUES))?.get(K_VALUES);
-  if (!Array.isArray(values)) throw new BlobError('the block has no parameter values');
+  if (!Array.isArray(values)) throw new BlobError("the block has no parameter values");
   return values;
 }
 
@@ -276,7 +270,7 @@ function markedValues(values: unknown[]): unknown[] {
   const copy = values.slice();
   markFloatKeys(
     copy,
-    copy.flatMap((value, index) => (typeof value === 'number' ? [index] : [])),
+    copy.flatMap((value, index) => (typeof value === "number" ? [index] : [])),
   );
   return copy;
 }
@@ -313,5 +307,5 @@ export function newBlock(modelId: number, kind: number, values: unknown[], enabl
 }
 
 export function dspUsed(sections: WireMap, dsp: number): boolean {
-  return grid(sections, dsp).some(entry => isBlock(entry));
+  return grid(sections, dsp).some((entry) => isBlock(entry));
 }

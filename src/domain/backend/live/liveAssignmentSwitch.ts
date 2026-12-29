@@ -1,8 +1,8 @@
 // Footswitch label, colour and momentary writes through the unit's editor channel.
 
-import type { ServerMessage } from '../../../shared/protocol/messages';
-import { isRecord } from '../catalog/catalogRecord';
-import { usbMap, type UsbValue } from '../usb/types';
+import type { ServerMessage } from "../../../shared/protocol/messages";
+import { isRecord } from "../catalog/catalogRecord";
+import { usbMap, type UsbValue } from "../usb/types";
 import {
   K_LED,
   K_MOMENTARY,
@@ -14,15 +14,12 @@ import {
   SWITCH_LABEL_OP,
   SWITCH_TYPE_OP,
   type AssignmentContext,
-} from './liveAssignmentShared';
-import type { LiveHost } from './liveTypes';
+} from "./liveAssignmentShared";
+import type { LiveHost } from "./liveTypes";
 
-export function switchField(
-  ctx: AssignmentContext,
-  value: Record<string, unknown>,
-): ServerMessage[] {
-  if (value.field === 'fsMomentary') return momentaryField(ctx, value);
-  if (value.field === 'fsLabel') return labelField(ctx, value);
+export function switchField(ctx: AssignmentContext, value: Record<string, unknown>): ServerMessage[] {
+  if (value.field === "fsMomentary") return momentaryField(ctx, value);
+  if (value.field === "fsLabel") return labelField(ctx, value);
   return colourField(ctx, value);
 }
 
@@ -30,7 +27,7 @@ function footswitchNumber(host: LiveHost): number | null {
   const footswitch = host.state.assign?.footswitch;
   if (!isRecord(footswitch)) return null;
   const index = footswitch.index;
-  return typeof index === 'number' && Number.isInteger(index) ? index : null;
+  return typeof index === "number" && Number.isInteger(index) ? index : null;
 }
 
 function selectedRecord(host: LiveHost): Record<string, unknown> | null {
@@ -39,36 +36,37 @@ function selectedRecord(host: LiveHost): Record<string, unknown> | null {
 
 function momentaryField(ctx: AssignmentContext, value: Record<string, unknown>): ServerMessage[] {
   const number = footswitchNumber(ctx.host);
-  if (number === null || typeof value.value !== 'boolean') {
-    return ctx.host.notice('Choose a footswitch first.');
+  if (number === null || typeof value.value !== "boolean") {
+    return ctx.host.notice("Choose a footswitch first.");
   }
   return switchOp(
     ctx,
     SWITCH_TYPE_OP,
-    usbMap([[K_SWITCH, number - 1], [K_MOMENTARY, value.value]]),
+    usbMap([
+      [K_SWITCH, number - 1],
+      [K_MOMENTARY, value.value],
+    ]),
     selectedRecord(ctx.host),
   );
 }
 
 function labelField(ctx: AssignmentContext, value: Record<string, unknown>): ServerMessage[] {
   const number = footswitchNumber(ctx.host);
-  if (number === null) return ctx.host.notice('Choose a footswitch first.');
-  const text = value.value === null || value.value === undefined ? '' : String(value.value);
-  if (!labelFits(text)) return ctx.host.notice('The footswitch label must be at most 16 ASCII characters.');
+  if (number === null) return ctx.host.notice("Choose a footswitch first.");
+  const text = value.value === null || value.value === undefined ? "" : String(value.value);
+  if (!labelFits(text)) return ctx.host.notice("The footswitch label must be at most 16 ASCII characters.");
   if (text) {
     return switchOp(
       ctx,
       SWITCH_LABEL_OP,
-      usbMap([[K_SWITCH, number - 1], [K_NAME, text]]),
+      usbMap([
+        [K_SWITCH, number - 1],
+        [K_NAME, text],
+      ]),
       selectedRecord(ctx.host),
     );
   }
-  return switchOp(
-    ctx,
-    SWITCH_LABEL_CLEAR_OP,
-    usbMap([[K_SWITCH, number - 1]]),
-    selectedRecord(ctx.host),
-  );
+  return switchOp(ctx, SWITCH_LABEL_CLEAR_OP, usbMap([[K_SWITCH, number - 1]]), selectedRecord(ctx.host));
 }
 
 function labelFits(text: string): boolean {
@@ -82,29 +80,22 @@ function labelFits(text: string): boolean {
 
 function colourField(ctx: AssignmentContext, value: Record<string, unknown>): ServerMessage[] {
   const number = footswitchNumber(ctx.host);
-  if (number === null) return ctx.host.notice('Choose a footswitch first.');
+  if (number === null) return ctx.host.notice("Choose a footswitch first.");
   const colours = ctx.host.catalog.ledColors ?? [];
   const next = value.value;
-  if (
-    typeof next !== 'number' ||
-    !Number.isInteger(next) ||
-    next < 0 ||
-    next >= Math.max(1, colours.length)
-  ) {
-    return ctx.host.notice('Invalid LED colour.');
+  if (typeof next !== "number" || !Number.isInteger(next) || next < 0 || next >= Math.max(1, colours.length)) {
+    return ctx.host.notice("Invalid LED colour.");
   }
   if (next === 0) {
-    return switchOp(
-      ctx,
-      SWITCH_COLOUR_AUTO_OP,
-      usbMap([[K_SWITCH, number - 1]]),
-      selectedRecord(ctx.host),
-    );
+    return switchOp(ctx, SWITCH_COLOUR_AUTO_OP, usbMap([[K_SWITCH, number - 1]]), selectedRecord(ctx.host));
   }
   return switchOp(
     ctx,
     SWITCH_COLOUR_OP,
-    usbMap([[K_SWITCH, number - 1], [K_LED, next]]),
+    usbMap([
+      [K_SWITCH, number - 1],
+      [K_LED, next],
+    ]),
     selectedRecord(ctx.host),
   );
 }
@@ -118,7 +109,7 @@ function switchOp(
   const host = ctx.host;
   try {
     const channel = host.editor.editor;
-    if (!channel) return host.notice('This unit has no footswitch settings available.');
+    if (!channel) return host.notice("This unit has no footswitch settings available.");
     channel.request(opcode, args);
   } catch (error) {
     return host.notice(error instanceof Error ? error.message : String(error));
@@ -126,10 +117,7 @@ function switchOp(
   return rereadAfterSwitch(ctx, selected);
 }
 
-function rereadAfterSwitch(
-  ctx: AssignmentContext,
-  selected: Record<string, unknown> | null,
-): ServerMessage[] {
+function rereadAfterSwitch(ctx: AssignmentContext, selected: Record<string, unknown> | null): ServerMessage[] {
   const host = ctx.host;
   try {
     const blob = host.editor.editBuffer();

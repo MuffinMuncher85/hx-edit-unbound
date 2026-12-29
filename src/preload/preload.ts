@@ -1,16 +1,16 @@
 // The Workbench window's preload: the typed host contract exposed to the page as window.hxApi (and the legacy
 // window.hxWebview alias). It resolves dropped File objects to desktop paths and forwards menu actions to subscribers.
 
-import { contextBridge, ipcRenderer, webUtils } from 'electron';
+import { contextBridge, ipcRenderer, webUtils } from "electron";
 
-import { createBridge } from './bridge';
-import { IPC_CHANNELS } from '../shared/ipc/channels';
-import type { MenuAction } from '../shared/ipc/contracts';
-import type { MenuActionListener, WorkbenchApi } from '../shared/ipc/preload-api';
-import type { ServerMessage } from '../shared/protocol/messages';
+import { createBridge } from "./bridge";
+import { IPC_CHANNELS } from "../shared/ipc/channels";
+import type { MenuAction } from "../shared/ipc/contracts";
+import type { MenuActionListener, WorkbenchApi } from "../shared/ipc/preload-api";
+import type { ServerMessage } from "../shared/protocol/messages";
 
 const pageOrigin = window.location.origin;
-const baseUrl = pageOrigin && pageOrigin !== 'null' ? pageOrigin : 'hxapp://app';
+const baseUrl = pageOrigin && pageOrigin !== "null" ? pageOrigin : "hxapp://app";
 
 const bridge = createBridge({
   baseUrl,
@@ -40,26 +40,44 @@ function droppedPaths(files: File[]): string[] {
 function exportPreset(): Promise<ServerMessage[]> {
   return Promise.resolve()
     .then(() => ipcRenderer.invoke(IPC_CHANNELS.savePreset) as Promise<unknown>)
-    .then(messages => bridge.deliver(messages))
-    .catch(error => bridge.deliver([{
-      type: 'notice',
-      text: `The preset could not be exported: ${(error as Error).message}`,
-    }]));
+    .then((messages) => bridge.deliver(messages))
+    .catch((error) =>
+      bridge.deliver([
+        {
+          type: "notice",
+          text: `The preset could not be exported: ${(error as Error).message}`,
+        },
+      ]),
+    );
 }
 
 function onMenuAction(listener: MenuActionListener): () => void {
   menuListeners.add(listener);
-  return () => { menuListeners.delete(listener); };
+  return () => {
+    menuListeners.delete(listener);
+  };
 }
 
 const api: WorkbenchApi = {
-  addEventListener(type, callback) { bridge.webview.addEventListener(type, callback); },
-  removeEventListener(type, callback) { bridge.webview.removeEventListener(type, callback); },
-  postMessage(raw) { bridge.webview.postMessage(raw); },
-  importDrop(kind, files) { return bridge.dropFiles(kind, droppedPaths(files)); },
+  addEventListener(type, callback) {
+    bridge.webview.addEventListener(type, callback);
+  },
+  removeEventListener(type, callback) {
+    bridge.webview.removeEventListener(type, callback);
+  },
+  postMessage(raw) {
+    bridge.webview.postMessage(raw);
+  },
+  importDrop(kind, files) {
+    return bridge.dropFiles(kind, droppedPaths(files));
+  },
   exportPreset,
-  liveStatus() { return bridge.liveStatus(); },
-  reloadBoot() { return bridge.reloadBoot(); },
+  liveStatus() {
+    return bridge.liveStatus();
+  },
+  reloadBoot() {
+    return bridge.reloadBoot();
+  },
   onMenuAction,
 };
 
@@ -68,9 +86,12 @@ ipcRenderer.on(IPC_CHANNELS.action, (_event, action: MenuAction) => {
   for (const listener of Array.from(menuListeners)) listener(action);
 });
 
-contextBridge.exposeInMainWorld('hxApi', api);
+contextBridge.exposeInMainWorld("hxApi", api);
 // Compatibility alias for code and guard tests written against the pre-Phase-3 name.
-contextBridge.exposeInMainWorld('hxWebview', api);
+contextBridge.exposeInMainWorld("hxWebview", api);
 
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { void bridge.boot(); });
+if (document.readyState === "loading")
+  document.addEventListener("DOMContentLoaded", () => {
+    void bridge.boot();
+  });
 else void bridge.boot();

@@ -1,26 +1,20 @@
 // The live session's snapshot recall, snapshot-value edits and tempo, written into the unit's blob.
 
-import type { ServerMessage } from '../../../shared/protocol/messages';
-import { isRecord } from '../catalog/catalogRecord';
-import {
-  K_SNAPSHOTS,
-  K_TEMPO,
-  SNAPSHOT_TEMPO,
-  setBlockEnabled,
-  setBlockValue,
-} from '../helix/helixBlob';
+import type { ServerMessage } from "../../../shared/protocol/messages";
+import { isRecord } from "../catalog/catalogRecord";
+import { K_SNAPSHOTS, K_TEMPO, SNAPSHOT_TEMPO, setBlockEnabled, setBlockValue } from "../helix/helixBlob";
 import {
   applySnapshot,
   setSnapshotEnabled,
   setSnapshotValue,
   snapshotIndex,
   snapshotRecord,
-} from '../helix/helixSnapshots';
-import { asMap } from '../helix/wireMsgpack';
-import type { SessionBlock } from '../session/types';
-import { entryOf, gridIndexOf, topologyWord } from './liveBlobRead';
-import { paramUnitValue } from './liveParamValue';
-import { LiveError, type LiveHost } from './liveTypes';
+} from "../helix/helixSnapshots";
+import { asMap } from "../helix/wireMsgpack";
+import type { SessionBlock } from "../session/types";
+import { entryOf, gridIndexOf, topologyWord } from "./liveBlobRead";
+import { paramUnitValue } from "./liveParamValue";
+import { LiveError, type LiveHost } from "./liveTypes";
 
 function selectedIs(host: LiveHost, block: SessionBlock): boolean {
   const selected = host.state.selected;
@@ -29,8 +23,8 @@ function selectedIs(host: LiveHost, block: SessionBlock): boolean {
 
 export function snapshotAction(host: LiveHost, value: unknown): ServerMessage[] {
   const count = host.state.snapshots.length;
-  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value >= count) {
-    return host.notice('Invalid snapshot.');
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value >= count) {
+    return host.notice("Invalid snapshot.");
   }
   if (value === (host.state.snapshot ?? 0)) return host.messages();
   const previous = host.blob;
@@ -50,19 +44,19 @@ export function snapshotAction(host: LiveHost, value: unknown): ServerMessage[] 
 }
 
 export function snapValueAction(host: LiveHost, block: SessionBlock, value: unknown): ServerMessage[] {
-  if (!isRecord(value)) return host.notice('Invalid snapshot value.');
+  if (!isRecord(value)) return host.notice("Invalid snapshot value.");
   const index = value.snapshot;
   const count = host.state.snapshots.length;
-  if (typeof index !== 'number' || !Number.isInteger(index) || index < 0 || index >= count) {
-    return host.notice('The snapshot is not in the unit’s preset.');
+  if (typeof index !== "number" || !Number.isInteger(index) || index < 0 || index >= count) {
+    return host.notice("The snapshot is not in the unit’s preset.");
   }
-  if (!selectedIs(host, block)) return host.notice('Select the block before editing its snapshots.');
+  if (!selectedIs(host, block)) return host.notice("Select the block before editing its snapshots.");
   const key = value.key;
   const newValue = value.value;
   const current = host.state.snapshot ?? snapshotIndex(host.sections);
   const position = gridIndexOf(block);
   const previous = host.blob;
-  if (key === '@enabled') {
+  if (key === "@enabled") {
     const failure = applySnapshotEnabled(host, block, index, current, position, newValue);
     if (failure) return host.notice(failure);
   } else {
@@ -83,13 +77,13 @@ function applySnapshotEnabled(
   newValue: unknown,
 ): string | null {
   const model = host.catalog.models?.[block.model] ?? {};
-  if (!model.bypass || typeof newValue !== 'boolean') return 'Invalid bypass value.';
+  if (!model.bypass || typeof newValue !== "boolean") return "Invalid bypass value.";
   if (position === null || !setSnapshotEnabled(host.sections, index, block.dsp, position, newValue)) {
-    return 'The unit has no snapshot record for that block.';
+    return "The unit has no snapshot record for that block.";
   }
   if (index !== current) return null;
   const entry = entryOf(host.sections, block);
-  if (!(entry instanceof Map)) return 'That block is not in the unit’s preset.';
+  if (!(entry instanceof Map)) return "That block is not in the unit’s preset.";
   setBlockEnabled(entry, newValue);
   block.enabled = newValue;
   return null;
@@ -104,7 +98,7 @@ function applySnapshotParam(
   key: unknown,
   newValue: unknown,
 ): string | null {
-  if (typeof key !== 'string') return 'That parameter is not on this model.';
+  if (typeof key !== "string") return "That parameter is not on this model.";
   let typed;
   try {
     typed = paramUnitValue(host, block, key, newValue);
@@ -112,15 +106,15 @@ function applySnapshotParam(
     if (error instanceof LiveError) return error.message;
     throw error;
   }
-  if (position === null) return 'The unit has no snapshot record for that parameter.';
+  if (position === null) return "The unit has no snapshot record for that parameter.";
   const record = snapshotRecord(host.sections, block.dsp, position, typed.index);
-  if (!record) return 'That parameter is not moved by snapshots on this preset.';
+  if (!record) return "That parameter is not moved by snapshots on this preset.";
   if (!setSnapshotValue(host.sections, index, record.row, typed.value)) {
-    return 'The unit has no snapshot record for that parameter.';
+    return "The unit has no snapshot record for that parameter.";
   }
   if (index !== current) return null;
   const entry = entryOf(host.sections, block);
-  if (!(entry instanceof Map)) return 'That block is not in the unit’s preset.';
+  if (!(entry instanceof Map)) return "That block is not in the unit’s preset.";
   setBlockValue(entry, typed.index, typed.value);
   block.values ??= {};
   block.values[key] = typed.value;
@@ -128,12 +122,12 @@ function applySnapshotParam(
 }
 
 export function tempoAction(host: LiveHost, value: unknown): ServerMessage[] {
-  if (typeof value !== 'number' || !Number.isFinite(value) || value < 40 || value > 250) {
-    return host.notice('The tempo must be between 40 and 250 BPM.');
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 40 || value > 250) {
+    return host.notice("The tempo must be between 40 and 250 BPM.");
   }
   const previous = host.blob;
   const section = asMap(host.sections.get(5));
-  if (!section) return host.notice('The unit’s preset has no tempo section.');
+  if (!section) return host.notice("The unit’s preset has no tempo section.");
   section.set(K_TEMPO, Number(value));
   host.state.tempo = Number(value);
   setSnapshotTempos(host, Number(value));

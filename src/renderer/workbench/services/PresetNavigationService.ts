@@ -6,7 +6,7 @@ import {
   workbenchNameDone,
   workbenchNameTyped,
   workbenchPendingNamed,
-} from '../../../domain/workbench';
+} from "../../../domain/workbench";
 import {
   lookingAtOf,
   pendingHereOf,
@@ -15,14 +15,14 @@ import {
   presetWordOf,
   setlistOfState,
   shownSetlistOf,
-} from './PresetNavigationHelpers';
-import type { PresetNavigationDeps } from './PresetNavigationTypes';
-import { PRESET_RENAME_UNAVAILABLE, RENAME_WAIT_MS } from './PresetNavigationTypes';
-import { PresetNavigationState } from './PresetNavigationState';
-import { PresetNavigationViewService } from './PresetNavigationViewService';
-import { PresetNavigationFlow } from './PresetNavigationFlow';
+} from "./PresetNavigationHelpers";
+import type { PresetNavigationDeps } from "./PresetNavigationTypes";
+import { PRESET_RENAME_UNAVAILABLE, RENAME_WAIT_MS } from "./PresetNavigationTypes";
+import { PresetNavigationState } from "./PresetNavigationState";
+import { PresetNavigationViewService } from "./PresetNavigationViewService";
+import { PresetNavigationFlow } from "./PresetNavigationFlow";
 
-export type { PresetNavigationDeps } from './PresetNavigationTypes';
+export type { PresetNavigationDeps } from "./PresetNavigationTypes";
 
 export class PresetNavigationService {
   presetListOpen = false;
@@ -57,7 +57,7 @@ export class PresetNavigationService {
   }
 
   snapshot(index: number): void {
-    this.deps.ask('snapshot', index);
+    this.deps.ask("snapshot", index);
   }
 
   setSnapGroup(group: number): void {
@@ -73,14 +73,14 @@ export class PresetNavigationService {
     this.deps.closeMenu();
     this.views.resetPresetsList();
     this.presetListOpen = true;
-    this.deps.dispatch({ type: 'preset-list-open', open: true });
+    this.deps.dispatch({ type: "preset-list-open", open: true });
     this.views.fillPresets();
     this.deps.syncTool();
   }
 
   closePresets(keepLook?: boolean): void {
     this.presetListOpen = false;
-    this.deps.dispatch({ type: 'preset-list-open', open: false });
+    this.deps.dispatch({ type: "preset-list-open", open: false });
     this.deps.syncTool();
     if (!keepLook) this.letLookGo();
   }
@@ -88,8 +88,11 @@ export class PresetNavigationService {
   startRename(what: string, index?: number): void {
     const state = this.deps.server.state;
     if (!this.deps.server.visible || !state || !state.preset || this.state.leaving) return;
-    if (what === 'snapshot') { this.beginSnapshotRename(index ?? 0); return; }
-    if (what === 'preset') this.beginPresetRename();
+    if (what === "snapshot") {
+      this.beginSnapshotRename(index ?? 0);
+      return;
+    }
+    if (what === "preset") this.beginPresetRename();
   }
 
   beginSnapshotRename(index: number): void {
@@ -97,24 +100,31 @@ export class PresetNavigationService {
     if (!this.deps.server.visible || !state || !state.preset || this.state.snapRename || this.state.leaving) return;
     const limit = WORKBENCH_NAME_LIMITS.snapshot;
     const before = (state.snapshots || [])[index];
-    if (!limit || typeof before !== 'string') return;
+    if (!limit || typeof before !== "string") return;
     this.closePresets();
     this.deps.closeMenu();
     this.state.snapRename = { index, before, limit, preset: presetWordOf(state) };
-    this.deps.dispatch({ type: 'snapshot-rename', rename: { index, value: workbenchNameTyped(before, limit), limit } });
+    this.deps.dispatch({ type: "snapshot-rename", rename: { index, value: workbenchNameTyped(before, limit), limit } });
   }
 
   finishSnapshotRename(value: string, keep: boolean): void {
     const pending = this.state.snapRename;
     if (!pending) return;
     this.state.snapRename = null;
-    this.deps.dispatch({ type: 'snapshot-rename', rename: null });
+    this.deps.dispatch({ type: "snapshot-rename", rename: null });
     if (keep) {
       const name = workbenchNameDone(value, pending.before, pending.limit);
       if (name) {
-        this.state.renamed = { index: pending.index as number, name, preset: presetWordOf(this.deps.server.state), until: this.now() + RENAME_WAIT_MS };
-        this.deps.ask('rename', { what: 'snapshot', index: pending.index, name });
-        setTimeout(() => { if (this.deps.server.state) this.drawBar(); }, RENAME_WAIT_MS + 100);
+        this.state.renamed = {
+          index: pending.index as number,
+          name,
+          preset: presetWordOf(this.deps.server.state),
+          until: this.now() + RENAME_WAIT_MS,
+        };
+        this.deps.ask("rename", { what: "snapshot", index: pending.index, name });
+        setTimeout(() => {
+          if (this.deps.server.state) this.drawBar();
+        }, RENAME_WAIT_MS + 100);
         this.views.invalidateLists();
         this.deps.render();
       }
@@ -127,24 +137,28 @@ export class PresetNavigationService {
     if (!this.deps.server.visible || !state || !state.preset || this.state.presetRename || this.state.leaving) return;
     const limit = WORKBENCH_NAME_LIMITS.preset;
     const before = presetShownNameOf(state, pendingHereOf(this.state.pendingName, presetWordOf(state)));
-    if (!limit || typeof before !== 'string') return;
+    if (!limit || typeof before !== "string") return;
     this.closePresets();
     this.deps.closeMenu();
     const word = presetWordOf(state);
     this.state.presetRename = { before, limit, preset: word };
-    this.deps.dispatch({ type: 'preset-rename', rename: { preset: word, value: workbenchNameTyped(before, limit), limit } });
+    this.deps.dispatch({
+      type: "preset-rename",
+      rename: { preset: word, value: workbenchNameTyped(before, limit), limit },
+    });
   }
 
   finishPresetRename(value: string, keep: boolean): void {
     const pending = this.state.presetRename;
     if (!pending) return;
     this.state.presetRename = null;
-    this.deps.dispatch({ type: 'preset-rename', rename: null });
+    this.deps.dispatch({ type: "preset-rename", rename: null });
     if (keep) {
       const name = workbenchNameDone(value, pending.before, pending.limit);
       const state = this.deps.server.state;
       if (name && state?.presetRenameReady !== true) this.deps.toast(PRESET_RENAME_UNAVAILABLE);
-      else if (name && state?.preset) this.state.pendingName = workbenchPendingNamed(presetWordOf(state), name, state.preset.name);
+      else if (name && state?.preset)
+        this.state.pendingName = workbenchPendingNamed(presetWordOf(state), name, state.preset.name);
       if (name) {
         this.views.invalidateLists();
         this.deps.render();
@@ -163,18 +177,21 @@ export class PresetNavigationService {
   }
 
   suspendQuiet(): void {
-    this.deps.dispatch({ type: 'ui', patch: { leave: null } });
+    this.deps.dispatch({ type: "ui", patch: { leave: null } });
   }
 
   private snapshotShown(index: number, name: string): string {
     if (!this.state.renamed) return name;
     const state = this.deps.server.state;
-    if (this.state.renamed.preset !== presetWordOf(state) || (((state?.snapshots || [])[this.state.renamed.index]) as unknown as string) === this.state.renamed.name) {
+    if (
+      this.state.renamed.preset !== presetWordOf(state) ||
+      ((state?.snapshots || [])[this.state.renamed.index] as unknown as string) === this.state.renamed.name
+    ) {
       this.state.renamed = null;
       return name;
     }
     if (this.now() > this.state.renamed.until) {
-      this.deps.toast('HX Edit did not rename snapshot ' + (this.state.renamed.index + 1) + '. Its name is as it was.');
+      this.deps.toast("HX Edit did not rename snapshot " + (this.state.renamed.index + 1) + ". Its name is as it was.");
       this.state.renamed = null;
       return name;
     }
@@ -193,7 +210,7 @@ export class PresetNavigationService {
     this.flow.holdSave();
   }
 
-  loadPreset(target: number | 'previous' | 'next' | { setlist: number; number: number }): void {
+  loadPreset(target: number | "previous" | "next" | { setlist: number; number: number }): void {
     this.flow.loadPreset(target);
   }
 
@@ -250,17 +267,17 @@ export class PresetNavigationService {
 
   pin(number: number, on: boolean, setlist: number | null = setlistOfState(this.deps.server.state)): void {
     if (setlist === null) return;
-    const key = setlist + ':' + number;
+    const key = setlist + ":" + number;
     const pins = Array.isArray(this.deps.server.pins) ? this.deps.server.pins : [];
-    this.deps.server.pins = on ? pins.concat(pins.includes(key) ? [] : [key]) : pins.filter(entry => entry !== key);
-    this.deps.ask('pin', { setlist, number, on });
+    this.deps.server.pins = on ? pins.concat(pins.includes(key) ? [] : [key]) : pins.filter((entry) => entry !== key);
+    this.deps.ask("pin", { setlist, number, on });
     this.views.invalidateLists();
     this.deps.render();
     if (this.presetListOpen) this.views.fillPresets();
   }
 
   isPinned(number: number, setlist: number | null = setlistOfState(this.deps.server.state)): boolean {
-    return setlist !== null && (this.deps.server.pins || []).includes(setlist + ':' + number);
+    return setlist !== null && (this.deps.server.pins || []).includes(setlist + ":" + number);
   }
 
   drawPresetDrawer(): void {

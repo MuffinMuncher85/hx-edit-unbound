@@ -1,34 +1,34 @@
 // The live USB session hosted in the USB worker: it reads HX Edit's catalog, opens the editor over the
 // blocking transfer bridge and answers the typed live-worker requests from the main-process client.
 
-import fs from 'node:fs/promises';
-import { readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import path from 'node:path';
+import fs from "node:fs/promises";
+import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import path from "node:path";
 
-import { loadMessagePack } from '../../domain/backend/catalog';
+import { loadMessagePack } from "../../domain/backend/catalog";
 import {
   createLiveNativePort,
   liveHlxSources,
   LiveSessionService,
   modelDefaults,
   symbolEntries,
-} from '../../domain/backend/live';
+} from "../../domain/backend/live";
 import type {
   LiveWorkerOpenOptions,
   LiveWorkerOpenResult,
   LiveWorkerRequest,
   LiveWorkerResponse,
-} from '../../domain/backend/live/liveWorkerProtocol';
-import { liveWorkerFailure, liveWorkerSuccess } from '../../domain/backend/live/liveWorkerProtocol';
-import { Editor } from '../../domain/backend/usb/editor';
-import { loadDemoCatalog } from '../services/DemoCatalogLoader';
-import { createLiveNamConverter } from '../services/LiveLibraryConverter';
-import { LiveLibraryService, liveLibraryFolder } from '../services/LiveLibraryService';
-import { LiveSlotService } from '../services/LiveSlotService';
-import { createLiveToneHost, type LiveToneHost } from '../services/LiveToneHost';
-import { ToneKeyStore } from '../services/ToneKeyStore';
-import { UsbTransferBridge } from './UsbTransferBridge';
+} from "../../domain/backend/live/liveWorkerProtocol";
+import { liveWorkerFailure, liveWorkerSuccess } from "../../domain/backend/live/liveWorkerProtocol";
+import { Editor } from "../../domain/backend/usb/editor";
+import { loadDemoCatalog } from "../services/DemoCatalogLoader";
+import { createLiveNamConverter } from "../services/LiveLibraryConverter";
+import { LiveLibraryService, liveLibraryFolder } from "../services/LiveLibraryService";
+import { LiveSlotService } from "../services/LiveSlotService";
+import { createLiveToneHost, type LiveToneHost } from "../services/LiveToneHost";
+import { ToneKeyStore } from "../services/ToneKeyStore";
+import { UsbTransferBridge } from "./UsbTransferBridge";
 
 /** The browser capability the worker entry point bridges to the main process. */
 export interface LiveWorkerBrowser {
@@ -43,7 +43,7 @@ function errorText(error: unknown): string {
 function foldersFrom(loaded: { folders: Partial<Record<string, string>> }): Record<string, string> {
   const folders: Record<string, string> = {};
   for (const [host, folder] of Object.entries(loaded.folders)) {
-    if (typeof folder === 'string' && folder) folders[host] = folder;
+    if (typeof folder === "string" && folder) folders[host] = folder;
   }
   return folders;
 }
@@ -55,7 +55,7 @@ function toEnv(env: Record<string, string | undefined> | undefined): NodeJS.Proc
 
 function resourceText(resources: string, name: string): string | undefined {
   try {
-    return readFileSync(path.join(resources, name), 'utf8');
+    return readFileSync(path.join(resources, name), "utf8");
   } catch {
     return undefined;
   }
@@ -89,7 +89,7 @@ function liveToneHost(
   });
   return createLiveToneHost(library.repository, {
     keyStore,
-    openBrowser: async url => (browser ? await browser.open(url) : false),
+    openBrowser: async (url) => (browser ? await browser.open(url) : false),
     ...(converter ? { converter: converter.converter } : {}),
   });
 }
@@ -99,7 +99,7 @@ export class LiveSessionWorker {
   private library: LiveLibraryService | null = null;
   private tone: LiveToneHost | null = null;
   private bridge: UsbTransferBridge | null = null;
-  private boot: LiveWorkerOpenResult['boot'] = [];
+  private boot: LiveWorkerOpenResult["boot"] = [];
 
   constructor(private readonly browser?: LiveWorkerBrowser) {}
 
@@ -108,27 +108,41 @@ export class LiveSessionWorker {
       const payload = await this.dispatch(request);
       return liveWorkerSuccess(request.id, request.method, payload);
     } catch (error) {
-      return liveWorkerFailure(request.id, request.method, 'LIVE_ERROR', errorText(error));
+      return liveWorkerFailure(request.id, request.method, "LIVE_ERROR", errorText(error));
     }
   }
 
   private async dispatch(request: LiveWorkerRequest): Promise<unknown> {
     switch (request.method) {
-      case 'open': return this.open(request.options);
-      case 'ask': return this.requireSession().handle(request.request);
-      case 'poll': return this.requireSession().pollMessages();
-      case 'preset': return this.requireSession().presetDocument();
-      case 'import-document': return this.requireSession().importDocument(request.document);
-      case 'import-native': return this.requireSession().importNativeData(request.data, request.filename);
-      case 'import-nam': return this.requireLibrary().importNam(request.data, request.filename);
-      case 'import-capture': return this.requireLibrary().importCapture(request.data, request.filename);
-      case 'import-ir': return this.requireLibrary().importIr(request.data, request.filename);
-      case 'import-picture': return this.requireLibrary().importPicture(request.value);
-      case 'export-native': return this.requireSession().exportNativeData(request.suffix);
-      case 'export-nam': return this.requireLibrary().exportNam(request.identity);
-      case 'library-view': return this.requireLibrary().view();
-      case 'status': return this.requireSession().deviceStatus();
-      case 'close': {
+      case "open":
+        return this.open(request.options);
+      case "ask":
+        return this.requireSession().handle(request.request);
+      case "poll":
+        return this.requireSession().pollMessages();
+      case "preset":
+        return this.requireSession().presetDocument();
+      case "import-document":
+        return this.requireSession().importDocument(request.document);
+      case "import-native":
+        return this.requireSession().importNativeData(request.data, request.filename);
+      case "import-nam":
+        return this.requireLibrary().importNam(request.data, request.filename);
+      case "import-capture":
+        return this.requireLibrary().importCapture(request.data, request.filename);
+      case "import-ir":
+        return this.requireLibrary().importIr(request.data, request.filename);
+      case "import-picture":
+        return this.requireLibrary().importPicture(request.value);
+      case "export-native":
+        return this.requireSession().exportNativeData(request.suffix);
+      case "export-nam":
+        return this.requireLibrary().exportNam(request.identity);
+      case "library-view":
+        return this.requireLibrary().view();
+      case "status":
+        return this.requireSession().deviceStatus();
+      case "close": {
         await this.close();
         return null;
       }
@@ -136,12 +150,12 @@ export class LiveSessionWorker {
   }
 
   private requireSession(): LiveSessionService {
-    if (this.session === null) throw new Error('The live session is not open.');
+    if (this.session === null) throw new Error("The live session is not open.");
     return this.session;
   }
 
   private requireLibrary(): LiveLibraryService {
-    if (this.library === null) throw new Error('The live library is not open.');
+    if (this.library === null) throw new Error("The live library is not open.");
     return this.library;
   }
 
@@ -187,13 +201,12 @@ export class LiveSessionWorker {
     bridge.purge(0.3);
     const trace = (line: string): void => console.error(line);
     const editor = new Editor({ link: bridge, trace });
-    const symbols = symbolEntries(JSON.parse(await fs.readFile(path.join(resources, 'Helix.sym'), 'utf8')));
-    const definitions = loadMessagePack(
-      await fs.readFile(path.join(resources, 'HelixModelDefs.bin')),
-      { cleanStrings: true },
-    );
+    const symbols = symbolEntries(JSON.parse(await fs.readFile(path.join(resources, "Helix.sym"), "utf8")));
+    const definitions = loadMessagePack(await fs.readFile(path.join(resources, "HelixModelDefs.bin")), {
+      cleanStrings: true,
+    });
     const native = createLiveNativePort({
-      sources: liveHlxSources(name => resourceText(resources, name)),
+      sources: liveHlxSources((name) => resourceText(resources, name)),
     });
     const session = new LiveSessionService(loaded.catalog, {
       ...loaded.options,
@@ -206,13 +219,15 @@ export class LiveSessionWorker {
     const slots = new LiveSlotService({
       host: session,
       library,
-      ...(converter ? {
-        converter: converter.converter,
-        processor: converter.processor,
-        converterPath: converter.converterPath,
-        requirementsPath: converter.requirementsPath,
-        env: converter.env,
-      } : {}),
+      ...(converter
+        ? {
+            converter: converter.converter,
+            processor: converter.processor,
+            converterPath: converter.converterPath,
+            requirementsPath: converter.requirementsPath,
+            env: converter.env,
+          }
+        : {}),
     });
     library.attachSlots(slots);
     this.session = session;

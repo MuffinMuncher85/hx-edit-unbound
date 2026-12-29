@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
-import { useWorkbench } from '../../WorkbenchContext';
-import type { StageModel } from '../../models';
+import { useEffect, useState } from "react";
+import { useWorkbench } from "../../WorkbenchContext";
+import type { StageModel } from "../../models";
 
 export default function StageScene() {
   const { ui } = useWorkbench();
@@ -10,7 +10,7 @@ export default function StageScene() {
   useEffect(() => {
     if (!stage || !stage.on) return;
     const next = on ^ 1;
-    setPlates(old => {
+    setPlates((old) => {
       const copy = [...old];
       copy[next] = stage;
       return copy;
@@ -21,11 +21,20 @@ export default function StageScene() {
   return (
     <div className="scene" id="stageScene" aria-hidden="true" hidden={!stage || !stage.on}>
       {plates.map((plate, index) => (
-        <i key={index} className={'plate' + (plate && on === index ? ' on' : '')}
-          style={plate ? {
-            backgroundImage: plate.picture ? 'url("' + plate.picture + '")' : '',
-            backgroundPosition: plate.focus ? (100 * (plate.focus[0] ?? 0)).toFixed(1) + '% ' + (100 * (plate.focus[1] ?? 0)).toFixed(1) + '%' : '',
-          } : undefined} />
+        <i
+          key={index}
+          className={"plate" + (plate && on === index ? " on" : "")}
+          style={
+            plate
+              ? {
+                  backgroundImage: plate.picture ? 'url("' + plate.picture + '")' : "",
+                  backgroundPosition: plate.focus
+                    ? (100 * (plate.focus[0] ?? 0)).toFixed(1) + "% " + (100 * (plate.focus[1] ?? 0)).toFixed(1) + "%"
+                    : "",
+                }
+              : undefined
+          }
+        />
       ))}
     </div>
   );

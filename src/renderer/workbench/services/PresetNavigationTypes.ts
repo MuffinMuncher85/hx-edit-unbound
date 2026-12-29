@@ -1,12 +1,12 @@
 // Types and constants shared by the preset navigation service and its view-model builders.
 
-import type { WorkbenchViewState } from '../../../domain/workbench/chain/layout';
-import type { Block } from '../../../shared/types/preset';
-import type { BlockFactsService } from './BlockFactsService';
-import type { HistoryService } from './HistoryService';
-import type { LevelsService } from './LevelsService';
-import type { ServerSnapshot } from './ServerSnapshotStore';
-import type { Tone3000Service } from './Tone3000Service';
+import type { WorkbenchViewState } from "../../../domain/workbench/chain/layout";
+import type { Block } from "../../../shared/types/preset";
+import type { BlockFactsService } from "./BlockFactsService";
+import type { HistoryService } from "./HistoryService";
+import type { LevelsService } from "./LevelsService";
+import type { ServerSnapshot } from "./ServerSnapshotStore";
+import type { Tone3000Service } from "./Tone3000Service";
 
 export interface PresetNavigationDeps {
   server: ServerSnapshot;
@@ -72,4 +72,5 @@ export interface PresetRenameOutcome {
 export const RENAME_WAIT_MS = 3000;
 export const SAVE_WAIT_MS = 2000;
 export const HOLD_LOOK_MS = 8000;
-export const PRESET_RENAME_UNAVAILABLE = 'This copy cannot rename a preset: HX Edit’s Presets list could not be reached. Nothing was kept.';
+export const PRESET_RENAME_UNAVAILABLE =
+  "This copy cannot rename a preset: HX Edit’s Presets list could not be reached. Nothing was kept.";

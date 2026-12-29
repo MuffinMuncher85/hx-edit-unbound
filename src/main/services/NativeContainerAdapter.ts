@@ -1,16 +1,16 @@
 // Reads and writes HX Edit's .hlx/.hls/.hlb containers from the host side, mirroring helix_native.py so the
 // TypeScript demo can import and export native files without Python.
 
-import path from 'node:path';
-import zlib from 'node:zlib';
+import path from "node:path";
+import zlib from "node:zlib";
 
-import { isRecord, type UnknownRecord } from '../../domain/backend/catalog';
-import type { NativeContainer, NativeContainerPort } from '../../domain/backend';
+import { isRecord, type UnknownRecord } from "../../domain/backend/catalog";
+import type { NativeContainer, NativeContainerPort } from "../../domain/backend";
 
 const SCHEMAS: Readonly<Record<string, string>> = {
-  '.hlx': 'L6Preset',
-  '.hls': 'L6Setlist',
-  '.hlb': 'L6PresetBundle',
+  ".hlx": "L6Preset",
+  ".hls": "L6Setlist",
+  ".hlb": "L6PresetBundle",
 };
 const CRC_TABLE = ((): Uint32Array => {
   const table = new Uint32Array(256);
@@ -34,9 +34,9 @@ function stemOf(filename: string): string {
 
 function textOf(bytes: Uint8Array): string {
   try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {
-    throw new Error('This is not a readable Helix container');
+    throw new Error("This is not a readable Helix container");
   }
 }
 
@@ -51,7 +51,9 @@ function parseJson(text: string, errorMessage: string): unknown {
 function firstPresetOf(document: UnknownRecord): UnknownRecord | null {
   if (isRecord(document.tone) && isRecord(document.meta)) return document;
   if (Array.isArray(document.presets)) {
-    return document.presets.find((item): item is UnknownRecord => isRecord(item) && Object.keys(item).length > 0) ?? null;
+    return (
+      document.presets.find((item): item is UnknownRecord => isRecord(item) && Object.keys(item).length > 0) ?? null
+    );
   }
   if (!Array.isArray(document.setlists)) return null;
   for (const setlist of document.setlists) {
@@ -64,12 +66,12 @@ function firstPresetOf(document: UnknownRecord): UnknownRecord | null {
 
 function nameOfPreset(preset: UnknownRecord): string {
   const meta = isRecord(preset.meta) ? preset.meta : {};
-  return typeof meta.name === 'string' ? meta.name : '';
+  return typeof meta.name === "string" ? meta.name : "";
 }
 
 function directContainer(raw: unknown, filename: string): NativeContainer | null {
-  if (!isRecord(raw) || 'encoded_data' in raw) return null;
-  if (raw.schema !== 'L6Preset' || !isRecord(raw.data) || !isRecord(raw.data.tone)) return null;
+  if (!isRecord(raw) || "encoded_data" in raw) return null;
+  if (raw.schema !== "L6Preset" || !isRecord(raw.data) || !isRecord(raw.data.tone)) return null;
   const wrapper: UnknownRecord = { ...raw };
   delete wrapper.data;
   const name = nameOfPreset(raw.data);
@@ -77,35 +79,35 @@ function directContainer(raw: unknown, filename: string): NativeContainer | null
 }
 
 function encodedContainer(raw: unknown, filename: string): NativeContainer {
-  if (!isRecord(raw) || !('encoded_data' in raw)) {
-    throw new Error('The Helix container has no encoded_data field');
+  if (!isRecord(raw) || !("encoded_data" in raw)) {
+    throw new Error("The Helix container has no encoded_data field");
   }
   const wrapper = raw;
   const encoding = wrapper.encoding;
-  if (encoding !== undefined && encoding !== null && encoding !== 'Base64' && encoding !== 'base64') {
-    throw new Error('Unsupported Helix container encoding');
+  if (encoding !== undefined && encoding !== null && encoding !== "Base64" && encoding !== "base64") {
+    throw new Error("Unsupported Helix container encoding");
   }
   const compression = isRecord(wrapper.compression) ? wrapper.compression : {};
-  if (compression.type !== undefined && compression.type !== null && compression.type !== 'zlib') {
-    throw new Error('Unsupported Helix compression');
+  if (compression.type !== undefined && compression.type !== null && compression.type !== "zlib") {
+    throw new Error("Unsupported Helix compression");
   }
   const encoded = String(wrapper.encoded_data);
-  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(encoded)) throw new Error('The Helix data could not be decoded');
-  const zipped = Buffer.from(encoded + '='.repeat((4 - (encoded.length % 4)) % 4), 'base64');
+  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(encoded)) throw new Error("The Helix data could not be decoded");
+  const zipped = Buffer.from(encoded + "=".repeat((4 - (encoded.length % 4)) % 4), "base64");
   let payload: string;
   try {
-    payload = (compression.type === 'zlib' ? zlib.inflateSync(zipped) : zipped).toString('utf8');
+    payload = (compression.type === "zlib" ? zlib.inflateSync(zipped) : zipped).toString("utf8");
   } catch {
-    throw new Error('The Helix data could not be decoded');
+    throw new Error("The Helix data could not be decoded");
   }
-  const document = parseJson(payload, 'The Helix data could not be decoded');
-  if (!isRecord(document)) throw new Error('The decoded Helix document is not an object');
+  const document = parseJson(payload, "The Helix data could not be decoded");
+  if (!isRecord(document)) throw new Error("The decoded Helix document is not an object");
   const preset = firstPresetOf(document);
   return { payload: document, wrapper, name: preset ? nameOfPreset(preset) || stemOf(filename) : stemOf(filename) };
 }
 
 function containerSchema(suffix: string): string {
-  return SCHEMAS[suffix.toLowerCase()] ?? 'L6Setlist';
+  return SCHEMAS[suffix.toLowerCase()] ?? "L6Setlist";
 }
 
 function wrapperVersion(wrapper: unknown): number {
@@ -115,29 +117,29 @@ function wrapperVersion(wrapper: unknown): number {
 }
 
 function encodedWrapper(payload: UnknownRecord, wrapper: unknown, schema: string): Uint8Array {
-  const payloadBytes = Buffer.from(JSON.stringify(payload), 'utf8');
+  const payloadBytes = Buffer.from(JSON.stringify(payload), "utf8");
   const meta: UnknownRecord = isRecord(wrapper) && isRecord(wrapper.meta) ? { ...wrapper.meta } : {};
-  if (meta.application === undefined) meta.application = 'HX Edit';
-  if (meta.name === undefined) meta.name = 'export';
+  if (meta.application === undefined) meta.application = "HX Edit";
+  if (meta.name === undefined) meta.name = "export";
   const zipped = zlib.deflateSync(payloadBytes);
   const output = {
-    compression: { crc32: crc32(payloadBytes), decompressed_size: payloadBytes.length, type: 'zlib' },
-    encoded_data: zipped.toString('base64'),
-    encoding: 'Base64',
+    compression: { crc32: crc32(payloadBytes), decompressed_size: payloadBytes.length, type: "zlib" },
+    encoded_data: zipped.toString("base64"),
+    encoding: "Base64",
     meta,
     schema,
     version: wrapperVersion(wrapper),
   };
-  return Buffer.from(JSON.stringify(output), 'utf8');
+  return Buffer.from(JSON.stringify(output), "utf8");
 }
 
 /** The native-container port backed by node:zlib; the caller supplies the bytes, not a temp file. */
 export function createNativeContainerAdapter(): NativeContainerPort {
   return {
     read(data: Uint8Array, filename: string): NativeContainer | null {
-      if (!(path.extname(filename).toLowerCase() in SCHEMAS)) throw new Error('Expected .hlx, .hls or .hlb');
-      const text = textOf(data).replace(/^\uFEFF/, '');
-      const raw = parseJson(text, 'This is not a readable Helix container');
+      if (!(path.extname(filename).toLowerCase() in SCHEMAS)) throw new Error("Expected .hlx, .hls or .hlb");
+      const text = textOf(data).replace(/^\uFEFF/, "");
+      const raw = parseJson(text, "This is not a readable Helix container");
       const direct = directContainer(raw, filename);
       if (direct) return direct;
       const decoded = encodedContainer(raw, filename);

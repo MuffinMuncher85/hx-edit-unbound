@@ -1,13 +1,13 @@
 // TONE3000 model-link memory: model ID -> tone page, from tone3000.py's tone_link/remember_link.
 
-import type { UnknownRecord } from '../catalog/catalogRecord';
-import { integerValue, isTone3000HttpsUrl, linksRecord } from './urls';
+import type { UnknownRecord } from "../catalog/catalogRecord";
+import { integerValue, isTone3000HttpsUrl, linksRecord } from "./urls";
 
 /** tone3000.tone_link: the remembered tone page for a profile name ending in a model ID. */
 export function toneLinkForProfile(profile: string | null | undefined, links: unknown): string | null {
-  const match = / (\d+)$/.exec(profile ?? '');
+  const match = / (\d+)$/.exec(profile ?? "");
   if (!match) return null;
-  const url = linksRecord(links)[match[1] ?? ''];
+  const url = linksRecord(links)[match[1] ?? ""];
   return isTone3000HttpsUrl(url) ? url : null;
 }
 

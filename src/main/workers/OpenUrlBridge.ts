@@ -4,7 +4,7 @@
 import {
   type LiveWorkerOpenUrlReply,
   type LiveWorkerOpenUrlRequest,
-} from '../../domain/backend/live/liveWorkerProtocol';
+} from "../../domain/backend/live/liveWorkerProtocol";
 
 export interface OpenUrlBridgeOptions {
   post: (request: LiveWorkerOpenUrlRequest) => void;
@@ -28,12 +28,12 @@ export class OpenUrlBridge {
   }
 
   readonly open = (url: string): Promise<boolean> => {
-    return new Promise<boolean>(resolve => {
+    return new Promise<boolean>((resolve) => {
       const id = this.nextId++;
       const timer = setTimeout(() => this.settle(id, false), this.timeoutMs);
       this.pending.set(id, { resolve, timer });
       try {
-        this.options.post({ id, method: 'open-url', url });
+        this.options.post({ id, method: "open-url", url });
       } catch {
         this.settle(id, false);
       }

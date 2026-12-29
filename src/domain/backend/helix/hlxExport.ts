@@ -1,10 +1,10 @@
 // .hlx preset export: an edit-buffer blob becomes HX Edit's symbolic L6Preset JSON document.
 
-import { PyFloat, serializePythonJson } from './hlxJson';
-import { Catalog } from './hlxModels';
-import { HELIX_FLOOR_DEVICE } from './hlxShared';
-import { HlxPreset, decodePreset, type Slot } from './hlxPreset';
-import { isRecord } from './wireMsgpack';
+import { PyFloat, serializePythonJson } from "./hlxJson";
+import { Catalog } from "./hlxModels";
+import { HELIX_FLOOR_DEVICE } from "./hlxShared";
+import { HlxPreset, decodePreset, type Slot } from "./hlxPreset";
+import { isRecord } from "./wireMsgpack";
 
 const textEncoder = new TextEncoder();
 
@@ -21,11 +21,11 @@ function blockNode(
     return null;
   }
   const block: Record<string, unknown> = {
-    '@model': symbol.model ?? symbol.symbol,
-    '@enabled': Boolean(slot.enabled()),
-    '@slot': slot.index,
+    "@model": symbol.model ?? symbol.symbol,
+    "@enabled": Boolean(slot.enabled()),
+    "@slot": slot.index,
   };
-  if (symbol.symbol.endsWith('Stereo')) block['@stereo'] = true;
+  if (symbol.symbol.endsWith("Stereo")) block["@stereo"] = true;
   const unnamed: number[] = [];
   values.forEach((value, index) => {
     const param = catalog.param(model, index);
@@ -33,22 +33,18 @@ function blockNode(
       unnamed.push(value);
       return;
     }
-    block[param.id] = param.kind === 'bool' ? value >= 0.5 : new PyFloat(value);
+    block[param.id] = param.kind === "bool" ? value >= 0.5 : new PyFloat(value);
   });
   if (unnamed.length > 0) {
-    skipped.push(
-      `${symbol.symbol}: ${unnamed.length} value(s) the catalog does not name, kept as @unnamed`,
-    );
-    block['@unnamed'] = unnamed.map(value => new PyFloat(value));
+    skipped.push(`${symbol.symbol}: ${unnamed.length} value(s) the catalog does not name, kept as @unnamed`);
+    block["@unnamed"] = unnamed.map((value) => new PyFloat(value));
   }
   return block;
 }
 
 function endpoint(pathNumber: number, input: boolean): Record<string, unknown> {
   return {
-    '@model': input
-      ? `HD2_AppDSPFlow${pathNumber + 1}Input`
-      : 'HD2_AppDSPFlowOutput',
+    "@model": input ? `HD2_AppDSPFlow${pathNumber + 1}Input` : "HD2_AppDSPFlowOutput",
   };
 }
 
@@ -64,15 +60,15 @@ function junctionNode(
   const attach = preset.attachOf(position);
   const located = attach !== null ? preset.positionOf(pathNumber, attach) : null;
   return {
-    '@model': symbol ? symbol.symbol : fallback,
-    '@attach': preset.localAttachOf(position) ?? 0,
-    '@position': located ? located[1] : 0,
+    "@model": symbol ? symbol.symbol : fallback,
+    "@attach": preset.localAttachOf(position) ?? 0,
+    "@position": located ? located[1] : 0,
   };
 }
 
 export function exportHlx(blob: Uint8Array, name: string, catalog: Catalog): Uint8Array {
   const preset = decodePreset(blob, false);
-  const title = name || 'HX Edit Unbound preset';
+  const title = name || "HX Edit Unbound preset";
   const dspMaps: Record<string, unknown>[] = [{}];
   const nextBlock = [0];
   const nextCab = [0];
@@ -101,7 +97,7 @@ export function exportHlx(blob: Uint8Array, name: string, catalog: Catalog): Uin
     const cabKey = `cab${nextCab[pathNumber] ?? 0}`;
     const ampKey = `block${(nextBlock[pathNumber] ?? 0) - 1}`;
     const amp = dspMaps[pathNumber]![ampKey];
-    if (isRecord(amp)) amp['@cab'] = cabKey;
+    if (isRecord(amp)) amp["@cab"] = cabKey;
     const cab = blockNode(slot, paired, slot.pairedValues(), catalog, skipped);
     if (cab) dspMaps[pathNumber]![cabKey] = cab;
     nextCab[pathNumber] = (nextCab[pathNumber] ?? 0) + 1;
@@ -114,9 +110,9 @@ export function exportHlx(blob: Uint8Array, name: string, catalog: Catalog): Uin
   });
   addSnapshots(preset, tone, slotNodes);
   const tempo = preset.tempo();
-  if (tempo !== null) tone['global'] = { '@tempo': new PyFloat(tempo) };
+  if (tempo !== null) tone["global"] = { "@tempo": new PyFloat(tempo) };
   const document = {
-    schema: 'L6Preset',
+    schema: "L6Preset",
     version: 6,
     data: {
       device: HELIX_FLOOR_DEVICE,
@@ -125,7 +121,7 @@ export function exportHlx(blob: Uint8Array, name: string, catalog: Catalog): Uin
       tone,
     },
   };
-  return textEncoder.encode(serializePythonJson(document) + '\n');
+  return textEncoder.encode(serializePythonJson(document) + "\n");
 }
 
 function advancePath(
@@ -140,35 +136,31 @@ function advancePath(
   return pathNumber + 1;
 }
 
-function addTopology(
-  preset: HlxPreset,
-  dspMaps: Record<string, unknown>[],
-  catalog: Catalog,
-): void {
+function addTopology(preset: HlxPreset, dspMaps: Record<string, unknown>[], catalog: Catalog): void {
   preset.paths.forEach((path, number) => {
     const dsp = dspMaps[number];
     if (!dsp) return;
-    if (path.input !== null) dsp['inputA'] = endpoint(number, true);
-    if (path.output !== null) dsp['outputA'] = endpoint(number, false);
+    if (path.input !== null) dsp["inputA"] = endpoint(number, true);
+    if (path.output !== null) dsp["outputA"] = endpoint(number, false);
     if (path.split === null || path.join === null) return;
-    dsp['split'] = junctionNode(catalog, preset, number, path.split, 'HD2_AppDSPFlowSplitY');
-    dsp['join'] = junctionNode(catalog, preset, number, path.join, 'HD2_AppDSPFlowJoin');
-    dsp['inputB'] = endpoint(number, true);
-    dsp['outputB'] = endpoint(number, false);
+    dsp["split"] = junctionNode(catalog, preset, number, path.split, "HD2_AppDSPFlowSplitY");
+    dsp["join"] = junctionNode(catalog, preset, number, path.join, "HD2_AppDSPFlowJoin");
+    dsp["inputB"] = endpoint(number, true);
+    dsp["outputB"] = endpoint(number, false);
   });
 }
 
 function locateBlocks(preset: HlxPreset, dspMaps: Record<string, unknown>[]): void {
   dspMaps.forEach((dsp, number) => {
     for (const key of Object.keys(dsp)) {
-      if (!key.startsWith('block')) continue;
+      if (!key.startsWith("block")) continue;
       const node = dsp[key];
       if (!isRecord(node)) continue;
-      const slot = node['@slot'];
-      const located = typeof slot === 'number' ? preset.positionOf(number, slot) : null;
+      const slot = node["@slot"];
+      const located = typeof slot === "number" ? preset.positionOf(number, slot) : null;
       if (!located) continue;
-      node['@path'] = located[0];
-      node['@position'] = located[1];
+      node["@path"] = located[0];
+      node["@position"] = located[1];
     }
   });
 }
@@ -180,10 +172,7 @@ function addSnapshots(
 ): void {
   const dspCount = Math.max(preset.paths.length, 1);
   preset.snapshots().forEach((snapshot, index) => {
-    const byDsp: Record<string, unknown>[] = Array.from(
-      { length: dspCount },
-      () => ({} as Record<string, unknown>),
-    );
+    const byDsp: Record<string, unknown>[] = Array.from({ length: dspCount }, () => ({}) as Record<string, unknown>);
     for (const [slotIndex, target] of slotNodes) {
       const state = slotIndex < snapshot.enabled.length ? snapshot.enabled[slotIndex] : null;
       if (state === null || state === undefined) continue;
@@ -192,23 +181,22 @@ function addSnapshots(
     }
     preset.paths.forEach((path, dspNumber) => {
       if (path.split === null || !preset.junctionSwitchable(path.split)) return;
-      const state =
-        path.split < snapshot.enabled.length ? snapshot.enabled[path.split] : null;
+      const state = path.split < snapshot.enabled.length ? snapshot.enabled[path.split] : null;
       if (state === null || state === undefined) return;
       const states = byDsp[dspNumber];
-      if (states) states['split'] = state;
+      if (states) states["split"] = state;
     });
     const blocks: Record<string, unknown> = {};
     byDsp.forEach((states, number) => {
       blocks[`dsp${number}`] = states;
     });
     tone[`snapshot${index}`] = {
-      '@name': snapshot.name,
-      '@valid': snapshot.valid,
-      '@custom_name': snapshot.named,
-      '@tempo': new PyFloat(snapshot.tempo ?? 120.0),
-      '@ledcolor': 0,
-      '@pedalstate': 0,
+      "@name": snapshot.name,
+      "@valid": snapshot.valid,
+      "@custom_name": snapshot.named,
+      "@tempo": new PyFloat(snapshot.tempo ?? 120.0),
+      "@ledcolor": 0,
+      "@pedalstate": 0,
       blocks,
     };
   });

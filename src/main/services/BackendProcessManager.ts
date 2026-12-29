@@ -1,12 +1,12 @@
 // The Workbench's Python backend (workbench_demo.py) as a child process: it prints one ready line on stdout with the
 // address it listens on, serves the API and HX Edit/art assets there, and stops when its stdin closes.
 
-import { spawn, type ChildProcess } from 'node:child_process';
-import { EventEmitter } from 'node:events';
+import { spawn, type ChildProcess } from "node:child_process";
+import { EventEmitter } from "node:events";
 
-export const READY_PREFIX = 'HX_EDIT_UNBOUND_READY ';
+export const READY_PREFIX = "HX_EDIT_UNBOUND_READY ";
 // Floor look/send hands the USB link to its own window: the editor must quit first. The backend says so on stdout.
-export const HANDOVER_LINE = 'HX_EDIT_UNBOUND_FLOOR_HANDOVER';
+export const HANDOVER_LINE = "HX_EDIT_UNBOUND_FLOOR_HANDOVER";
 const LOG_TAIL = 40;
 
 export interface BootConfig {
@@ -38,20 +38,20 @@ export interface LineSplitter {
 }
 
 export function parseReadyLine(line: unknown): BackendReady | null {
-  if (typeof line !== 'string' || !line.startsWith(READY_PREFIX)) return null;
+  if (typeof line !== "string" || !line.startsWith(READY_PREFIX)) return null;
   let value: unknown;
   try {
     value = JSON.parse(line.slice(READY_PREFIX.length));
   } catch {
     return null;
   }
-  if (!value || typeof value !== 'object') return null;
+  if (!value || typeof value !== "object") return null;
   const candidate = value as { url?: unknown; port?: unknown; boot?: unknown };
-  if (typeof candidate.url !== 'string' || typeof candidate.port !== 'number' || !Number.isInteger(candidate.port)) {
+  if (typeof candidate.url !== "string" || typeof candidate.port !== "number" || !Number.isInteger(candidate.port)) {
     return null;
   }
   const ready: BackendReady = { url: candidate.url, port: candidate.port };
-  if (candidate.boot && typeof candidate.boot === 'object') {
+  if (candidate.boot && typeof candidate.boot === "object") {
     const boot = candidate.boot as { demo?: unknown; live?: unknown };
     ready.boot = { demo: boot.demo === true, live: boot.live === true };
   }
@@ -59,21 +59,21 @@ export function parseReadyLine(line: unknown): BackendReady | null {
 }
 
 export function lineSplitter(onLine: (line: string) => void): LineSplitter {
-  let buffer = '';
+  let buffer = "";
   return {
     push(chunk: Buffer): void {
-      buffer += chunk.toString('utf8');
-      let cut = buffer.indexOf('\n');
+      buffer += chunk.toString("utf8");
+      let cut = buffer.indexOf("\n");
       while (cut >= 0) {
-        const line = buffer.slice(0, cut).replace(/\r$/, '');
+        const line = buffer.slice(0, cut).replace(/\r$/, "");
         buffer = buffer.slice(cut + 1);
         if (line) onLine(line);
-        cut = buffer.indexOf('\n');
+        cut = buffer.indexOf("\n");
       }
     },
     flush(): void {
-      const line = buffer.replace(/\r$/, '');
-      buffer = '';
+      const line = buffer.replace(/\r$/, "");
+      buffer = "";
       if (line) onLine(line);
     },
   };
@@ -108,7 +108,7 @@ export class BackendProcessManager extends EventEmitter implements IBackendProce
     return new Promise((resolve, reject) => {
       const state = { settled: false, timer: null as NodeJS.Timeout | null };
       const stderrTail: string[] = [];
-      const notes = () => (stderrTail.length ? '\n\n' + stderrTail.slice(-LOG_TAIL).join('\n') : '');
+      const notes = () => (stderrTail.length ? "\n\n" + stderrTail.slice(-LOG_TAIL).join("\n") : "");
       const finish = (error: Error | null, value?: BackendReady): void => {
         if (state.settled) return;
         state.settled = true;
@@ -119,16 +119,18 @@ export class BackendProcessManager extends EventEmitter implements IBackendProce
       const keep = (line: string): void => {
         stderrTail.push(line);
         if (stderrTail.length > LOG_TAIL) stderrTail.shift();
-        this.emit('log', `backend: ${line}`);
+        this.emit("log", `backend: ${line}`);
       };
-      const stdoutLines = lineSplitter(line => this.onStdoutLine(line, keep, finish));
+      const stdoutLines = lineSplitter((line) => this.onStdoutLine(line, keep, finish));
       const io: ChildIo = { stdoutLines, stderrLines: lineSplitter(keep), notes, finish };
       const child = this.spawnProcess(io);
       if (!child) return;
       this.child = child;
       this.attachChild(child, io);
       state.timer = setTimeout(() => {
-        finish(new Error(`The Workbench backend did not start within ${Math.round(timeoutMs / 1000)} seconds.${notes()}`));
+        finish(
+          new Error(`The Workbench backend did not start within ${Math.round(timeoutMs / 1000)} seconds.${notes()}`),
+        );
         void this.stop();
       }, timeoutMs);
     });
@@ -138,7 +140,7 @@ export class BackendProcessManager extends EventEmitter implements IBackendProce
     this.stopped = true;
     const child = this.child;
     if (!child) return Promise.resolve();
-    return new Promise(resolve => {
+    return new Promise((resolve) => {
       let finished = false;
       let term: NodeJS.Timeout | null = null;
       let kill: NodeJS.Timeout | null = null;
@@ -149,10 +151,17 @@ export class BackendProcessManager extends EventEmitter implements IBackendProce
         if (kill) clearTimeout(kill);
         resolve();
       };
-      child.once('close', finish);
-      try { child.stdin?.end(); } catch { /* its stdin is already closed */ }
-      term = setTimeout(() => this.killChild(child, 'SIGTERM'), graceMs);
-      kill = setTimeout(() => { this.killChild(child, 'SIGKILL'); finish(); }, graceMs * 3);
+      child.once("close", finish);
+      try {
+        child.stdin?.end();
+      } catch {
+        /* its stdin is already closed */
+      }
+      term = setTimeout(() => this.killChild(child, "SIGTERM"), graceMs);
+      kill = setTimeout(() => {
+        this.killChild(child, "SIGKILL");
+        finish();
+      }, graceMs * 3);
     });
   }
 
@@ -167,7 +176,7 @@ export class BackendProcessManager extends EventEmitter implements IBackendProce
       this.port = ready.port;
       finish(null, ready);
     } else if (line === HANDOVER_LINE) {
-      this.emit('handover');
+      this.emit("handover");
     } else {
       keep(line);
     }
@@ -178,7 +187,7 @@ export class BackendProcessManager extends EventEmitter implements IBackendProce
       return spawn(this.command, this.args, {
         cwd: this.cwd,
         env: this.env,
-        stdio: ['pipe', 'pipe', 'pipe'],
+        stdio: ["pipe", "pipe", "pipe"],
         windowsHide: true,
       });
     } catch (error) {
@@ -188,13 +197,13 @@ export class BackendProcessManager extends EventEmitter implements IBackendProce
   }
 
   private attachChild(child: ChildProcess, io: ChildIo): void {
-    child.stdout?.on('data', (chunk: Buffer) => io.stdoutLines.push(chunk));
-    child.stderr?.on('data', (chunk: Buffer) => io.stderrLines.push(chunk));
-    child.on('error', error => {
+    child.stdout?.on("data", (chunk: Buffer) => io.stdoutLines.push(chunk));
+    child.stderr?.on("data", (chunk: Buffer) => io.stderrLines.push(chunk));
+    child.on("error", (error) => {
       this.child = null;
       io.finish(new Error(`Could not start the Workbench backend (${this.command}): ${error.message}`));
     });
-    child.on('close', (code, signal) => this.onClose(code, signal, io));
+    child.on("close", (code, signal) => this.onClose(code, signal, io));
   }
 
   private onClose(code: number | null, signal: NodeJS.Signals | null, io: ChildIo): void {
@@ -205,13 +214,21 @@ export class BackendProcessManager extends EventEmitter implements IBackendProce
     this.url = null;
     this.port = null;
     if (!wasReady) {
-      io.finish(new Error(`The Workbench backend stopped before it was ready (exit ${code}${signal ? ', ' + signal : ''}).${io.notes()}`));
+      io.finish(
+        new Error(
+          `The Workbench backend stopped before it was ready (exit ${code}${signal ? ", " + signal : ""}).${io.notes()}`,
+        ),
+      );
     } else if (!this.stopped) {
-      this.emit('exit', code, signal);
+      this.emit("exit", code, signal);
     }
   }
 
   private killChild(child: ChildProcess, signal: NodeJS.Signals): void {
-    try { child.kill(signal); } catch { /* already gone */ }
+    try {
+      child.kill(signal);
+    } catch {
+      /* already gone */
+    }
   }
 }

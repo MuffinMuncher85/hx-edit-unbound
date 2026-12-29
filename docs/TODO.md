@@ -1,4 +1,4 @@
-# TODO — Remaining `SPEC.MD` work
+# TODO — Remaining `SPEC.md` work
 
 Checked: 2026-12-28.
 
@@ -142,4 +142,4 @@ The bundled tree therefore still contains all 50 legacy Python modules. The tran
       `HX_UNBOUND_TS_DEMO_SMOKE=1 node --test test/electron-ts-demo.test.js`, and pytest all pass.
 - [ ] Docs and manuals match the final runtime/package layout and feature set.
 
-Mark this file complete only when every `SPEC.MD` acceptance criterion above is satisfied.
+Mark this file complete only when every `SPEC.md` acceptance criterion above is satisfied.

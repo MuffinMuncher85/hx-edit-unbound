@@ -52,7 +52,7 @@ class VersionOnBlockTests(unittest.TestCase):
                 '}\n')
         run = subprocess.run(['node'], input=code, capture_output=True, text=True, encoding='utf-8', timeout=15)
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-        self.assertIn("connected && version.key === onBlock ? ' playing' : ''", page)
+        self.assertIn('connected && version.key === onBlock ? " playing" : ""', page)
         self.assertIn('● On the block', page)
 
     def test_a_block_on_a_version_slot_is_named_after_its_capture(self):
@@ -61,7 +61,7 @@ class VersionOnBlockTests(unittest.TestCase):
         self.assertIn('versionCaptures() {', view)
         self.assertIn("if (!capture || slot === AUDITION_SLOT || !capture.version) continue;", view)
         self.assertIn('state.versionCaptures = versionCaptures;', focus)
-        self.assertIn('versions.find(entry => entry.slot === block.slot)', page)
+        self.assertIn('versions.find((entry) => entry.slot === block.slot)', page)
 
 
 

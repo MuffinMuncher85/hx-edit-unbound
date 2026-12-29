@@ -1,39 +1,31 @@
 // The live session's User-IR slots and capture installs (live_slots.py): sync the unit's slot memory with
 // the persistent library, answer the Library page's Floor actions and import dropped captures and IR WAVs.
 
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 
-import type { ServerMessage } from '../../shared/protocol/messages';
-import { isRecord } from '../../domain/backend/catalog/catalogRecord';
-import { putCaptureAction } from '../../domain/backend/live/liveBlockActions';
-import {
-  PREVIEW_SLOT,
-  slotStateFields,
-  type SlotStateFields,
-} from '../../domain/backend/live/liveSlots';
-import type {
-  LiveHost,
-  LiveLibraryAction,
-  LiveSlotsPort,
-} from '../../domain/backend/live/liveTypes';
-import type { CatalogEntry } from '../../domain/backend/library';
-import type { INamProcessor } from '../../domain/backend/nam';
-import { clone } from '../../domain/backend/session/bytes';
-import { prefsMessage, sessionMessage, stateMessage } from '../../domain/backend/session/messages';
-import type { NamConverterPort, SessionBlock } from '../../domain/backend/session/types';
-import type { ListenPlayer } from './LiveListenPlayer';
-import type { LiveLibraryService } from './LiveLibraryService';
-import { LiveOptimizeService } from './LiveOptimizeService';
-import { clearAction, libraryAction, levelsAction } from './LiveSlotActions';
-import { LiveSlotDevice, type SlotPayload, type SlotSnapshot } from './LiveSlotDevice';
-import { importCaptureAction, importIrAction } from './LiveSlotImports';
-import { LiveSlotPayloads } from './LiveSlotPayloads';
+import type { ServerMessage } from "../../shared/protocol/messages";
+import { isRecord } from "../../domain/backend/catalog/catalogRecord";
+import { putCaptureAction } from "../../domain/backend/live/liveBlockActions";
+import { PREVIEW_SLOT, slotStateFields, type SlotStateFields } from "../../domain/backend/live/liveSlots";
+import type { LiveHost, LiveLibraryAction, LiveSlotsPort } from "../../domain/backend/live/liveTypes";
+import type { CatalogEntry } from "../../domain/backend/library";
+import type { INamProcessor } from "../../domain/backend/nam";
+import { clone } from "../../domain/backend/session/bytes";
+import { prefsMessage, sessionMessage, stateMessage } from "../../domain/backend/session/messages";
+import type { NamConverterPort, SessionBlock } from "../../domain/backend/session/types";
+import type { ListenPlayer } from "./LiveListenPlayer";
+import type { LiveLibraryService } from "./LiveLibraryService";
+import { LiveOptimizeService } from "./LiveOptimizeService";
+import { clearAction, libraryAction, levelsAction } from "./LiveSlotActions";
+import { LiveSlotDevice, type SlotPayload, type SlotSnapshot } from "./LiveSlotDevice";
+import { importCaptureAction, importIrAction } from "./LiveSlotImports";
+import { LiveSlotPayloads } from "./LiveSlotPayloads";
 
 export type SlotPending =
-  | { kind: 'load'; identity: string }
-  | { kind: 'preview'; identity: string }
-  | { kind: 'version'; identity: string; key: string };
+  | { kind: "load"; identity: string }
+  | { kind: "preview"; identity: string }
+  | { kind: "version"; identity: string; key: string };
 
 export interface SlotPreview {
   dsp: number;
@@ -62,10 +54,10 @@ interface SlotPrefs {
 }
 
 const AUDITION_MODELS: ReadonlySet<string> = new Set([
-  'HD2_AmpNAMLite',
-  'HD2_AmpNAMPedal',
-  'HD2_AmpNAMLite16',
-  'HD2_AmpNAMLite14',
+  "HD2_AmpNAMLite",
+  "HD2_AmpNAMPedal",
+  "HD2_AmpNAMLite16",
+  "HD2_AmpNAMLite14",
 ]);
 
 function errorText(error: unknown): string {
@@ -74,7 +66,7 @@ function errorText(error: unknown): string {
 
 function loadPrefs(path: string): SlotPrefs {
   try {
-    const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'));
+    const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
     if (isRecord(parsed) && isRecord(parsed.levels)) return { levels: { ...parsed.levels } };
   } catch {
     // No saved preferences yet, or the file is not ours to read.
@@ -91,8 +83,8 @@ export class LiveSlotService implements LiveSlotsPort {
   pending: SlotPending | null = null;
   preview: SlotPreview | null = null;
   busy = false;
-  error = '';
-  page = '';
+  error = "";
+  page = "";
   prefs: SlotPrefs;
 
   constructor(options: LiveSlotServiceOptions) {
@@ -119,17 +111,19 @@ export class LiveSlotService implements LiveSlotsPort {
       ...(options.platform ? { platform: options.platform } : {}),
       ...(options.now ? { now: options.now } : {}),
       ...(options.player ? { player: options.player } : {}),
-      workspace: join(dirname(options.library.repository.folder), 'workbench'),
+      workspace: join(dirname(options.library.repository.folder), "workbench"),
       status: () => this.status(),
-      emit: messages => this.host.push(...messages),
+      emit: (messages) => this.host.push(...messages),
     });
     this.prefs = loadPrefs(this.prefsPath());
   }
 
-  get synced(): boolean { return this.device.synced; }
+  get synced(): boolean {
+    return this.device.synced;
+  }
 
   private prefsPath(): string {
-    return join(dirname(this.library.repository.folder), 'workbench-prefs.json');
+    return join(dirname(this.library.repository.folder), "workbench-prefs.json");
   }
 
   sync(): boolean {
@@ -142,11 +136,11 @@ export class LiveSlotService implements LiveSlotsPort {
   stateFields(): Record<string, unknown> {
     const entries = this.library.repository.entries();
     const icons = new Map<string, string>();
-    for (const row of this.library.view().rows) icons.set(row.id, row.icon ?? '');
+    for (const row of this.library.view().rows) icons.set(row.id, row.icon ?? "");
     const fields: SlotStateFields = slotStateFields({
       entries,
       names: this.device.names,
-      iconFor: identity => icons.get(identity) ?? '',
+      iconFor: (identity) => icons.get(identity) ?? "",
       versionSlots: (identity, key) => this.payloads.versionSlots(identity, key, this.device.content),
     });
     return { ...fields };
@@ -163,9 +157,9 @@ export class LiveSlotService implements LiveSlotsPort {
 
   canPut(): boolean {
     const block = this.selectedBlock();
-    if (!block || !String(block.id ?? '').startsWith('block')) return false;
+    if (!block || !String(block.id ?? "").startsWith("block")) return false;
     const key = this.host.catalog.models?.[String(block.model)]?.key;
-    return key === 'amp' || key === 'preamp';
+    return key === "amp" || key === "preamp";
   }
 
   canAudition(): boolean {
@@ -182,7 +176,7 @@ export class LiveSlotService implements LiveSlotsPort {
   }
 
   entry(identity: unknown): CatalogEntry | null {
-    if (typeof identity !== 'string') return null;
+    if (typeof identity !== "string") return null;
     return this.library.repository.entries()[identity] ?? null;
   }
 
@@ -200,7 +194,7 @@ export class LiveSlotService implements LiveSlotsPort {
       if (previous) this.device.clearSlot(slot);
       this.device.writeSlot(slot, payload);
       const result = put();
-      if (result[0]?.type === 'notice') this.restoreSlot(slot, previous);
+      if (result[0]?.type === "notice") this.restoreSlot(slot, previous);
       return result;
     } catch (error) {
       this.restoreSlot(slot, previous);
@@ -241,7 +235,7 @@ export class LiveSlotService implements LiveSlotsPort {
   }
 
   sessionStatus(): ServerMessage[] {
-    return [sessionMessage('status', this.status())];
+    return [sessionMessage("status", this.status())];
   }
 
   libraryMessages(): ServerMessage[] {
@@ -258,21 +252,22 @@ export class LiveSlotService implements LiveSlotsPort {
       trial: this.preview ? { name: this.preview.name } : null,
       replace: this.replaceList(),
       ...this.optimize.statusFields(),
-      levelPage: this.page === 'level',
-      text: this.error || this.device.error || '',
-      block_model: block && typeof block.model === 'string' ? block.model : '',
-      block_slot: block && typeof block.slot === 'number' ? block.slot : null,
+      levelPage: this.page === "level",
+      text: this.error || this.device.error || "",
+      block_model: block && typeof block.model === "string" ? block.model : "",
+      block_slot: block && typeof block.slot === "number" ? block.slot : null,
       level: null,
     };
   }
 
   private replaceList(): unknown[] {
     if (!this.pending) return [];
-    if (this.pending.kind === 'preview' && this.device.occupied(PREVIEW_SLOT)) {
-      return [[PREVIEW_SLOT, this.device.nameOf(PREVIEW_SLOT) ?? '']];
+    if (this.pending.kind === "preview" && this.device.occupied(PREVIEW_SLOT)) {
+      return [[PREVIEW_SLOT, this.device.nameOf(PREVIEW_SLOT) ?? ""]];
     }
     if (this.freeSlots().length > 0) return [];
-    return this.device.slots()
+    return this.device
+      .slots()
       .filter(([slot]) => slot < PREVIEW_SLOT)
       .map(([slot, name]) => [slot, name, []]);
   }
@@ -282,9 +277,8 @@ export class LiveSlotService implements LiveSlotsPort {
     this.preview = null;
     if (!preview) return [];
     const messages: ServerMessage[] = [];
-    const block = this.host.state.blocks
-      .find(item => item.dsp === preview.dsp && item.id === preview.id) ?? null;
-    if (block && typeof preview.slot === 'number') {
+    const block = this.host.state.blocks.find((item) => item.dsp === preview.dsp && item.id === preview.id) ?? null;
+    if (block && typeof preview.slot === "number") {
       try {
         messages.push(...putCaptureAction(this.host, block, preview.slot));
       } catch (error) {
@@ -304,11 +298,11 @@ export class LiveSlotService implements LiveSlotsPort {
   }
 
   handle(action: LiveLibraryAction, value: unknown): ServerMessage[] | Promise<ServerMessage[]> {
-    if (action === 'levels') return levelsAction(this, value);
-    if (action === 'library') return libraryAction(this, value);
-    if (action === 'clear') return clearAction(this, value);
-    if (action === 'prefs') return this.handlePrefs(value);
-    return this.notice('That library action is not available.');
+    if (action === "levels") return levelsAction(this, value);
+    if (action === "library") return libraryAction(this, value);
+    if (action === "clear") return clearAction(this, value);
+    if (action === "prefs") return this.handlePrefs(value);
+    return this.notice("That library action is not available.");
   }
 
   importCapture(data: Uint8Array, filename: string): Promise<ServerMessage[]> {
@@ -329,7 +323,7 @@ export class LiveSlotService implements LiveSlotsPort {
     try {
       const target = this.prefsPath();
       mkdirSync(dirname(target), { recursive: true });
-      writeFileSync(target, JSON.stringify(this.prefs), 'utf8');
+      writeFileSync(target, JSON.stringify(this.prefs), "utf8");
     } catch {
       // The preferences are a convenience; the Floor does not depend on them.
     }

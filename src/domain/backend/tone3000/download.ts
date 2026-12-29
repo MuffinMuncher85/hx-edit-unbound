@@ -1,9 +1,9 @@
 // TONE3000 authenticated downloads from tone3000.py. Network access is injected as a
 // fetch-like function so this domain module never imports Node's fetch or http.
 
-import { DOWNLOAD_LIMIT, INSECURE_REDIRECT, MAX_MODEL_BYTES } from './constants';
-import { ToneError } from './errors';
-import { downloadHeaders, httpErrorForStatus, networkErrorMessage, redirectIsSecure } from './urls';
+import { DOWNLOAD_LIMIT, INSECURE_REDIRECT, MAX_MODEL_BYTES } from "./constants";
+import { ToneError } from "./errors";
+import { downloadHeaders, httpErrorForStatus, networkErrorMessage, redirectIsSecure } from "./urls";
 
 export interface ToneFetchHeaders {
   get(name: string): string | null;
@@ -19,7 +19,7 @@ export interface ToneFetchInit {
   method?: string;
   headers?: Record<string, string>;
   body?: string;
-  redirect?: 'manual' | 'follow' | 'error';
+  redirect?: "manual" | "follow" | "error";
   signal?: AbortSignal;
 }
 
@@ -50,7 +50,7 @@ function formBody(form: ToneForm): string {
 function withoutAuthorization(headers: Record<string, string>): Record<string, string> {
   const next: Record<string, string> = {};
   for (const [name, value] of Object.entries(headers)) {
-    if (name.toLowerCase() !== 'authorization') next[name] = value;
+    if (name.toLowerCase() !== "authorization") next[name] = value;
   }
   return next;
 }
@@ -67,7 +67,7 @@ function resolveLocation(location: string, base: string): string {
   try {
     return new URL(location, base).toString();
   } catch {
-    throw new ToneError('TONE3000 returned an invalid redirect.');
+    throw new ToneError("TONE3000 returned an invalid redirect.");
   }
 }
 
@@ -75,10 +75,10 @@ function redirectRequest(state: RequestState, status: number, location: string |
   if (!location) throw httpErrorForStatus(status);
   const url = resolveLocation(location, state.url);
   if (!redirectIsSecure(url)) throw new ToneError(INSECURE_REDIRECT);
-  const dropBody = state.method === 'POST' && (status === 301 || status === 302 || status === 303);
+  const dropBody = state.method === "POST" && (status === 301 || status === 302 || status === 303);
   return {
     url,
-    method: status === 303 || dropBody ? 'GET' : state.method,
+    method: status === 303 || dropBody ? "GET" : state.method,
     headers: withoutAuthorization(state.headers),
     body: status === 303 || dropBody ? undefined : state.body,
   };
@@ -90,7 +90,7 @@ async function send(fetchImpl: ToneFetch, state: RequestState, signal?: AbortSig
       method: state.method,
       headers: state.headers,
       body: state.body,
-      redirect: 'manual',
+      redirect: "manual",
       signal,
     });
   } catch (error) {
@@ -128,16 +128,16 @@ export async function readToneUrl(
   const body = options.form ? formBody(options.form) : undefined;
   let state: RequestState = {
     url,
-    method: body === undefined ? 'GET' : 'POST',
+    method: body === undefined ? "GET" : "POST",
     headers: { ...downloadHeaders(url, options.token) },
     body,
   };
-  if (body !== undefined) state.headers['Content-Type'] = 'application/x-www-form-urlencoded';
+  if (body !== undefined) state.headers["Content-Type"] = "application/x-www-form-urlencoded";
   for (let redirects = 0; redirects <= MAX_REDIRECTS; redirects += 1) {
     const response = await send(fetchImpl, state, options.signal);
     if (!redirectStatus(response.status)) return await readFinal(response, limit);
     if (redirects === MAX_REDIRECTS) break;
-    state = redirectRequest(state, response.status, response.headers.get('location'));
+    state = redirectRequest(state, response.status, response.headers.get("location"));
   }
-  throw new ToneError('TONE3000 redirected too many times.');
+  throw new ToneError("TONE3000 redirected too many times.");
 }

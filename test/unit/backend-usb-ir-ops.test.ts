@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from "vitest";
 
 import {
   FloorUsbError,
@@ -32,12 +32,18 @@ import {
   type Channel,
   type UsbMap,
   type UsbValue,
-} from '../../src/domain/backend/usb';
+} from "../../src/domain/backend/usb";
 
 const BOOTSTRAP: [number, UsbValue][] = [
   [OP_END, usbMap()],
   [OP_LIST_SETLISTS, null],
-  [OP_LIST_PRESETS, usbMap([[K_SETLIST, 0], [K_ARGS, 2]])],
+  [
+    OP_LIST_PRESETS,
+    usbMap([
+      [K_SETLIST, 0],
+      [K_ARGS, 2],
+    ]),
+  ],
   [OP_READY, null],
   [OP_LIST_IRS, usbMap([[K_ARGS, 2]])],
   [OP_BEGIN, usbMap()],
@@ -66,7 +72,7 @@ function ir(channel: StubChannel, options: { pollSeconds?: number; waitSeconds?:
 }
 
 function asMap(value: UsbValue | undefined): UsbMap {
-  if (!(value instanceof Map)) throw new Error('expected a map');
+  if (!(value instanceof Map)) throw new Error("expected a map");
   return value;
 }
 
@@ -121,7 +127,12 @@ class IrChannel extends StubChannel {
     if (this.slots.size === 0) return null;
     return Array.from(this.slots.entries())
       .sort(([a], [b]) => a - b)
-      .map(([slot, name]) => usbMap([[K_IR_SLOT, slot], [K_NAME, name]]));
+      .map(([slot, name]) =>
+        usbMap([
+          [K_IR_SLOT, slot],
+          [K_NAME, name],
+        ]),
+      );
   }
 }
 
@@ -129,59 +140,102 @@ function irChannel(slots: Record<number, string> = {}, completeAfter = 1): IrCha
   return new IrChannel(slots, completeAfter);
 }
 
-describe('IrOperations control channel', () => {
-  it('reads slot lists and refuses a malformed one', () => {
-    const replies: UsbValue[] = [null, [usbMap([[K_IR_SLOT, 3], [K_NAME, 'Cab']]), usbMap([[K_IR_SLOT, 0], [K_NAME, 'Bass']])]];
+describe("IrOperations control channel", () => {
+  it("reads slot lists and refuses a malformed one", () => {
+    const replies: UsbValue[] = [
+      null,
+      [
+        usbMap([
+          [K_IR_SLOT, 3],
+          [K_NAME, "Cab"],
+        ]),
+        usbMap([
+          [K_IR_SLOT, 0],
+          [K_NAME, "Bass"],
+        ]),
+      ],
+    ];
     const channel = new StubChannel(() => replies.shift() ?? null);
     const operations = ir(channel);
     expect(operations.slots()).toEqual([]);
-    expect(operations.slots()).toEqual([[3, 'Cab'], [0, 'Bass']]);
+    expect(operations.slots()).toEqual([
+      [3, "Cab"],
+      [0, "Bass"],
+    ]);
     expect(channel.calls).toEqual([
       [OP_LIST_IRS, usbMap([[K_ARGS, 2]])],
       [OP_LIST_IRS, usbMap([[K_ARGS, 2]])],
     ]);
-    const malformed = ir(new StubChannel(() => 'not a list'));
+    const malformed = ir(new StubChannel(() => "not a list"));
     expect(() => malformed.slots()).toThrow(ProtocolError);
   });
 
-  it('bootstraps before descriptors and never asks an empty slot', () => {
+  it("bootstraps before descriptors and never asks an empty slot", () => {
     const descriptors: UsbValue[] = [
-      usbMap([[K_NAME, 'Cab'], [K_IR_CHECKSUM, 4321]]),
-      usbMap([[K_NAME, 'Cab']]),
+      usbMap([
+        [K_NAME, "Cab"],
+        [K_IR_CHECKSUM, 4321],
+      ]),
+      usbMap([[K_NAME, "Cab"]]),
     ];
-    const channel = new StubChannel(command => {
-      if (command === OP_LIST_IRS) return [usbMap([[K_IR_SLOT, 1], [K_NAME, 'Cab']])];
+    const channel = new StubChannel((command) => {
+      if (command === OP_LIST_IRS)
+        return [
+          usbMap([
+            [K_IR_SLOT, 1],
+            [K_NAME, "Cab"],
+          ]),
+        ];
       if (command === OP_IR_DESCRIPTOR) return descriptors.shift() ?? null;
       return null;
     });
     const operations = ir(channel);
-    expect(operations.descriptor(1)).toEqual(['Cab', 4321]);
+    expect(operations.descriptor(1)).toEqual(["Cab", 4321]);
     expect(channel.calls.slice(0, 6)).toEqual(BOOTSTRAP);
     expect(channel.calls[6]).toEqual([OP_IR_DESCRIPTOR, usbMap([[K_IR_SLOT, 1]])]);
-    expect(operations.descriptor(1)).toEqual(['Cab', null]);
+    expect(operations.descriptor(1)).toEqual(["Cab", null]);
     expect(operations.descriptor(9)).toBeNull();
     expect(channel.calls.filter(([command]) => command === OP_IR_DESCRIPTOR)).toHaveLength(2);
   });
 
-  it('decodes samples, refuses malformed blobs and never asks an empty slot', () => {
+  it("decodes samples, refuses malformed blobs and never asks an empty slot", () => {
     const blob = new Uint8Array([0, 0, 0, 63, 0, 0, 128, 62]);
-    const channel = new StubChannel(command => {
-      if (command === OP_LIST_IRS) return [usbMap([[K_IR_SLOT, 2], [K_NAME, 'Cab']])];
+    const channel = new StubChannel((command) => {
+      if (command === OP_LIST_IRS)
+        return [
+          usbMap([
+            [K_IR_SLOT, 2],
+            [K_NAME, "Cab"],
+          ]),
+        ];
       if (command === OP_IR_SAMPLES) return blob;
       return null;
     });
     expect(ir(channel).samples(2)).toEqual([0.5, 0.25]);
     expect(ir(channel).samples(0)).toBeNull();
     const calls = channel.calls.filter(([command]) => command === OP_IR_SAMPLES);
-    expect(calls).toEqual([[OP_IR_SAMPLES, usbMap([[K_IR_SLOT, 2], [K_ARGS, 2]])]]);
-    const empty = new StubChannel(() => [usbMap([[K_IR_SLOT, 1], [K_NAME, 'Cab']])]);
+    expect(calls).toEqual([
+      [
+        OP_IR_SAMPLES,
+        usbMap([
+          [K_IR_SLOT, 2],
+          [K_ARGS, 2],
+        ]),
+      ],
+    ]);
+    const empty = new StubChannel(() => [
+      usbMap([
+        [K_IR_SLOT, 1],
+        [K_NAME, "Cab"],
+      ]),
+    ]);
     expect(ir(empty).read(0)).toBeNull();
   });
 
-  it('uploads with checksum, format, END and a deferred list poll', () => {
+  it("uploads with checksum, format, END and a deferred list poll", () => {
     const channel = irChannel({}, 2);
     const samples = [0.0, 0.5, -0.25, 1.0];
-    ir(channel).upload(3, 'Cab', samples);
+    ir(channel).upload(3, "Cab", samples);
     expect(channel.calls.slice(0, 6)).toEqual(BOOTSTRAP);
     const upload = channel.upload!;
     const blob = encodeIrSamples(samples);
@@ -189,24 +243,29 @@ describe('IrOperations control channel', () => {
     expect(mapNumber(upload, K_IR_CHECKSUM)).toBe(irChecksum(blob));
     expect(mapNumber(upload, K_IR_FORMAT_A)).toBe(1);
     expect(mapNumber(upload, K_IR_FORMAT_B)).toBe(2);
-    expect(mapGet(upload, K_NAME)).toBe('Cab');
+    expect(mapGet(upload, K_NAME)).toBe("Cab");
     const position = channel.calls.findIndex(([command]) => command === OP_UPLOAD_IR);
     expect(channel.calls[position + 1]).toEqual([OP_END, usbMap()]);
     expect(channel.calls[position + 2]?.[0]).toBe(OP_LIST_IRS);
     expect(channel.polls).toBe(2);
-    expect(channel.slots.get(3)).toBe('Cab');
+    expect(channel.slots.get(3)).toBe("Cab");
   });
 
-  it.each([[1, 2], [1024, 2], [1025, 3], [2048, 3]])('tracks the upload format code for %i samples', (count, code) => {
+  it.each([
+    [1, 2],
+    [1024, 2],
+    [1025, 3],
+    [2048, 3],
+  ])("tracks the upload format code for %i samples", (count, code) => {
     const channel = irChannel();
-    ir(channel).upload(0, 'Cab', new Array(count).fill(0));
+    ir(channel).upload(0, "Cab", new Array(count).fill(0));
     expect(mapNumber(channel.upload!, K_IR_FORMAT_B)).toBe(code);
     expect((mapGet(channel.upload!, K_IR_SAMPLES) as Uint8Array).length).toBe(count * 4);
   });
 
-  it('clears a same-named slot before replacing it and rejects invalid samples first', () => {
-    const channel = irChannel({ 2: 'Cab' });
-    ir(channel).upload(2, 'Cab ', [0.25]);
+  it("clears a same-named slot before replacing it and rejects invalid samples first", () => {
+    const channel = irChannel({ 2: "Cab" });
+    ir(channel).upload(2, "Cab ", [0.25]);
     const uploadAt = channel.calls.findIndex(([command]) => command === OP_UPLOAD_IR);
     const clearAt = channel.calls.findIndex(([command]) => command === OP_CLEAR_IR);
     expect(channel.cleared).toEqual([2]);
@@ -216,25 +275,26 @@ describe('IrOperations control channel', () => {
     expect(channel.calls[clearAt + 1]).toEqual([OP_END, usbMap()]);
     expect(channel.calls.slice(0, uploadAt).filter(([command]) => command === OP_BEGIN)).toHaveLength(2);
 
-    const untouched = irChannel({ 0: 'Cab' });
-    ir(untouched).upload(1, 'Cab', [0.25]);
+    const untouched = irChannel({ 0: "Cab" });
+    ir(untouched).upload(1, "Cab", [0.25]);
     expect(untouched.cleared).toEqual([]);
 
     const rejected = irChannel();
-    for (const samples of [[], new Array(2049).fill(0), [Number.NaN], ['x']]) {
-      expect(() => ir(rejected).upload(0, 'Cab', samples as number[])).toThrow(UsbArgumentError);
+    for (const samples of [[], new Array(2049).fill(0), [Number.NaN], ["x"]]) {
+      expect(() => ir(rejected).upload(0, "Cab", samples as number[])).toThrow(UsbArgumentError);
     }
     expect(rejected.calls).toEqual([]);
   });
 
-  it('fails an upload that never shows its name after the wait', () => {
+  it("fails an upload that never shows its name after the wait", () => {
     const channel = irChannel({}, 1_000_000_000);
-    expect(() => ir(channel, { pollSeconds: 0.001, waitSeconds: 0.01 }).upload(0, 'Cab', [0.25]))
-      .toThrow(FloorUsbError);
+    expect(() => ir(channel, { pollSeconds: 0.001, waitSeconds: 0.01 }).upload(0, "Cab", [0.25])).toThrow(
+      FloorUsbError,
+    );
   });
 
-  it('clears an IR slot with bootstrap, END and a relist', () => {
-    const channel = irChannel({ 1: 'Cab' });
+  it("clears an IR slot with bootstrap, END and a relist", () => {
+    const channel = irChannel({ 1: "Cab" });
     ir(channel).clear(1);
     expect(channel.calls.slice(0, 6)).toEqual(BOOTSTRAP);
     expect(channel.calls.slice(6)).toEqual([
@@ -245,7 +305,7 @@ describe('IrOperations control channel', () => {
     expect(channel.cleared).toEqual([1]);
   });
 
-  it.each([-1, 1.5, true, '1'])('rejects a non-slot value %j before any traffic', slot => {
+  it.each([-1, 1.5, true, "1"])("rejects a non-slot value %j before any traffic", (slot) => {
     const channel = new StubChannel();
     const operations = ir(channel);
     for (const call of [
@@ -256,7 +316,7 @@ describe('IrOperations control channel', () => {
     ]) {
       expect(call).toThrow(UsbArgumentError);
     }
-    expect(() => operations.upload(slot as number, 'Cab', [0])).toThrow(UsbArgumentError);
+    expect(() => operations.upload(slot as number, "Cab", [0])).toThrow(UsbArgumentError);
     expect(callsWithoutParams(channel)).toEqual([]);
   });
 });

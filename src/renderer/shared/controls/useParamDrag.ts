@@ -1,10 +1,10 @@
 // Pointer, wheel and keyboard handling for a block parameter, plus the short-lived value that
 // keeps a control from jumping back to HX Edit's last reading while a drag is in flight.
 
-import { useEffect, useReducer, useRef } from 'react';
-import type { MutableRefObject } from 'react';
-import { clamp, ownValueAt as ownValueAtPure, positions, shown, turn } from './format';
-import type { FormatCatalog, FormatParameter } from './format';
+import { useEffect, useReducer, useRef } from "react";
+import type { MutableRefObject } from "react";
+import { clamp, ownValueAt as ownValueAtPure, positions, shown, turn } from "./format";
+import type { FormatCatalog, FormatParameter } from "./format";
 
 export interface ParamSync {
   switch: string;
@@ -83,31 +83,32 @@ export function createParamTools({
     if (mine && (mine.until === 0 || Date.now() < mine.until)) return mine.value;
     return (state().values || {})[key];
   };
-  const setValue = (block: BlockRefLike, key: string, value: unknown, phase = 'single'): void => {
-    held.set(key, { value, until: phase === 'begin' || phase === 'move' ? 0 : Date.now() + 600 });
-    ask('set', { dsp: block.dsp, id: block.id, key, value, phase });
+  const setValue = (block: BlockRefLike, key: string, value: unknown, phase = "single"): void => {
+    held.set(key, { value, until: phase === "begin" || phase === "move" ? 0 : Date.now() + 600 });
+    ask("set", { dsp: block.dsp, id: block.id, key, value, phase });
   };
   const synced = (p: ParamShape): boolean => !!(p.sync && valueOf(p.sync.switch) === true);
   const notes = (): string[] => {
     const list = catalog().controls?.sync_note?.format;
-    return Array.isArray(list) ? list as string[] : [];
+    return Array.isArray(list) ? (list as string[]) : [];
   };
   const shownValue = (p: ParamShape, value: unknown): string => shown(catalog(), p, value, slotLabel);
   const text = (p: ParamShape): string => {
     if (synced(p) && p.sync) {
       const note = valueOf(p.sync.note);
-      return typeof note === 'number' ? notes()[Math.round(note) - (p.sync.min || 0)] || '' : '';
+      return typeof note === "number" ? notes()[Math.round(note) - (p.sync.min || 0)] || "" : "";
     }
     return shownValue(p, valueOf(p.id));
   };
   const turning = (p: ParamShape): Turning => {
-    if (p.sync && synced(p)) return { key: p.sync.note, min: p.sync.min, max: p.sync.min + notes().length - 1, whole: true };
-    return { key: p.id, min: p.min ?? 0, max: p.max ?? 0, whole: p.kind === 'steps' || p.whole === true };
+    if (p.sync && synced(p))
+      return { key: p.sync.note, min: p.sync.min, max: p.sync.min + notes().length - 1, whole: true };
+    return { key: p.id, min: p.min ?? 0, max: p.max ?? 0, whole: p.kind === "steps" || p.whole === true };
   };
   const position = (p: ParamShape): number => {
     const t = turning(p);
     const v = valueOf(t.key);
-    if (typeof v !== 'number') return 0;
+    if (typeof v !== "number") return 0;
     return t.whole ? clamp((v - t.min) / Math.max(1, t.max - t.min)) : turn(p, v);
   };
   const ownValueAt = (p: ParamShape, x: number): number => ownValueAtPure(p, x);
@@ -122,21 +123,25 @@ export function createParamTools({
     // click, the '.dial' turns with a vertical drag, the wheel or the arrow keys, and goes back
     // to its default with a double-click; a '.sync' button makes a time follow the tempo.
     // A '.track' (the Workbench's Classic+ sliders) is the same control laid flat.
-    const lever = el.querySelector<HTMLElement>('.lever');
-    const dial = el.querySelector<HTMLElement>('.dial, .track');
-    const sync = el.querySelector<HTMLElement>('.sync');
-    const across = !!dial && dial.classList.contains('track');
+    const lever = el.querySelector<HTMLElement>(".lever");
+    const dial = el.querySelector<HTMLElement>(".dial, .track");
+    const sync = el.querySelector<HTMLElement>(".sync");
+    const across = !!dial && dial.classList.contains("track");
     const along = (e: PointerEvent): number => {
       if (!dial) return 0;
       const r = dial.getBoundingClientRect();
       return (e.clientX - r.left) / Math.max(1, r.width);
     };
-    if (sync) sync.onclick = () => { if (p.sync) setValue(block, p.sync.switch, !synced(p), 'single'); redraw(); };
+    if (sync)
+      sync.onclick = () => {
+        if (p.sync) setValue(block, p.sync.switch, !synced(p), "single");
+        redraw();
+      };
     if (lever) {
       lever.onclick = () => {
         const now = valueOf(p.id);
-        const max = typeof p.max === 'number' ? p.max : 0;
-        setValue(block, p.id, typeof now === 'number' ? (now === max ? p.min ?? 0 : max) : now !== true, 'single');
+        const max = typeof p.max === "number" ? p.max : 0;
+        setValue(block, p.id, typeof now === "number" ? (now === max ? (p.min ?? 0) : max) : now !== true, "single");
         redraw();
       };
       return;
@@ -154,11 +159,15 @@ export function createParamTools({
     // A press alone changes nothing (and a double-click is two of them): the drag begins with its first change.
     dial.onpointerdown = (e: PointerEvent) => {
       if (e.button !== 0) return;
-      try { dial.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
+      try {
+        dial.setPointerCapture(e.pointerId);
+      } catch {
+        /* a pointer that is already gone */
+      }
       from = { y: e.clientY, x: position(p), moved: false };
       last = valueAt(p, from.x);
-      el.classList.add('live');
-      if (across) dial.onpointermove?.(e);                    // (a press on the track goes there: a change of its own)
+      el.classList.add("live");
+      if (across) dial.onpointermove?.(e); // (a press on the track goes there: a change of its own)
     };
     dial.onpointermove = (e: PointerEvent) => {
       if (!from) return;
@@ -166,21 +175,24 @@ export function createParamTools({
       if (value === last) return;
       if (!from.moved) {
         from.moved = true;
-        setValue(block, turning(p).key, last, 'begin');
+        setValue(block, turning(p).key, last, "begin");
       }
       last = value;
       held.set(turning(p).key, { value, until: 0 });
       redraw();
-      if (waiting) return;                                  // one message a frame is plenty
+      if (waiting) return; // one message a frame is plenty
       waiting = true;
-      requestAnimationFrame(() => { waiting = false; if (from) setValue(block, turning(p).key, last, 'move'); });
+      requestAnimationFrame(() => {
+        waiting = false;
+        if (from) setValue(block, turning(p).key, last, "move");
+      });
     };
     const release = (): void => {
       if (!from) return;
       const moved = from.moved;
       from = null;
-      el.classList.remove('live');
-      if (moved) push(last, 'end');
+      el.classList.remove("live");
+      if (moved) push(last, "end");
     };
     dial.onpointerup = release;
     dial.onpointercancel = release;
@@ -189,31 +201,46 @@ export function createParamTools({
       const t = turning(p);
       const step = t.whole ? 1 / Math.max(1, t.max - t.min) : fine ? 0.002 : 0.01;
       const value = valueAt(p, position(p) + direction * step);
-      if (nudging === null) push(valueAt(p, position(p)), 'begin');
+      if (nudging === null) push(valueAt(p, position(p)), "begin");
       else clearTimeout(nudging);
-      push(value, 'move');
+      push(value, "move");
       nudging = setTimeout(() => {
         nudging = null;
-        push(last, 'end');
+        push(last, "end");
       }, 350);
     };
     // (not a slider's track: in a list of them the wheel scrolls the list, a change by a passing wheel would be unasked)
-    if (!across) dial.onwheel = (e: WheelEvent) => {
-      e.preventDefault();
-      if (!from) nudge(e.deltaY < 0 ? 1 : -1, e.shiftKey);
-    };
+    if (!across)
+      dial.onwheel = (e: WheelEvent) => {
+        e.preventDefault();
+        if (!from) nudge(e.deltaY < 0 ? 1 : -1, e.shiftKey);
+      };
     dial.onkeydown = (e: KeyboardEvent) => {
-      if (['ArrowUp', 'ArrowRight'].includes(e.key)) nudge(1, e.shiftKey);
-      else if (['ArrowDown', 'ArrowLeft'].includes(e.key)) nudge(-1, e.shiftKey);
+      if (["ArrowUp", "ArrowRight"].includes(e.key)) nudge(1, e.shiftKey);
+      else if (["ArrowDown", "ArrowLeft"].includes(e.key)) nudge(-1, e.shiftKey);
       else return;
       e.preventDefault();
     };
-    dial.ondblclick = () => { if (!synced(p) && typeof p.default === 'number') push(p.default, 'single'); };
+    dial.ondblclick = () => {
+      if (!synced(p) && typeof p.default === "number") push(p.default, "single");
+    };
   };
 
   return {
-    held, valueOf, setValue, synced, notes, positions: (p: ParamShape) => positions(catalog(), p),
-    shown: shownValue, turn: (p: ParamShape, value: unknown) => turn(p, value), text, turning, position, ownValueAt, valueAt, wireControl,
+    held,
+    valueOf,
+    setValue,
+    synced,
+    notes,
+    positions: (p: ParamShape) => positions(catalog(), p),
+    shown: shownValue,
+    turn: (p: ParamShape, value: unknown) => turn(p, value),
+    text,
+    turning,
+    position,
+    ownValueAt,
+    valueAt,
+    wireControl,
   };
 }
 
@@ -241,7 +268,15 @@ export interface ParamDrag {
 
 // React hook used by ParamControl. The hook owns the held map and reattaches the same pointer /
 // wheel / key behaviour to the rendered element. Display values are derived on each React render.
-export function useParamDrag({ catalog, state, ask, param, block, slotLabel, valueOfValue }: UseParamDragOptions): ParamDrag {
+export function useParamDrag({
+  catalog,
+  state,
+  ask,
+  param,
+  block,
+  slotLabel,
+  valueOfValue,
+}: UseParamDragOptions): ParamDrag {
   const held = useRef<Map<string, HeldValue> | null>(null);
   if (!held.current) held.current = new Map();
   const elRef = useRef<HTMLDivElement | null>(null);
@@ -254,12 +289,12 @@ export function useParamDrag({ catalog, state, ask, param, block, slotLabel, val
       getCatalog: () => latest.current.catalog,
       getState: () => latest.current.state,
       ask: (name, value) => latest.current.ask(name, value),
-      slotLabel: value => latest.current.slotLabel?.(value) ?? '',
+      slotLabel: (value) => latest.current.slotLabel?.(value) ?? "",
       held: held.current,
     });
   }
   const tools = toolsRef.current;
-  const blockKey = block ? `${block.dsp}|${block.id}` : '';
+  const blockKey = block ? `${block.dsp}|${block.id}` : "";
   useEffect(() => {
     held.current?.clear();
     redraw();
@@ -269,7 +304,7 @@ export function useParamDrag({ catalog, state, ask, param, block, slotLabel, val
     if (!el || !param || !block) return undefined;
     tools.wireControl(el, param, block, redraw);
     return () => {
-      for (const node of el.querySelectorAll<HTMLElement>('.lever, .dial, .track, .sync')) {
+      for (const node of el.querySelectorAll<HTMLElement>(".lever, .dial, .track, .sync")) {
         node.onclick = node.onpointerdown = node.onpointermove = node.onpointerup = node.onpointercancel = null;
         node.onwheel = node.onkeydown = node.ondblclick = null;
       }
@@ -277,9 +312,9 @@ export function useParamDrag({ catalog, state, ask, param, block, slotLabel, val
   }, [param && param.id, blockKey, param && param.sync && param.sync.switch, tools]);
   return {
     ref: elRef,
-    valueOf: key => tools.valueOf(key),
-    value: valueOfValue !== undefined ? valueOfValue : (param ? tools.valueOf(param.id) : undefined),
-    text: param ? tools.text(param) : '',
+    valueOf: (key) => tools.valueOf(key),
+    value: valueOfValue !== undefined ? valueOfValue : param ? tools.valueOf(param.id) : undefined,
+    text: param ? tools.text(param) : "",
     position: param ? tools.position(param) : 0,
     synced: param ? tools.synced(param) : false,
     notes: tools.notes(),

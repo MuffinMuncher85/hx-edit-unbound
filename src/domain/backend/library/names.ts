@@ -1,14 +1,8 @@
 // User IR slot names and exported-file names from nam_library.py.
 
-import { isRecord, type UnknownRecord } from '../catalog/catalogRecord';
-import {
-  IR_NAME_LIMIT,
-  VERSIONS,
-  VERSION_TAGS,
-  isVersionKey,
-  type VersionKey,
-} from './constants';
-import { asciiName, keepEnd } from './rules';
+import { isRecord, type UnknownRecord } from "../catalog/catalogRecord";
+import { IR_NAME_LIMIT, VERSIONS, VERSION_TAGS, isVersionKey, type VersionKey } from "./constants";
+import { asciiName, keepEnd } from "./rules";
 
 const UNSAFE_NAME = /[<>:"/\\|?*\u0000-\u001f]/g;
 
@@ -26,11 +20,11 @@ function compareText(left: string, right: string): number {
 
 function entryText(entry: UnknownRecord, key: string): string {
   const value = entry[key];
-  return value === undefined || value === null ? '' : String(value);
+  return value === undefined || value === null ? "" : String(value);
 }
 
 function sanitizeName(name: string): string {
-  return name.replace(UNSAFE_NAME, '');
+  return name.replace(UNSAFE_NAME, "");
 }
 
 function availableSlotName(wanted: string, taken: ReadonlySet<string>): string {
@@ -51,8 +45,8 @@ function availableSlotName(wanted: string, taken: ReadonlySet<string>): string {
 export function slotNames(entries: Readonly<UnknownRecord>): Record<string, string> {
   const names: Record<string, string> = {};
   for (const [identity, value] of Object.entries(entries)) {
-    if (!isRecord(value) || typeof value['irName'] !== 'string') continue;
-    names[identity] = value['irName'];
+    if (!isRecord(value) || typeof value["irName"] !== "string") continue;
+    names[identity] = value["irName"];
   }
   const groups = new Map<string, string[]>();
   for (const [identity, name] of Object.entries(names)) {
@@ -69,13 +63,16 @@ export function slotNames(entries: Readonly<UnknownRecord>): Record<string, stri
     const oldestFirst = [...group].sort((left, right) => {
       const leftEntry = isRecord(entries[left]) ? entries[left] : {};
       const rightEntry = isRecord(entries[right]) ? entries[right] : {};
-      const added = compareText(entryText(leftEntry as UnknownRecord, 'added'), entryText(rightEntry as UnknownRecord, 'added'));
+      const added = compareText(
+        entryText(leftEntry as UnknownRecord, "added"),
+        entryText(rightEntry as UnknownRecord, "added"),
+      );
       return added !== 0 ? added : compareText(left, right);
     });
     for (const identity of oldestFirst) {
       const entry = entries[identity];
       const record = isRecord(entry) ? entry : {};
-      const own = entryText(record, 'name') || names[identity] || '';
+      const own = entryText(record, "name") || names[identity] || "";
       const wanted = asciiName(sanitizeName(own));
       const name = availableSlotName(wanted, taken);
       taken.add(name.toLowerCase());
@@ -87,14 +84,14 @@ export function slotNames(entries: Readonly<UnknownRecord>): Record<string, stri
 
 /** nam_modes.mode_tag: the tag a converted profile's name carries for a mode. */
 export function modeTag(mode: string | null | undefined): string {
-  if (mode === null || mode === undefined || mode === 'original') return '';
-  return mode === 'pedal' ? ' PED' : ` L${mode.split('-')[0]}`;
+  if (mode === null || mode === undefined || mode === "original") return "";
+  return mode === "pedal" ? " PED" : ` L${mode.split("-")[0]}`;
 }
 
 /** nam_modes.light_name: a trained copy's file name. */
 export function lightName(sourceStem: string, layers: number): string {
-  const suffix = layers === 23 ? ' A2' : layers ? ` L${layers}` : ' PED';
-  return keepEnd(sourceStem, IR_NAME_LIMIT - suffix.length) + suffix + (layers ? '.nam' : '.wav');
+  const suffix = layers === 23 ? " A2" : layers ? ` L${layers}` : " PED";
+  return keepEnd(sourceStem, IR_NAME_LIMIT - suffix.length) + suffix + (layers ? ".nam" : ".wav");
 }
 
 /** nam_library export_version: the file name handed to HX Edit for a kept version. */
@@ -103,16 +100,16 @@ export function versionExportName(entries: Readonly<UnknownRecord>, identity: st
   const entry = entries[identity];
   const record = isRecord(entry) ? entry : {};
   const names = slotNames(entries);
-  const name = names[identity] || entryText(record, 'name');
+  const name = names[identity] || entryText(record, "name");
   const tag = VERSION_TAGS[key];
   return keepEnd(asciiName(sanitizeName(name)), IR_NAME_LIMIT - tag.length) + tag;
 }
 
 /** Whether a slot name can be used as a capture's export file name. */
 export function isValidExportName(name: unknown): name is string {
-  if (typeof name !== 'string' || !name || name === '.' || name === '..') return false;
+  if (typeof name !== "string" || !name || name === "." || name === "..") return false;
   if (/[\u0000-\u001f<>:"/\\|?*]/.test(name)) return false;
-  return name === name.replace(/[ .]+$/, '');
+  return name === name.replace(/[ .]+$/, "");
 }
 
 /** nam_library.version_path: where a kept version lives (it may not exist yet). */

@@ -1,7 +1,7 @@
 // The page's live banner: unit status, preset names and the poll that adopts unit-side changes.
 
-import type { LiveDeviceStatus, LiveHost } from './liveTypes';
-import type { CurrentPreset } from '../usb/editor';
+import type { LiveDeviceStatus, LiveHost } from "./liveTypes";
+import type { CurrentPreset } from "../usb/editor";
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -31,9 +31,10 @@ export function deviceStatus(host: LiveHost, modelName: string): LiveDeviceStatu
 
 function pollUnit(host: LiveHost): boolean {
   const current = host.editor.current();
-  const samePreset = current.setlist === host.currentPreset.setlist
-    && current.preset === host.currentPreset.preset
-    && current.name === host.currentPreset.name;
+  const samePreset =
+    current.setlist === host.currentPreset.setlist &&
+    current.preset === host.currentPreset.preset &&
+    current.name === host.currentPreset.name;
   if (!samePreset) return adoptExternal(host, current);
   const blob = host.editor.editBuffer();
   if (!bytesEqual(blob, host.blob) || Boolean(current.modified) !== Boolean(host.currentPreset.modified)) {

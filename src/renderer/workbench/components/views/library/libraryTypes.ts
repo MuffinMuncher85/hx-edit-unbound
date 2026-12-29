@@ -1,7 +1,7 @@
 // View-model shapes the Workbench's library view renders (built by LibraryService from the server snapshot).
 
-import type { SlotRow } from '../../../../../domain/workbench';
-import type { Block, PresetRef } from '../../../../../shared/types/preset';
+import type { SlotRow } from "../../../../../domain/workbench";
+import type { Block, PresetRef } from "../../../../../shared/types/preset";
 
 export type LibraryAsk = (name: string, value?: unknown) => void;
 export type LibraryConfirm = (message: string, okLabel?: string, withInput?: boolean | string) => Promise<unknown>;
@@ -287,9 +287,9 @@ export interface LibraryVersionPlace {
 }
 
 export type LibraryDialogState =
-  | { kind: 'clear'; rows: LibraryDialogRow[] }
-  | { kind: 'clearUnused'; rows: LibraryDialogRow[] }
-  | { kind: 'replace128'; name: string }
-  | { kind: 'lighter'; row: LibraryCaptureRow }
-  | { kind: 'layers'; row: LibraryCaptureRow }
-  | { kind: 'tools'; what?: string };
+  | { kind: "clear"; rows: LibraryDialogRow[] }
+  | { kind: "clearUnused"; rows: LibraryDialogRow[] }
+  | { kind: "replace128"; name: string }
+  | { kind: "lighter"; row: LibraryCaptureRow }
+  | { kind: "layers"; row: LibraryCaptureRow }
+  | { kind: "tools"; what?: string };

@@ -1,11 +1,15 @@
-import { useWorkbench } from '../../WorkbenchContext';
-import type { RailButtonModel } from '../../models';
+import { useWorkbench } from "../../WorkbenchContext";
+import type { RailButtonModel } from "../../models";
 
 function RailButton({ item, onSelect }: { item: RailButtonModel; onSelect: (name: string) => void }) {
   return (
-    <button className={item.cls || undefined} title={item.title} aria-pressed={!!item.on}
-      onClick={() => onSelect(item.name || '')}>
-      <span style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: item.icon || '' }} />
+    <button
+      className={item.cls || undefined}
+      title={item.title}
+      aria-pressed={!!item.on}
+      onClick={() => onSelect(item.name || "")}
+    >
+      <span style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: item.icon || "" }} />
       {item.words}
     </button>
   );
@@ -15,14 +19,17 @@ function RailButton({ item, onSelect }: { item: RailButtonModel; onSelect: (name
 // rail logic (workbenchRailOn); selection is sent back through the runtime actions ref.
 export default function Rail() {
   const { ui, actions } = useWorkbench();
-  const data = ui.rail || { ariaLabel: 'Library', hidden: true, items: [], tools: [], toolboxImplicit: true };
-  const select = (name: string): void => actions.setView('rail', name);
-  const renderItem = (item: RailButtonModel, index: number) => item.sep
-    ? <div key={'sep' + index} className="sep" />
-    : <RailButton key={item.name || index} item={item} onSelect={select} />;
+  const data = ui.rail || { ariaLabel: "Library", hidden: true, items: [], tools: [], toolboxImplicit: true };
+  const select = (name: string): void => actions.setView("rail", name);
+  const renderItem = (item: RailButtonModel, index: number) =>
+    item.sep ? (
+      <div key={"sep" + index} className="sep" />
+    ) : (
+      <RailButton key={item.name || index} item={item} onSelect={select} />
+    );
   return (
     <>
-      <nav className="rail" id="rail" aria-label={data.ariaLabel || 'Library'}>
+      <nav className="rail" id="rail" aria-label={data.ariaLabel || "Library"}>
         {(data.items || data.rail || []).map(renderItem)}
       </nav>
       <div className="toolbox" id="toolbox" aria-label="Tools" hidden={data.hidden !== false}>

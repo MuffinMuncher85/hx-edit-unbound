@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import type { MutableRefObject } from 'react';
+import { useEffect, useState } from "react";
+import type { MutableRefObject } from "react";
 
 export interface GearCutout {
   canvas: HTMLCanvasElement;
@@ -41,27 +41,27 @@ function outlineBox(pen: CanvasRenderingContext2D, w: number, h: number): [numbe
 export function picture(url: string): Promise<GearCutout | null> {
   let found = cuts.get(url);
   if (!found) {
-    found = new Promise<GearCutout | null>(resolve => {
+    found = new Promise<GearCutout | null>((resolve) => {
       const img = new Image();
       // Electron serves these files same-origin under hxapp://app/. Setting crossOrigin makes Chromium
       // ask for a CORS response, which this custom protocol does not give, and the picture fails.
       img.onload = () => {
         const w = img.naturalWidth;
         const h = img.naturalHeight;
-        const canvas = document.createElement('canvas');
+        const canvas = document.createElement("canvas");
         canvas.width = w;
         canvas.height = h;
-        const pen = canvas.getContext('2d', { willReadFrequently: true });
+        const pen = canvas.getContext("2d", { willReadFrequently: true });
         if (!pen) {
           resolve(null);
           return;
         }
         pen.drawImage(img, 0, 0);
         const box = outlineBox(pen, w, h);
-        const out = document.createElement('canvas');
+        const out = document.createElement("canvas");
         out.width = box[2];
         out.height = box[3];
-        out.getContext('2d')?.drawImage(canvas, box[0], box[1], box[2], box[3], 0, 0, box[2], box[3]);
+        out.getContext("2d")?.drawImage(canvas, box[0], box[1], box[2], box[3], 0, 0, box[2], box[3]);
         resolve({ canvas: out, w: box[2], h: box[3] });
       };
       img.onerror = () => resolve(null);
@@ -84,7 +84,7 @@ export function paint(target: HTMLCanvasElement | null | undefined, source: Gear
   if (!target) return;
   target.width = source ? source.w : 1;
   target.height = source ? source.h : 1;
-  if (source) target.getContext('2d')?.drawImage(source.canvas, 0, 0);
+  if (source) target.getContext("2d")?.drawImage(source.canvas, 0, 0);
 }
 
 // Draw the first picture that loads into each supplied canvas. `urls` is the block's full
@@ -93,18 +93,20 @@ export function useGearCutout(
   urls: string[] | null | undefined,
   targets: Array<MutableRefObject<HTMLCanvasElement | null> | null | undefined>,
 ): { key: string; drawn: number; found: boolean | null } {
-  const key = (urls || []).join('|');
+  const key = (urls || []).join("|");
   const [drawn, setDrawn] = useState(0);
   const [found, setFound] = useState<boolean | null>(null);
   useEffect(() => {
     let live = true;
-    void firstPicture(urls).then(source => {
+    void firstPicture(urls).then((source) => {
       if (!live) return;
       for (const target of targets) paint(target && target.current, source);
       setFound(!!source);
-      setDrawn(value => value + 1);
+      setDrawn((value) => value + 1);
     });
-    return () => { live = false; };
+    return () => {
+      live = false;
+    };
     // The URL list is the stable key; targets are refs with stable identity.
   }, [key]);
   return { key, drawn, found };

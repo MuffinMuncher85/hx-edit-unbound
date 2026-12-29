@@ -44,7 +44,7 @@ helix-lt-nam tools) installed somewhere that search knows about.
 A request is one JSON object per line:
 
 ```json
-{"id": "nam-1", "method": "convert", "params": {"files": ["/x/amp.nam"], "workspace": "/tmp/work"}}
+{ "id": "nam-1", "method": "convert", "params": { "files": ["/x/amp.nam"], "workspace": "/tmp/work" } }
 ```
 
 A successful response is `{"id": "nam-1", "result": {...}}`; a failure is
@@ -55,7 +55,18 @@ A successful response is `{"id": "nam-1", "result": {...}}`; a failure is
 Jobs may emit notifications before their response:
 
 ```json
-{"method": "progress", "params": {"jobId": "nam-1", "stage": "optimize", "step": 12, "steps": 400, "percent": 3, "best": 0.0045, "message": "Starting"}}
+{
+  "method": "progress",
+  "params": {
+    "jobId": "nam-1",
+    "stage": "optimize",
+    "step": 12,
+    "steps": 400,
+    "percent": 3,
+    "best": 0.0045,
+    "message": "Starting"
+  }
+}
 ```
 
 `jobId` defaults to the request id; clients normally send `params.jobId` so progress and `cancel` use
@@ -65,16 +76,16 @@ step count is known.
 
 ### Methods
 
-| Method | `params` | Result |
-|---|---|---|
-| `ping` | `{}` | `{"pong": true, "protocol": 1, "name": "hx-edit-unbound-nam-sidecar"}` |
-| `convert` | `files` (paths), `workspace`, optional `converter` | `{"paths": [...], "entries": [{"path": ...}]}` from `nam_convert.convert_batch` |
-| `measure` | `diPath`, optional `start`, `seconds`, `peak` | The `nam_level_measure.checked(measure(...))` result, including `ok`, `lufs`, `peak`, `setup`/`silent` diagnostics |
-| `optimize` | `capture`, `output`, `version` (`pedal` default, `light16`, `light14`), optional `converter`, `fitter`; `layers` + `steps` for the older light trainer | The final job state plus `path` and `converter` (the fitter/trainer id): `OptimizeJob` (pedal) or `LightJob` (lighter layers) |
-| `tools_download` | optional `converter` | The `nam_tools.ToolsJob` final state (`done`, `text`, `step`, `steps`), with progress notifications while the helper scripts and training Python download |
-| `render` | `fitter`, `capture`, `version`, `source`, `out`, optional `start`, `seconds`, `peak` | The `nam_ab_render.py` match (`originalLufs`, `pedalLufs`, `difference`, ...) |
-| `cancel` | `jobId` | `{"jobId": ..., "cancelled": true}` or `false` when the job is not running |
-| `dispose` | `{}` | `{"disposed": true}`, then the server exits |
+| Method           | `params`                                                                                                                                               | Result                                                                                                                                                    |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ping`           | `{}`                                                                                                                                                   | `{"pong": true, "protocol": 1, "name": "hx-edit-unbound-nam-sidecar"}`                                                                                    |
+| `convert`        | `files` (paths), `workspace`, optional `converter`                                                                                                     | `{"paths": [...], "entries": [{"path": ...}]}` from `nam_convert.convert_batch`                                                                           |
+| `measure`        | `diPath`, optional `start`, `seconds`, `peak`                                                                                                          | The `nam_level_measure.checked(measure(...))` result, including `ok`, `lufs`, `peak`, `setup`/`silent` diagnostics                                        |
+| `optimize`       | `capture`, `output`, `version` (`pedal` default, `light16`, `light14`), optional `converter`, `fitter`; `layers` + `steps` for the older light trainer | The final job state plus `path` and `converter` (the fitter/trainer id): `OptimizeJob` (pedal) or `LightJob` (lighter layers)                             |
+| `tools_download` | optional `converter`                                                                                                                                   | The `nam_tools.ToolsJob` final state (`done`, `text`, `step`, `steps`), with progress notifications while the helper scripts and training Python download |
+| `render`         | `fitter`, `capture`, `version`, `source`, `out`, optional `start`, `seconds`, `peak`                                                                   | The `nam_ab_render.py` match (`originalLufs`, `pedalLufs`, `difference`, ...)                                                                             |
+| `cancel`         | `jobId`                                                                                                                                                | `{"jobId": ..., "cancelled": true}` or `false` when the job is not running                                                                                |
+| `dispose`        | `{}`                                                                                                                                                   | `{"disposed": true}`, then the server exits                                                                                                               |
 
 `convert` delegates only the conversion; slot validation (`firstSlot`, `namOnly`, occupied slots)
 stays with the session for now. `cancel` is cooperative: optimization and rendering interrupt their

@@ -1,10 +1,10 @@
 // Session state, catalog and injected-port types for the offline Workbench demo.
 
-import type { ServerMessage } from '../../../shared/protocol/messages';
-import type { Catalog } from '../../../shared/types/catalog';
-import type { IconResolver, LibraryRow } from '../library';
-import type { IconRules } from '../library/icons';
-import type { CatalogEntry, UnknownRecord } from '../library/types';
+import type { ServerMessage } from "../../../shared/protocol/messages";
+import type { Catalog } from "../../../shared/types/catalog";
+import type { IconResolver, LibraryRow } from "../library";
+import type { IconRules } from "../library/icons";
+import type { CatalogEntry, UnknownRecord } from "../library/types";
 
 export type ParamValue = number | boolean | string | null;
 

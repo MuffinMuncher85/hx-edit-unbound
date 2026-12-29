@@ -1,13 +1,13 @@
 // One opened service stream: the select-service handshake and MessagePack request/reply traffic.
 
-import { concatBytes, uint16Le, uint32Le } from './binary';
-import { decodeUsbMessagePack } from './msgpackDecode';
-import { encodeUsbMessagePack } from './msgpackEncode';
-import { FloorUsbError, ProtocolError } from './errors';
-import { F_FIN, K_CMD, K_ERR, K_PARAMS, K_RESULT, K_SEQ, K_STATUS, PENDING, type Pending } from './constants';
-import { Stream } from './stream';
-import type { Port } from './stream';
-import { isUsbMap, mapGet, usbMap, type UsbMap, type UsbTrace, type UsbValue } from './types';
+import { concatBytes, uint16Le, uint32Le } from "./binary";
+import { decodeUsbMessagePack } from "./msgpackDecode";
+import { encodeUsbMessagePack } from "./msgpackEncode";
+import { FloorUsbError, ProtocolError } from "./errors";
+import { F_FIN, K_CMD, K_ERR, K_PARAMS, K_RESULT, K_SEQ, K_STATUS, PENDING, type Pending } from "./constants";
+import { Stream } from "./stream";
+import type { Port } from "./stream";
+import { isUsbMap, mapGet, usbMap, type UsbMap, type UsbTrace, type UsbValue } from "./types";
 
 export interface RequestOptions {
   timeout?: number;
@@ -42,7 +42,7 @@ export class Channel {
     this.write(concatBytes(uint16Le(1), uint16Le(svc), uint32Le(1), new Uint8Array([svc])), this.timeout);
     const reply = this.readMessage(this.timeout);
     if (reply.body.length !== 1 || reply.body[0] !== svc) {
-      throw new FloorUsbError('service ' + svc + ' select answered ' + describeBytes(reply.body));
+      throw new FloorUsbError("service " + svc + " select answered " + describeBytes(reply.body));
     }
   }
 
@@ -55,7 +55,7 @@ export class Channel {
       const stream = this.tryOpen(local, remote, attempt);
       if (stream !== null) return stream;
     }
-    throw new FloorUsbError('the service stream did not open');
+    throw new FloorUsbError("the service stream did not open");
   }
 
   private tryOpen(local: number, remote: number, attempt: number): Stream | null {
@@ -96,11 +96,14 @@ export class Channel {
   request(command: number, params: UsbValue = null, options: RequestOptions = {}): UsbValue | Pending {
     const timeout = options.timeout ?? this.timeout;
     this.sequence = (this.sequence + 1) & 0xffff;
-    const payload = encodeUsbMessagePack(usbMap([
-      [K_SEQ, this.sequence],
-      [K_CMD, command],
-      [K_PARAMS, params],
-    ]), { singleFloat: options.singleFloat === true });
+    const payload = encodeUsbMessagePack(
+      usbMap([
+        [K_SEQ, this.sequence],
+        [K_CMD, command],
+        [K_PARAMS, params],
+      ]),
+      { singleFloat: options.singleFloat === true },
+    );
     this.write(concatBytes(requestFrame(this.svc, payload.length), payload), timeout);
     let reply = this.reply(this.readMessage(timeout), command);
     if (mapGet(reply, K_STATUS) === 1) {
@@ -115,7 +118,7 @@ export class Channel {
 
   private reply(reply: Reply, command: number): UsbMap {
     const decoded = decodeUsbMessagePack(reply.body);
-    if (!isUsbMap(decoded)) throw new ProtocolError(commandHex(command) + ': reply is not a map');
+    if (!isUsbMap(decoded)) throw new ProtocolError(commandHex(command) + ": reply is not a map");
     return decoded;
   }
 
@@ -132,9 +135,7 @@ export class Channel {
     const result = mapGet(reply, K_RESULT);
     const error = isUsbMap(result) ? mapGet(result, K_ERR) : null;
     const status = mapGet(reply, K_STATUS);
-    return new FloorUsbError(
-      commandHex(command) + ' refused: status ' + String(status) + ', error ' + String(error),
-    );
+    return new FloorUsbError(commandHex(command) + " refused: status " + String(status) + ", error " + String(error));
   }
 
   drain(seconds: number): UsbValue[] {
@@ -166,17 +167,17 @@ export class Channel {
       this.stream.send(F_FIN);
       this.stream.sleep(0.2);
     } catch (error) {
-      this.trace('floor usb: could not close the stream (' + String(error) + ')');
+      this.trace("floor usb: could not close the stream (" + String(error) + ")");
     }
   }
 }
 
 function commandHex(command: number): string {
-  return 'command 0x' + command.toString(16).padStart(2, '0');
+  return "command 0x" + command.toString(16).padStart(2, "0");
 }
 
 function describeBytes(bytes: Uint8Array): string {
-  return '0x' + Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+  return "0x" + Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 function isRetryable(error: unknown, attempt: number): boolean {

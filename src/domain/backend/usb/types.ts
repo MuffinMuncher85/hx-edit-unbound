@@ -3,14 +3,7 @@
 
 export type UsbMap = Map<unknown, UsbValue>;
 
-export type UsbValue =
-  | null
-  | boolean
-  | number
-  | string
-  | Uint8Array
-  | UsbValue[]
-  | UsbMap;
+export type UsbValue = null | boolean | number | string | Uint8Array | UsbValue[] | UsbMap;
 
 export interface TransportMessage {
   type: number;
@@ -45,7 +38,7 @@ export function usbMap(entries: readonly (readonly [UsbValue, UsbValue])[] = [])
 }
 
 export function isUsbMap(value: unknown): value is UsbMap {
-  return(value instanceof Map);
+  return value instanceof Map;
 }
 
 export function mapGet(map: UsbMap, key: UsbValue): UsbValue | undefined {
@@ -54,10 +47,10 @@ export function mapGet(map: UsbMap, key: UsbValue): UsbValue | undefined {
 
 export function mapNumber(map: UsbMap, key: UsbValue, fallback = 0): number {
   const value = map.get(key);
-  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
 
 export function mapBool(map: UsbMap, key: UsbValue, fallback = false): boolean {
   const value = map.get(key);
-  return typeof value === 'boolean' ? value : fallback;
+  return typeof value === "boolean" ? value : fallback;
 }

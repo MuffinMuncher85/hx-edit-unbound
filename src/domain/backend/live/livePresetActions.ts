@@ -1,26 +1,26 @@
 // Stored-preset load/list/save and the blob-based undo/redo history (floor_live._live_preset etc.).
 
-import type { ServerMessage } from '../../../shared/protocol/messages';
-import { isRecord } from '../catalog/catalogRecord';
-import { clone } from '../session/bytes';
-import type { LiveHost, LiveLooking } from './liveTypes';
+import type { ServerMessage } from "../../../shared/protocol/messages";
+import { isRecord } from "../catalog/catalogRecord";
+import { clone } from "../session/bytes";
+import type { LiveHost, LiveLooking } from "./liveTypes";
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
 function whole(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value);
+  return typeof value === "number" && Number.isInteger(value);
 }
 
 function presetDestination(host: LiveHost, value: unknown): { setlist: number; number: number } | string {
   const setlist = host.currentPreset.setlist;
   let nextSetlist: unknown = setlist;
   let nextNumber: unknown = host.currentPreset.preset;
-  if (typeof value === 'string' && (value === 'previous' || value === 'next')) {
+  if (typeof value === "string" && (value === "previous" || value === "next")) {
     const count = host.editor.presetNames(setlist).length;
-    if (count < 1) return 'The unit did not send this setlist’s presets.';
-    const delta = value === 'next' ? 1 : -1;
+    if (count < 1) return "The unit did not send this setlist’s presets.";
+    const delta = value === "next" ? 1 : -1;
     nextNumber = (((Number(nextNumber) + delta) % count) + count) % count;
   } else if (isRecord(value)) {
     nextSetlist = value.setlist ?? setlist;
@@ -28,18 +28,24 @@ function presetDestination(host: LiveHost, value: unknown): { setlist: number; n
   } else if (whole(value)) {
     nextNumber = value;
   } else {
-    return 'Invalid preset request.';
+    return "Invalid preset request.";
   }
-  if (!whole(nextSetlist) || !whole(nextNumber) || nextSetlist < 0 || nextSetlist >= 8
-    || nextNumber < 0 || nextNumber >= 128) {
-    return 'That preset is not on the unit.';
+  if (
+    !whole(nextSetlist) ||
+    !whole(nextNumber) ||
+    nextSetlist < 0 ||
+    nextSetlist >= 8 ||
+    nextNumber < 0 ||
+    nextNumber >= 128
+  ) {
+    return "That preset is not on the unit.";
   }
   return { setlist: nextSetlist, number: nextNumber };
 }
 
 export function presetAction(host: LiveHost, value: unknown): ServerMessage[] {
   const destination = presetDestination(host, value);
-  if (typeof destination === 'string') return host.notice(destination);
+  if (typeof destination === "string") return host.notice(destination);
   if (destination.setlist === host.currentPreset.setlist && destination.number === host.currentPreset.preset) {
     return host.messages();
   }
@@ -53,10 +59,10 @@ export function presetAction(host: LiveHost, value: unknown): ServerMessage[] {
 
 export function setlistAction(host: LiveHost, value: unknown): ServerMessage[] {
   const index = isRecord(value) ? value.setlist : undefined;
-  if (!whole(index) || index < 0 || index >= 8) return host.notice('Invalid setlist.');
+  if (!whole(index) || index < 0 || index >= 8) return host.notice("Invalid setlist.");
   const names = cachedSetlistNames(host);
-  if (names.length === 0) return host.notice('The unit did not send its setlist names.');
-  if (index >= names.length) return host.notice('That setlist is not on this unit.');
+  if (names.length === 0) return host.notice("The unit did not send its setlist names.");
+  if (index >= names.length) return host.notice("That setlist is not on this unit.");
   const loaded = host.currentPreset.setlist;
   host.looking = index === loaded ? null : lookupSetlist(host, index);
   host.state.setlists ??= { names: [...names], shown: loaded };
@@ -77,20 +83,20 @@ function cachedSetlistNames(host: LiveHost): string[] {
 
 function lookupSetlist(host: LiveHost, index: number): LiveLooking {
   try {
-    return { setlist: index, state: 'ok', names: [...host.editor.presetNames(index)] };
+    return { setlist: index, state: "ok", names: [...host.editor.presetNames(index)] };
   } catch {
-    return { setlist: index, state: 'failed', names: [] };
+    return { setlist: index, state: "failed", names: [] };
   }
 }
 
 export function saveAction(host: LiveHost, value: unknown): ServerMessage[] {
   if (!isRecord(value) || value.confirm !== true) {
-    return host.notice('Saving to the unit needs the page’s confirmation.');
+    return host.notice("Saving to the unit needs the page’s confirmation.");
   }
   const preset = host.state.preset;
   const setlist = host.currentPreset.setlist ?? preset.setlist ?? 0;
   const number = host.currentPreset.preset ?? preset.number ?? 0;
-  const name = host.currentPreset.name || preset.name || '';
+  const name = host.currentPreset.name || preset.name || "";
   try {
     host.editor.savePreset(setlist, number, name);
   } catch (error) {
@@ -103,7 +109,7 @@ export function saveAction(host: LiveHost, value: unknown): ServerMessage[] {
 export function historyStep(host: LiveHost, undo: boolean): ServerMessage[] {
   const source = undo ? host.undoBlobs : host.redoBlobs;
   const target = undo ? host.redoBlobs : host.undoBlobs;
-  if (source.length === 0) return host.notice(undo ? 'There is nothing to undo.' : 'There is nothing to redo.');
+  if (source.length === 0) return host.notice(undo ? "There is nothing to undo." : "There is nothing to redo.");
   target.push(host.blob);
   const blob = source.pop();
   if (blob === undefined) return host.messages();

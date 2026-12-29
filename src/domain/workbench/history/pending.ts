@@ -32,20 +32,21 @@ export function workbenchPending(
   const all = Array.isArray(blocks) ? blocks : [];
   if (!pending) return { blocks: all, settled: true };
   const chain = (block: PendingBlock): boolean => /^block\d{1,2}$/.test(String(block.id));
-  const at = (block: PendingBlock): boolean => block.dsp === pending.dsp && chain(block)
-    && block.position === pending.place && block.path === pending.lane;
-  if (pending.action === 'move') return movePending(all, pending);
-  if (pending.action === 'remove') {
-    if (!all.some(block => block.dsp === pending.dsp && block.id === pending.id)) return { blocks: all, settled: true };
-    return { blocks: all.filter(block => !(block.dsp === pending.dsp && block.id === pending.id)), settled: false };
+  const at = (block: PendingBlock): boolean =>
+    block.dsp === pending.dsp && chain(block) && block.position === pending.place && block.path === pending.lane;
+  if (pending.action === "move") return movePending(all, pending);
+  if (pending.action === "remove") {
+    if (!all.some((block) => block.dsp === pending.dsp && block.id === pending.id))
+      return { blocks: all, settled: true };
+    return { blocks: all.filter((block) => !(block.dsp === pending.dsp && block.id === pending.id)), settled: false };
   }
-  if (pending.action === 'add') {
+  if (pending.action === "add") {
     const model = pending.slot && !pending.symbol ? namEngine : pending.symbol;
     const there = all.find(at);
     if (workbenchAdded(all, pending, namEngine)) return { blocks: all, settled: true };
     const shown: PendingBlock = {
       dsp: pending.dsp,
-      id: there ? there.id : 'pending',
+      id: there ? there.id : "pending",
       model,
       position: pending.place,
       path: pending.lane,
@@ -53,9 +54,7 @@ export function workbenchPending(
       ...(pending.slot ? { slot: pending.slot } : {}),
     };
     return {
-      blocks: there
-        ? all.map(block => (block === there ? { ...block, ...shown } : block))
-        : all.concat([shown]),
+      blocks: there ? all.map((block) => (block === there ? { ...block, ...shown } : block)) : all.concat([shown]),
       settled: false,
     };
   }
@@ -67,21 +66,31 @@ function movePending(
   pending: PendingChange,
 ): { blocks: readonly PendingBlock[]; settled: boolean } {
   const chain = (block: PendingBlock): boolean => /^block\d{1,2}$/.test(String(block.id));
-  const to = Number.isInteger(pending.to) ? pending.to as number : pending.dsp;
+  const to = Number.isInteger(pending.to) ? (pending.to as number) : pending.dsp;
   const across = to !== pending.dsp;
-  const there = (block: PendingBlock): boolean => block.dsp === to && chain(block)
-    && block.position === pending.place && block.path === pending.lane;
-  const block = all.find(entry => entry.dsp === pending.dsp && entry.id === pending.id);
+  const there = (block: PendingBlock): boolean =>
+    block.dsp === to && chain(block) && block.position === pending.place && block.path === pending.lane;
+  const block = all.find((entry) => entry.dsp === pending.dsp && entry.id === pending.id);
   const was = block || pending.block;
   if (!was) return { blocks: all, settled: true };
-  const arrived = all.some(entry => entry !== block && there(entry) && entry.model === was.model);
-  if (across ? arrived && !(block && block.model === was.model) : arrived || (block && block.position === pending.place && block.path === pending.lane)) {
+  const arrived = all.some((entry) => entry !== block && there(entry) && entry.model === was.model);
+  if (
+    across
+      ? arrived && !(block && block.model === was.model)
+      : arrived || (block && block.position === pending.place && block.path === pending.lane)
+  ) {
     return { blocks: all, settled: true };
   }
-  const moved: PendingBlock = { ...was, dsp: to, position: pending.place, path: pending.lane, ...(across ? { id: 'pending' } : {}) };
-  const rest = all.filter(entry => entry !== block && !(across && there(entry)));
+  const moved: PendingBlock = {
+    ...was,
+    dsp: to,
+    position: pending.place,
+    path: pending.lane,
+    ...(across ? { id: "pending" } : {}),
+  };
+  const rest = all.filter((entry) => entry !== block && !(across && there(entry)));
   return {
-    blocks: !across && block ? all.map(entry => (entry === block ? moved : entry)) : rest.concat([moved]),
+    blocks: !across && block ? all.map((entry) => (entry === block ? moved : entry)) : rest.concat([moved]),
     settled: false,
   };
 }
@@ -94,7 +103,16 @@ export function workbenchAdded(
 ): PendingBlock | null {
   if (!add) return null;
   const model = add.slot && !add.symbol ? namEngine : add.symbol;
-  return (Array.isArray(blocks) ? blocks : []).find(block => block && block.dsp === add.dsp
-    && /^block\d{1,2}$/.test(String(block.id)) && block.position === add.place && block.path === add.lane
-    && block.model === model && (!add.slot || block.slot === add.slot)) || null;
+  return (
+    (Array.isArray(blocks) ? blocks : []).find(
+      (block) =>
+        block &&
+        block.dsp === add.dsp &&
+        /^block\d{1,2}$/.test(String(block.id)) &&
+        block.position === add.place &&
+        block.path === add.lane &&
+        block.model === model &&
+        (!add.slot || block.slot === add.slot),
+    ) || null
+  );
 }

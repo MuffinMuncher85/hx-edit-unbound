@@ -1,8 +1,8 @@
 // Undo/redo availability and the immediate feedback shown while HX Edit catches up with an Undo or a Replace.
 
-import { sameBlock, workbenchOwnSteps, workbenchRedo, workbenchUndoRedo } from '../../../domain/workbench';
-import type { Block } from '../../../shared/types/preset';
-import type { ServerSnapshot } from './ServerSnapshotStore';
+import { sameBlock, workbenchOwnSteps, workbenchRedo, workbenchUndoRedo } from "../../../domain/workbench";
+import type { Block } from "../../../shared/types/preset";
+import type { ServerSnapshot } from "./ServerSnapshotStore";
 
 interface StepRecord {
   dsp: number;
@@ -54,7 +54,7 @@ export class HistoryService {
   settleStep(): void {
     if (!this.lastStep || !this.deps.server.state) return;
     const state = this.deps.server.state;
-    const block = state.blocks.find(entry => sameBlock(entry, this.lastStep as { dsp: number; id: string }));
+    const block = state.blocks.find((entry) => sameBlock(entry, this.lastStep as { dsp: number; id: string }));
     if (!block) {
       this.lastStep = null;
       return;
@@ -72,10 +72,22 @@ export class HistoryService {
     this.undoBusy = { action, from: state ? state.undoAt : null, until: this.now() + 3000 };
     this.deps.clearHeld();
     this.deps.clearSnapHeld();
-    if (action === 'undo' && state && this.lastStep && this.lastStep.at !== undefined && state.undoAt === this.lastStep.at) {
-      const block = state.blocks.find(entry => sameBlock(entry, this.lastStep as { dsp: number; id: string }));
+    if (
+      action === "undo" &&
+      state &&
+      this.lastStep &&
+      this.lastStep.at !== undefined &&
+      state.undoAt === this.lastStep.at
+    ) {
+      const block = state.blocks.find((entry) => sameBlock(entry, this.lastStep as { dsp: number; id: string }));
       if (block && holdsAll(block, this.lastStep.after)) {
-        this.undoShow = { dsp: block.dsp, id: block.id, values: this.lastStep.before, from: state.undoAt, until: this.now() + 3000 };
+        this.undoShow = {
+          dsp: block.dsp,
+          id: block.id,
+          values: this.lastStep.before,
+          from: state.undoAt,
+          until: this.now() + 3000,
+        };
         Object.assign(block, this.lastStep.before);
         state.redo = true;
         state.values = {};
@@ -83,20 +95,21 @@ export class HistoryService {
         this.deps.onUndoApplied();
       }
     }
-    if (action === 'redo') this.redoAskedAt = this.now();
+    if (action === "redo") this.redoAskedAt = this.now();
     this.deps.ask(action);
     if (this.deps.server.catalog && state) this.deps.render();
   }
 
   settleUndo(): void {
     const state = this.deps.server.state;
-    if (this.undoBusy && (!state || state.undoAt !== this.undoBusy.from || this.now() > this.undoBusy.until)) this.undoBusy = null;
+    if (this.undoBusy && (!state || state.undoAt !== this.undoBusy.from || this.now() > this.undoBusy.until))
+      this.undoBusy = null;
     if (!this.undoShow || !state) return;
     if (state.undoAt !== this.undoShow.from || this.now() > this.undoShow.until) {
       this.undoShow = null;
       return;
     }
-    const block = state.blocks.find(entry => sameBlock(entry, this.undoShow as { dsp: number; id: string }));
+    const block = state.blocks.find((entry) => sameBlock(entry, this.undoShow as { dsp: number; id: string }));
     if (block) {
       Object.assign(block, this.undoShow.values);
       state.redo = true;
@@ -105,9 +118,14 @@ export class HistoryService {
   }
 
   update(state: { undoAt?: number; undoSize?: number; preset?: { setlist: number; number: number } | null }): void {
-    const preset = state.preset ? state.preset.setlist + ':' + state.preset.number : '';
+    const preset = state.preset ? state.preset.setlist + ":" + state.preset.number : "";
     this.ownSteps = workbenchOwnSteps(this.ownSteps, state.undoAt, preset, state.undoSize);
-    this.redoTrack = workbenchRedo(this.redoTrack, this.ownSteps.steps, this.ownSteps.preset, this.now() - this.redoAskedAt < 3000);
+    this.redoTrack = workbenchRedo(
+      this.redoTrack,
+      this.ownSteps.steps,
+      this.ownSteps.preset,
+      this.now() - this.redoAskedAt < 3000,
+    );
   }
 
   offers(state: { undo?: unknown; redo?: unknown }): { undo: boolean; redo: boolean } {
@@ -124,5 +142,5 @@ export class HistoryService {
 }
 
 function holdsAll(block: Block, values: Record<string, unknown>): boolean {
-  return Object.keys(values).every(key => (block[key] ?? null) === values[key]);
+  return Object.keys(values).every((key) => (block[key] ?? null) === values[key]);
 }

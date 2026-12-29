@@ -1,15 +1,15 @@
 // Compose the TypeScript demo host: the catalog loader, the in-memory session, its native-container port and the
 // local API service the app protocol and the main-process file dialogs share.
 
-import { DemoSessionService } from '../../domain/backend';
-import type { NamConverterPort, TonePort } from '../../domain/backend/session/types';
-import { DemoApiService } from './DemoApiService';
-import { loadDemoCatalog, type DemoCatalogInput } from './DemoCatalogLoader';
-import { createNativeContainerAdapter } from './NativeContainerAdapter';
+import { DemoSessionService } from "../../domain/backend";
+import type { NamConverterPort, TonePort } from "../../domain/backend/session/types";
+import { DemoApiService } from "./DemoApiService";
+import { loadDemoCatalog, type DemoCatalogInput } from "./DemoCatalogLoader";
+import { createNativeContainerAdapter } from "./NativeContainerAdapter";
 
 export const TS_DEMO_BOOT = { demo: true, live: false } as const;
 /** The explicit gate that selects the TypeScript demo instead of the Python backend. */
-export const TS_DEMO_ENV = 'HX_UNBOUND_TS_DEMO';
+export const TS_DEMO_ENV = "HX_UNBOUND_TS_DEMO";
 
 export interface DemoHostOptions extends DemoCatalogInput {
   liveError?: string;

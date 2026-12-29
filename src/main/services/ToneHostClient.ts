@@ -1,8 +1,8 @@
 // The TONE3000 host half: Node fetch, the local OAuth callback server, PKCE values and the browser opener.
 // The request shaping and validation stay in the domain tone3000 modules.
 
-import { createHash, randomBytes } from 'node:crypto';
-import http from 'node:http';
+import { createHash, randomBytes } from "node:crypto";
+import http from "node:http";
 
 import {
   ToneError,
@@ -15,7 +15,7 @@ import {
   type ToneClient,
   type ToneFetch,
   type ToneSelection,
-} from '../../domain/backend/tone3000';
+} from "../../domain/backend/tone3000";
 
 export interface ToneHostClientOptions {
   fetch?: ToneFetch;
@@ -32,7 +32,7 @@ function nodeFetch(fetchImpl: typeof fetch): ToneFetch {
     });
     return {
       status: response.status,
-      headers: { get: name => response.headers.get(name) },
+      headers: { get: (name) => response.headers.get(name) },
       arrayBuffer: () => response.arrayBuffer(),
     };
   };
@@ -54,13 +54,13 @@ function closeQuietly(server: http.Server): void {
 function listenCallback(): Promise<{ server: http.Server; port: number }> {
   return new Promise((resolve, reject) => {
     const server = http.createServer();
-    server.once('error', reject);
-    server.listen(0, '127.0.0.1', () => {
-      server.removeListener('error', reject);
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      server.removeListener("error", reject);
       const address = server.address();
-      if (address === null || typeof address === 'string') {
+      if (address === null || typeof address === "string") {
         closeQuietly(server);
-        reject(new Error('Could not start the TONE3000 callback listener.'));
+        reject(new Error("Could not start the TONE3000 callback listener."));
         return;
       }
       resolve({ server, port: address.port });
@@ -70,9 +70,9 @@ function listenCallback(): Promise<{ server: http.Server; port: number }> {
 
 function reply(response: http.ServerResponse, status: number, text: string): void {
   response.writeHead(status, {
-    'Content-Type': 'text/plain; charset=utf-8',
-    'Cache-Control': 'no-store',
-    'Referrer-Policy': 'no-referrer',
+    "Content-Type": "text/plain; charset=utf-8",
+    "Cache-Control": "no-store",
+    "Referrer-Policy": "no-referrer",
   });
   response.end(text);
 }
@@ -82,16 +82,16 @@ function answerCallback(
   response: http.ServerResponse,
   port: number,
   state: string,
-): { done: boolean; result: CallbackOutcome['result'] } {
+): { done: boolean; result: CallbackOutcome["result"] } {
   const hostOk = request.headers.host === `127.0.0.1:${port}`;
   const outcome: CallbackOutcome = hostOk
-    ? callbackResult(request.url ?? '', state)
+    ? callbackResult(request.url ?? "", state)
     : { accepted: false, result: null };
   if (!outcome.accepted) {
-    reply(response, 400, 'Invalid or expired HX Edit Unbound request.');
+    reply(response, 400, "Invalid or expired HX Edit Unbound request.");
     return { done: false, result: null };
   }
-  reply(response, 200, 'Loading the selected tone in HX Edit Unbound...');
+  reply(response, 200, "Loading the selected tone in HX Edit Unbound...");
   return { done: true, result: outcome.result };
 }
 
@@ -100,30 +100,30 @@ function waitForCallback(
   port: number,
   state: string,
   signal: AbortSignal,
-): Promise<CallbackOutcome['result'] | null> {
+): Promise<CallbackOutcome["result"] | null> {
   return new Promise((resolve, reject) => {
     if (signal.aborted) {
       resolve(null);
       return;
     }
     let settled = false;
-    const finish = (result: CallbackOutcome['result'] | null): void => {
+    const finish = (result: CallbackOutcome["result"] | null): void => {
       if (settled) return;
       settled = true;
-      signal.removeEventListener('abort', abort);
+      signal.removeEventListener("abort", abort);
       closeQuietly(server);
       resolve(result);
     };
     const abort = (): void => finish(null);
-    signal.addEventListener('abort', abort, { once: true });
-    server.on('request', (request, response) => {
+    signal.addEventListener("abort", abort, { once: true });
+    server.on("request", (request, response) => {
       const answer = answerCallback(request, response, port, state);
       if (answer.done) finish(answer.result);
     });
-    server.on('error', (error: Error) => {
+    server.on("error", (error: Error) => {
       if (settled) return;
       settled = true;
-      signal.removeEventListener('abort', abort);
+      signal.removeEventListener("abort", abort);
       reject(error);
     });
   });
@@ -134,7 +134,7 @@ async function exchangeSelection(
   clientId: string,
   verifier: string,
   redirectUri: string,
-  result: CallbackOutcome['result'],
+  result: CallbackOutcome["result"],
 ): Promise<ToneSelection | null> {
   if (result === null) return null;
   if (result instanceof ToneError) throw result;
@@ -147,15 +147,11 @@ async function exchangeSelection(
   return { toneId: result.toneId, token };
 }
 
-async function openCatalog(
-  url: string,
-  openBrowser: ToneBrowserOpener,
-  signal: AbortSignal,
-): Promise<boolean> {
+async function openCatalog(url: string, openBrowser: ToneBrowserOpener, signal: AbortSignal): Promise<boolean> {
   const opened = await Promise.resolve(openBrowser(url)).catch(() => false);
   if (opened) return true;
   if (signal.aborted) return false;
-  throw new ToneError('Could not open the TONE3000 catalog in your browser.');
+  throw new ToneError("Could not open the TONE3000 catalog in your browser.");
 }
 
 async function selectTone(
@@ -165,15 +161,15 @@ async function selectTone(
   openBrowser: ToneBrowserOpener,
 ): Promise<ToneSelection | null> {
   if (signal.aborted) return null;
-  const verifier = randomBytes(48).toString('base64url');
-  const challenge = createHash('sha256').update(verifier).digest('base64url');
-  const state = randomBytes(32).toString('base64url');
+  const verifier = randomBytes(48).toString("base64url");
+  const challenge = createHash("sha256").update(verifier).digest("base64url");
+  const state = randomBytes(32).toString("base64url");
   const { server, port } = await listenCallback();
   const redirectUri = `http://127.0.0.1:${port}/callback`;
   const callbackAbort = new AbortController();
   const relay = (): void => callbackAbort.abort();
   if (signal.aborted) callbackAbort.abort();
-  else signal.addEventListener('abort', relay, { once: true });
+  else signal.addEventListener("abort", relay, { once: true });
   try {
     const url = authorizeUrl({ clientId, redirectUri, challenge, state });
     const callback = waitForCallback(server, port, state, callbackAbort.signal);
@@ -185,7 +181,7 @@ async function selectTone(
     const result = await callback;
     return await exchangeSelection(fetchImpl, clientId, verifier, redirectUri, result);
   } finally {
-    signal.removeEventListener('abort', relay);
+    signal.removeEventListener("abort", relay);
     callbackAbort.abort();
     closeQuietly(server);
   }

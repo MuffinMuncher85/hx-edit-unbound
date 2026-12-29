@@ -1,21 +1,23 @@
 // The TONE3000 key window's four calls. The saved key is never read back across the context boundary.
 
-import { IPC_CHANNELS } from '../../shared/ipc/channels';
-import type { IToneKeyStore } from '../services/ToneKeyStore';
-import type { IIpcController, IpcRouter } from './IpcRouter';
+import { IPC_CHANNELS } from "../../shared/ipc/channels";
+import type { IToneKeyStore } from "../services/ToneKeyStore";
+import type { IIpcController, IpcRouter } from "./IpcRouter";
 
 export class ToneKeyIpcController implements IIpcController {
-  constructor(private readonly live: Pick<IToneKeyStore, 'keyFile' | 'keySaved' | 'validKey' | 'writeKey' | 'removeKey'>) {}
+  constructor(
+    private readonly live: Pick<IToneKeyStore, "keyFile" | "keySaved" | "validKey" | "writeKey" | "removeKey">,
+  ) {}
 
   register(router: IpcRouter): void {
-    router.handle(IPC_CHANNELS.keyStatus, event => (
-      router.isFromKeyWindow(event) ? { file: this.live.keyFile(), saved: this.live.keySaved() } : null
-    ));
+    router.handle(IPC_CHANNELS.keyStatus, (event) =>
+      router.isFromKeyWindow(event) ? { file: this.live.keyFile(), saved: this.live.keySaved() } : null,
+    );
     router.handle(IPC_CHANNELS.keySave, (event, value) => {
-      if (!router.isFromKeyWindow(event)) return { ok: false, error: 'Not allowed.' };
-      const text = typeof value === 'string' ? value.trim() : '';
+      if (!router.isFromKeyWindow(event)) return { ok: false, error: "Not allowed." };
+      const text = typeof value === "string" ? value.trim() : "";
       if (!this.live.validKey(text)) {
-        return { ok: false, error: 'Enter a Publishable Key beginning with t3k_pub_ (never a Secret Key).' };
+        return { ok: false, error: "Enter a Publishable Key beginning with t3k_pub_ (never a Secret Key)." };
       }
       try {
         this.live.writeKey(text);
@@ -24,12 +26,12 @@ export class ToneKeyIpcController implements IIpcController {
         return { ok: false, error: (error as Error).message };
       }
     });
-    router.handle(IPC_CHANNELS.keyRemove, event => {
-      if (!router.isFromKeyWindow(event)) return { ok: false, error: 'Not allowed.' };
+    router.handle(IPC_CHANNELS.keyRemove, (event) => {
+      if (!router.isFromKeyWindow(event)) return { ok: false, error: "Not allowed." };
       this.live.removeKey();
       return { ok: true };
     });
-    router.handle(IPC_CHANNELS.keyClose, event => {
+    router.handle(IPC_CHANNELS.keyClose, (event) => {
       if (router.isFromKeyWindow(event)) router.keyWindow()?.close?.();
       return true;
     });

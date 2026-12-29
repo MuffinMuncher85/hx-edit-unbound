@@ -1,7 +1,7 @@
 // The live session's block edits: parameters, bypass, models, add/remove/move and capture slots.
 
-import type { ServerMessage } from '../../../shared/protocol/messages';
-import { isRecord } from '../catalog/catalogRecord';
+import type { ServerMessage } from "../../../shared/protocol/messages";
+import { isRecord } from "../catalog/catalogRecord";
 import {
   BLOCKS_PER_LANE,
   K_BODY_MODEL,
@@ -14,23 +14,15 @@ import {
   newBlock,
   setBlockEnabled,
   setBlockValue,
-} from '../helix/helixBlob';
-import { clone } from '../session/bytes';
-import { stateMessage } from '../session/messages';
-import type { SessionBlock } from '../session/types';
-import { entryOf, gridIndexOf } from './liveBlobRead';
-import { ensureBody, ensureLaneBody, laneBEmpty, laneBReady } from './liveBlobWrite';
-import {
-  blockValuesFor,
-  kindOf,
-  newModelValues,
-  parametersOf,
-  symbolOf,
-  variantId,
-  variantOf,
-} from './liveModels';
-import { paramUnitValue, rememberSnapshotValue } from './liveParamValue';
-import { LiveError, type LiveHost } from './liveTypes';
+} from "../helix/helixBlob";
+import { clone } from "../session/bytes";
+import { stateMessage } from "../session/messages";
+import type { SessionBlock } from "../session/types";
+import { entryOf, gridIndexOf } from "./liveBlobRead";
+import { ensureBody, ensureLaneBody, laneBEmpty, laneBReady } from "./liveBlobWrite";
+import { blockValuesFor, kindOf, newModelValues, parametersOf, symbolOf, variantId, variantOf } from "./liveModels";
+import { paramUnitValue, rememberSnapshotValue } from "./liveParamValue";
+import { LiveError, type LiveHost } from "./liveTypes";
 
 function sameSelection(host: LiveHost, block: SessionBlock): boolean {
   const selected = host.state.selected;
@@ -38,13 +30,13 @@ function sameSelection(host: LiveHost, block: SessionBlock): boolean {
 }
 
 export function setBlockValueAction(host: LiveHost, block: SessionBlock, request: unknown): ServerMessage[] {
-  if (!isRecord(request)) return host.notice('That parameter is not on this model.');
+  if (!isRecord(request)) return host.notice("That parameter is not on this model.");
   const key = request.key;
   const value = request.value;
   const phase = request.phase;
   const entry = entryOf(host.sections, block);
-  if (!(entry instanceof Map)) return host.notice('That block is not in the unit’s preset.');
-  if (typeof key !== 'string') return host.notice('That parameter is not on this model.');
+  if (!(entry instanceof Map)) return host.notice("That block is not in the unit’s preset.");
+  if (typeof key !== "string") return host.notice("That parameter is not on this model.");
   const previous = host.blob;
   try {
     applyValueKey(host, block, entry, key, value);
@@ -52,8 +44,8 @@ export function setBlockValueAction(host: LiveHost, block: SessionBlock, request
     if (!(error instanceof LiveError)) throw error;
     return host.notice(error.message);
   }
-  if (phase === null || phase === undefined || phase === 'single' || phase === 'end') {
-    host.commitBlob(phase === 'end' ? undefined : previous);
+  if (phase === null || phase === undefined || phase === "single" || phase === "end") {
+    host.commitBlob(phase === "end" ? undefined : previous);
     host.refresh();
     return host.messages();
   }
@@ -69,9 +61,14 @@ function applyValueKey(
   value: unknown,
 ): void {
   const model = host.catalog.models?.[block.model] ?? {};
-  if (key === '@enabled') {
-    if (!model.bypass || typeof value !== 'boolean' || String(block.id).startsWith('input')
-      || String(block.id).startsWith('output')) throw new LiveError('Bypass is not available for this block.');
+  if (key === "@enabled") {
+    if (
+      !model.bypass ||
+      typeof value !== "boolean" ||
+      String(block.id).startsWith("input") ||
+      String(block.id).startsWith("output")
+    )
+      throw new LiveError("Bypass is not available for this block.");
     setBlockEnabled(entry, value);
     block.enabled = value;
     rememberSnapshotValue(host, block, key, null, value);
@@ -79,12 +76,12 @@ function applyValueKey(
     block.values[key] = value;
     return;
   }
-  if (key === '@stereo') {
-    if (!model.stereo || typeof value !== 'boolean') {
-      throw new LiveError('There is no Mono/Stereo choice for this model.');
+  if (key === "@stereo") {
+    if (!model.stereo || typeof value !== "boolean") {
+      throw new LiveError("There is no Mono/Stereo choice for this model.");
     }
     const modelId = variantId(host.models, block.model, value);
-    if (modelId === null) throw new LiveError('The unit has no such version of this model.');
+    if (modelId === null) throw new LiveError("The unit has no such version of this model.");
     const body = ensureBody(entry);
     const modelBody = ensureLaneBody(body, K_BODY_MODEL);
     modelBody.set(K_MODEL_ID, modelId);
@@ -104,25 +101,25 @@ function applyValueKey(
 }
 
 export function modelBlockAction(host: LiveHost, block: SessionBlock, value: unknown): ServerMessage[] {
-  const symbol = isRecord(value) && typeof value.symbol === 'string' ? value.symbol : null;
+  const symbol = isRecord(value) && typeof value.symbol === "string" ? value.symbol : null;
   const models = host.catalog.models ?? {};
   if (!symbol || !Object.prototype.hasOwnProperty.call(models, symbol)) {
-    return host.notice('The model is not in the local HX Edit catalog.');
+    return host.notice("The model is not in the local HX Edit catalog.");
   }
   const kind = kindOf(host.models, symbol);
-  if (kind === null) return host.notice('Changing a block to that model is not supported yet in the live session.');
-  const stereo = isRecord(value) && typeof value.stereo === 'boolean' ? value.stereo : false;
+  if (kind === null) return host.notice("Changing a block to that model is not supported yet in the live session.");
+  const stereo = isRecord(value) && typeof value.stereo === "boolean" ? value.stereo : false;
   const modelId = variantId(host.models, symbol, stereo);
-  if (modelId === null || symbolOf(host.models, modelId) === '') {
-    return host.notice('The unit has no such model.');
+  if (modelId === null || symbolOf(host.models, modelId) === "") {
+    return host.notice("The unit has no such model.");
   }
   const entry = entryOf(host.sections, block);
   const index = gridIndexOf(block);
-  if (!(entry instanceof Map) || index === null || !String(block.id).startsWith('block')) {
-    return host.notice('Only a block in the chain can change its model.');
+  if (!(entry instanceof Map) || index === null || !String(block.id).startsWith("block")) {
+    return host.notice("Only a block in the chain can change its model.");
   }
   const values = newModelValues(host.models, modelId, symbol);
-  if (values === null) return host.notice('The live session cannot place that model yet.');
+  if (values === null) return host.notice("The live session cannot place that model yet.");
   const previous = host.blob;
   const replacement = newBlock(modelId, kind, values, block.enabled ?? true);
   grid(host.sections, block.dsp)[index] = replacement;
@@ -138,11 +135,11 @@ export function modelBlockAction(host: LiveHost, block: SessionBlock, value: unk
 }
 
 export function removeBlockAction(host: LiveHost, block: SessionBlock): ServerMessage[] {
-  if (!String(block.id).startsWith('block')) return host.notice('Only a block in the chain can be removed.');
+  if (!String(block.id).startsWith("block")) return host.notice("Only a block in the chain can be removed.");
   const index = gridIndexOf(block);
-  if (index === null) return host.notice('That block is not in the unit’s preset.');
+  if (index === null) return host.notice("That block is not in the unit’s preset.");
   const entries = grid(host.sections, block.dsp);
-  if (!isBlock(entries[index])) return host.notice('That block is not in the unit’s preset.');
+  if (!isBlock(entries[index])) return host.notice("That block is not in the unit’s preset.");
   const previous = host.blob;
   entries[index] = emptySlot();
   if (block.path === 1) laneBEmpty(host.sections, block.dsp);
@@ -167,30 +164,30 @@ function targetPlace(value: unknown): AddPlace | null {
   const lane = value.lane ?? value.path ?? 0;
   const place = value.place ?? value.position;
   const symbol = value.symbol;
-  if ((dsp !== 0 && dsp !== 1) || typeof symbol !== 'string') return null;
-  if (typeof lane !== 'number' || !Number.isInteger(lane) || (lane !== 0 && lane !== 1)) return null;
-  if (typeof place !== 'number' || !Number.isInteger(place) || place < 0 || place >= BLOCKS_PER_LANE) return null;
-  return { dsp, lane, place, symbol, stereo: typeof value.stereo === 'boolean' ? value.stereo : false };
+  if ((dsp !== 0 && dsp !== 1) || typeof symbol !== "string") return null;
+  if (typeof lane !== "number" || !Number.isInteger(lane) || (lane !== 0 && lane !== 1)) return null;
+  if (typeof place !== "number" || !Number.isInteger(place) || place < 0 || place >= BLOCKS_PER_LANE) return null;
+  return { dsp, lane, place, symbol, stereo: typeof value.stereo === "boolean" ? value.stereo : false };
 }
 
 export function addBlockAction(host: LiveHost, value: unknown): ServerMessage[] {
   const place = targetPlace(value);
   if (!place || !Object.prototype.hasOwnProperty.call(host.catalog.models ?? {}, place.symbol)) {
-    return host.notice('The model or the place is not available.');
+    return host.notice("The model or the place is not available.");
   }
   return addAt(host, place);
 }
 
 function addAt(host: LiveHost, place: AddPlace): ServerMessage[] {
   const kind = kindOf(host.models, place.symbol);
-  if (kind === null) return host.notice('The live session cannot place that model yet.');
+  if (kind === null) return host.notice("The live session cannot place that model yet.");
   const modelId = variantId(host.models, place.symbol, place.stereo);
-  if (modelId === null || symbolOf(host.models, modelId) === '') return host.notice('The unit has no such model.');
+  if (modelId === null || symbolOf(host.models, modelId) === "") return host.notice("The unit has no such model.");
   const values = newModelValues(host.models, modelId, place.symbol);
-  if (values === null) return host.notice('The live session cannot place that model yet.');
+  if (values === null) return host.notice("The live session cannot place that model yet.");
   const entries = grid(host.sections, place.dsp);
   const index = placeIndex(place.lane, place.place);
-  if (isBlock(entries[index])) return host.notice('That place is taken: pick an empty place in the chain.');
+  if (isBlock(entries[index])) return host.notice("That place is taken: pick an empty place in the chain.");
   const previous = host.blob;
   if (place.lane === 1) laneBReady(host.sections, place.dsp, place.place);
   entries[index] = newBlock(modelId, kind, values, true);
@@ -216,17 +213,24 @@ export function moveBlockAction(host: LiveHost, value: unknown): ServerMessage[]
   const block = host.findBlock(value);
   const lane = isRecord(value) ? value.lane : undefined;
   const place = isRecord(value) ? value.place : undefined;
-  if (!block || !String(block.id).startsWith('block')) return host.notice('The block is not in the unit’s preset.');
-  if (typeof lane !== 'number' || typeof place !== 'number' || !Number.isInteger(lane)
-    || !Number.isInteger(place) || (lane !== 0 && lane !== 1) || place < 0 || place >= BLOCKS_PER_LANE) {
-    return host.notice('There is no such place in the chain.');
+  if (!block || !String(block.id).startsWith("block")) return host.notice("The block is not in the unit’s preset.");
+  if (
+    typeof lane !== "number" ||
+    typeof place !== "number" ||
+    !Number.isInteger(lane) ||
+    !Number.isInteger(place) ||
+    (lane !== 0 && lane !== 1) ||
+    place < 0 ||
+    place >= BLOCKS_PER_LANE
+  ) {
+    return host.notice("There is no such place in the chain.");
   }
   const source = gridIndexOf(block);
   const target = placeIndex(lane, place);
-  if (source === null) return host.notice('The block is not in the unit’s preset.');
+  if (source === null) return host.notice("The block is not in the unit’s preset.");
   if (source === target) return host.messages();
   const entries = grid(host.sections, block.dsp);
-  if (isBlock(entries[target])) return host.notice('That place is taken: pick an empty place in the chain.');
+  if (isBlock(entries[target])) return host.notice("That place is taken: pick an empty place in the chain.");
   const previous = host.blob;
   const wasLaneB = block.path === 1;
   if (lane === 1) laneBReady(host.sections, block.dsp, place);
@@ -240,40 +244,35 @@ export function moveBlockAction(host: LiveHost, value: unknown): ServerMessage[]
   return host.messages();
 }
 
-export function putCaptureAction(
-  host: LiveHost,
-  block: SessionBlock,
-  slot: unknown,
-  symbol?: string,
-): ServerMessage[] {
-  if (typeof slot !== 'number' || !Number.isInteger(slot) || slot < 1 || slot > 128) {
-    return host.notice('Invalid capture slot.');
+export function putCaptureAction(host: LiveHost, block: SessionBlock, slot: unknown, symbol?: string): ServerMessage[] {
+  if (typeof slot !== "number" || !Number.isInteger(slot) || slot < 1 || slot > 128) {
+    return host.notice("Invalid capture slot.");
   }
-  if (!String(block.id ?? '').startsWith('block')) {
-    return host.notice('Only a block in the chain can take a capture.');
+  if (!String(block.id ?? "").startsWith("block")) {
+    return host.notice("Only a block in the chain can take a capture.");
   }
   const entry = entryOf(host.sections, block);
-  if (!(entry instanceof Map)) return host.notice('That block is not in the unit’s preset.');
+  if (!(entry instanceof Map)) return host.notice("That block is not in the unit’s preset.");
   const previous = host.blob;
   if (symbol && symbol !== block.model) {
     const replacement = capturedModel(host, block, symbol);
-    if (typeof replacement === 'string') return host.notice(replacement);
+    if (typeof replacement === "string") return host.notice(replacement);
   }
   return setCaptureSlot(host, block, slot, symbol, previous);
 }
 
 function capturedModel(host: LiveHost, block: SessionBlock, symbol: string): true | string {
   if (!Object.prototype.hasOwnProperty.call(host.catalog.models ?? {}, symbol)) {
-    return 'The model is not in the local HX Edit catalog.';
+    return "The model is not in the local HX Edit catalog.";
   }
   const kind = kindOf(host.models, symbol);
-  if (kind === null) return 'The live session cannot place that model yet.';
+  if (kind === null) return "The live session cannot place that model yet.";
   const modelId = variantId(host.models, symbol, false);
-  if (modelId === null || symbolOf(host.models, modelId) === '') return 'The unit has no such model.';
+  if (modelId === null || symbolOf(host.models, modelId) === "") return "The unit has no such model.";
   const values = newModelValues(host.models, modelId, symbol);
-  if (values === null) return 'The live session cannot place that model yet.';
+  if (values === null) return "The live session cannot place that model yet.";
   const index = gridIndexOf(block);
-  if (index === null) return 'That block is not in the unit’s preset.';
+  if (index === null) return "That block is not in the unit’s preset.";
   grid(host.sections, block.dsp)[index] = newBlock(modelId, kind, values, block.enabled ?? true);
   return true;
 }
@@ -286,11 +285,11 @@ function setCaptureSlot(
   previous: Uint8Array,
 ): ServerMessage[] {
   const entry = entryOf(host.sections, block);
-  if (!isBlock(entry)) return host.notice('That place is empty.');
+  if (!isBlock(entry)) return host.notice("That place is empty.");
   try {
     setBlockValue(entry, 0, slot);
   } catch {
-    return host.notice('This block has no capture knob to set.');
+    return host.notice("This block has no capture knob to set.");
   }
   block.values ??= {};
   const names = parametersOf(host.models, blockModel(entry));

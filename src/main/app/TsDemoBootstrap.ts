@@ -1,25 +1,25 @@
 // Starts the TypeScript demo host instead of the Python backend: find HX Edit's catalog, build the in-memory
 // session and its local API. Gated by the caller so the default Python/live path stays unchanged.
 
-import { existsSync } from 'node:fs';
-import type { App } from 'electron';
+import { existsSync } from "node:fs";
+import type { App } from "electron";
 
-import type { DemoHostOptions } from '../services/DemoHost';
-import { createDemoTonePort } from '../services/DemoToneHost';
-import { NamSidecarConverter } from '../services/NamConverterAdapter';
-import { NamSidecarClient } from '../services/NamSidecarClient';
-import { TS_DEMO_BOOT, createDemoHost } from '../services/DemoHost';
-import type { DemoApiService } from '../services/DemoApiService';
-import type { IConfigStore } from '../services/ConfigStore';
-import type { ILogger } from '../services/DesktopLogger';
-import type { IPathResolver } from '../services/PathResolver';
-import type { IToneKeyStore } from '../services/ToneKeyStore';
-import type { ToneBrowserOpener } from '../../domain/backend/tone3000';
-import type { DialogLike } from './BackendBootstrap';
-import { ResourceSetup } from './ResourceSetup';
+import type { DemoHostOptions } from "../services/DemoHost";
+import { createDemoTonePort } from "../services/DemoToneHost";
+import { NamSidecarConverter } from "../services/NamConverterAdapter";
+import { NamSidecarClient } from "../services/NamSidecarClient";
+import { TS_DEMO_BOOT, createDemoHost } from "../services/DemoHost";
+import type { DemoApiService } from "../services/DemoApiService";
+import type { IConfigStore } from "../services/ConfigStore";
+import type { ILogger } from "../services/DesktopLogger";
+import type { IPathResolver } from "../services/PathResolver";
+import type { IToneKeyStore } from "../services/ToneKeyStore";
+import type { ToneBrowserOpener } from "../../domain/backend/tone3000";
+import type { DialogLike } from "./BackendBootstrap";
+import { ResourceSetup } from "./ResourceSetup";
 
 export interface TsDemoBootstrapOptions {
-  app: Pick<App, 'isPackaged'>;
+  app: Pick<App, "isPackaged">;
   dialog: DialogLike;
   paths: IPathResolver;
   configStore: IConfigStore;
@@ -51,7 +51,7 @@ export class TsDemoBootstrap {
       configStore: this.options.configStore,
       dialog: this.options.dialog,
     }).resolve(config);
-    if (!resources) throw new Error('Line 6 HX Edit 3.82 was not found. Install it and start HX Edit Unbound again.');
+    if (!resources) throw new Error("Line 6 HX Edit 3.82 was not found. Install it and start HX Edit Unbound again.");
     const rendererRoot = this.options.paths.rendererRoot({ packaged: this.options.app.isPackaged });
     const backendRoot = this.options.paths.backendRoot({ packaged: this.options.app.isPackaged });
     this.options.logger.log(`ts demo resources: ${resources}`);
@@ -59,9 +59,10 @@ export class TsDemoBootstrap {
     const namConverter = createNamConverter(this.options);
     const toneKey = this.options.toneKey;
     const openBrowser = this.options.openBrowser;
-    const toneFactory: DemoHostOptions['toneFactory'] = toneKey && openBrowser
-      ? session => createDemoTonePort(session, { keyStore: toneKey, openBrowser, namConverter })
-      : undefined;
+    const toneFactory: DemoHostOptions["toneFactory"] =
+      toneKey && openBrowser
+        ? (session) => createDemoTonePort(session, { keyStore: toneKey, openBrowser, namConverter })
+        : undefined;
     const host = await (this.options.createHost ?? createDemoHost)({
       resources,
       rendererRoot,
@@ -71,7 +72,7 @@ export class TsDemoBootstrap {
       namConverter,
       ...(toneFactory ? { toneFactory } : {}),
     });
-    this.options.logger.log('ts demo ready: offline session');
+    this.options.logger.log("ts demo ready: offline session");
     return { api: host.api, boot: TS_DEMO_BOOT };
   }
 }
@@ -99,5 +100,5 @@ function sidecarCommand(options: TsDemoBootstrapOptions): string {
     platform: options.platform,
     env: options.env,
   });
-  return runtime.command ?? (options.platform === 'win32' ? 'python' : 'python3');
+  return runtime.command ?? (options.platform === "win32" ? "python" : "python3");
 }

@@ -1,5 +1,5 @@
-import { useWorkbench } from '../WorkbenchContext';
-import type { PresetBarModel } from '../models';
+import { useWorkbench } from "../WorkbenchContext";
+import type { PresetBarModel } from "../models";
 
 export interface SaveFlowHook {
   save(): void;
@@ -17,6 +17,6 @@ export function useSaveFlow(): SaveFlowHook {
     save: () => actions.savePreset(),
     unsaved: !!bar.edited,
     holding: !!bar.holding,
-    saveLabel: bar.saveLabel || 'Save',
+    saveLabel: bar.saveLabel || "Save",
   };
 }

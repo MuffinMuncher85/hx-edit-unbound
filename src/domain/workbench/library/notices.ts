@@ -6,12 +6,12 @@ export interface StatusTrack {
 }
 
 export function workbenchStatusOwner(track: StatusTrack | null | undefined, text: unknown, page: string): StatusTrack {
-  const value = typeof text === 'string' ? text : '';
+  const value = typeof text === "string" ? text : "";
   return track && track.text === value ? track : { text: value, page };
 }
 
 export const workbenchStatusFor = (track: StatusTrack | null | undefined, page: string): string =>
-  track && track.page === page ? track.text : '';
+  track && track.page === page ? track.text : "";
 
 export function workbenchLibraryWords(
   lib: unknown,
@@ -19,17 +19,23 @@ export function workbenchLibraryWords(
   shown: number,
   words: { empty: string; none: string },
 ): { trouble: string; empty: string } {
-  const problem = lib && typeof lib === 'object' && (lib as { problem?: unknown }).problem
-    && typeof (lib as { problem?: unknown }).problem === 'object'
-    ? (lib as { problem: Record<string, unknown> }).problem
-    : null;
-  const trouble = problem && typeof problem.text === 'string' ? problem.text : '';
-  return { trouble, empty: shown ? '' : total ? words.none : trouble ? '' : words.empty };
+  const problem =
+    lib &&
+    typeof lib === "object" &&
+    (lib as { problem?: unknown }).problem &&
+    typeof (lib as { problem?: unknown }).problem === "object"
+      ? (lib as { problem: Record<string, unknown> }).problem
+      : null;
+  const trouble = problem && typeof problem.text === "string" ? problem.text : "";
+  return { trouble, empty: shown ? "" : total ? words.none : trouble ? "" : words.empty };
 }
 
 export function workbenchFirmwareNote(options: unknown, dismissed: unknown): string {
-  const text = options && typeof options === 'object' && typeof (options as { firmwareNotice?: unknown }).firmwareNotice === 'string'
-    ? (options as { firmwareNotice: string }).firmwareNotice
-    : '';
-  return text && text !== dismissed ? text : '';
+  const text =
+    options &&
+    typeof options === "object" &&
+    typeof (options as { firmwareNotice?: unknown }).firmwareNotice === "string"
+      ? (options as { firmwareNotice: string }).firmwareNotice
+      : "";
+  return text && text !== dismissed ? text : "";
 }

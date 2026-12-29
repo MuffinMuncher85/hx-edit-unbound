@@ -1,7 +1,7 @@
 // The Node `usb` (libusb) transport for a live Helix session. The async transfers run in their own worker;
 // the session worker reaches them through a synchronous SharedArrayBuffer bridge.
 
-import { PRODUCTS, VID_LINE6 } from '../../domain/backend/usb/constants';
+import { PRODUCTS, VID_LINE6 } from "../../domain/backend/usb/constants";
 
 export interface UsbNodeLink {
   readonly mtu: number;
@@ -22,14 +22,14 @@ interface EndpointDescriptor {
 }
 
 interface NodeInEndpoint {
-  direction: 'in';
+  direction: "in";
   timeout: number;
   descriptor?: EndpointDescriptor;
   transfer(length: number, callback: (error: UsbError | undefined, data?: Buffer) => void): unknown;
 }
 
 interface NodeOutEndpoint {
-  direction: 'out';
+  direction: "out";
   timeout: number;
   descriptor?: EndpointDescriptor;
   transfer(buffer: Buffer, callback?: (error: UsbError | undefined, actual?: number) => void): unknown;
@@ -61,22 +61,22 @@ const WRITE_TIMEOUT_MS = 5000;
 const BULK_TRANSFER_TYPE = 2;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function asNodeUsbApi(value: unknown): NodeUsbApi | null {
-  if (!isRecord(value) || typeof value.getDeviceList !== 'function') return null;
+  if (!isRecord(value) || typeof value.getDeviceList !== "function") return null;
   return value as unknown as NodeUsbApi;
 }
 
 function unwrapModule(loaded: unknown): unknown {
   if (!isRecord(loaded)) return loaded;
-  return 'getDeviceList' in loaded ? loaded : loaded.default;
+  return "getDeviceList" in loaded ? loaded : loaded.default;
 }
 
 async function loadNodeUsb(): Promise<NodeUsbApi | null> {
   try {
-    return asNodeUsbApi(unwrapModule(await import('usb')));
+    return asNodeUsbApi(unwrapModule(await import("usb")));
   } catch {
     return null;
   }
@@ -87,14 +87,14 @@ function isSupported(product: number): boolean {
 }
 
 function selectDevice(devices: readonly NodeDevice[], product?: number): NodeDevice {
-  const found = devices.filter(device => {
+  const found = devices.filter((device) => {
     const descriptor = device.deviceDescriptor;
-    if (descriptor?.idVendor !== VID_LINE6 || typeof descriptor.idProduct !== 'number') return false;
+    if (descriptor?.idVendor !== VID_LINE6 || typeof descriptor.idProduct !== "number") return false;
     if (!isSupported(descriptor.idProduct)) return false;
     return product === undefined || descriptor.idProduct === product;
   });
-  if (found.length === 0) throw new Error('No Helix Floor or Helix LT is connected.');
-  if (found.length > 1) throw new Error('More than one Helix is connected: keep one on USB.');
+  if (found.length === 0) throw new Error("No Helix Floor or Helix LT is connected.");
+  if (found.length > 1) throw new Error("More than one Helix is connected: keep one on USB.");
   return found[0]!;
 }
 
@@ -104,13 +104,13 @@ function endpointIsBulk(endpoint: NodeInEndpoint | NodeOutEndpoint): boolean {
 }
 
 function splitEndpoints(iface: NodeInterface): { input: NodeInEndpoint; output: NodeOutEndpoint } {
-  const input = iface.endpoints.find((endpoint): endpoint is NodeInEndpoint => endpoint.direction === 'in');
-  const output = iface.endpoints.find((endpoint): endpoint is NodeOutEndpoint => endpoint.direction === 'out');
+  const input = iface.endpoints.find((endpoint): endpoint is NodeInEndpoint => endpoint.direction === "in");
+  const output = iface.endpoints.find((endpoint): endpoint is NodeOutEndpoint => endpoint.direction === "out");
   if (iface.descriptor?.bInterfaceClass !== 0xff || iface.endpoints.length !== 2 || !input || !output) {
-    throw new Error('The Helix editor interface has unexpected USB endpoints.');
+    throw new Error("The Helix editor interface has unexpected USB endpoints.");
   }
   if (!endpointIsBulk(input) || !endpointIsBulk(output)) {
-    throw new Error('The Helix editor interface has unexpected USB endpoints.');
+    throw new Error("The Helix editor interface has unexpected USB endpoints.");
   }
   return { input, output };
 }
@@ -131,7 +131,7 @@ function errorText(error: unknown): string {
 
 function isTimeout(error: UsbError): boolean {
   if (error.errno === 2) return true;
-  return /timed? ?out|timeout/i.test(error.message ?? '');
+  return /timed? ?out|timeout/i.test(error.message ?? "");
 }
 
 function openInterface(device: NodeDevice): { iface: NodeInterface; detached: boolean } {
@@ -149,8 +149,9 @@ function openInterface(device: NodeDevice): { iface: NodeInterface; detached: bo
     restoreDriver(iface, detached);
     closeDevice(device);
     throw new Error(
-      'HX Edit (or another program) is using the Helix on USB. Close HX Edit, then try again. ('
-      + errorText(error) + ')',
+      "HX Edit (or another program) is using the Helix on USB. Close HX Edit, then try again. (" +
+        errorText(error) +
+        ")",
     );
   }
   return { iface, detached };
@@ -195,7 +196,7 @@ function writeEndpoint(output: NodeOutEndpoint, data: Uint8Array): Promise<void>
         reject(new Error(errorText(error)));
         return;
       }
-      if (typeof actual === 'number' && actual !== data.length) {
+      if (typeof actual === "number" && actual !== data.length) {
         reject(new Error(`short USB write (${actual} of ${data.length} bytes)`));
         return;
       }
@@ -205,7 +206,7 @@ function writeEndpoint(output: NodeOutEndpoint, data: Uint8Array): Promise<void>
 }
 
 function releaseInterface(iface: NodeInterface, detached: boolean, device: NodeDevice): Promise<void> {
-  return new Promise(resolve => {
+  return new Promise((resolve) => {
     let settled = false;
     const finish = (): void => {
       if (settled) return;
@@ -230,7 +231,7 @@ function linkFrom(device: NodeDevice, iface: NodeInterface, detached: boolean): 
     mtu,
     product,
     read: (length, timeoutMs) => readEndpoint(endpoints.input, length, timeoutMs),
-    write: data => writeEndpoint(endpoints.output, data),
+    write: (data) => writeEndpoint(endpoints.output, data),
     close: () => releaseInterface(iface, detached, device),
   };
 }

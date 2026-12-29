@@ -1,8 +1,8 @@
 // Dependency and default types for the Levels workflow service.
 
-import type { LevelPrefs } from './LevelsTypes';
-import type { WorkbenchViewState } from '../../../domain/workbench/chain/layout';
-import type { ServerSnapshot } from './ServerSnapshotStore';
+import type { LevelPrefs } from "./LevelsTypes";
+import type { WorkbenchViewState } from "../../../domain/workbench/chain/layout";
+import type { ServerSnapshot } from "./ServerSnapshotStore";
 
 export interface LevelsServiceDeps {
   server: ServerSnapshot;
@@ -20,5 +20,11 @@ export interface LevelsServiceDeps {
 
 export const PER_SNAPSHOT = [7, 12] as const;
 export const PER_PRESET = 4;
-export const DEFAULT_PREFS: LevelPrefs = { metric: 'lufs', target: 'middle', custom: null, snapshots: 'all', signal: '', offsets: {} };
-
+export const DEFAULT_PREFS: LevelPrefs = {
+  metric: "lufs",
+  target: "middle",
+  custom: null,
+  snapshots: "all",
+  signal: "",
+  offsets: {},
+};

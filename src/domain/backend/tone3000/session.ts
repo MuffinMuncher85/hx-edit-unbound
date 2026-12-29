@@ -1,10 +1,10 @@
 // The TONE3000 selection state machine from tone_session.py, with injected network, browser,
 // library and converter adapters. One selection runs at a time; status is a JSON-safe snapshot.
 
-import { isRecord, type UnknownRecord } from '../catalog/catalogRecord';
-import { modeTag } from '../library/names';
-import type { ToneBrowserOpener, ToneClient, ToneSelection } from './client';
-import { ToneError, toneErrorMessage } from './errors';
+import { isRecord, type UnknownRecord } from "../catalog/catalogRecord";
+import { modeTag } from "../library/names";
+import type { ToneBrowserOpener, ToneClient, ToneSelection } from "./client";
+import { ToneError, toneErrorMessage } from "./errors";
 import {
   prepareModelName,
   publishableKeyProblem,
@@ -12,7 +12,7 @@ import {
   selectA2Model,
   validateDownloadedNam,
   type SelectedModel,
-} from './models';
+} from "./models";
 
 export interface ToneStatus {
   [key: string]: unknown;
@@ -86,27 +86,28 @@ interface RunState {
   rollback: string | null;
 }
 
-const MISSING_KEY = 'No TONE3000 Publishable Key is saved. Open the TONE3000 window in the app '
-  + 'and save its Publishable Key (it starts with t3k_pub_).';
+const MISSING_KEY =
+  "No TONE3000 Publishable Key is saved. Open the TONE3000 window in the app " +
+  "and save its Publishable Key (it starts with t3k_pub_).";
 
 /** tone_session.ToneSession._blank: the status before, and after, a selection. */
 export function emptyToneStatus(): ToneStatus {
   return {
     running: false,
     done: false,
-    text: '',
-    error: '',
+    text: "",
+    error: "",
     cancelled: false,
     tone_id: null,
-    tone_name: '',
+    tone_name: "",
     model_id: null,
-    model_name: '',
-    identity: '',
+    model_name: "",
+    identity: "",
   };
 }
 
 function isAbortError(error: unknown): boolean {
-  return error instanceof Error && error.name === 'AbortError';
+  return error instanceof Error && error.name === "AbortError";
 }
 
 async function waitForTask(task: Promise<void> | null, timeoutMs?: number): Promise<void> {
@@ -119,7 +120,7 @@ async function waitForTask(task: Promise<void> | null, timeoutMs?: number): Prom
   try {
     await Promise.race([
       task,
-      new Promise<void>(resolve => {
+      new Promise<void>((resolve) => {
         timer = setTimeout(resolve, timeoutMs);
       }),
     ]);
@@ -129,15 +130,15 @@ async function waitForTask(task: Promise<void> | null, timeoutMs?: number): Prom
 }
 
 function readClientSelection(value: unknown): { toneId: number; token: string } {
-  if (!isRecord(value)) throw new ToneError('TONE3000 did not return a selected tone.');
-  return readSelectionResult([value['toneId'], value['token']]);
+  if (!isRecord(value)) throw new ToneError("TONE3000 did not return a selected tone.");
+  return readSelectionResult([value["toneId"], value["token"]]);
 }
 
 function lookupParts(found: unknown): { tone: UnknownRecord; models: unknown[] } {
-  if (!isRecord(found)) throw new ToneError('TONE3000 returned an invalid tone.');
+  if (!isRecord(found)) throw new ToneError("TONE3000 returned an invalid tone.");
   return {
-    tone: isRecord(found['tone']) ? found['tone'] : {},
-    models: Array.isArray(found['models']) ? found['models'] : [],
+    tone: isRecord(found["tone"]) ? found["tone"] : {},
+    models: Array.isArray(found["models"]) ? found["models"] : [],
   };
 }
 
@@ -166,11 +167,11 @@ export class ToneSession {
     this.client = options.client;
     this.library = options.library;
     this.converter = options.converter;
-    this.readKey = options.readPublishableKey ?? (() => '');
-    this.keyLocation = options.keyLocation ?? 'the TONE3000 window';
+    this.readKey = options.readPublishableKey ?? (() => "");
+    this.keyLocation = options.keyLocation ?? "the TONE3000 window";
     this.openBrowser = options.openBrowser ?? (() => false);
     this.prepare = options.prepare;
-    this.mode = options.mode ?? 'original';
+    this.mode = options.mode ?? "original";
     this.train = options.train;
     this.links = options.links;
   }
@@ -197,7 +198,7 @@ export class ToneSession {
     this.current = {
       ...emptyToneStatus(),
       running: true,
-      text: 'Opening the TONE3000 catalog in your browser...',
+      text: "Opening the TONE3000 catalog in your browser...",
     };
     const task = this.execute(clientId, controller.signal);
     this.task = task;
@@ -210,7 +211,7 @@ export class ToneSession {
   /** Ask the selection to stop; a waiting browser callback notices through its AbortSignal. */
   cancel(): void {
     this.controller?.abort();
-    if (this.current.running) this.set({ text: 'Cancelling...' });
+    if (this.current.running) this.set({ text: "Cancelling..." });
   }
 
   /** Cancel and wait up to timeoutMs; a blocked download or trainer may outlive the close. */
@@ -232,7 +233,7 @@ export class ToneSession {
 
   private requireKey(): string {
     const raw = this.readKey();
-    const value = typeof raw === 'string' ? raw.trim() : '';
+    const value = typeof raw === "string" ? raw.trim() : "";
     if (!value) throw new ToneError(MISSING_KEY);
     const problem = publishableKeyProblem(value, this.keyLocation);
     if (problem) throw new ToneError(problem);
@@ -257,7 +258,7 @@ export class ToneSession {
   }
 
   private finishCancelled(): void {
-    this.finish({ cancelled: true, text: 'Cancelled.' });
+    this.finish({ cancelled: true, text: "Cancelled." });
   }
 
   private finishWithoutSelection(signal: AbortSignal): void {
@@ -265,7 +266,7 @@ export class ToneSession {
       this.finishCancelled();
       return;
     }
-    this.finish({ text: 'No tone was selected.' });
+    this.finish({ text: "No tone was selected." });
   }
 
   private profileName(selected: SelectedModel): string {
@@ -279,7 +280,7 @@ export class ToneSession {
   }
 
   private async execute(clientId: string, signal: AbortSignal): Promise<void> {
-    const state: RunState = { identity: '', rollback: null };
+    const state: RunState = { identity: "", rollback: null };
     try {
       await this.runSelection(clientId, signal, state);
     } catch (error) {
@@ -303,7 +304,7 @@ export class ToneSession {
       return;
     }
     const chosen = readClientSelection(selection);
-    this.set({ text: 'Loading the selected tone...', tone_id: chosen.toneId });
+    this.set({ text: "Loading the selected tone...", tone_id: chosen.toneId });
     const found: unknown = await this.client.getTone(chosen.toneId, chosen.token);
     const selected = selectLookupModel(found, chosen.toneId);
     const name = this.profileName(selected);
@@ -334,12 +335,7 @@ export class ToneSession {
     }
   }
 
-  private async storeCapture(
-    nam: Uint8Array,
-    name: string,
-    selected: SelectedModel,
-    state: RunState,
-  ): Promise<void> {
+  private async storeCapture(nam: Uint8Array, name: string, selected: SelectedModel, state: RunState): Promise<void> {
     this.set({ text: `Adding ${name} to the NAM library...` });
     const added = await this.library.addData(nam, `${name}.nam`, {
       name,
@@ -353,10 +349,10 @@ export class ToneSession {
 
   private async prepareCapture(nam: Uint8Array, fileName: string, name: string): Promise<ToneTrainedCapture> {
     if (!modeTag(this.mode)) return { data: nam, fileName };
-    if (!this.train) throw new ToneError('This conversion mode needs a trainer.');
+    if (!this.train) throw new ToneError("This conversion mode needs a trainer.");
     this.set({ text: `Training ${name} for the Floor...` });
     const trained = await this.train(nam, fileName, this.mode);
-    if (trained === null) throw new ToneError('Conversion cancelled.');
+    if (trained === null) throw new ToneError("Conversion cancelled.");
     return trained;
   }
 
@@ -385,7 +381,7 @@ export class ToneSession {
     if (state.rollback === null) return;
     try {
       await this.library.remove(state.rollback);
-      this.set({ identity: '' });
+      this.set({ identity: "" });
     } catch {
       // A failed removal keeps the identity so the UI can still find the kept capture.
     }

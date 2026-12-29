@@ -1,6 +1,6 @@
 // Pure record validation and the in-memory state of floor_memory.py (persistence stays in the host).
 
-import { isRecord } from '../catalog/catalogRecord';
+import { isRecord } from "../catalog/catalogRecord";
 
 const BLOCK = /^block\d{1,2}$/;
 const CONTENT = /^[0-9a-f]{64}$/;
@@ -29,40 +29,54 @@ export interface FloorSlotEntry {
 }
 
 function textName(value: unknown): value is string {
-  return typeof value === 'string' && value.length > 0 && value.length <= NAME_LIMIT && !value.includes('\0');
+  return typeof value === "string" && value.length > 0 && value.length <= NAME_LIMIT && !value.includes("\0");
 }
 
 function slotValue(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 127;
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 127;
 }
 
 function favoriteName(value: unknown): value is string {
-  return typeof value === 'string' && value.length > 0 && value.length <= 64 && !value.includes('\0');
+  return typeof value === "string" && value.length > 0 && value.length <= 64 && !value.includes("\0");
 }
 
 function favoriteSlot(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 128;
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 128;
 }
 
 function sideValue(category: unknown, value: unknown): boolean {
-  return typeof category === 'string' && category.length > 0 && category.length <= 40 && !category.includes('\0')
-    && typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 999;
+  return (
+    typeof category === "string" &&
+    category.length > 0 &&
+    category.length <= 40 &&
+    !category.includes("\0") &&
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value <= 999
+  );
 }
 
 export function validLook(value: unknown): value is { slot: number; group: number; icon: string } {
-  return isRecord(value) && favoriteSlot(value.slot)
-    && typeof value.group === 'number' && Number.isInteger(value.group) && value.group >= 1 && value.group <= 5
-    && typeof value.icon === 'string' && ICON.test(value.icon);
+  return (
+    isRecord(value) &&
+    favoriteSlot(value.slot) &&
+    typeof value.group === "number" &&
+    Number.isInteger(value.group) &&
+    value.group >= 1 &&
+    value.group <= 5 &&
+    typeof value.icon === "string" &&
+    ICON.test(value.icon)
+  );
 }
 
 export function presetUsage(value: unknown): FloorPresetUsage | null {
   if (!isRecord(value)) return null;
   const { setlist, preset, name, slots } = value;
-  if (typeof setlist !== 'number' || !Number.isInteger(setlist) || setlist < 0 || setlist > 31) return null;
-  if (typeof preset !== 'number' || !Number.isInteger(preset) || preset < 0 || preset > 255) return null;
-  if (typeof name !== 'string' || name.length > 48 || name.includes('\0')) return null;
-  if (slots !== null && slots !== undefined
-    && !(Array.isArray(slots) && slots.every(slotValue))) return null;
+  if (typeof setlist !== "number" || !Number.isInteger(setlist) || setlist < 0 || setlist > 31) return null;
+  if (typeof preset !== "number" || !Number.isInteger(preset) || preset < 0 || preset > 255) return null;
+  if (typeof name !== "string" || name.length > 48 || name.includes("\0")) return null;
+  if (slots !== null && slots !== undefined && !(Array.isArray(slots) && slots.every(slotValue))) return null;
   return {
     setlist,
     preset,
@@ -75,21 +89,28 @@ export function previewRecord(value: unknown): FloorPreview | null {
   if (!isRecord(value)) return null;
   const { dsp, block, originalSlot, name } = value;
   if (dsp !== 0 && dsp !== 1) return null;
-  if (typeof block !== 'string' || !BLOCK.test(block)) return null;
+  if (typeof block !== "string" || !BLOCK.test(block)) return null;
   if (!slotValue(originalSlot) || !textName(name) || name.length > 64) return null;
   return { dsp, block, originalSlot, name };
 }
 
 function validSlotEntry(slot: unknown, entry: unknown): entry is FloorSlotEntry {
   if (!slotValue(slot) || !isRecord(entry) || !textName(entry.name)) return false;
-  return entry.contentId === null || entry.contentId === undefined
-    || (typeof entry.contentId === 'string' && CONTENT.test(entry.contentId));
+  return (
+    entry.contentId === null ||
+    entry.contentId === undefined ||
+    (typeof entry.contentId === "string" && CONTENT.test(entry.contentId))
+  );
 }
 
 function previewEqual(left: FloorPreview | null, right: FloorPreview | null): boolean {
   if (left === null || right === null) return left === right;
-  return left.dsp === right.dsp && left.block === right.block
-    && left.originalSlot === right.originalSlot && left.name === right.name;
+  return (
+    left.dsp === right.dsp &&
+    left.block === right.block &&
+    left.originalSlot === right.originalSlot &&
+    left.name === right.name
+  );
 }
 
 function today(): string {
@@ -140,7 +161,7 @@ export class FloorMemoryModel {
   private loadPreviewNames(raw: unknown): void {
     if (!isRecord(raw)) return;
     for (const [name, when] of Object.entries(raw).slice(-PREVIEWS)) {
-      if (textName(name) && name.length <= 64 && typeof when === 'string' && when.length <= 10) {
+      if (textName(name) && name.length <= 64 && typeof when === "string" && when.length <= 10) {
         this.previewNames.set(name, when);
       }
     }
@@ -160,7 +181,7 @@ export class FloorMemoryModel {
     for (const entry of Object.values(raw)) {
       const record = presetUsage(entry);
       if (!record) continue;
-      record.seen = isRecord(entry) && typeof entry.seen === 'string' ? entry.seen : '';
+      record.seen = isRecord(entry) && typeof entry.seen === "string" ? entry.seen : "";
       this.presetValues.set(`${record.setlist}:${record.preset}`, record);
     }
   }
@@ -194,7 +215,7 @@ export class FloorMemoryModel {
   presets(): [number, number, string, number[] | null][] {
     return [...this.presetValues.values()]
       .sort((left, right) => left.setlist - right.setlist || left.preset - right.preset)
-      .map(entry => [entry.setlist, entry.preset, entry.name, entry.slots]);
+      .map((entry) => [entry.setlist, entry.preset, entry.name, entry.slots]);
   }
 
   private ownPreview(name: unknown): boolean {
@@ -211,14 +232,23 @@ export class FloorMemoryModel {
   receive(payload: unknown): boolean {
     if (!isRecord(payload)) return false;
     switch (payload.type) {
-      case 'pickerSide': return this.receivePickerSide(payload);
-      case 'favoriteSlot': return this.receiveFavoriteSlot(payload);
-      case 'favoriteLook': return this.receiveFavoriteLook(payload);
-      case 'presetUsage': return this.receivePresetUsage(payload);
-      case 'previewOwned': this.ownPreview(payload.name); return true;
-      case 'tonePreviewState': return this.receivePreview(payload);
-      case 'slotMemory': return this.receiveSlotMemory(payload);
-      default: return false;
+      case "pickerSide":
+        return this.receivePickerSide(payload);
+      case "favoriteSlot":
+        return this.receiveFavoriteSlot(payload);
+      case "favoriteLook":
+        return this.receiveFavoriteLook(payload);
+      case "presetUsage":
+        return this.receivePresetUsage(payload);
+      case "previewOwned":
+        this.ownPreview(payload.name);
+        return true;
+      case "tonePreviewState":
+        return this.receivePreview(payload);
+      case "slotMemory":
+        return this.receiveSlotMemory(payload);
+      default:
+        return false;
     }
   }
 

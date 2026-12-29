@@ -1,21 +1,21 @@
 // Starts the TypeScript live host: the USB session worker owns the Floor, and the local API is served in-process
 // like the demo's. A failure to open the unit is reported to the caller, which falls back to the demo.
 
-import type { App } from 'electron';
+import type { App } from "electron";
 
-import { DemoApiService } from '../services/DemoApiService';
-import { LiveSessionWorkerClient } from '../services/LiveSessionWorkerClient';
-import type { IConfigStore } from '../services/ConfigStore';
-import type { ILogger } from '../services/DesktopLogger';
-import type { IPathResolver } from '../services/PathResolver';
-import type { ToneBrowserOpener } from '../../domain/backend/tone3000';
-import type { DialogLike } from './BackendBootstrap';
-import { ResourceSetup } from './ResourceSetup';
+import { DemoApiService } from "../services/DemoApiService";
+import { LiveSessionWorkerClient } from "../services/LiveSessionWorkerClient";
+import type { IConfigStore } from "../services/ConfigStore";
+import type { ILogger } from "../services/DesktopLogger";
+import type { IPathResolver } from "../services/PathResolver";
+import type { ToneBrowserOpener } from "../../domain/backend/tone3000";
+import type { DialogLike } from "./BackendBootstrap";
+import { ResourceSetup } from "./ResourceSetup";
 
 export const TS_LIVE_BOOT = { demo: false, live: true } as const;
 
 export interface TsLiveBootstrapOptions {
-  app: Pick<App, 'isPackaged'>;
+  app: Pick<App, "isPackaged">;
   dialog: DialogLike;
   paths: IPathResolver;
   configStore: IConfigStore;
@@ -46,12 +46,13 @@ export class TsLiveBootstrap {
       configStore: this.options.configStore,
       dialog: this.options.dialog,
     }).resolve(config);
-    if (!resources) throw new Error('Line 6 HX Edit 3.82 was not found. Install it and start HX Edit Unbound again.');
+    if (!resources) throw new Error("Line 6 HX Edit 3.82 was not found. Install it and start HX Edit Unbound again.");
     const rendererRoot = this.options.paths.rendererRoot({ packaged: this.options.app.isPackaged });
     const backendRoot = this.options.paths.backendRoot({ packaged: this.options.app.isPackaged });
     this.options.logger.log(`ts live resources: ${resources}`);
-    const client = (this.options.createClient
-      ?? (() => new LiveSessionWorkerClient(undefined, this.options.openBrowser)))();
+    const client = (
+      this.options.createClient ?? (() => new LiveSessionWorkerClient(undefined, this.options.openBrowser))
+    )();
     try {
       await client.open({ resources, rendererRoot, backendRoot, env: this.options.env });
     } catch (error) {
@@ -64,7 +65,7 @@ export class TsLiveBootstrap {
       bootConfig: TS_LIVE_BOOT,
       liveStatus: () => client.deviceStatus(),
     });
-    this.options.logger.log('ts live ready: USB session');
+    this.options.logger.log("ts live ready: USB session");
     return { api, boot: TS_LIVE_BOOT, client };
   }
 }

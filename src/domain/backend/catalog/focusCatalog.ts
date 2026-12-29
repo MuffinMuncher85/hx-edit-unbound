@@ -2,7 +2,7 @@
 // inputs here: decoded model definitions, decoded catalog tree, parsed controls/icons and the host's
 // existing picture names. The output is the same shape the Python page receives.
 
-import { isRecord, type UnknownRecord } from './catalogRecord';
+import { isRecord, type UnknownRecord } from "./catalogRecord";
 import {
   basename,
   CATEGORY_LABEL_KEYS,
@@ -18,9 +18,9 @@ import {
   type FocusAssignment,
   type FocusHost,
   type ModelParameter,
-} from './focusParameters';
-import { modelRenderEntries } from './namModelDefinitions';
-import { NAM_ENGINES, realGearPictureName } from './namCatalog';
+} from "./focusParameters";
+import { modelRenderEntries } from "./namModelDefinitions";
+import { NAM_ENGINES, realGearPictureName } from "./namCatalog";
 
 export interface FocusCatalogInput {
   /** Decoded HelixModelDefs.bin with cleaned strings. */
@@ -86,7 +86,7 @@ const PICTURE_ID = /^(?:model|capture):[A-Za-z0-9_. -]{1,80}$/;
 
 function nameOf(record: UnknownRecord): string {
   const name = record.name;
-  return typeof name === 'string' ? name : String(name || '');
+  return typeof name === "string" ? name : String(name || "");
 }
 
 function categoriesOf(tree: UnknownRecord): UnknownRecord[] {
@@ -98,11 +98,13 @@ function foldersOf(category: UnknownRecord): UnknownRecord[] {
   return subcategories.length > 0 ? subcategories : [category];
 }
 
-function listedModels(categories: readonly UnknownRecord[]): Map<unknown, { category: UnknownRecord; entry: UnknownRecord }> {
+function listedModels(
+  categories: readonly UnknownRecord[],
+): Map<unknown, { category: UnknownRecord; entry: UnknownRecord }> {
   const listed = new Map<unknown, { category: UnknownRecord; entry: UnknownRecord }>();
   for (const category of categories) {
     const name = nameOf(category);
-    if (name === 'Favorites' || name === 'Connected Devices' || name.startsWith('NAM ')) continue;
+    if (name === "Favorites" || name === "Connected Devices" || name.startsWith("NAM ")) continue;
     const subcategories = Array.isArray(category.subcategories) ? category.subcategories.filter(isRecord) : [];
     for (const folder of [category, ...subcategories]) {
       addListedFolder(listed, category, folder);
@@ -127,7 +129,7 @@ function sceneFor(key: string, assignment: FocusAssignment, scenes: Record<strin
   const own = Object.prototype.hasOwnProperty.call(assignment.category, key)
     ? assignment.category[key]
     : assignment.default;
-  if (typeof own === 'string' && Object.prototype.hasOwnProperty.call(scenes, own)) return own;
+  if (typeof own === "string" && Object.prototype.hasOwnProperty.call(scenes, own)) return own;
   return Object.prototype.hasOwnProperty.call(scenes, assignment.default) ? assignment.default : null;
 }
 
@@ -139,14 +141,14 @@ function picturesOf(
   const pictures: string[] = [];
   if (render && render.render !== undefined && input.folders.realgear) {
     const real = realGearPictureName(render.render);
-    if (real && input.realGearPictures.has(real)) pictures.push(pictureUrl('realgear', real));
+    if (real && input.realGearPictures.has(real)) pictures.push(pictureUrl("realgear", real));
   }
   if (render && render.full !== undefined && input.folders.full) {
     const full = basename(render.full);
-    if (full && input.fullPictures.has(full)) pictures.push(pictureUrl('full', full));
+    if (full && input.fullPictures.has(full)) pictures.push(pictureUrl("full", full));
   }
-  if (image && !image.startsWith('icon-') && input.folders.models && input.modelPictures.has(image)) {
-    pictures.push(pictureUrl('models', image));
+  if (image && !image.startsWith("icon-") && input.folders.models && input.modelPictures.has(image)) {
+    pictures.push(pictureUrl("models", image));
   }
   return pictures;
 }
@@ -164,9 +166,9 @@ function modelEntry(
 ): FocusModel {
   const { category, entry } = found;
   const nam = namEngines.has(symbol);
-  const label = nam ? 'NAM' : nameOf(category);
-  const key = nam ? 'amp' : (CATEGORY_LABEL_KEYS[label] ?? '');
-  const image = typeof entry.image === 'string' ? entry.image : String(entry.image || '');
+  const label = nam ? "NAM" : nameOf(category);
+  const key = nam ? "amp" : (CATEGORY_LABEL_KEYS[label] ?? "");
+  const image = typeof entry.image === "string" ? entry.image : String(entry.image || "");
   const pictures = picturesOf(image, renders[image], input);
   const params = modelParameters(model, entry.params, input.controls);
   for (const param of params) used.add(param.display);
@@ -176,7 +178,7 @@ function modelEntry(
     gallery[own] = { name: title, group: label, urls: [...pictures] };
   }
   const modelParams = Array.isArray(model.params) ? model.params : [];
-  const hasParam = (id: string): boolean => modelParams.some(param => isRecord(param) && param.symbolicID === id);
+  const hasParam = (id: string): boolean => modelParams.some((param) => isRecord(param) && param.symbolicID === id);
   return {
     name: title,
     category: label,
@@ -186,8 +188,8 @@ function modelEntry(
     picture: own,
     scene: sceneFor(key, assignment, input.scenes),
     params,
-    bypass: hasParam('@enabled'),
-    stereo: hasParam('@stereo'),
+    bypass: hasParam("@enabled"),
+    stereo: hasParam("@stereo"),
   };
 }
 
@@ -218,10 +220,10 @@ function buildLists(
   namEngines: ReadonlySet<string>,
 ): FocusList[] {
   const lists: FocusList[] = [];
-  const skipped = ['None', 'Favorites', 'Connected Devices', 'Input', 'Output', 'Split', 'Merge'];
+  const skipped = ["None", "Favorites", "Connected Devices", "Input", "Output", "Split", "Merge"];
   for (const category of categories) {
     const name = nameOf(category);
-    if (skipped.includes(name) || name.startsWith('NAM ')) continue;
+    if (skipped.includes(name) || name.startsWith("NAM ")) continue;
     const folders = foldersOf(category);
     const tiles = tilesOf(folders);
     const shelves = shelvesOf(category, folders, tiles, listed, models, namEngines);
@@ -256,8 +258,12 @@ function shelfSymbols(
     if (!isRecord(entry) || !entry.id) continue;
     const tile = tileOf(entry, tiles, listed);
     const symbol = String(entry.id);
-    const fits = Object.prototype.hasOwnProperty.call(models, symbol) && tile.name && !tile.hidden &&
-      !namEngines.has(symbol) && !symbols.includes(symbol);
+    const fits =
+      Object.prototype.hasOwnProperty.call(models, symbol) &&
+      tile.name &&
+      !tile.hidden &&
+      !namEngines.has(symbol) &&
+      !symbols.includes(symbol);
     if (fits) symbols.push(symbol);
   }
   return symbols;
@@ -273,9 +279,9 @@ function shelvesOf(
 ): FocusListShelf[] {
   const shelves: FocusListShelf[] = [];
   for (const folder of folders) {
-    if (nameOf(folder) === 'All' && folders.length > 1) continue;
+    if (nameOf(folder) === "All" && folders.length > 1) continue;
     const symbols = shelfSymbols(folder, tiles, listed, models, namEngines);
-    if (symbols.length > 0) shelves.push({ name: folder !== category ? nameOf(folder) : '', models: symbols });
+    if (symbols.length > 0) shelves.push({ name: folder !== category ? nameOf(folder) : "", models: symbols });
   }
   return shelves;
 }
@@ -295,26 +301,22 @@ function tileOf(
 
 function capturePicturesOf(folders: Partial<Record<FocusHost, string>>): string[] {
   const pictures: string[] = [];
-  for (const host of ['capturesfull', 'captures'] as const) {
+  for (const host of ["capturesfull", "captures"] as const) {
     if (!folders[host]) continue;
-    pictures.push(pictureUrl(host, '{icon}.png').replace('%7Bicon%7D', '{icon}'));
+    pictures.push(pictureUrl(host, "{icon}.png").replace("%7Bicon%7D", "{icon}"));
   }
   return pictures;
 }
 
-function addCaptureGallery(
-  gallery: Record<string, FocusPicture>,
-  pictures: string[],
-  icons: readonly string[],
-): void {
+function addCaptureGallery(gallery: Record<string, FocusPicture>, pictures: string[], icons: readonly string[]): void {
   if (pictures.length === 0) return;
   for (const icon of icons) {
-    const words = icon.replaceAll('_', ' ');
+    const words = icon.replaceAll("_", " ");
     const name = `${words.charAt(0).toUpperCase()}${words.slice(1).toLowerCase()}`;
     gallery[`capture:${icon}`] = {
       name,
-      group: 'NAM',
-      urls: pictures.map(url => url.replace('{icon}', quoteComponent(icon))),
+      group: "NAM",
+      urls: pictures.map((url) => url.replace("{icon}", quoteComponent(icon))),
     };
   }
 }
@@ -331,7 +333,7 @@ export function focusCatalog(input: FocusCatalogInput): FocusCatalog {
   const gallery: Record<string, FocusPicture> = {};
   const definitions = Array.isArray(input.definitions) ? input.definitions : [];
   const models = buildModels(definitions, listed, input, renders, assignment, used, gallery, namEngines);
-  used.add('sync_note');
+  used.add("sync_note");
   const lists = buildLists(categories, models, listed, namEngines);
   const controls: Record<string, UnknownRecord> = {};
   for (const display of [...used].sort()) {
@@ -347,6 +349,6 @@ export function focusCatalog(input: FocusCatalogInput): FocusCatalog {
     nam: [...NAM_ENGINES],
     lists,
     pictures: gallery,
-    nam_kinds: NAM_KINDS.map(kind => ({ name: kind.name, gears: [...kind.gears] })),
+    nam_kinds: NAM_KINDS.map((kind) => ({ name: kind.name, gears: [...kind.gears] })),
   };
 }

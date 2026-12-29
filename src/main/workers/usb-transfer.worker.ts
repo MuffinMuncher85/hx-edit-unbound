@@ -1,37 +1,32 @@
 // The asynchronous half of the live USB link: one worker owns the libusb device and completes the
 // SharedArrayBuffer requests the session worker blocks on.
 
-import { parentPort } from 'node:worker_threads';
+import { parentPort } from "node:worker_threads";
 
-import { openUsbNodeLink, type UsbNodeLink } from '../services/UsbNodeLink';
-import {
-  CONTROL_BYTES,
-  completeSharedTransfer,
-  viewSharedTransfer,
-  type TransferOutcome,
-} from './transferBuffer';
+import { openUsbNodeLink, type UsbNodeLink } from "../services/UsbNodeLink";
+import { CONTROL_BYTES, completeSharedTransfer, viewSharedTransfer, type TransferOutcome } from "./transferBuffer";
 
 interface TransferRequest {
-  kind: 'open' | 'read' | 'write' | 'close';
+  kind: "open" | "read" | "write" | "close";
   buffer: SharedArrayBuffer;
   length?: number;
   timeoutMs?: number;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function parseRequest(raw: unknown): TransferRequest | null {
   if (!isRecord(raw)) return null;
   const kind = raw.kind;
-  if (kind !== 'open' && kind !== 'read' && kind !== 'write' && kind !== 'close') return null;
+  if (kind !== "open" && kind !== "read" && kind !== "write" && kind !== "close") return null;
   if (!(raw.buffer instanceof SharedArrayBuffer)) return null;
   return {
     kind,
     buffer: raw.buffer,
-    ...(typeof raw.length === 'number' ? { length: raw.length } : {}),
-    ...(typeof raw.timeoutMs === 'number' ? { timeoutMs: raw.timeoutMs } : {}),
+    ...(typeof raw.length === "number" ? { length: raw.length } : {}),
+    ...(typeof raw.timeoutMs === "number" ? { timeoutMs: raw.timeoutMs } : {}),
   };
 }
 
@@ -55,17 +50,17 @@ async function perform(
   request: TransferRequest,
   link: UsbNodeLink | null,
 ): Promise<{ link: UsbNodeLink | null; outcome: TransferOutcome }> {
-  if (request.kind === 'open') {
+  if (request.kind === "open") {
     const opened = await openUsbNodeLink();
     if (opened === null) throw new Error('The optional Node "usb" package is not installed.');
     return { link: opened, outcome: { ok: true, data: openInfo(opened) } };
   }
-  if (request.kind === 'close') {
+  if (request.kind === "close") {
     if (link !== null) await link.close();
     return { link: null, outcome: { ok: true } };
   }
-  if (link === null) throw new Error('The USB link is not open.');
-  if (request.kind === 'write') {
+  if (link === null) throw new Error("The USB link is not open.");
+  if (request.kind === "write") {
     await link.write(writeData(request));
     return { link, outcome: { ok: true } };
   }
@@ -89,10 +84,10 @@ async function answer(request: TransferRequest): Promise<void> {
 
 const port = parentPort;
 if (port === null) {
-  throw new Error('the USB transfer worker must run inside a worker thread');
+  throw new Error("the USB transfer worker must run inside a worker thread");
 }
 
-port.on('message', (raw: unknown) => {
+port.on("message", (raw: unknown) => {
   const request = parseRequest(raw);
   if (request !== null) void answer(request);
 });

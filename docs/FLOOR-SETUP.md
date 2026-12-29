@@ -11,17 +11,17 @@ You do not need to start HX Edit at any point. In fact you must not have it open
 interface.
 
 For the exact files still read from HX Edit and what has moved to the app's own model art, see
-[HX Edit dependencies](DEPENDENCY.MD).
+[HX Edit dependencies](DEPENDENCY.md).
 
 ## 1. What you need
 
-| Component | What is required |
-|---|---|
-| Desktop app | HX Edit Unbound for macOS or Windows, from the project's Releases page |
-| HX Edit | Official Line 6 HX Edit **3.82** installed. HX Edit itself stays closed. |
-| Helix | A Helix Floor connected by USB |
-| Firmware | [HX Unbound Floor](https://github.com/Suddl3/hx-unbound-floor) for NAM blocks and their declared DSP costs |
-| Optional | A TONE3000 Publishable Key, if you want to store one from the Workbench menu |
+| Component   | What is required                                                                                           |
+| ----------- | ---------------------------------------------------------------------------------------------------------- |
+| Desktop app | HX Edit Unbound for macOS or Windows, from the project's Releases page                                     |
+| HX Edit     | Official Line 6 HX Edit **3.82** installed. HX Edit itself stays closed.                                   |
+| Helix       | A Helix Floor connected by USB                                                                             |
+| Firmware    | [HX Unbound Floor](https://github.com/Suddl3/hx-unbound-floor) for NAM blocks and their declared DSP costs |
+| Optional    | A TONE3000 Publishable Key, if you want to store one from the Workbench menu                               |
 
 The code also recognises a Helix LT USB product ID. This build has been tested against a Helix Floor; other units
 and other firmware builds have not been validated. Do not flash another unit's firmware.
@@ -89,14 +89,14 @@ The top-bar Save button in this Electron build runs preset-JSON export instead.
 
 ## 6. If the live session does not open
 
-| Message / symptom | What to check |
-|---|---|
-| The banner says HX Edit is holding the interface | Quit HX Edit (including its tray/agent process) and restart HX Edit Unbound |
-| No unit found | Check USB, the Line 6 driver on Windows, and the cable/port |
-| macOS reports a missing libusb | Reinstall HX Edit 3.82; the app looks beside the selected `res` folder for `Contents/MacOS/libusb-1.0.0.dylib` |
-| Windows mentions `pyusb` or `libusb` | Use the bundled build, which includes `libusb-package`; for a checkout run `npm install` again |
-| The catalog is reported missing | Point the app at the folder containing the three catalog files, or set `HX_EDIT_UNBOUND_RESOURCES` |
-| The app exits at startup | Read the last lines of `logs/desktop.log` in the app's data folder |
+| Message / symptom                                | What to check                                                                                                  |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| The banner says HX Edit is holding the interface | Quit HX Edit (including its tray/agent process) and restart HX Edit Unbound                                    |
+| No unit found                                    | Check USB, the Line 6 driver on Windows, and the cable/port                                                    |
+| macOS reports a missing libusb                   | Reinstall HX Edit 3.82; the app looks beside the selected `res` folder for `Contents/MacOS/libusb-1.0.0.dylib` |
+| Windows mentions `pyusb` or `libusb`             | Use the bundled build, which includes `libusb-package`; for a checkout run `npm install` again                 |
+| The catalog is reported missing                  | Point the app at the folder containing the three catalog files, or set `HX_EDIT_UNBOUND_RESOURCES`             |
+| The app exits at startup                         | Read the last lines of `logs/desktop.log` in the app's data folder                                             |
 
 More detail on which live actions are implemented is in [FLOOR-WORKFLOW.md](FLOOR-WORKFLOW.md). Installation and the
 full UI are covered in the [English manual](guide/manual-en.html) and [French manual](guide/manual-fr.html).

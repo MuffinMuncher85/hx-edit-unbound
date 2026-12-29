@@ -21,17 +21,12 @@ import {
   nextPlace,
   setBypassFootswitch,
   setController,
-} from '../helix/helixAssign';
-import type { WireMap } from '../helix/wireTypes';
-import type { ServerMessage } from '../../../shared/protocol/messages';
-import type { ControlAssignment, SessionBlock, SessionModelParam } from '../session/types';
-import {
-  TABLE_FAILURE,
-  assignmentParams,
-  pushAssignment,
-  type AssignmentContext,
-} from './liveAssignmentShared';
-import type { LiveHost } from './liveTypes';
+} from "../helix/helixAssign";
+import type { WireMap } from "../helix/wireTypes";
+import type { ServerMessage } from "../../../shared/protocol/messages";
+import type { ControlAssignment, SessionBlock, SessionModelParam } from "../session/types";
+import { TABLE_FAILURE, assignmentParams, pushAssignment, type AssignmentContext } from "./liveAssignmentShared";
+import type { LiveHost } from "./liveTypes";
 
 export function controllerField(
   ctx: AssignmentContext,
@@ -43,7 +38,7 @@ export function controllerField(
   const host = ctx.host;
   const params = assignmentParams(host, block);
   const index = paramIndex(params, value.key);
-  if (index === null) return host.notice('That control is not on this block.');
+  if (index === null) return host.notice("That control is not on this block.");
   const current = currentControl(host, value.key);
   const failure = applyControllerChange(host, block, grid, index, params, current, value);
   if (failure) return host.notice(failure);
@@ -51,13 +46,13 @@ export function controllerField(
 }
 
 function paramIndex(params: SessionModelParam[], key: unknown): number | null {
-  const index = params.findIndex(param => param.id === key);
+  const index = params.findIndex((param) => param.id === key);
   return index < 0 ? null : index;
 }
 
 function currentControl(host: LiveHost, key: unknown): Partial<ControlAssignment> {
   const controls = host.state.assign?.controls;
-  if (!controls || typeof controls !== 'object' || typeof key !== 'string') return {};
+  if (!controls || typeof controls !== "object" || typeof key !== "string") return {};
   return controls[key] ?? {};
 }
 
@@ -71,10 +66,10 @@ function applyControllerChange(
   value: Record<string, unknown>,
 ): string | null {
   const field = value.field;
-  if (field === 'controller') {
+  if (field === "controller") {
     return changeController(host, block, grid, index, params, current, value.value);
   }
-  if (field === 'min' || field === 'max') {
+  if (field === "min" || field === "max") {
     return changeRange(host, block, grid, index, params, current, field, value.value);
   }
   return changeCc(host, block, grid, index, params, current, value.value);
@@ -89,8 +84,8 @@ function changeController(
   current: Partial<ControlAssignment>,
   next: unknown,
 ): string | null {
-  if (typeof next !== 'number' || !Number.isInteger(next) || next < 0 || next > 19) {
-    return 'Invalid controller.';
+  if (typeof next !== "number" || !Number.isInteger(next) || next < 0 || next > 19) {
+    return "Invalid controller.";
   }
   const ok = setController(host.sections, block.dsp, grid, index, params, next, {
     min: current.min,
@@ -107,16 +102,16 @@ function changeRange(
   index: number,
   params: SessionModelParam[],
   current: Partial<ControlAssignment>,
-  field: 'min' | 'max',
+  field: "min" | "max",
   next: unknown,
 ): string | null {
   const source = current.controller ?? 0;
-  if (source === 0) return 'Assign a controller before setting its range.';
-  if (typeof next !== 'number') return 'Invalid control value.';
-  const lower = field === 'min' ? next : current.min;
-  const upper = field === 'max' ? next : current.max;
-  if (typeof lower !== 'number' || typeof upper !== 'number' || lower > upper) {
-    return 'The controller range is not valid.';
+  if (source === 0) return "Assign a controller before setting its range.";
+  if (typeof next !== "number") return "Invalid control value.";
+  const lower = field === "min" ? next : current.min;
+  const upper = field === "max" ? next : current.max;
+  if (typeof lower !== "number" || typeof upper !== "number" || lower > upper) {
+    return "The controller range is not valid.";
   }
   const ok = setController(host.sections, block.dsp, grid, index, params, source, {
     min: lower,
@@ -136,9 +131,9 @@ function changeCc(
   next: unknown,
 ): string | null {
   const source = current.controller ?? 0;
-  if (source !== MIDI_CC_SOURCE) return 'Choose MIDI CC as the controller first.';
-  if (typeof next !== 'number' || !Number.isInteger(next) || next < 0 || next > 127) {
-    return 'Invalid CC number.';
+  if (source !== MIDI_CC_SOURCE) return "Choose MIDI CC as the controller first.";
+  if (typeof next !== "number" || !Number.isInteger(next) || next < 0 || next > 127) {
+    return "Invalid CC number.";
   }
   const ok = setController(host.sections, block.dsp, grid, index, params, source, {
     min: current.min,
@@ -156,17 +151,17 @@ export function bypassIndexField(
 ): ServerMessage[] {
   const host = ctx.host;
   const next = value.value;
-  if (typeof next !== 'number' || !Number.isInteger(next) || next < 1 || next > 11) {
-    return host.notice('Choose a Helix Floor footswitch from 1 to 11.');
+  if (typeof next !== "number" || !Number.isInteger(next) || next < 1 || next > 11) {
+    return host.notice("Choose a Helix Floor footswitch from 1 to 11.");
   }
   for (const item of forBlock(host.sections, flat)) {
     const number = footswitchForSource(item.source);
-    if (item.kind === 'bypass' && number !== null && number !== next) {
+    if (item.kind === "bypass" && number !== null && number !== next) {
       setBypassFootswitch(host.sections, flat, number, false);
     }
   }
   const ok = setBypassFootswitch(host.sections, flat, next, true);
-  if (!ok) return host.notice('The unit cannot put that bypass on the footswitch.');
+  if (!ok) return host.notice("The unit cannot put that bypass on the footswitch.");
   return pushAssignment(ctx, previous);
 }
 
@@ -177,8 +172,8 @@ export function midiBypassField(
   previous: Uint8Array,
 ): ServerMessage[] {
   const next = value.value;
-  if (typeof next !== 'number' || !Number.isInteger(next) || next < 0 || next > 127) {
-    return ctx.host.notice('Invalid CC number.');
+  if (typeof next !== "number" || !Number.isInteger(next) || next < 0 || next > 127) {
+    return ctx.host.notice("Invalid CC number.");
   }
   if (!setMidiBypass(ctx.host.sections, flat, next)) {
     return ctx.host.notice(TABLE_FAILURE);
@@ -222,7 +217,12 @@ export function setMidiBypass(sections: WireMap, flat: number, cc: number): bool
       [K_CC, cc],
       [K_FLAG, false],
     ]);
-    entries.push(new Map<unknown, unknown>([[K_PLACE, nextPlace(entries)], [1, inner]]));
+    entries.push(
+      new Map<unknown, unknown>([
+        [K_PLACE, nextPlace(entries)],
+        [1, inner],
+      ]),
+    );
   }
   sections.set(ASSIGNMENTS_SECTION, bySource);
   return true;

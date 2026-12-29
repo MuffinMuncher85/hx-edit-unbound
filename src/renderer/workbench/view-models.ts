@@ -1,6 +1,5 @@
 // View models published by the Workbench facade for the large work-area views.
 
-
 export interface PresetGridTab {
   index: number;
   label: string;
@@ -212,7 +211,7 @@ export interface LookPictureCell {
 }
 
 export interface LookGridScenes {
-  type: 'scenes';
+  type: "scenes";
   scope: string;
   key?: string;
   category?: string;
@@ -220,16 +219,16 @@ export interface LookGridScenes {
 }
 
 export interface LookGridPictures {
-  type: 'pictures';
+  type: "pictures";
   query: string;
   cells: LookPictureCell[];
   empty?: boolean;
 }
 
 export type LookWhat =
-  | { type: 'kinds'; items: LookKindItem[] }
-  | { type: 'preset'; whole?: boolean; background?: string; label: string }
-  | { type: 'parts'; items: LookPartItem[] };
+  | { type: "kinds"; items: LookKindItem[] }
+  | { type: "preset"; whole?: boolean; background?: string; label: string }
+  | { type: "parts"; items: LookPartItem[] };
 
 export interface LookViewModel {
   scope: string;

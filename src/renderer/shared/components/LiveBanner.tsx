@@ -1,8 +1,8 @@
-import { useEffect } from 'react';
-import { useHostBridge } from '../host/useHostBridge';
-import { liveStatusText, useLiveStatus } from '../host/useLiveStatus';
-import type { ServerMessage } from '../../../shared/protocol/messages';
-import type { LiveStatus } from '../../../shared/types/app';
+import { useEffect } from "react";
+import { useHostBridge } from "../host/useHostBridge";
+import { liveStatusText, useLiveStatus } from "../host/useLiveStatus";
+import type { ServerMessage } from "../../../shared/protocol/messages";
+import type { LiveStatus } from "../../../shared/types/app";
 
 interface LiveBannerProps {
   liveStatus?: () => Promise<LiveStatus>;
@@ -21,13 +21,13 @@ export default function LiveBanner({ liveStatus, reloadBoot, reload, intervalMs 
     intervalMs,
   });
   useEffect(() => {
-    document.documentElement.classList.add('hx-live');
-    return () => document.documentElement.classList.remove('hx-live');
+    document.documentElement.classList.add("hx-live");
+    return () => document.documentElement.classList.remove("hx-live");
   }, []);
   const offline = !!(status && !status.live);
   return (
     <div className="live-banner">
-      <span className={'live-label' + (offline ? ' offline' : '')}>{liveStatusText(status)}</span>
+      <span className={"live-label" + (offline ? " offline" : "")}>{liveStatusText(status)}</span>
     </div>
   );
 }

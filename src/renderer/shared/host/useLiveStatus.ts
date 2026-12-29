@@ -1,19 +1,21 @@
 // The live banner's polling: the session's live status says whether a Helix answers and what changed; when it
 // changed, the boot state is read again and every message goes back to the mounted page.
 
-import { useEffect, useRef, useState } from 'react';
-import type { ServerMessage } from '../../../shared/protocol/messages';
-import type { LiveStatus } from '../../../shared/types/app';
+import { useEffect, useRef, useState } from "react";
+import type { ServerMessage } from "../../../shared/protocol/messages";
+import type { LiveStatus } from "../../../shared/types/app";
 
-export type { LiveStatus } from '../../../shared/types/app';
+export type { LiveStatus } from "../../../shared/types/app";
 
 export function liveStatusText(status: LiveStatus | null | undefined): string {
-  if (!status) return 'HELIX · reading the edit buffer…';
+  if (!status) return "HELIX · reading the edit buffer…";
   if (status.live) {
-    return `LIVE · ${status.model || 'Helix'} · setlist ${(status.setlist || 0) + 1} preset ${(status.preset || 0) + 1}`
-      + ` · ${status.name || '(unnamed)'}${status.modified ? ' · edited' : ''}`;
+    return (
+      `LIVE · ${status.model || "Helix"} · setlist ${(status.setlist || 0) + 1} preset ${(status.preset || 0) + 1}` +
+      ` · ${status.name || "(unnamed)"}${status.modified ? " · edited" : ""}`
+    );
   }
-  return `NOT CONNECTED${status.error ? ' · ' + status.error : ''}`;
+  return `NOT CONNECTED${status.error ? " · " + status.error : ""}`;
 }
 
 export interface LivePollerOptions {
@@ -61,7 +63,7 @@ export function createLivePoller({
       for (const message of Array.isArray(messages) ? messages : []) receive(message as ServerMessage);
     } catch {
       if (reload) reload();
-      else if (typeof window !== 'undefined' && window.location) window.location.reload();
+      else if (typeof window !== "undefined" && window.location) window.location.reload();
     } finally {
       loading = false;
       if (pending) {
@@ -79,7 +81,7 @@ export function createLivePoller({
       onStatus(next);
       if (next && next.live && next.changed) await loadState();
     } catch {
-      onStatus({ live: false, error: 'the unit is not answering' });
+      onStatus({ live: false, error: "the unit is not answering" });
     } finally {
       refreshing = false;
     }
@@ -92,7 +94,9 @@ export function createLivePoller({
       if (timer !== null) return;
       stopped = false;
       void refresh();
-      timer = setIntervalImpl(() => { if (!stopped) void refresh(); }, intervalMs);
+      timer = setIntervalImpl(() => {
+        if (!stopped) void refresh();
+      }, intervalMs);
     },
     stop() {
       stopped = true;
@@ -110,13 +114,9 @@ export interface UseLiveStatusOptions {
   intervalMs?: number;
 }
 
-export function useLiveStatus({
-  receive,
-  liveStatus,
-  reloadBoot,
-  reload,
-  intervalMs = 5000,
-}: UseLiveStatusOptions): { status: LiveStatus | null } {
+export function useLiveStatus({ receive, liveStatus, reloadBoot, reload, intervalMs = 5000 }: UseLiveStatusOptions): {
+  status: LiveStatus | null;
+} {
   const [status, setStatus] = useState<LiveStatus | null>(null);
   const options = useRef<{
     receive: (message: ServerMessage) => void;
@@ -128,7 +128,7 @@ export function useLiveStatus({
 
   useEffect(() => {
     const poller = createLivePoller({
-      receive: message => options.current.receive?.(message),
+      receive: (message) => options.current.receive?.(message),
       liveStatus: () => options.current.liveStatus(),
       reloadBoot: () => options.current.reloadBoot(),
       reload: () => options.current.reload?.(),

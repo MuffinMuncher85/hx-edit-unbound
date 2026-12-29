@@ -27,23 +27,23 @@ of HX Edit and all injection/native-platform code are retired. HX Edit 3.82 supp
 
 ## What is implemented today
 
-| Area | Current state |
-|---|---|
-| Workbench editing | Three layouts (Workbench, Classic+, Rig on stage); block selection, model picker, add/remove/move, parameters, bypass, Mono/Stereo, a catalog-based DSP display (not the Floor's live meter), tempo, snapshots and routing |
-| Live USB | Helix Floor over USB; MessagePort/editor protocol without HX Edit; edit-buffer read/write; confirmed preset Save; unit-change polling; reload from the Floor; undo/redo |
-| Setlists | Read the unit's setlist names; show another setlist's preset names without loading; load a preset from any setlist |
-| Offline demo | In-memory preset, seeded demo captures/IRs, NAM import and A2 Lite conversion when possible, Helix-container and preset-JSON import/export |
-| NAM library and User IR slots | Persistent library; content-id slot verification; list/read/upload/clear; slot-128 preview; Pedal/Light 16/Light 14 version slots |
-| Assignments | Controller, travel, MIDI CC, bypass footswitch, label, colour and momentary mode read/edited live |
-| Levels | Recorded-guitar or NAM-input scan through USB audio, per-snapshot output-level trims, Apply and Undo |
-| Optimization and A/B | Pedal/Light 16/Light 14 jobs after an optional training-tools download; loudness-matched Hear on the PC |
-| TONE3000 | Choose-tone page in the system browser; the first compatible A2 model is added to the library |
-| Preset name and files | Stored-preset rename after Save; live preset-JSON export/re-import, demo-format live import and `.hlx` export/import via the built-in Python converter; `.hls`/`.hlb` containers stay demo-only |
-| Floor look and Art packs | Persistent look settings and `floor-send.json`; Art packs/actions use the bundled HX Unbound Floor tools submodule, firmware developer file and send window |
-| Focus view | A second page for the selected block; same session, selection and undo as the Workbench; Editor returns |
-| Tuner | Microphone or a PC-visible Helix USB audio input; note/cents display |
-| Data | Electron `desktop.json` for the catalog folder, logs, the persistent NAM library, Floor look settings, Levels preferences and the saved TONE3000 Publishable Key |
-| Packaging | Bundled Python runtime; macOS `.dmg`; Windows NSIS `.exe`; tag-triggered GitHub Release |
+| Area                          | Current state                                                                                                                                                                                                              |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Workbench editing             | Three layouts (Workbench, Classic+, Rig on stage); block selection, model picker, add/remove/move, parameters, bypass, Mono/Stereo, a catalog-based DSP display (not the Floor's live meter), tempo, snapshots and routing |
+| Live USB                      | Helix Floor over USB; MessagePort/editor protocol without HX Edit; edit-buffer read/write; confirmed preset Save; unit-change polling; reload from the Floor; undo/redo                                                    |
+| Setlists                      | Read the unit's setlist names; show another setlist's preset names without loading; load a preset from any setlist                                                                                                         |
+| Offline demo                  | In-memory preset, seeded demo captures/IRs, NAM import and A2 Lite conversion when possible, Helix-container and preset-JSON import/export                                                                                 |
+| NAM library and User IR slots | Persistent library; content-id slot verification; list/read/upload/clear; slot-128 preview; Pedal/Light 16/Light 14 version slots                                                                                          |
+| Assignments                   | Controller, travel, MIDI CC, bypass footswitch, label, colour and momentary mode read/edited live                                                                                                                          |
+| Levels                        | Recorded-guitar or NAM-input scan through USB audio, per-snapshot output-level trims, Apply and Undo                                                                                                                       |
+| Optimization and A/B          | Pedal/Light 16/Light 14 jobs after an optional training-tools download; loudness-matched Hear on the PC                                                                                                                    |
+| TONE3000                      | Choose-tone page in the system browser; the first compatible A2 model is added to the library                                                                                                                              |
+| Preset name and files         | Stored-preset rename after Save; live preset-JSON export/re-import, demo-format live import and `.hlx` export/import via the built-in Python converter; `.hls`/`.hlb` containers stay demo-only                            |
+| Floor look and Art packs      | Persistent look settings and `floor-send.json`; Art packs/actions use the bundled HX Unbound Floor tools submodule, firmware developer file and send window                                                                |
+| Focus view                    | A second page for the selected block; same session, selection and undo as the Workbench; Editor returns                                                                                                                    |
+| Tuner                         | Microphone or a PC-visible Helix USB audio input; note/cents display                                                                                                                                                       |
+| Data                          | Electron `desktop.json` for the catalog folder, logs, the persistent NAM library, Floor look settings, Levels preferences and the saved TONE3000 Publishable Key                                                           |
+| Packaging                     | Bundled Python runtime; macOS `.dmg`; Windows NSIS `.exe`; tag-triggered GitHub Release                                                                                                                                    |
 
 The source of truth for behaviour is the code and its tests. The user-facing summary is in the
 [manual](guide/manual-en.html); the live boundary is in [FLOOR-WORKFLOW.md](FLOOR-WORKFLOW.md).

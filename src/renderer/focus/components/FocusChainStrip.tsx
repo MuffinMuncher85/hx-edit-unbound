@@ -1,10 +1,10 @@
-import type { CSSProperties } from 'react';
-import FallbackImage from '../../shared/components/FallbackImage';
-import { useFocus } from '../FocusContext';
-import { useFocusLook } from '../hooks/useFocusLook';
+import type { CSSProperties } from "react";
+import FallbackImage from "../../shared/components/FallbackImage";
+import { useFocus } from "../FocusContext";
+import { useFocusLook } from "../hooks/useFocusLook";
 
 export default function FocusChainStrip() {
-  const {catalog, state, ask} = useFocus();
+  const { catalog, state, ask } = useFocus();
   const look = useFocusLook();
   if (!catalog || !state) return null;
   const now = look.current();
@@ -12,14 +12,18 @@ export default function FocusChainStrip() {
   return (
     <nav className="chain" id="chain" aria-label="Signal chain">
       {groups.map((group, index) => (
-        <span key={index} style={{display: 'contents'}}>
+        <span key={index} style={{ display: "contents" }}>
           {index ? <span className="mark">DSP 2</span> : null}
           <div className="run">
-            {group.map(b => {
-              const m = look.model(b), taken = look.capture(b);
-              const Split = b.id === 'split' || b.id === 'join';
-              const className = 'blk' + (b === now ? ' sel' : '') + (b.enabled ? '' : ' off')
-                + (b.path === 1 && /^block/.test(b.id) ? ' low' : '');
+            {group.map((b) => {
+              const m = look.model(b),
+                taken = look.capture(b);
+              const Split = b.id === "split" || b.id === "join";
+              const className =
+                "blk" +
+                (b === now ? " sel" : "") +
+                (b.enabled ? "" : " off") +
+                (b.path === 1 && /^block/.test(b.id) ? " low" : "");
               const content = (
                 <>
                   <span className="pic">
@@ -28,13 +32,22 @@ export default function FocusChainStrip() {
                   <span className="nm">{taken ? taken.name : m.name}</span>
                 </>
               );
-              const title = m.name + (taken ? ', ' + taken.name : '') + (b.enabled ? '' : ' (bypassed)');
-              const style = {'--c': (m.tint || []).join(' ')};
+              const title = m.name + (taken ? ", " + taken.name : "") + (b.enabled ? "" : " (bypassed)");
+              const style = { "--c": (m.tint || []).join(" ") };
               return Split ? (
-                <div key={b.dsp + b.id} className={className} style={style as CSSProperties} title={title}>{content}</div>
+                <div key={b.dsp + b.id} className={className} style={style as CSSProperties} title={title}>
+                  {content}
+                </div>
               ) : (
-                <button key={b.dsp + b.id} className={className} style={style as CSSProperties} title={title}
-                  onClick={() => ask('select', {dsp: b.dsp, id: b.id})}>{content}</button>
+                <button
+                  key={b.dsp + b.id}
+                  className={className}
+                  style={style as CSSProperties}
+                  title={title}
+                  onClick={() => ask("select", { dsp: b.dsp, id: b.id })}
+                >
+                  {content}
+                </button>
               );
             })}
           </div>

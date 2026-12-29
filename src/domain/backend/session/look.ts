@@ -1,23 +1,18 @@
 // Pure Focus-look helpers from focus_view.py: preset looks, the look panel's view and one requested change.
 
-import {
-  CATEGORY_LABELS,
-  DEFAULT_ASSIGN,
-  focusAssignment,
-  type FocusAssignment,
-} from '../catalog/focusParameters';
-import { isRecord, type UnknownRecord } from '../catalog/catalogRecord';
-import { clone } from './bytes';
+import { CATEGORY_LABELS, DEFAULT_ASSIGN, focusAssignment, type FocusAssignment } from "../catalog/focusParameters";
+import { isRecord, type UnknownRecord } from "../catalog/catalogRecord";
+import { clone } from "./bytes";
 
-export const LOOKS_KEY = 'presetLooks';
+export const LOOKS_KEY = "presetLooks";
 export const PRESET_KEY = /^(\d{1,2}):(\d{1,3})$/;
 export const SCENE_ID = /^[a-z0-9_]{1,40}$/;
 export const SLOT_KEY = /^slot:(\d{1,3})$/;
 export const MODEL_KEY = /^[A-Za-z0-9_]{1,64}$/;
 export const PICTURE_ID = /^(?:model|capture):[A-Za-z0-9_. -]{1,80}$/;
-export const FLOOR_ASKS = ['refresh', 'send', 'apply', 'check', 'use', 'artGet', 'artStop', 'restarted'] as const;
-export const ART_VARIANTS = ['named', 'plain', 'captures'] as const;
-export const GEAR_CHOICES = ['helix-3d', 'real-3d', 'real-named', 'real-plain'] as const;
+export const FLOOR_ASKS = ["refresh", "send", "apply", "check", "use", "artGet", "artStop", "restarted"] as const;
+export const ART_VARIANTS = ["named", "plain", "captures"] as const;
+export const GEAR_CHOICES = ["helix-3d", "real-3d", "real-named", "real-plain"] as const;
 
 export interface LookChoice {
   scene?: string;
@@ -42,11 +37,11 @@ function sameValue(left: unknown, right: unknown): boolean {
   if (!isRecord(left) || !isRecord(right)) return false;
   const leftKeys = Object.keys(left);
   if (leftKeys.length !== Object.keys(right).length) return false;
-  return leftKeys.every(key => Object.prototype.hasOwnProperty.call(right, key) && sameValue(left[key], right[key]));
+  return leftKeys.every((key) => Object.prototype.hasOwnProperty.call(right, key) && sameValue(left[key], right[key]));
 }
 
 function isBlockKey(key: unknown): key is string {
-  if (typeof key !== 'string') return false;
+  if (typeof key !== "string") return false;
   const slot = SLOT_KEY.exec(key);
   if (slot) {
     const number = Number(slot[1]);
@@ -58,8 +53,8 @@ function isBlockKey(key: unknown): key is string {
 function keepChoice(value: unknown): LookChoice {
   if (!isRecord(value)) return {};
   const kept: LookChoice = {};
-  if (typeof value.scene === 'string' && SCENE_ID.test(value.scene)) kept.scene = value.scene;
-  if (typeof value.picture === 'string' && PICTURE_ID.test(value.picture)) kept.picture = value.picture;
+  if (typeof value.scene === "string" && SCENE_ID.test(value.scene)) kept.scene = value.scene;
+  if (typeof value.picture === "string" && PICTURE_ID.test(value.picture)) kept.picture = value.picture;
   return kept;
 }
 
@@ -80,7 +75,7 @@ export function presetLooks(settings: unknown): Record<string, PresetLook> {
 function storedLook(value: UnknownRecord): PresetLook | null {
   const blocks = isRecord(value.blocks) ? value.blocks : {};
   const entry: PresetLook = {
-    name: String(value.name ?? '').slice(0, 32),
+    name: String(value.name ?? "").slice(0, 32),
     blocks: {},
   };
   for (const [block, choice] of Object.entries(blocks)) {
@@ -88,7 +83,7 @@ function storedLook(value: UnknownRecord): PresetLook | null {
     const kept = keepChoice(choice);
     if (Object.keys(kept).length > 0) entry.blocks[block] = kept;
   }
-  if (typeof value.scene === 'string' && SCENE_ID.test(value.scene)) entry.scene = value.scene;
+  if (typeof value.scene === "string" && SCENE_ID.test(value.scene)) entry.scene = value.scene;
   if (entry.scene === undefined && Object.keys(entry.blocks).length === 0) return null;
   return entry;
 }
@@ -119,7 +114,7 @@ function tidyEntry(entry: PresetLook, assign: FocusAssignment, scenes: SceneSet,
   for (const block of Object.keys(entry.blocks)) {
     const own = entry.blocks[block];
     if (!own) continue;
-    const kind = SLOT_KEY.test(block) ? 'amp' : String(models[block]?.key ?? '');
+    const kind = SLOT_KEY.test(block) ? "amp" : String(models[block]?.key ?? "");
     if (own.scene !== undefined && own.scene === (whole ?? kindScene(assign, kind, scenes))) delete own.scene;
     if (Object.keys(own).length === 0) delete entry.blocks[block];
   }
@@ -129,13 +124,12 @@ function tidyEntry(entry: PresetLook, assign: FocusAssignment, scenes: SceneSet,
 function sceneAssignment(choice: unknown, known: readonly string[]): Record<string, unknown> {
   const source = isRecord(choice) ? choice : {};
   const set = new Set(known);
-  const fallback = typeof source.default === 'string' && set.has(source.default)
-    ? source.default
-    : DEFAULT_ASSIGN.default;
+  const fallback =
+    typeof source.default === "string" && set.has(source.default) ? source.default : DEFAULT_ASSIGN.default;
   const category: Record<string, string> = {};
   const chosen = isRecord(source.category) ? source.category : {};
   for (const [name, scene] of Object.entries(chosen)) {
-    if (name in CATEGORY_LABELS && typeof scene === 'string' && set.has(scene)) category[name] = scene;
+    if (name in CATEGORY_LABELS && typeof scene === "string" && set.has(scene)) category[name] = scene;
   }
   const used: string[] = [];
   for (const scene of [fallback, ...Object.values(category)]) {
@@ -155,10 +149,15 @@ export function lookView(settings: unknown): Record<string, unknown> {
 }
 
 function sceneChoice(value: unknown, scenes: SceneSet): string | null {
-  return typeof value === 'string' && SCENE_ID.test(value) && value in scenes ? value : null;
+  return typeof value === "string" && SCENE_ID.test(value) && value in scenes ? value : null;
 }
 
-function changeDefault(settings: UnknownRecord, change: UnknownRecord, scenes: SceneSet, kept: LookKeeper): Record<string, unknown> {
+function changeDefault(
+  settings: UnknownRecord,
+  change: UnknownRecord,
+  scenes: SceneSet,
+  kept: LookKeeper,
+): Record<string, unknown> {
   const look = isRecord(settings.floorLook) ? clone(settings.floorLook) : {};
   if (change.reset === true) {
     delete look.assign;
@@ -166,11 +165,11 @@ function changeDefault(settings: UnknownRecord, change: UnknownRecord, scenes: S
   }
   const chosen = sceneChoice(change.scene, scenes);
   const category = change.category;
-  const validKind = category === 'default' || (typeof category === 'string' && category in CATEGORY_LABELS);
+  const validKind = category === "default" || (typeof category === "string" && category in CATEGORY_LABELS);
   if (!chosen || !validKind) return {};
   const now = focusAssignment(settings);
-  if (category === 'default') now.default = chosen;
-  else if (typeof category === 'string') now.category[category] = chosen;
+  if (category === "default") now.default = chosen;
+  else if (typeof category === "string") now.category[category] = chosen;
   look.assign = sceneAssignment(now, Object.keys(scenes));
   return kept({ floorLook: look });
 }
@@ -181,11 +180,19 @@ function presetTarget(change: UnknownRecord, preset: unknown): { key: string; na
   if (!isRecord(preset) || !isRecord(change.preset)) return null;
   const setlist = preset.setlist;
   const number = preset.number;
-  if (typeof setlist !== 'number' || typeof number !== 'number'
-    || !Number.isInteger(setlist) || !Number.isInteger(number)
-    || setlist < 0 || setlist > 31 || number < 0 || number > 127) return null;
+  if (
+    typeof setlist !== "number" ||
+    typeof number !== "number" ||
+    !Number.isInteger(setlist) ||
+    !Number.isInteger(number) ||
+    setlist < 0 ||
+    setlist > 31 ||
+    number < 0 ||
+    number > 127
+  )
+    return null;
   if (change.preset.setlist !== setlist || change.preset.number !== number) return null;
-  return { key: `${setlist}:${number}`, name: String(preset.name ?? '').slice(0, 32) };
+  return { key: `${setlist}:${number}`, name: String(preset.name ?? "").slice(0, 32) };
 }
 
 function changePreset(
@@ -201,19 +208,19 @@ function changePreset(
   if (!target) return {};
   const { key, name } = target;
   const saved = looks[key];
-  if (change.scope === 'preset' && change.adopt === true) {
+  if (change.scope === "preset" && change.adopt === true) {
     if (!saved || saved.name === name) return {};
     saved.name = name;
     return kept();
   }
-  if (change.scope === 'preset' && change.clear === true) {
+  if (change.scope === "preset" && change.clear === true) {
     if (!(key in looks)) return {};
     delete looks[key];
     return kept();
   }
   const entry: PresetLook = saved && saved.name === name ? saved : { name, blocks: {} };
-  if (change.scope === 'preset') {
-    if (!('scene' in change) || (change.scene !== null && !sceneChoice(change.scene, scenes))) return {};
+  if (change.scope === "preset") {
+    if (!("scene" in change) || (change.scene !== null && !sceneChoice(change.scene, scenes))) return {};
     if (change.scene === null) delete entry.scene;
     else entry.scene = change.scene as string;
   } else if (!changeBlock(entry, change, scenes, pictures, models)) {
@@ -237,14 +244,14 @@ function changeBlock(
   if (!slot && !(block in models)) return false;
   const own: LookChoice = { ...(entry.blocks[block] ?? {}) };
   let touched = false;
-  if ('scene' in change) {
+  if ("scene" in change) {
     if (change.scene !== null && !sceneChoice(change.scene, scenes)) return false;
     touched = true;
     if (change.scene === null) delete own.scene;
     else own.scene = change.scene as string;
   }
-  if ('picture' in change) {
-    if (change.picture !== null && !(typeof change.picture === 'string' && change.picture in pictures)) return false;
+  if ("picture" in change) {
+    if (change.picture !== null && !(typeof change.picture === "string" && change.picture in pictures)) return false;
     touched = true;
     if (change.picture === null) delete own.picture;
     else own.picture = change.picture as string;
@@ -268,30 +275,30 @@ export function lookChange(
   if (!isRecord(change)) return {};
   const before = presetLooks(current);
   const looks = tidyLooks(presetLooks(current), focusAssignment(current), scenes, models);
-  const kept: LookKeeper = extra => {
+  const kept: LookKeeper = (extra) => {
     const changed = { ...(extra ?? {}) };
     const after = tidyLooks(looks, focusAssignment({ ...current, ...changed }), scenes, models);
     if (!sameValue(after, before)) changed[LOOKS_KEY] = after;
     return changed;
   };
-  if (change.scope === 'default') return changeDefault(current, change, scenes, kept);
-  if (change.scope !== 'block' && change.scope !== 'preset') return {};
+  if (change.scope === "default") return changeDefault(current, change, scenes, kept);
+  if (change.scope !== "block" && change.scope !== "preset") return {};
   return changePreset(change, preset, looks, scenes, pictures, models, kept) ?? {};
 }
 
 /** focus_view.checked_floor_ask: Floor look's Art-packs request as (do, argument), or null. */
 export function checkedFloorAsk(value: unknown): [string, string | null] | null {
-  if (!isRecord(value) || typeof value.do !== 'string') return null;
+  if (!isRecord(value) || typeof value.do !== "string") return null;
   const doing = value.do;
   if (!(FLOOR_ASKS as readonly string[]).includes(doing)) return null;
-  if (doing === 'artGet') {
-    return typeof value.variant === 'string' && (ART_VARIANTS as readonly string[]).includes(value.variant)
-      ? ['artGet', value.variant]
+  if (doing === "artGet") {
+    return typeof value.variant === "string" && (ART_VARIANTS as readonly string[]).includes(value.variant)
+      ? ["artGet", value.variant]
       : null;
   }
-  if (doing === 'use') {
-    return typeof value.choice === 'string' && (GEAR_CHOICES as readonly string[]).includes(value.choice)
-      ? ['use', value.choice]
+  if (doing === "use") {
+    return typeof value.choice === "string" && (GEAR_CHOICES as readonly string[]).includes(value.choice)
+      ? ["use", value.choice]
       : null;
   }
   return [doing, null];

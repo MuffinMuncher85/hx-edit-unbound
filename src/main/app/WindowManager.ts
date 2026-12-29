@@ -7,17 +7,17 @@ import type {
   BrowserWindowConstructorOptions,
   Shell,
   WebContents,
-} from 'electron';
+} from "electron";
 
-import { APP_HOST, APP_SCHEME } from '../services/AppProtocolService';
-import { IPC_CHANNELS } from '../../shared/ipc/channels';
-import type { MenuAction } from '../../shared/ipc/contracts';
-import type { ServerMessage } from '../../shared/protocol/messages';
+import { APP_HOST, APP_SCHEME } from "../services/AppProtocolService";
+import { IPC_CHANNELS } from "../../shared/ipc/channels";
+import type { MenuAction } from "../../shared/ipc/contracts";
+import type { ServerMessage } from "../../shared/protocol/messages";
 
 export interface WindowManagerOptions {
-  app: Pick<App, 'getAppPath'>;
+  app: Pick<App, "getAppPath">;
   BrowserWindow: new (options: BrowserWindowConstructorOptions) => ElectronBrowserWindow;
-  shell: Pick<Shell, 'openExternal'>;
+  shell: Pick<Shell, "openExternal">;
   preloadPath: string;
   keyPreloadPath: string;
   keyHtmlPath: string;
@@ -72,7 +72,7 @@ export class WindowManager {
       minWidth: 1080,
       minHeight: 680,
       title: this.options.windowTitle,
-      backgroundColor: '#0c0d10',
+      backgroundColor: "#0c0d10",
       show: false,
       webPreferences: {
         preload: this.options.preloadPath,
@@ -84,16 +84,16 @@ export class WindowManager {
       },
     });
     this.mainWindow = window;
-    window.on('page-title-updated', event => {
+    window.on("page-title-updated", (event) => {
       event.preventDefault();
       window.setTitle(this.options.windowTitle);
     });
-    window.once('ready-to-show', () => window.show());
-    window.on('closed', () => {
+    window.once("ready-to-show", () => window.show());
+    window.on("closed", () => {
       if (this.mainWindow === window) this.mainWindow = null;
     });
     this.guardContents(window.webContents);
-    window.loadURL(`${this.options.appOrigin}/`).catch(error => this.log(`load failed: ${error.message}`));
+    window.loadURL(`${this.options.appOrigin}/`).catch((error) => this.log(`load failed: ${error.message}`));
     return window;
   }
 
@@ -111,8 +111,8 @@ export class WindowManager {
       resizable: false,
       minimizable: false,
       maximizable: false,
-      title: 'TONE3000 Publishable Key',
-      backgroundColor: '#14161b',
+      title: "TONE3000 Publishable Key",
+      backgroundColor: "#14161b",
       show: false,
       webPreferences: {
         preload: this.options.keyPreloadPath,
@@ -122,12 +122,11 @@ export class WindowManager {
       },
     });
     this.keyWindow = window;
-    window.once('ready-to-show', () => window.show());
-    window.on('closed', () => {
+    window.once("ready-to-show", () => window.show());
+    window.on("closed", () => {
       if (this.keyWindow === window) this.keyWindow = null;
     });
-    window.loadFile(this.options.keyHtmlPath)
-      .catch(error => this.log(`key window failed: ${error.message}`));
+    window.loadFile(this.options.keyHtmlPath).catch((error) => this.log(`key window failed: ${error.message}`));
   }
 
   private log(line: string): void {
@@ -137,7 +136,7 @@ export class WindowManager {
   private openExternal(target: string): void {
     try {
       const url = new URL(target);
-      if (url.protocol === 'https:' || url.protocol === 'http:') void this.options.shell.openExternal(url.href);
+      if (url.protocol === "https:" || url.protocol === "http:") void this.options.shell.openExternal(url.href);
     } catch {
       // Not a web address.
     }
@@ -154,30 +153,29 @@ export class WindowManager {
 
   /** The window goes only to the local Workbench; other web addresses open in the player's browser. */
   private guardContents(contents: WebContents): void {
-    contents.on('will-navigate', (event, target) => {
+    contents.on("will-navigate", (event, target) => {
       if (this.isLocal(target)) return;
       event.preventDefault();
       this.openExternal(target);
     });
     contents.setWindowOpenHandler(({ url }) => {
       this.openExternal(url);
-      return { action: 'deny' };
+      return { action: "deny" };
     });
-    contents.on('will-attach-webview', event => event.preventDefault());
+    contents.on("will-attach-webview", (event) => event.preventDefault());
     this.guardPermissions(contents);
   }
 
   private guardPermissions(contents: WebContents): void {
     const session = contents.session;
-    const allowed = (permission: string, target: string): boolean =>
-      permission === 'media' && this.isLocal(target);
+    const allowed = (permission: string, target: string): boolean => permission === "media" && this.isLocal(target);
     session.setPermissionRequestHandler((_contents, permission, callback, details) => {
-      callback(allowed(permission, (details as { requestingUrl?: string } | undefined)?.requestingUrl ?? ''));
+      callback(allowed(permission, (details as { requestingUrl?: string } | undefined)?.requestingUrl ?? ""));
     });
     session.setPermissionCheckHandler((_contents, permission, requestingOrigin, details) => {
-      const target = requestingOrigin || (details as { requestingUrl?: string } | undefined)?.requestingUrl || '';
+      const target = requestingOrigin || (details as { requestingUrl?: string } | undefined)?.requestingUrl || "";
       return allowed(permission, target);
     });
-    session.on('will-download', (event, item) => item.cancel());
+    session.on("will-download", (event, item) => item.cancel());
   }
 }

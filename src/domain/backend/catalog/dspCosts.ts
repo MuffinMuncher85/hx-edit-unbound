@@ -1,8 +1,8 @@
 // The Floor's per-block DSP costs, measured from its own meter (dsp_costs.py). Persistence is injected
 // as read/write callbacks over the parsed dsp-costs.json value, so this module stays free of Node I/O.
 
-import { isRecord, type UnknownRecord } from './catalogRecord';
-import { NAM_ENGINES } from './namCatalog';
+import { isRecord, type UnknownRecord } from "./catalogRecord";
+import { NAM_ENGINES } from "./namCatalog";
 import {
   AGREE,
   GIVE_UP,
@@ -24,9 +24,9 @@ import {
   totalCount,
   type DspCostsFirmware,
   type PathReading,
-} from './dspCostsMath';
+} from "./dspCostsMath";
 
-export * from './dspCostsMath';
+export * from "./dspCostsMath";
 
 interface CurrentReading extends PathReading {
   since: number;
@@ -71,7 +71,7 @@ export class DspCosts {
   constructor(options: DspCostsOptions = {}) {
     this.store = options.store;
     for (const [key, value] of Object.entries(options.declared ?? {})) {
-      if (NAM_ENGINES.includes(key) && typeof value === 'number') this.declared[key] = value;
+      if (NAM_ENGINES.includes(key) && typeof value === "number") this.declared[key] = value;
     }
     this.firmware = options.firmware ?? null;
     const { costs, was, stale } = this.readStored();
@@ -148,17 +148,17 @@ export class DspCosts {
 
   private handleMeasurement(
     index: 0 | 1,
-    measured: 'same' | 'wait' | [string, number] | null,
+    measured: "same" | "wait" | [string, number] | null,
     current: CurrentReading,
     reading: PathReading,
     now: number,
     found: [string, number][],
   ): void {
-    if (measured === 'same') {
+    if (measured === "same") {
       this.settled[index] = reading;
       return;
     }
-    if (measured === 'wait') {
+    if (measured === "wait") {
       if (now - current.since >= GIVE_UP) this.settled[index] = reading;
       return;
     }
@@ -170,7 +170,7 @@ export class DspCosts {
     if (now - current.since >= SETTLE) this.settled[index] = reading;
   }
 
-  private measure(before: PathReading | null, after: PathReading): 'same' | 'wait' | [string, number] | null {
+  private measure(before: PathReading | null, after: PathReading): "same" | "wait" | [string, number] | null {
     if (before === null || before.preset === null || !samePreset(before.preset, after.preset)) return null;
     if (before.used === null || after.used === null) return null;
     const [added, removed] = difference(before.models, after.models);
@@ -178,9 +178,9 @@ export class DspCosts {
     const addedCount = totalCount(added);
     const removedCount = totalCount(removed);
     if (addedCount + removedCount === 0) {
-      return change === 0 && !modelsEqual(before.models, after.models) ? 'same' : null;
+      return change === 0 && !modelsEqual(before.models, after.models) ? "same" : null;
     }
-    if (change === 0) return 'wait';
+    if (change === 0) return "wait";
     if (addedCount === 1 && removedCount === 0 && change > 0) {
       return bounded(firstKey(added), change, after.used, before.chain > 0);
     }

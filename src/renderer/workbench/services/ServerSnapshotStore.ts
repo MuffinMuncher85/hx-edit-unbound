@@ -1,16 +1,26 @@
 // The provider-scoped snapshot of the local backend's messages. The store applies typed server messages and notifies
 // subscribers; components and domain services read this object instead of reaching for window globals.
 
-import type { ServerMessage } from '../../../shared/protocol/messages';
-import type { BootConfig, WorkbenchOptions } from '../../../shared/types/app';
-import type { Catalog } from '../../../shared/types/catalog';
-import type { FloorLookState } from '../../../shared/types/floor';
-import type { LibraryState } from '../../../shared/types/library';
-import type { PresetState } from '../../../shared/types/preset';
-import type { ToneTrayState } from '../../../shared/types/tone3000';
+import type { ServerMessage } from "../../../shared/protocol/messages";
+import type { BootConfig, WorkbenchOptions } from "../../../shared/types/app";
+import type { Catalog } from "../../../shared/types/catalog";
+import type { FloorLookState } from "../../../shared/types/floor";
+import type { LibraryState } from "../../../shared/types/library";
+import type { PresetState } from "../../../shared/types/preset";
+import type { ToneTrayState } from "../../../shared/types/tone3000";
 
 export const SERVER_FIELDS = [
-  'catalog', 'state', 'dsp', 'dspCosts', 'look', 'floor', 'library', 'session', 'tone', 'notice', 'options',
+  "catalog",
+  "state",
+  "dsp",
+  "dspCosts",
+  "look",
+  "floor",
+  "library",
+  "session",
+  "tone",
+  "notice",
+  "options",
 ] as const;
 
 export interface ServerSnapshot {
@@ -45,7 +55,7 @@ export function emptySnapshot(visible: boolean): ServerSnapshot {
     library: null,
     session: null,
     tone: null,
-    notice: '',
+    notice: "",
     options: {},
     pins: [],
     usage: [],
@@ -69,44 +79,77 @@ export class ServerSnapshotStore {
 
   subscribe(listener: SnapshotListener): () => void {
     this.listeners.add(listener);
-    return () => { this.listeners.delete(listener); };
+    return () => {
+      this.listeners.delete(listener);
+    };
   }
 
   applyMessage(message: unknown): void {
-    if (!message || typeof message !== 'object') return;
+    if (!message || typeof message !== "object") return;
     this.apply(message as Partial<ServerMessage> & Record<string, unknown>);
     for (const listener of Array.from(this.listeners)) listener(this.snapshot);
   }
 
   private apply(message: Record<string, unknown>): void {
     switch (message.type) {
-      case 'notice': this.snapshot.notice = String(message.text || ''); return;
-      case 'pins': this.snapshot.pins = stringList(message.pins); return;
-      case 'usage': this.snapshot.usage = array(message.usage); return;
-      case 'previews': this.snapshot.previews = array(message.previews); return;
-      case 'dspCosts': this.snapshot.dspCosts = record(message.costs); return;
-      case 'shown': this.snapshot.visible = message.shown === true; return;
-      case 'session': this.applySession(message); return;
-      case 'options': this.snapshot.options = record(message.options); return;
-      case 'catalog': this.snapshot.catalog = (message.catalog as Catalog | null) ?? null; return;
-      case 'state': this.snapshot.state = (message.state as PresetState | null) ?? null; return;
-      case 'dsp': this.snapshot.dsp = (message.dsp as Record<string, unknown> | null) ?? null; return;
-      case 'look': this.snapshot.look = (message.look as Record<string, unknown> | null) ?? null; return;
-      case 'floor': this.snapshot.floor = (message.floor as FloorLookState | null) ?? null; return;
-      case 'library': this.snapshot.library = (message.library as LibraryState | null) ?? null; return;
-      case 'tone': this.snapshot.tone = (message.tone as ToneTrayState | null) ?? null; return;
-      default: return;
+      case "notice":
+        this.snapshot.notice = String(message.text || "");
+        return;
+      case "pins":
+        this.snapshot.pins = stringList(message.pins);
+        return;
+      case "usage":
+        this.snapshot.usage = array(message.usage);
+        return;
+      case "previews":
+        this.snapshot.previews = array(message.previews);
+        return;
+      case "dspCosts":
+        this.snapshot.dspCosts = record(message.costs);
+        return;
+      case "shown":
+        this.snapshot.visible = message.shown === true;
+        return;
+      case "session":
+        this.applySession(message);
+        return;
+      case "options":
+        this.snapshot.options = record(message.options);
+        return;
+      case "catalog":
+        this.snapshot.catalog = (message.catalog as Catalog | null) ?? null;
+        return;
+      case "state":
+        this.snapshot.state = (message.state as PresetState | null) ?? null;
+        return;
+      case "dsp":
+        this.snapshot.dsp = (message.dsp as Record<string, unknown> | null) ?? null;
+        return;
+      case "look":
+        this.snapshot.look = (message.look as Record<string, unknown> | null) ?? null;
+        return;
+      case "floor":
+        this.snapshot.floor = (message.floor as FloorLookState | null) ?? null;
+        return;
+      case "library":
+        this.snapshot.library = (message.library as LibraryState | null) ?? null;
+        return;
+      case "tone":
+        this.snapshot.tone = (message.tone as ToneTrayState | null) ?? null;
+        return;
+      default:
+        return;
     }
   }
 
   private applySession(message: Record<string, unknown>): void {
-    if (message.kind === 'tone') this.snapshot.toneTray = (message.data as ToneTrayState | null) || null;
-    else if (message.kind === 'toneEnded') this.snapshot.toneTray = null;
+    if (message.kind === "tone") this.snapshot.toneTray = (message.data as ToneTrayState | null) || null;
+    else if (message.kind === "toneEnded") this.snapshot.toneTray = null;
   }
 }
 
 function stringList(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 }
 
 function array(value: unknown): unknown[] {
@@ -114,7 +157,7 @@ function array(value: unknown): unknown[] {
 }
 
 function record(value: unknown): Record<string, number> {
-  return value && typeof value === 'object' ? value as Record<string, number> : {};
+  return value && typeof value === "object" ? (value as Record<string, number>) : {};
 }
 
 /** The app's boot configuration from /api/boot.js. */

@@ -1,11 +1,11 @@
 // MessagePack reader for the Helix blob: integer map keys stay keys and decoded floats are
 // marked so an unchanged value keeps its float32 wire type on the way back out.
 
-import { markFloatKeys, type WireMap } from './wireTypes';
+import { markFloatKeys, type WireMap } from "./wireTypes";
 
-export { asArray, asMap, isRecord, markFloatKeys } from './wireTypes';
-export type { WireMap, WireValue } from './wireTypes';
-export { encodeMessagePack } from './wireEncode';
+export { asArray, asMap, isRecord, markFloatKeys } from "./wireTypes";
+export type { WireMap, WireValue } from "./wireTypes";
+export { encodeMessagePack } from "./wireEncode";
 
 const textDecoder = new TextDecoder();
 
@@ -25,7 +25,7 @@ class Reader {
   }
 
   private need(count: number): void {
-    if (this.offset + count > this.bytes.length) throw new Error('incomplete MessagePack data');
+    if (this.offset + count > this.bytes.length) throw new Error("incomplete MessagePack data");
   }
 
   private u8(): number {
@@ -85,7 +85,7 @@ class Reader {
     if (head === 0xc4) return { value: this.readBytes(this.u8()), isFloat: false };
     if (head === 0xc5) return { value: this.readBytes(this.u16()), isFloat: false };
     if (head === 0xc6) return { value: this.readBytes(this.u32()), isFloat: false };
-    throw new Error('unsupported MessagePack type 0x' + head.toString(16));
+    throw new Error("unsupported MessagePack type 0x" + head.toString(16));
   }
 
   private readBytes(length: number): Uint8Array {
@@ -122,10 +122,7 @@ class Reader {
 
   private readFloat(size: 4 | 8): number {
     this.need(size);
-    const value =
-      size === 4
-        ? this.view.getFloat32(this.offset, false)
-        : this.view.getFloat64(this.offset, false);
+    const value = size === 4 ? this.view.getFloat32(this.offset, false) : this.view.getFloat64(this.offset, false);
     this.offset += size;
     return value;
   }
@@ -152,10 +149,7 @@ class Reader {
   }
 }
 
-export function decodeMessagePackAt(
-  bytes: Uint8Array,
-  offset: number,
-): { value: unknown; end: number } {
+export function decodeMessagePackAt(bytes: Uint8Array, offset: number): { value: unknown; end: number } {
   const reader = new Reader(bytes, offset);
   const decoded = reader.readValue();
   return { value: decoded.value, end: reader.end() };

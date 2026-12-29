@@ -1,16 +1,16 @@
 // Types shared by the layout view service and its view-model builders.
 
-import type { Block } from '../../../shared/types/preset';
-import type { LibraryRow } from './LibraryService';
-import type { BlockFactsService } from './BlockFactsService';
-import type { ChainService } from './ChainService';
-import type { InspectorService } from './InspectorService';
-import type { LevelsService } from './LevelsService';
-import type { FloorLookService } from './FloorLookService';
-import type { Tone3000Service } from './Tone3000Service';
-import type { PresetNavigationService } from './PresetNavigationService';
-import type { LibraryService } from './LibraryService';
-import type { ServerSnapshot } from './ServerSnapshotStore';
+import type { Block } from "../../../shared/types/preset";
+import type { LibraryRow } from "./LibraryService";
+import type { BlockFactsService } from "./BlockFactsService";
+import type { ChainService } from "./ChainService";
+import type { InspectorService } from "./InspectorService";
+import type { LevelsService } from "./LevelsService";
+import type { FloorLookService } from "./FloorLookService";
+import type { Tone3000Service } from "./Tone3000Service";
+import type { PresetNavigationService } from "./PresetNavigationService";
+import type { LibraryService } from "./LibraryService";
+import type { ServerSnapshot } from "./ServerSnapshotStore";
 
 export interface LayoutViewDeps {
   server: ServerSnapshot;

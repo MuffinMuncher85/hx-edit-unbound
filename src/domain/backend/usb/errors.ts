@@ -3,20 +3,20 @@
 export class FloorUsbError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = 'FloorUsbError';
+    this.name = "FloorUsbError";
   }
 }
 
 export class ProtocolError extends FloorUsbError {
   constructor(message: string) {
     super(message);
-    this.name = 'ProtocolError';
+    this.name = "ProtocolError";
   }
 }
 
 export class UsbArgumentError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = 'UsbArgumentError';
+    this.name = "UsbArgumentError";
   }
 }

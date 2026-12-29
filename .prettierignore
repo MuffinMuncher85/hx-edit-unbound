@@ -1,0 +1,17 @@
+# Generated, installed and tool-managed content.
+node_modules/
+build/
+dist/
+.venv/
+.pytest_cache/
+.git/
+.dsh/
+.specify/
+lib/
+
+# Retired injection-only pages; one is not valid HTML for Prettier's parser.
+src/renderer/legacy/
+
+# Data assets and test fixtures rather than source code.
+src/renderer/images/
+test/unit/fixtures/

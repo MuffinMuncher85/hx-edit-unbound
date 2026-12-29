@@ -1,8 +1,8 @@
 // The Line 6 MessagePort transport header and the stream header: framing, padding and transfer parsing.
 
-import { concatBytes, uint32Le } from './binary';
-import { ProtocolError } from './errors';
-import type { TransportMessage } from './types';
+import { concatBytes, uint32Le } from "./binary";
+import { ProtocolError } from "./errors";
+import type { TransportMessage } from "./types";
 
 export function transportHeader(
   kind: number,
@@ -27,7 +27,10 @@ export function padded(data: Uint8Array): Uint8Array {
   return concatBytes(data, new Uint8Array(4 - remainder));
 }
 
-function messageHeader(buf: Uint8Array, offset: number): { kind: number; version: number; length: number; word1: number } {
+function messageHeader(
+  buf: Uint8Array,
+  offset: number,
+): { kind: number; version: number; length: number; word1: number } {
   const word0 = uint32LeValue(buf, offset);
   return {
     kind: word0 >>> 28,
@@ -61,7 +64,7 @@ function baseMessage(buf: Uint8Array, offset: number): TransportMessage {
 }
 
 function readBody(buf: Uint8Array, offset: number, length: number): Uint8Array {
-  if (offset + 8 + length > buf.length) throw new ProtocolError('truncated message at ' + offset);
+  if (offset + 8 + length > buf.length) throw new ProtocolError("truncated message at " + offset);
   return buf.subarray(offset + 8, offset + 8 + length);
 }
 
@@ -84,7 +87,7 @@ function parseOne(buf: Uint8Array, offset: number): { message: TransportMessage;
   let message = baseMessage(buf, offset);
   let at = 0;
   if (message.type === 2) {
-    if (body.length < 4) throw new ProtocolError('SYN without an mtu word');
+    if (body.length < 4) throw new ProtocolError("SYN without an mtu word");
     message = { ...message, mtu: uint32At(body, 0) >>> 16 };
     at = 4;
   }

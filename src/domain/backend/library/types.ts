@@ -1,8 +1,8 @@
 // DTOs for the persistent NAM library. Entries are loose JSON records on disk, so the catalog
 // keeps an index signature while the presentation rows stay typed.
 
-import type { UnknownRecord } from '../catalog/catalogRecord';
-import type { InstrumentName, VersionKey } from './constants';
+import type { UnknownRecord } from "../catalog/catalogRecord";
+import type { InstrumentName, VersionKey } from "./constants";
 
 export type { UnknownRecord };
 
@@ -62,7 +62,7 @@ export interface LibraryRow {
   defaultVersion: string;
 }
 
-export type SlotState = 'verified' | 'refreshing' | 'unverified' | 'partial';
+export type SlotState = "verified" | "refreshing" | "unverified" | "partial";
 
 export interface SlotInventory {
   generation: number;
@@ -71,8 +71,8 @@ export interface SlotInventory {
   remembered: Set<number>;
 }
 
-export type ViewLayout = 'list' | 'grid';
-export type ViewSortKey = 'name' | 'gear' | 'instrument' | 'irSlots' | 'added';
+export type ViewLayout = "list" | "grid";
+export type ViewSortKey = "name" | "gear" | "instrument" | "irSlots" | "added";
 
 export interface LibraryViewState {
   selected: string | null;

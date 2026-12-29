@@ -1,11 +1,11 @@
 // Persistent TONE3000 model-link memory (tone3000.py's tone-links.json).
 
-import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 
-import { isRecord, type UnknownRecord } from '../../domain/backend/catalog/catalogRecord';
-import { rememberToneLink, toneLinkForProfile } from '../../domain/backend/tone3000';
+import { isRecord, type UnknownRecord } from "../../domain/backend/catalog/catalogRecord";
+import { rememberToneLink, toneLinkForProfile } from "../../domain/backend/tone3000";
 
 function removeTemporary(path: string | null): void {
   if (!path) return;
@@ -26,7 +26,7 @@ export class ToneLinkStore {
   private read(): UnknownRecord | null {
     if (!existsSync(this.filePath)) return {};
     try {
-      const parsed: unknown = JSON.parse(readFileSync(this.filePath, 'utf8'));
+      const parsed: unknown = JSON.parse(readFileSync(this.filePath, "utf8"));
       return isRecord(parsed) ? parsed : null;
     } catch {
       return null;
@@ -35,7 +35,7 @@ export class ToneLinkStore {
 
   /** tone3000.tone_link: the remembered tone page for a profile ending in a model ID. */
   toneLink(profile: string | null | undefined): string | null {
-    if (!/ \d+$/.test(profile ?? '')) return null;
+    if (!/ \d+$/.test(profile ?? "")) return null;
     const links = this.read();
     return links ? toneLinkForProfile(profile, links) : null;
   }
@@ -55,7 +55,7 @@ export class ToneLinkStore {
     try {
       mkdirSync(dirname(this.filePath), { recursive: true });
       temporary = join(dirname(this.filePath), `.${randomUUID()}.tmp`);
-      writeFileSync(temporary, `${JSON.stringify(update.links, null, 2)}\n`, 'utf8');
+      writeFileSync(temporary, `${JSON.stringify(update.links, null, 2)}\n`, "utf8");
       renameSync(temporary, this.filePath);
       return true;
     } catch {

@@ -1,1 +1,1 @@
-export * from './irWav';
+export * from "./irWav";

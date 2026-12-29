@@ -17,6 +17,8 @@
     "build:renderer": "vite build",
     "start": "npm run build && electron .",
     "devtools": "npm run build && electron . --devtools",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "typecheck": "tsc -p config/tsconfig.main.json --noEmit && tsc -p config/tsconfig.preload.json --noEmit && tsc -p config/tsconfig.renderer.json && tsc -p config/tsconfig.test.json",
     "lint": "eslint \"src/**/*.{ts,tsx}\"",
     "pretest": "npm run build:main && npm run build:preload",
@@ -25,6 +27,10 @@
     "bundle:backend": "python3 scripts/bundle-backend.py",
     "dist:mac": "bash scripts/build-macos.sh",
     "dist:win": "python scripts/build-windows.py"
+  },
+  "prettier": {
+    "printWidth": 120,
+    "singleQuote": false
   },
   "dependencies": {
     "@msgpack/msgpack": "^3.1.3",

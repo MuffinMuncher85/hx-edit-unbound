@@ -4,7 +4,7 @@
 export type WireMap = Map<unknown, unknown>;
 export type WireValue = null | boolean | number | string | Uint8Array | WireValue[] | WireMap;
 
-const FLOAT_MARK = Symbol('helixWireFloats');
+const FLOAT_MARK = Symbol("helixWireFloats");
 
 interface FloatCarrier {
   [FLOAT_MARK]?: Set<unknown>;
@@ -23,7 +23,7 @@ export function asArray(value: unknown): unknown[] | null {
 }
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
-  if (typeof value !== 'object' || value === null) return false;
+  if (typeof value !== "object" || value === null) return false;
   return !Array.isArray(value) && !(value instanceof Map) && !(value instanceof Uint8Array);
 }
 

@@ -1,9 +1,9 @@
 // Snapshot-name edits in the blob and stored preset renames on the unit (floor_live._live_rename).
 
-import type { ServerMessage } from '../../../shared/protocol/messages';
-import { isRecord } from '../catalog/catalogRecord';
-import { setSnapshotName } from '../helix/helixSnapshots';
-import type { LiveHost, LivePresetRename } from './liveTypes';
+import type { ServerMessage } from "../../../shared/protocol/messages";
+import { isRecord } from "../catalog/catalogRecord";
+import { setSnapshotName } from "../helix/helixSnapshots";
+import type { LiveHost, LivePresetRename } from "./liveTypes";
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -18,9 +18,9 @@ function printable(name: string): boolean {
 }
 
 export function renameAction(host: LiveHost, value: unknown): ServerMessage[] {
-  if (!isRecord(value)) return host.notice('Invalid rename.');
-  if (value.what === 'preset') return renameStoredPreset(host, value);
-  if (value.what !== 'snapshot') return host.notice('Unknown rename request.');
+  if (!isRecord(value)) return host.notice("Invalid rename.");
+  if (value.what === "preset") return renameStoredPreset(host, value);
+  if (value.what !== "snapshot") return host.notice("Unknown rename request.");
   return renameSnapshot(host, value);
 }
 
@@ -28,10 +28,18 @@ function renameSnapshot(host: LiveHost, value: Record<string, unknown>): ServerM
   const index = value.index;
   const name = value.name;
   const count = host.state.snapshots.length;
-  if (typeof index !== 'number' || !Number.isInteger(index) || index < 0 || index >= count
-    || typeof name !== 'string' || name.length < 1 || name.length > 10
-    || !printable(name) || name !== name.trimEnd()) {
-    return host.notice('Invalid snapshot name.');
+  if (
+    typeof index !== "number" ||
+    !Number.isInteger(index) ||
+    index < 0 ||
+    index >= count ||
+    typeof name !== "string" ||
+    name.length < 1 ||
+    name.length > 10 ||
+    !printable(name) ||
+    name !== name.trimEnd()
+  ) {
+    return host.notice("Invalid snapshot name.");
   }
   if (host.state.snapshots[index] === name) return host.messages();
   const previous = host.blob;
@@ -50,18 +58,29 @@ function validPresetRename(value: Record<string, unknown>): boolean {
   const setlist = value.setlist;
   const number = value.number;
   const name = value.name;
-  return typeof setlist === 'number' && Number.isInteger(setlist) && setlist >= 0 && setlist < 8
-    && typeof number === 'number' && Number.isInteger(number) && number >= 0 && number < 128
-    && typeof name === 'string' && name.length >= 1 && name.length <= 16
-    && printable(name) && name === name.trimEnd();
+  return (
+    typeof setlist === "number" &&
+    Number.isInteger(setlist) &&
+    setlist >= 0 &&
+    setlist < 8 &&
+    typeof number === "number" &&
+    Number.isInteger(number) &&
+    number >= 0 &&
+    number < 128 &&
+    typeof name === "string" &&
+    name.length >= 1 &&
+    name.length <= 16 &&
+    printable(name) &&
+    name === name.trimEnd()
+  );
 }
 
 function renameStoredPreset(host: LiveHost, value: Record<string, unknown>): ServerMessage[] {
-  if (!validPresetRename(value)) return host.notice('Invalid preset name.');
+  if (!validPresetRename(value)) return host.notice("Invalid preset name.");
   const setlist = value.setlist as number;
   const number = value.number as number;
   const name = value.name as string;
-  const attempt: LivePresetRename = { setlist, number, name, state: 'asked' };
+  const attempt: LivePresetRename = { setlist, number, name, state: "asked" };
   host.presetRename = attempt;
   try {
     host.editor.renamePreset(setlist, number, name);
@@ -70,13 +89,13 @@ function renameStoredPreset(host: LiveHost, value: Record<string, unknown>): Ser
     return host.messages();
   }
   const names = confirmRename(host, attempt);
-  if (attempt.state === 'ok') applyConfirmedRename(host, attempt, names);
+  if (attempt.state === "ok") applyConfirmedRename(host, attempt, names);
   host.state.presetRename = { ...attempt };
   return host.messages();
 }
 
 function failAttempt(host: LiveHost, attempt: LivePresetRename, error: string): void {
-  attempt.state = 'failed';
+  attempt.state = "failed";
   attempt.error = error;
   host.state.presetRename = { ...attempt };
 }
@@ -92,11 +111,11 @@ function confirmRename(host: LiveHost, attempt: LivePresetRename): string[] | nu
       return null;
     }
     if (attempt.number < names.length && names[attempt.number] === attempt.name) {
-      attempt.state = 'ok';
+      attempt.state = "ok";
       return names;
     }
     if (host.clock.nowSeconds() >= deadline) {
-      attempt.state = 'failed';
+      attempt.state = "failed";
       return names;
     }
     host.clock.sleepSeconds(0.1);

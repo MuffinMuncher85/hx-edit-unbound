@@ -10,13 +10,13 @@ current app relates to the projects around it.
 
 ## Projects this app builds on
 
-| Project | What it contributes | Current relationship |
-|---|---|---|
-| [HX Unbound Floor](https://github.com/Suddl3/hx-unbound-floor) | Helix Floor firmware with NAM blocks, declared DSP costs, look/art tooling | The firmware is a separate project and is not distributed here. Its Floor look/Art packs tool is the pinned `lib/hx-unbound-floor` git submodule; the app also reads the unit's block declarations and identify reply. |
-| [HX Edit Unbound](https://github.com/Suddl3/hx-edit-unbound) | Earlier editor/library workflows and project direction | Predecessor and design source. The Electron app replaces its launcher/injection delivery. |
-| [helix-lt-nam](https://github.com/andreidevs/helix-lt-nam) | NAM-to-User-IR converter and Floor/LT tooling | The nine converter files are vendored in `lib/nam/`. The training-fit tools are downloaded separately by `nam_tools.py` when a legacy backend feature asks for them; they are not in the repository. |
-| [Neural Amp Modeler](https://github.com/sdatkinson/neural-amp-modeler) | The NAM model format and reference implementation | Used through the converter and, for optional training, the Python packages in `requirements-train.txt`. |
-| [hx-stomp-nam-lite](https://github.com/nocaseguy/hx-stomp-nam-lite) | An earlier NAM firmware/editor experiment | Historical reference; the current Floor target uses HX Unbound Floor. |
+| Project                                                                | What it contributes                                                        | Current relationship                                                                                                                                                                                                   |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [HX Unbound Floor](https://github.com/Suddl3/hx-unbound-floor)         | Helix Floor firmware with NAM blocks, declared DSP costs, look/art tooling | The firmware is a separate project and is not distributed here. Its Floor look/Art packs tool is the pinned `lib/hx-unbound-floor` git submodule; the app also reads the unit's block declarations and identify reply. |
+| [HX Edit Unbound](https://github.com/Suddl3/hx-edit-unbound)           | Earlier editor/library workflows and project direction                     | Predecessor and design source. The Electron app replaces its launcher/injection delivery.                                                                                                                              |
+| [helix-lt-nam](https://github.com/andreidevs/helix-lt-nam)             | NAM-to-User-IR converter and Floor/LT tooling                              | The nine converter files are vendored in `lib/nam/`. The training-fit tools are downloaded separately by `nam_tools.py` when a legacy backend feature asks for them; they are not in the repository.                   |
+| [Neural Amp Modeler](https://github.com/sdatkinson/neural-amp-modeler) | The NAM model format and reference implementation                          | Used through the converter and, for optional training, the Python packages in `requirements-train.txt`.                                                                                                                |
+| [hx-stomp-nam-lite](https://github.com/nocaseguy/hx-stomp-nam-lite)    | An earlier NAM firmware/editor experiment                                  | Historical reference; the current Floor target uses HX Unbound Floor.                                                                                                                                                  |
 
 The live session's User IR operations (list, descriptor, samples, upload, clear, rename) and controller/footswitch
 assignment opcodes follow the community reverse-engineering notes in
@@ -43,12 +43,12 @@ by the firmware's identify reply (`0x4f`).
 
 HX Unbound Floor declares the NAM blocks the app knows:
 
-| Block | Preset/model id |
-|---|---|
-| NAM A2 Lite | 380 |
-| NAM Pedal | 768 |
-| NAM Lite 16 | 516 |
-| NAM Lite 14 | 572 |
+| Block       | Preset/model id |
+| ----------- | --------------- |
+| NAM A2 Lite | 380             |
+| NAM Pedal   | 768             |
+| NAM Lite 16 | 516             |
+| NAM Lite 14 | 572             |
 
 A stock Helix 3.82 catalog reserves some of these IDs for other models. That is why the connected firmware's
 declaration and the matching local catalog matter together. The app does not flash firmware and does not make an

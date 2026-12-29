@@ -1,9 +1,9 @@
-import { Fragment } from 'react';
-import { createPortal } from 'react-dom';
-import { useWorkbench } from '../WorkbenchContext';
-import type { LibraryState } from '../../../shared/types/library';
-import type { Catalog } from '../../../shared/types/catalog';
-import FallbackImage from '../../shared/components/FallbackImage';
+import { Fragment } from "react";
+import { createPortal } from "react-dom";
+import { useWorkbench } from "../WorkbenchContext";
+import type { LibraryState } from "../../../shared/types/library";
+import type { Catalog } from "../../../shared/types/catalog";
+import FallbackImage from "../../shared/components/FallbackImage";
 
 interface PictureGroup {
   label: string;
@@ -17,7 +17,7 @@ function pictureUrls(library: LibraryState | null, catalog: Catalog | null, iden
   if (pictures && pictures[ident]) return [pictures[ident]];
   const captures = catalog?.captures as { pictures?: string[] } | undefined;
   const patterns = captures?.pictures || [];
-  return patterns.map(url => url.replace('{icon}', encodeURIComponent(ident)));
+  return patterns.map((url) => url.replace("{icon}", encodeURIComponent(ident)));
 }
 
 // The picture picker over the NAM library. It replaces a body-appended modal, so it uses a body
@@ -26,39 +26,80 @@ export default function WorkbenchPicturePicker() {
   const { ui, dispatch, ask, library, catalog, confirm } = useWorkbench();
   const row = ui.picturePicker;
   if (!row) return null;
-  const close = (): void => { dispatch({ type: 'picture-picker', row: null }); };
-  const libAsk = (doing: string, value: unknown): void => ask('library', { do: doing, id: row.id, value });
+  const close = (): void => {
+    dispatch({ type: "picture-picker", row: null });
+  };
+  const libAsk = (doing: string, value: unknown): void => ask("library", { do: doing, id: row.id, value });
   const groups = ((library && library.groups) || []) as PictureGroup[];
   return createPortal(
-    <div className="modal" onClick={event => { if (event.target === event.currentTarget) close(); }}>
+    <div
+      className="modal"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) close();
+      }}
+    >
       <div className="wide">
         <div className="lkrow">
           <b style={{ fontSize: 16 }}>Picture for {row.name}</b>
           <span style={{ flex: 1 }} />
-          <button className="btn" title="A picture of your own from this PC (made 256 px; kept in the library)"
-            onClick={() => { close(); ask('choose', { kind: 'picture', id: row.id }); }}>Upload a picture…</button>
-          <button className="btn" title="The picture picked from its name and kind"
-            onClick={() => { close(); libAsk('icon', ''); }}>Automatic</button>
-          <button className="btn" onClick={close}>Cancel</button>
+          <button
+            className="btn"
+            title="A picture of your own from this PC (made 256 px; kept in the library)"
+            onClick={() => {
+              close();
+              ask("choose", { kind: "picture", id: row.id });
+            }}
+          >
+            Upload a picture…
+          </button>
+          <button
+            className="btn"
+            title="The picture picked from its name and kind"
+            onClick={() => {
+              close();
+              libAsk("icon", "");
+            }}
+          >
+            Automatic
+          </button>
+          <button className="btn" onClick={close}>
+            Cancel
+          </button>
         </div>
         <div className="picks">
           {groups.map((group, index) => (
             <Fragment key={index}>
               <h6>{group.label}</h6>
               <div className="grid">
-                {group.ids.map(ident => (
-                  <button key={ident} title={ident} className={ident === row.icon && row.iconChosen ? 'on' : ''}
-                    onClick={() => { close(); libAsk('icon', ident); }}>
+                {group.ids.map((ident) => (
+                  <button
+                    key={ident}
+                    title={ident}
+                    className={ident === row.icon && row.iconChosen ? "on" : ""}
+                    onClick={() => {
+                      close();
+                      libAsk("icon", ident);
+                    }}
+                  >
                     <FallbackImage urls={pictureUrls(library, catalog, ident)} small loading="lazy" alt="" />
                     {group.uploaded ? (
-                      <i title="Delete this uploaded picture (captures using it go back to their automatic one)"
-                        onClick={async event => {
+                      <i
+                        title="Delete this uploaded picture (captures using it go back to their automatic one)"
+                        onClick={async (event) => {
                           event.stopPropagation();
                           close();
-                          if (await confirm('Delete this uploaded picture? Captures that use it go back to their automatic picture.', 'Delete')) {
-                            ask('library', { do: 'iconDelete', id: null, value: ident });
+                          if (
+                            await confirm(
+                              "Delete this uploaded picture? Captures that use it go back to their automatic picture.",
+                              "Delete",
+                            )
+                          ) {
+                            ask("library", { do: "iconDelete", id: null, value: ident });
                           }
-                        }}>×</i>
+                        }}
+                      >
+                        ×
+                      </i>
                     ) : null}
                   </button>
                 ))}

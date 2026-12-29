@@ -14,7 +14,7 @@ const LANCZOS_RADIUS = 32;
 export class WavError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = 'WavError';
+    this.name = "WavError";
   }
 }
 
@@ -25,64 +25,67 @@ function sinc(value: number): number {
 }
 
 function finite(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value);
+  return typeof value === "number" && Number.isFinite(value);
 }
 
 function ascii(bytes: Uint8Array): string {
-  let text = '';
+  let text = "";
   for (const byte of bytes) text += String.fromCharCode(byte);
   return text;
 }
 
 function haveNum(value: unknown): value is number {
-  return typeof value === 'number';
+  return typeof value === "number";
 }
 
 function readWav(raw: unknown): { rate: number; samples: number[] } {
-  if (!(raw instanceof Uint8Array)) throw new WavError('a WAV is binary data');
+  if (!(raw instanceof Uint8Array)) throw new WavError("a WAV is binary data");
   const data = raw;
-  if (data.length < 12 || ascii(data.subarray(0, 4)) !== 'RIFF' || ascii(data.subarray(8, 12)) !== 'WAVE') {
-    throw new WavError('not a RIFF/WAVE file');
+  if (data.length < 12 || ascii(data.subarray(0, 4)) !== "RIFF" || ascii(data.subarray(8, 12)) !== "WAVE") {
+    throw new WavError("not a RIFF/WAVE file");
   }
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
   const declared = view.getUint32(4, true);
   const end = 8 + declared;
-  if (end < 12 || end > data.length) throw new WavError('the WAV RIFF size does not fit the data');
+  if (end < 12 || end > data.length) throw new WavError("the WAV RIFF size does not fit the data");
 
   let format: { encoding: number; channels: number; rate: number; align: number; bits: number } | null = null;
   let sampleBytes: Uint8Array | null = null;
   let position = 12;
   while (position < end) {
-    if (position + 8 > end) throw new WavError('the WAV ends partway through a chunk header');
+    if (position + 8 > end) throw new WavError("the WAV ends partway through a chunk header");
     const name = ascii(data.subarray(position, position + 4));
     const size = view.getUint32(position + 4, true);
     const start = position + 8;
     const stop = start + size;
     if (stop > end) throw new WavError("the WAV '" + name + "' chunk is truncated");
     const body = data.subarray(start, stop);
-    if (name === 'fmt ') format = firstFormat(format, body);
-    else if (name === 'data') sampleBytes = firstSamples(sampleBytes, body);
+    if (name === "fmt ") format = firstFormat(format, body);
+    else if (name === "data") sampleBytes = firstSamples(sampleBytes, body);
     position = Math.min(stop + (size & 1), end);
   }
-  if (!format) throw new WavError('the WAV has no fmt chunk');
-  if (!sampleBytes) throw new WavError('the WAV has no data chunk');
+  if (!format) throw new WavError("the WAV has no fmt chunk");
+  if (!sampleBytes) throw new WavError("the WAV has no data chunk");
   if (!sampleBytes.length || sampleBytes.length % format.align !== 0) {
-    throw new WavError('the WAV data chunk has no complete sample frames');
+    throw new WavError("the WAV data chunk has no complete sample frames");
   }
 
   const unscaled = decodeSamples(sampleBytes, format);
   const mixed = mixChannels(unscaled, format.channels);
-  if (!mixed.length || !mixed.every(Number.isFinite)) throw new WavError('the WAV contains no finite samples');
+  if (!mixed.length || !mixed.every(Number.isFinite)) throw new WavError("the WAV contains no finite samples");
   return { rate: format.rate, samples: mixed };
 }
 
-function firstFormat(current: { encoding: number; channels: number; rate: number; align: number; bits: number } | null, body: Uint8Array) {
-  if (current) throw new WavError('the WAV has more than one fmt chunk');
+function firstFormat(
+  current: { encoding: number; channels: number; rate: number; align: number; bits: number } | null,
+  body: Uint8Array,
+) {
+  if (current) throw new WavError("the WAV has more than one fmt chunk");
   return readFormat(body);
 }
 
 function firstSamples(current: Uint8Array | null, body: Uint8Array): Uint8Array {
-  if (current) throw new WavError('the WAV has more than one data chunk');
+  if (current) throw new WavError("the WAV has more than one data chunk");
   return body;
 }
 
@@ -91,27 +94,33 @@ function signed24(bytes: Uint8Array, at: number): number {
   return value & 0x800000 ? value - 0x1000000 : value;
 }
 
-function readFormat(body: Uint8Array): { encoding: number; channels: number; rate: number; align: number; bits: number } {
-  if (body.length < 16) throw new WavError('the WAV fmt chunk is truncated');
+function readFormat(body: Uint8Array): {
+  encoding: number;
+  channels: number;
+  rate: number;
+  align: number;
+  bits: number;
+} {
+  if (body.length < 16) throw new WavError("the WAV fmt chunk is truncated");
   const view = new DataView(body.buffer, body.byteOffset, body.byteLength);
   let encoding = view.getUint16(0, true);
   const channels = view.getUint16(2, true);
   const rate = view.getUint32(4, true);
   const align = view.getUint16(12, true);
   const bits = view.getUint16(14, true);
-  if (encoding === 0xFFFE) {
-    if (body.length < 26) throw new WavError('the WAV extensible fmt chunk is truncated');
+  if (encoding === 0xfffe) {
+    if (body.length < 26) throw new WavError("the WAV extensible fmt chunk is truncated");
     encoding = view.getUint16(24, true);
   }
   if (encoding !== 1 && encoding !== 3) {
-    throw new WavError('unsupported WAV encoding ' + encoding + ' (use PCM or 32-bit float)');
+    throw new WavError("unsupported WAV encoding " + encoding + " (use PCM or 32-bit float)");
   }
-  if (channels < 1 || channels > MAX_CHANNELS) throw new WavError('unsupported WAV channel count ' + channels);
-  if (rate < 1 || rate > MAX_RATE) throw new WavError('unsupported WAV sample rate ' + rate);
+  if (channels < 1 || channels > MAX_CHANNELS) throw new WavError("unsupported WAV channel count " + channels);
+  if (rate < 1 || rate > MAX_RATE) throw new WavError("unsupported WAV sample rate " + rate);
   if (![8, 16, 24, 32].includes(bits) || (encoding === 3 && bits !== 32)) {
-    throw new WavError('unsupported WAV sample width: ' + bits + '-bit ' + (encoding === 3 ? 'float' : 'PCM'));
+    throw new WavError("unsupported WAV sample width: " + bits + "-bit " + (encoding === 3 ? "float" : "PCM"));
   }
-  if (align !== channels * bits / 8) throw new WavError('the WAV block alignment does not match its format');
+  if (align !== (channels * bits) / 8) throw new WavError("the WAV block alignment does not match its format");
   return { encoding, channels, rate, align, bits };
 }
 
@@ -120,10 +129,10 @@ function decodeSamples(bytes: Uint8Array, format: { encoding: number; bits: numb
   if (format.encoding === 3) {
     const values: number[] = [];
     for (let at = 0; at < bytes.length; at += 4) values.push(view.getFloat32(at, true));
-    if (!values.every(Number.isFinite)) throw new WavError('the WAV contains a non-finite sample');
+    if (!values.every(Number.isFinite)) throw new WavError("the WAV contains a non-finite sample");
     return values;
   }
-  if (format.bits === 8) return Array.from(bytes, byte => (byte - 128) / 128.0);
+  if (format.bits === 8) return Array.from(bytes, (byte) => (byte - 128) / 128.0);
   if (format.bits === 16) {
     const values: number[] = [];
     for (let at = 0; at < bytes.length; at += 2) values.push(view.getInt16(at, true) / 32768.0);
@@ -170,39 +179,39 @@ function resample(samples: number[], sourceRate: number): number[] {
     }
     out.push(total);
   }
-  if (!out.length || !out.every(Number.isFinite)) throw new WavError('resampling the WAV produced no finite samples');
+  if (!out.length || !out.every(Number.isFinite)) throw new WavError("resampling the WAV produced no finite samples");
   return out;
 }
 
 export function samplesFromWav(raw: unknown): number[] {
   const { rate, samples } = readWav(raw);
-  if (!samples.length) throw new WavError('the WAV contains no audio frames');
-  if (!samples.every(Number.isFinite)) throw new WavError('the WAV contains a non-finite sample');
+  if (!samples.length) throw new WavError("the WAV contains no audio frames");
+  if (!samples.every(Number.isFinite)) throw new WavError("the WAV contains a non-finite sample");
   return resample(samples, rate);
 }
 
 export function wavFromSamples(samples: Iterable<number>, sampleRate: number = SAMPLE_RATE): Uint8Array {
   const values = Array.from(samples);
   if (!values.length || values.length > MAX_SAMPLES) {
-    throw new WavError('a device IR WAV needs 1 to ' + MAX_SAMPLES + ' samples');
+    throw new WavError("a device IR WAV needs 1 to " + MAX_SAMPLES + " samples");
   }
-  if (!values.every(finite) || !values.every(haveNum)) throw new WavError('a device IR WAV needs finite samples');
+  if (!values.every(finite) || !values.every(haveNum)) throw new WavError("a device IR WAV needs finite samples");
   if (!Number.isInteger(sampleRate) || sampleRate < 1 || sampleRate > MAX_RATE) {
-    throw new WavError('the WAV sample rate is out of range');
+    throw new WavError("the WAV sample rate is out of range");
   }
   const blob = new Uint8Array(values.length * 4);
   const blobView = new DataView(blob.buffer);
   for (let index = 0; index < values.length; index++) {
     const value = Math.fround(values[index]!);
-    if (!Number.isFinite(value)) throw new WavError('a sample does not fit in a finite f32');
+    if (!Number.isFinite(value)) throw new WavError("a sample does not fit in a finite f32");
     blobView.setFloat32(index * 4, value, true);
   }
   const output = new Uint8Array(44 + blob.length);
   const view = new DataView(output.buffer);
-  writeAscii(output, 0, 'RIFF');
+  writeAscii(output, 0, "RIFF");
   view.setUint32(4, 36 + blob.length, true);
-  writeAscii(output, 8, 'WAVE');
-  writeAscii(output, 12, 'fmt ');
+  writeAscii(output, 8, "WAVE");
+  writeAscii(output, 12, "fmt ");
   view.setUint32(16, 16, true);
   view.setUint16(20, 3, true);
   view.setUint16(22, 1, true);
@@ -210,7 +219,7 @@ export function wavFromSamples(samples: Iterable<number>, sampleRate: number = S
   view.setUint32(28, sampleRate * 4, true);
   view.setUint16(32, 4, true);
   view.setUint16(34, 32, true);
-  writeAscii(output, 36, 'data');
+  writeAscii(output, 36, "data");
   view.setUint32(40, blob.length, true);
   output.set(blob, 44);
   return output;

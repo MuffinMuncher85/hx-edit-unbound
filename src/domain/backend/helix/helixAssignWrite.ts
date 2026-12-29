@@ -45,8 +45,8 @@ import {
   end,
   type Match,
   type SetControllerOptions,
-} from './helixAssignShared';
-import type { WireMap } from './wireMsgpack';
+} from "./helixAssignShared";
+import type { WireMap } from "./wireMsgpack";
 
 export function setController(
   sections: unknown,
@@ -79,24 +79,21 @@ export function setController(
   if (sourceNumber === MIDI_CC_SOURCE && provided(cc) && ccNumber(cc) === null) return false;
   const bySource = assignmentTable(sections, sourceNumber);
   if (bySource === null) return false;
-  const matches = paramMatches(bySource).filter(match =>
-    paramTarget(match.inner, block, paramIndex),
-  );
+  const matches = paramMatches(bySource).filter((match) => paramTarget(match.inner, block, paramIndex));
   if (sourceNumber === 0) {
     if (matches.length > 0) {
       removeMatches(
         bySource,
-        matches.map(match => [match.sourceIndex, match.position]),
+        matches.map((match) => [match.sourceIndex, match.position]),
       );
       sections.set(ASSIGNMENTS_SECTION, bySource);
     }
     return true;
   }
-  const primary =
-    matches.find(match => match.sourceIndex === sourceNumber) ?? matches[0] ?? null;
+  const primary = matches.find((match) => match.sourceIndex === sourceNumber) ?? matches[0] ?? null;
   const positions: [number, number][] = matches
-    .filter(match => match !== primary)
-    .map(match => [match.sourceIndex, match.position]);
+    .filter((match) => match !== primary)
+    .map((match) => [match.sourceIndex, match.position]);
   if (primary && primary.sourceIndex !== sourceNumber) {
     positions.push([primary.sourceIndex, primary.position]);
   }
@@ -111,12 +108,8 @@ export function setController(
   const existingMin = end(inner.get(K_MIN));
   const existingMax = end(inner.get(K_MAX));
   const [catalogMin, catalogMax] = paramEnds(params, paramIndex);
-  const finalMin = provided(min)
-    ? end(min)
-    : (existingMin ?? catalogMin ?? 0.0);
-  const finalMax = provided(max)
-    ? end(max)
-    : (existingMax ?? catalogMax ?? 1.0);
+  const finalMin = provided(min) ? end(min) : (existingMin ?? catalogMin ?? 0.0);
+  const finalMax = provided(max) ? end(max) : (existingMax ?? catalogMax ?? 1.0);
   inner.set(K_SOURCE, sourceNumber);
   inner.set(K_KIND, PARAMETER_KIND);
   inner.set(K_MIN, finalMin);
@@ -141,12 +134,7 @@ function assignmentTable(sections: Map<unknown, unknown>, source: number): unkno
   let bySource = sections.get(ASSIGNMENTS_SECTION);
   if (bySource === null || bySource === undefined) bySource = [];
   if (!Array.isArray(bySource)) return null;
-  if (
-    source !== 0 &&
-    bySource.length > source &&
-    bySource[source] !== null &&
-    !Array.isArray(bySource[source])
-  ) {
+  if (source !== 0 && bySource.length > source && bySource[source] !== null && !Array.isArray(bySource[source])) {
     return null;
   }
   return bySource;
@@ -175,12 +163,7 @@ function attachTarget(input: {
   return { item: primary.item, inner };
 }
 
-function midiNumber(
-  sourceNumber: number,
-  cc: unknown,
-  primary: Match | null,
-  inner: WireMap,
-): number | null {
+function midiNumber(sourceNumber: number, cc: unknown, primary: Match | null, inner: WireMap): number | null {
   if (sourceNumber !== MIDI_CC_SOURCE) return null;
   if (provided(cc)) return cc as number;
   if (primary && primary.sourceIndex === MIDI_CC_SOURCE) return midiCc(inner) ?? 0;
@@ -205,45 +188,31 @@ export function assignBypass(
 ): boolean {
   const block = flatBlock(flat);
   const sourceNumber = sourceOrdinal(source);
-  if (
-    !(sections instanceof Map) ||
-    block === null ||
-    sourceNumber === null ||
-    typeof on !== 'boolean'
-  ) {
+  if (!(sections instanceof Map) || block === null || sourceNumber === null || typeof on !== "boolean") {
     return false;
   }
-  if (
-    sourceNumber === MIDI_CC_SOURCE &&
-    on &&
-    provided(cc) &&
-    ccNumber(cc) === null
-  ) {
+  if (sourceNumber === MIDI_CC_SOURCE && on && provided(cc) && ccNumber(cc) === null) {
     return false;
   }
   const bySource = assignmentTable(sections, sourceNumber);
   if (bySource === null) return false;
   const matches = bypassMatches(bySource).filter(
-    match => whole(match.inner.get(K_BLOCK)) && match.inner.get(K_BLOCK) === block,
+    (match) => whole(match.inner.get(K_BLOCK)) && match.inner.get(K_BLOCK) === block,
   );
   const moving = Boolean(on && sourceNumber);
-  const primary = moving
-    ? (matches.find(match => match.sourceIndex === sourceNumber) ?? matches[0] ?? null)
-    : null;
-  let gone = matches.filter(match => !sourceNumber || match.sourceIndex === sourceNumber);
+  const primary = moving ? (matches.find((match) => match.sourceIndex === sourceNumber) ?? matches[0] ?? null) : null;
+  let gone = matches.filter((match) => !sourceNumber || match.sourceIndex === sourceNumber);
   if (moving) {
-    gone = matches.filter(match => match !== primary);
+    gone = matches.filter((match) => match !== primary);
     if (primary && primary.sourceIndex !== sourceNumber) gone.push(primary);
   }
   if (gone.length > 0) {
-    const removedSources = new Set(gone.map(match => match.sourceIndex));
+    const removedSources = new Set(gone.map((match) => match.sourceIndex));
     removeMatches(
       bySource,
-      gone.map(match => [match.sourceIndex, match.position]),
+      gone.map((match) => [match.sourceIndex, match.position]),
     );
-    const switches = [...removedSources].filter(
-      source => footswitchForSource(source) !== null,
-    );
+    const switches = [...removedSources].filter((source) => footswitchForSource(source) !== null);
     for (const removed of switches) switchRemove(sections, removed, block);
   }
   if (!moving) {
@@ -286,7 +255,7 @@ export function setBypassFootswitch(
   footswitchIndex: unknown,
   on: unknown = true,
 ): boolean {
-  if (typeof on !== 'boolean') return false;
+  if (typeof on !== "boolean") return false;
   const source = sourceForFootswitch(footswitchIndex);
   if (source === null) return false;
   return assignBypass(sections, flat, source, on);
@@ -324,7 +293,7 @@ function switchAdd(sections: Map<unknown, unknown>, source: number, block: numbe
     switches[source] = entries;
   }
   if (!Array.isArray(entries)) return;
-  if (entries.some(item => switchIsBypass(item, block))) return;
+  if (entries.some((item) => switchIsBypass(item, block))) return;
   entries.push(
     new Map<unknown, unknown>([
       [10, 0],
@@ -346,7 +315,7 @@ function switchRemove(sections: Map<unknown, unknown>, source: number, block: nu
   if (!Array.isArray(switches) || source < 0 || source >= switches.length) return;
   const entries = switches[source];
   if (!Array.isArray(entries)) return;
-  const kept = entries.filter(item => !switchIsBypass(item, block));
+  const kept = entries.filter((item) => !switchIsBypass(item, block));
   entries.splice(0, entries.length, ...kept);
   if (entries.length === 0) switches[source] = null;
 }

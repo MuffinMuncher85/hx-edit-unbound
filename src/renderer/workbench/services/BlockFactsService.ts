@@ -1,9 +1,9 @@
 // Facts about a chain block: its model, capture, pictures, title, DSP cost and endpoint name. One cohesive source
 // for every view (chain, inspector, tower of pickers, stage, library) that asks the same questions.
 
-import { workbenchName } from '../../../domain/workbench';
-import type { Block } from '../../../shared/types/preset';
-import type { ServerSnapshot } from './ServerSnapshotStore';
+import { workbenchName } from "../../../domain/workbench";
+import type { Block } from "../../../shared/types/preset";
+import type { ServerSnapshot } from "./ServerSnapshotStore";
 
 export const NEUTRAL = [152, 152, 152];
 export const NAM_TINT = [176, 112, 224];
@@ -50,14 +50,16 @@ export class BlockFactsService {
   model(block: Block): ModelFacts {
     const models = this.server.catalog?.models;
     const found = models && block.model ? models[block.model] : undefined;
-    return (found as ModelFacts | undefined) || {
-      name: block.model,
-      category: '',
-      key: '',
-      tint: NEUTRAL,
-      pictures: [],
-      params: [],
-    };
+    return (
+      (found as ModelFacts | undefined) || {
+        name: block.model,
+        category: "",
+        key: "",
+        tint: NEUTRAL,
+        pictures: [],
+        params: [],
+      }
+    );
   }
 
   isNam(block: Block): boolean {
@@ -74,19 +76,19 @@ export class BlockFactsService {
   }
 
   isIr(block: Block): boolean {
-    return /^HD2_ImpulseResponse\d{3,4}[A-Za-z]*$/.test(block.model || '');
+    return /^HD2_ImpulseResponse\d{3,4}[A-Za-z]*$/.test(block.model || "");
   }
 
   namKinds(): NamKind[] {
     const catalog = this.server.catalog as { nam_kinds?: NamKind[] } | null;
-    return catalog?.nam_kinds && catalog.nam_kinds.length ? catalog.nam_kinds : [{ name: 'NAM', gears: [] }];
+    return catalog?.nam_kinds && catalog.nam_kinds.length ? catalog.nam_kinds : [{ name: "NAM", gears: [] }];
   }
 
   namKind(taken: CaptureFacts | null): string {
     const kinds = this.namKinds();
     const last = kinds[kinds.length - 1];
-    const found = kinds.find(kind => kind.gears.includes(taken?.gear || '')) || last;
-    return found?.name || 'NAM';
+    const found = kinds.find((kind) => kind.gears.includes(taken?.gear || "")) || last;
+    return found?.name || "NAM";
   }
 
   capture(block: Block): CaptureFacts | null {
@@ -97,14 +99,19 @@ export class BlockFactsService {
     } | null;
     const captures = Array.isArray(state?.captures) ? state.captures : [];
     const versions = Array.isArray(state?.versionCaptures) ? state.versionCaptures : [];
-    return captures.find(entry => entry.slot === block.slot)
-      || versions.find(entry => entry.slot === block.slot)
-      || { slot: block.slot, name: 'IR slot ' + block.slot, icon: '' };
+    return (
+      captures.find((entry) => entry.slot === block.slot) ||
+      versions.find((entry) => entry.slot === block.slot) || {
+        slot: block.slot,
+        name: "IR slot " + block.slot,
+        icon: "",
+      }
+    );
   }
 
   captureUrls(capture: CaptureFacts | null | undefined): string[] {
     if (!capture || !capture.icon) return [];
-    return this.capturePictures().map(url => url.replace('{icon}', encodeURIComponent(capture.icon as string)));
+    return this.capturePictures().map((url) => url.replace("{icon}", encodeURIComponent(capture.icon as string)));
   }
 
   pictures(block: Block): string[] {
@@ -119,38 +126,38 @@ export class BlockFactsService {
 
   title(block: Block): string {
     const taken = this.capture(block);
-    if (taken) return taken.name || '';
+    if (taken) return taken.name || "";
     const ir = this.irOn(block);
-    if (ir) return ir.name || '';
-    if (this.isEnd(block)) return this.endName(block) || this.model(block).name || '';
-    return this.model(block).name || '';
+    if (ir) return ir.name || "";
+    if (this.isEnd(block)) return this.endName(block) || this.model(block).name || "";
+    return this.model(block).name || "";
   }
 
   irOn(block: Block): IrFacts | null {
-    if (!/^HD2_ImpulseResponse/.test(block.model || '') || !Number.isInteger(block.slot)) return null;
+    if (!/^HD2_ImpulseResponse/.test(block.model || "") || !Number.isInteger(block.slot)) return null;
     const state = this.server.state as { irs?: IrFacts[] } | null;
-    return (Array.isArray(state?.irs) ? state.irs : []).find(entry => entry.slot === block.slot) || null;
+    return (Array.isArray(state?.irs) ? state.irs : []).find((entry) => entry.slot === block.slot) || null;
   }
 
   slotLabel(value: number): string {
     const block = this.current();
     const ir = block && this.irOn({ ...block, slot: Math.round(value) });
-    return ir ? Math.round(value) + ': ' + (ir.name || '') : '';
+    return ir ? Math.round(value) + ": " + (ir.name || "") : "";
   }
 
   kindOf(block: Block): string {
-    if (this.irOn(block)) return this.model(block).name || '';
+    if (this.irOn(block)) return this.model(block).name || "";
     const taken = this.capture(block);
-    if (taken) return 'gear' in taken ? this.namKind(taken) : this.model(block).name || '';
-    if (block.id === 'split') return 'Split';
-    if (block.id === 'join') return 'Mixer';
-    if (this.isEnd(block)) return block.id.startsWith('input') ? 'Input' : 'Output';
-    return this.model(block).category || '';
+    if (taken) return "gear" in taken ? this.namKind(taken) : this.model(block).name || "";
+    if (block.id === "split") return "Split";
+    if (block.id === "join") return "Mixer";
+    if (this.isEnd(block)) return block.id.startsWith("input") ? "Input" : "Output";
+    return this.model(block).category || "";
   }
 
   endName(block: Block): string {
     const catalog = this.server.catalog;
-    return block.id.startsWith('input')
+    return block.id.startsWith("input")
       ? workbenchName(catalog?.inputs, block.input)
       : workbenchName(catalog?.outputs, block.output);
   }
@@ -158,7 +165,7 @@ export class BlockFactsService {
   current(): Block | null {
     const state = this.server.state;
     if (!state || !state.selected) return null;
-    return state.blocks.find(block => block.dsp === state.selected?.dsp && block.id === state.selected?.id) || null;
+    return state.blocks.find((block) => block.dsp === state.selected?.dsp && block.id === state.selected?.id) || null;
   }
 
   stereoBlock(block: Block): boolean {
@@ -172,26 +179,31 @@ export class BlockFactsService {
   }
 
   stereoWord(block: Block): string {
-    if (!this.isChain(block)) return '';
-    const symbol = block.model || '';
-    if (this.stereoSwitch(symbol)) return this.stereoBlock(block) ? 'stereo' : 'mono';
+    if (!this.isChain(block)) return "";
+    const symbol = block.model || "";
+    if (this.stereoSwitch(symbol)) return this.stereoBlock(block) ? "stereo" : "mono";
     const loadsStereo = this.server.catalog?.loadsStereo || {};
-    return Number.isFinite(Number(loadsStereo[symbol])) ? 'stereo' : 'mono';
+    return Number.isFinite(Number(loadsStereo[symbol])) ? "stereo" : "mono";
   }
 
   blockStatus(block: Block): string {
     const model = this.model(block);
     const taken = this.capture(block);
-    return [taken ? model.name : this.kindOf(block), model.bypass ? (block.enabled ? 'on' : 'bypassed') : '', this.stereoWord(block)]
-      .filter(Boolean).join(' · ');
+    return [
+      taken ? model.name : this.kindOf(block),
+      model.bypass ? (block.enabled ? "on" : "bypassed") : "",
+      this.stereoWord(block),
+    ]
+      .filter(Boolean)
+      .join(" · ");
   }
 
   unitShare(units: number): number {
-    return Math.round(units / 75 * 100);
+    return Math.round((units / 75) * 100);
   }
 
   costOf(key: string, stereo?: boolean): number {
-    const symbol = String(key).split('#')[0] as string;
+    const symbol = String(key).split("#")[0] as string;
     const loads = this.server.catalog?.loads || {};
     const declared = Number(loads[symbol]);
     const wide = stereo ? Number((this.server.catalog?.loadsStereo || {})[symbol]) : NaN;
@@ -216,15 +228,18 @@ export class BlockFactsService {
 
   captureKey(capture: CaptureFacts | null | undefined): string {
     const nam = this.server.catalog?.nam || [];
-    const engine = nam[0] || '';
-    return capture && /^[0-9a-f]{64}$/.test(String(capture.id || '')) ? engine + '#' + String(capture.id) : engine;
+    const engine = nam[0] || "";
+    return capture && /^[0-9a-f]{64}$/.test(String(capture.id || "")) ? engine + "#" + String(capture.id) : engine;
   }
 
   costKey(block: Block): string {
     const state = this.server.state as { captures?: CaptureFacts[] } | null;
     const captures = Array.isArray(state?.captures) ? state.captures : [];
-    const capture = this.isNam(block) && Number.isInteger(block.slot) ? captures.find(entry => entry.slot === block.slot) : null;
-    return capture && /^[0-9a-f]{64}$/.test(String(capture.id || '')) ? String(block.model) + '#' + String(capture.id) : String(block.model);
+    const capture =
+      this.isNam(block) && Number.isInteger(block.slot) ? captures.find((entry) => entry.slot === block.slot) : null;
+    return capture && /^[0-9a-f]{64}$/.test(String(capture.id || ""))
+      ? String(block.model) + "#" + String(capture.id)
+      : String(block.model);
   }
 
   private capturePictures(): string[] {

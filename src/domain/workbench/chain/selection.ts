@@ -1,7 +1,7 @@
 // Pure selection and click-timing rules: pick feedback, add-to-selection waits, repeat choices and scene settling.
 
-import { workbenchAdded } from '../history/pending';
-import type { PendingBlock, PendingChange } from '../history/pending';
+import { workbenchAdded } from "../history/pending";
+import type { PendingBlock, PendingChange } from "../history/pending";
 
 export const WORKBENCH_ADD_SELECT_MS = 6000;
 
@@ -39,7 +39,7 @@ export interface PickHold {
 }
 
 export const workbenchPresetKey = (state: SelectionState | null | undefined): string =>
-  state && state.preset ? `${state.preset.setlist}:${state.preset.number}` : '';
+  state && state.preset ? `${state.preset.setlist}:${state.preset.number}` : "";
 
 export function workbenchAddFollow(add: AddRequest, state: SelectionState | null | undefined, now: number): AddFollow {
   return {
@@ -67,8 +67,11 @@ export function workbenchAddSelect(
   if (made && sel && sel.dsp === made.dsp && sel.id === made.id) return { select: null, done: true };
   const was = follow.was;
   const moved = !!sel && !(was && sel.dsp === was.dsp && sel.id === was.id);
-  if ((key && follow.preset && key !== follow.preset) || moved || now > follow.until) return { select: null, done: true };
-  return made ? { select: { dsp: made.dsp as number, id: made.id as string }, done: true } : { select: null, done: false };
+  if ((key && follow.preset && key !== follow.preset) || moved || now > follow.until)
+    return { select: null, done: true };
+  return made
+    ? { select: { dsp: made.dsp as number, id: made.id as string }, done: true }
+    : { select: null, done: false };
 }
 
 export const WORKBENCH_PICK_HOLD_MS = 2500;
@@ -82,8 +85,8 @@ export function workbenchPicked(
   if (!pick) return { pick: null, selected };
   const is = (a: SelectionRef | null | undefined, b: { dsp?: number; id?: unknown } | null | undefined): boolean =>
     !!a && !!b && a.dsp === b.dsp && a.id === b.id;
-  const there = (Array.isArray(blocks) ? blocks : []).some(block => is(pick, block));
-  const before = (pick.from || []).some(from => is(from, selected));
+  const there = (Array.isArray(blocks) ? blocks : []).some((block) => is(pick, block));
+  const before = (pick.from || []).some((from) => is(from, selected));
   if (is(selected, pick) || !there || now > pick.until || (selected && !before)) return { pick: null, selected };
   return { pick, selected: { dsp: pick.dsp, id: pick.id } };
 }
@@ -159,9 +162,15 @@ export function workbenchSwapRepeat(
   choice: SwapChoice | null | undefined,
   now: number,
 ): boolean {
-  return !!asked && !!block && !!choice && asked.dsp === block.dsp && asked.id === block.id
-    && now - asked.at < WORKBENCH_SWAP_REPEAT_MS
-    && (choice.symbol
+  return (
+    !!asked &&
+    !!block &&
+    !!choice &&
+    asked.dsp === block.dsp &&
+    asked.id === block.id &&
+    now - asked.at < WORKBENCH_SWAP_REPEAT_MS &&
+    (choice.symbol
       ? asked.symbol === choice.symbol && (asked.stereo ?? null) === (choice.stereo ?? null)
-      : asked.slot === choice.slot);
+      : asked.slot === choice.slot)
+  );
 }

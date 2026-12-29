@@ -1,11 +1,11 @@
 // Public action and engine contracts for the Workbench facade.
 
-import type { PickHold } from '../../domain/workbench/chain/selection';
-import type { SelectionRef } from '../../domain/workbench/chain/selection';
-import type { ServerMessage } from '../../shared/protocol/messages';
-import type { Block } from '../../shared/types/preset';
-import type { ServerSnapshot } from './services/ServerSnapshotStore';
-import type { LibraryRow } from './services/LibraryService';
+import type { PickHold } from "../../domain/workbench/chain/selection";
+import type { SelectionRef } from "../../domain/workbench/chain/selection";
+import type { ServerMessage } from "../../shared/protocol/messages";
+import type { Block } from "../../shared/types/preset";
+import type { ServerSnapshot } from "./services/ServerSnapshotStore";
+import type { LibraryRow } from "./services/LibraryService";
 
 export type ConfirmFn = (message: string, okLabel?: string, withInput?: boolean | string) => Promise<unknown>;
 export type DispatchFn = (action: unknown) => void;

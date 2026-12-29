@@ -1,13 +1,13 @@
 // Pure WAV identity from floor_inventory.inspect_payload and nam_inventory's NAM profile checks.
 
-import { sha256 } from '../session/sha256';
+import { sha256 } from "../session/sha256";
 
 export const MAX_EXPORT_BYTES = 1024 * 1024;
 const PEDAL_WORDS = 0x3f1cc000;
 
 export interface PayloadIdentity {
   contentId: string;
-  kind: 'nam' | 'pedal' | 'ir';
+  kind: "nam" | "pedal" | "ir";
 }
 
 export interface InspectPayloadOptions {
@@ -17,7 +17,7 @@ export interface InspectPayloadOptions {
 export class PayloadError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = 'PayloadError';
+    this.name = "PayloadError";
   }
 }
 
@@ -37,9 +37,15 @@ export function isNamProfile(payload: Uint8Array): boolean {
   const channels = view.getUint32(8, true);
   const scale = view.getUint32(12, true);
   const weights = view.getUint32(16, true);
-  return first === 0x3f000000 && second === 0xbf000000 && channels === 0x40400000
-    && (weights === 0x3fe9e000 || weights === PEDAL_WORDS)
-    && scale >= 0x3f800000 && scale <= 0x42800000 && (scale & 0x007fffff) === 0;
+  return (
+    first === 0x3f000000 &&
+    second === 0xbf000000 &&
+    channels === 0x40400000 &&
+    (weights === 0x3fe9e000 || weights === PEDAL_WORDS) &&
+    scale >= 0x3f800000 &&
+    scale <= 0x42800000 &&
+    (scale & 0x007fffff) === 0
+  );
 }
 
 export function isPedalProfile(payload: Uint8Array): boolean {
@@ -76,13 +82,13 @@ function scanChunks(raw: Uint8Array, nativeExport: boolean): Chunks {
   const out: Chunks = { fmt: null, samples: null };
   let pos = 12;
   while (pos < raw.length) {
-    if (pos + 8 > raw.length) throw new PayloadError('Truncated chunk header');
+    if (pos + 8 > raw.length) throw new PayloadError("Truncated chunk header");
     const name = textAt(raw, pos);
     const size = view.getUint32(pos + 4, true);
     pos += 8;
     const stop = pos + size;
-    const unpadded = nativeExport && name === 'LIST' && (size & 1) === 1 && stop === raw.length;
-    if (stop + (size & 1) > raw.length && !unpadded) throw new PayloadError('Truncated chunk');
+    const unpadded = nativeExport && name === "LIST" && (size & 1) === 1 && stop === raw.length;
+    if (stop + (size & 1) > raw.length && !unpadded) throw new PayloadError("Truncated chunk");
     readChunk(raw, view, name, pos, stop, size, out);
     pos = unpadded ? stop : stop + (size & 1);
   }
@@ -98,26 +104,30 @@ function readChunk(
   size: number,
   out: Chunks,
 ): void {
-  if (name === 'fmt ') {
-    if (out.fmt !== null || size < 16) throw new PayloadError('Ambiguous WAV format');
+  if (name === "fmt ") {
+    if (out.fmt !== null || size < 16) throw new PayloadError("Ambiguous WAV format");
     out.fmt = readFmt(view, start);
     return;
   }
-  if (name === 'data') {
-    if (out.samples !== null) throw new PayloadError('Multiple data chunks');
+  if (name === "data") {
+    if (out.samples !== null) throw new PayloadError("Multiple data chunks");
     out.samples = raw.subarray(start, stop);
   }
 }
 
 function validFormat(fmt: Fmt, samples: Uint8Array): boolean {
-  return (fmt.encoding === 1 || fmt.encoding === 3)
-    && fmt.channels >= 1 && fmt.channels <= 32
-    && fmt.rate >= 1 && fmt.rate <= 768000
-    && [8, 16, 24, 32].includes(fmt.bits)
-    && (fmt.encoding !== 3 || fmt.bits === 32)
-    && fmt.align === (fmt.channels * fmt.bits) / 8
-    && fmt.byteRate === fmt.rate * fmt.align
-    && samples.length % fmt.align === 0;
+  return (
+    (fmt.encoding === 1 || fmt.encoding === 3) &&
+    fmt.channels >= 1 &&
+    fmt.channels <= 32 &&
+    fmt.rate >= 1 &&
+    fmt.rate <= 768000 &&
+    [8, 16, 24, 32].includes(fmt.bits) &&
+    (fmt.encoding !== 3 || fmt.bits === 32) &&
+    fmt.align === (fmt.channels * fmt.bits) / 8 &&
+    fmt.byteRate === fmt.rate * fmt.align &&
+    samples.length % fmt.align === 0
+  );
 }
 
 function finiteFloatSamples(samples: Uint8Array): boolean {
@@ -130,14 +140,18 @@ function finiteFloatSamples(samples: Uint8Array): boolean {
 
 function isNamWav(fmt: Fmt, samples: Uint8Array): boolean {
   if (fmt.encoding !== 3) return false;
-  if (!finiteFloatSamples(samples)) throw new PayloadError('Nonfinite samples');
-  const looksNam = samples.length >= 8
-    && viewOf(samples).getFloat32(0, true) === 0.5
-    && viewOf(samples).getFloat32(4, true) === -0.5;
-  const nam = fmt.encoding === 3 && fmt.channels === 1 && fmt.rate === 48000
-    && fmt.byteRate === 192000 && fmt.align === 4 && fmt.bits === 32
-    && isNamProfile(samples);
-  if (looksNam && !nam) throw new PayloadError('Unrecognized NAM payload');
+  if (!finiteFloatSamples(samples)) throw new PayloadError("Nonfinite samples");
+  const looksNam =
+    samples.length >= 8 && viewOf(samples).getFloat32(0, true) === 0.5 && viewOf(samples).getFloat32(4, true) === -0.5;
+  const nam =
+    fmt.encoding === 3 &&
+    fmt.channels === 1 &&
+    fmt.rate === 48000 &&
+    fmt.byteRate === 192000 &&
+    fmt.align === 4 &&
+    fmt.bits === 32 &&
+    isNamProfile(samples);
+  if (looksNam && !nam) throw new PayloadError("Unrecognized NAM payload");
   return nam;
 }
 
@@ -163,20 +177,19 @@ function contentId(fmt: Fmt, samples: Uint8Array): string {
 
 /** Canonical WAV identity; metadata/container padding do not affect it. */
 export function inspectPayload(raw: Uint8Array, options: InspectPayloadOptions = {}): PayloadIdentity {
-  if (raw.length < 12 || raw.length > MAX_EXPORT_BYTES
-    || textAt(raw, 0) !== 'RIFF' || textAt(raw, 8) !== 'WAVE') {
-    throw new PayloadError('Not a bounded RIFF WAV');
+  if (raw.length < 12 || raw.length > MAX_EXPORT_BYTES || textAt(raw, 0) !== "RIFF" || textAt(raw, 8) !== "WAVE") {
+    throw new PayloadError("Not a bounded RIFF WAV");
   }
   const end = viewOf(raw).getUint32(4, true) + 8;
-  if (end !== raw.length) throw new PayloadError('Truncated WAV or trailing bytes');
+  if (end !== raw.length) throw new PayloadError("Truncated WAV or trailing bytes");
   const chunks = scanChunks(raw, options.nativeExport === true);
   if (chunks.fmt === null || chunks.samples === null || chunks.samples.length === 0) {
-    throw new PayloadError('Missing format or samples');
+    throw new PayloadError("Missing format or samples");
   }
-  if (!validFormat(chunks.fmt, chunks.samples)) throw new PayloadError('Unsupported WAV format');
+  if (!validFormat(chunks.fmt, chunks.samples)) throw new PayloadError("Unsupported WAV format");
   const nam = isNamWav(chunks.fmt, chunks.samples);
   return {
     contentId: contentId(chunks.fmt, chunks.samples),
-    kind: nam ? (isPedalProfile(chunks.samples) ? 'pedal' : 'nam') : 'ir',
+    kind: nam ? (isPedalProfile(chunks.samples) ? "pedal" : "nam") : "ir",
   };
 }

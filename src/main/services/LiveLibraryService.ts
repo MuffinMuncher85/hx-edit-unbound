@@ -1,23 +1,23 @@
 // The live session's persistent NAM library port: the Workbench library view, catalogue edits and file
 // imports over LibraryRepository. The repository owns the files; this class only shapes messages.
 
-import { readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { basename, join } from 'node:path';
+import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { basename, join } from "node:path";
 
-import { isRecord } from '../../domain/backend/catalog/catalogRecord';
-import { samplesFromWav } from '../../domain/backend/ir';
-import { inspectPayload } from '../../domain/backend/live/floorInventory';
-import type { LiveLibraryAction, LiveLibraryPort, LiveSlotsPort } from '../../domain/backend/live/liveTypes';
-import { checkNam, type IconRules } from '../../domain/backend/library';
-import { base64Decode } from '../../domain/backend/session/bytes';
-import { buildLibraryView } from '../../domain/backend/session/libraryView';
-import { libraryMessage, notice } from '../../domain/backend/session/messages';
-import { checkedLibrary } from '../../domain/backend/session/settings';
-import type { DemoLibraryView, NamConverterPort } from '../../domain/backend/session/types';
-import type { ServerMessage } from '../../shared/protocol/messages';
-import { LibraryRepository } from './LibraryRepository';
-import { dataFolder } from './paths';
+import { isRecord } from "../../domain/backend/catalog/catalogRecord";
+import { samplesFromWav } from "../../domain/backend/ir";
+import { inspectPayload } from "../../domain/backend/live/floorInventory";
+import type { LiveLibraryAction, LiveLibraryPort, LiveSlotsPort } from "../../domain/backend/live/liveTypes";
+import { checkNam, type IconRules } from "../../domain/backend/library";
+import { base64Decode } from "../../domain/backend/session/bytes";
+import { buildLibraryView } from "../../domain/backend/session/libraryView";
+import { libraryMessage, notice } from "../../domain/backend/session/messages";
+import { checkedLibrary } from "../../domain/backend/session/settings";
+import type { DemoLibraryView, NamConverterPort } from "../../domain/backend/session/types";
+import type { ServerMessage } from "../../shared/protocol/messages";
+import { LibraryRepository } from "./LibraryRepository";
+import { dataFolder } from "./paths";
 
 export interface LiveLibraryOptions {
   folder: string;
@@ -35,11 +35,11 @@ interface KeptNam {
   isNew: boolean;
 }
 
-const NO_FLOOR = 'Installing captures and IRs in Floor slots is not available in this live session yet.';
+const NO_FLOOR = "Installing captures and IRs in Floor slots is not available in this live session yet.";
 
 export function liveLibraryFolder(env: NodeJS.ProcessEnv = {}): string {
   const home = env.HOME || env.USERPROFILE || homedir();
-  return join(dataFolder({ platform: process.platform, home, env }), 'NAM Library');
+  return join(dataFolder({ platform: process.platform, home, env }), "NAM Library");
 }
 
 function errorText(error: unknown): string {
@@ -92,10 +92,10 @@ export class LiveLibraryService implements LiveLibraryPort {
   }
 
   handleLocal(action: LiveLibraryAction, value: unknown): ServerMessage[] {
-    if (action === 'library') return this.libraryEdit(value);
-    if (action === 'levels' || action === 'clear') return notice(NO_FLOOR);
-    if (action === 'prefs') return notice('Level preferences are not available in this live session yet.');
-    return notice('That library action is not available in this live session.');
+    if (action === "library") return this.libraryEdit(value);
+    if (action === "levels" || action === "clear") return notice(NO_FLOOR);
+    if (action === "prefs") return notice("Level preferences are not available in this live session yet.");
+    return notice("That library action is not available in this live session.");
   }
 
   bootMessages(): ServerMessage[] {
@@ -119,33 +119,35 @@ export class LiveLibraryService implements LiveLibraryPort {
     return [
       ...this.messages(),
       ...(await this.conversion(kept, data)),
-      ...notice('Installing a capture in a Floor slot is not available in this live session yet.'),
+      ...notice("Installing a capture in a Floor slot is not available in this live session yet."),
     ];
   }
 
   importIr(data: Uint8Array, filename: string): ServerMessage[] {
     if (this.slots) return this.slots.importIr(data, filename);
-    const name = basename(filename || 'impulse.wav');
-    if (!name.toLowerCase().endsWith('.wav') || data.length === 0) {
-      return notice('Choose a valid .wav impulse response.');
+    const name = basename(filename || "impulse.wav");
+    if (!name.toLowerCase().endsWith(".wav") || data.length === 0) {
+      return notice("Choose a valid .wav impulse response.");
     }
     try {
       samplesFromWav(data);
     } catch (error) {
       return notice(`${name} is not a usable IR WAV: ${errorText(error)}`);
     }
-    return notice(`${name} is a valid IR WAV, but installing it in a Floor slot is not available in this live session yet.`);
+    return notice(
+      `${name} is a valid IR WAV, but installing it in a Floor slot is not available in this live session yet.`,
+    );
   }
 
   importPicture(value: unknown): ServerMessage[] {
-    if (!isRecord(value) || typeof value.id !== 'string') {
-      return notice('That capture was not found for this picture.');
+    if (!isRecord(value) || typeof value.id !== "string") {
+      return notice("That capture was not found for this picture.");
     }
-    if (value.data !== undefined && typeof value.data !== 'string') return notice('Invalid image.');
-    const data = base64Decode(typeof value.data === 'string' ? value.data : '');
-    if (!data) return notice('Invalid image.');
+    if (value.data !== undefined && typeof value.data !== "string") return notice("Invalid image.");
+    const data = base64Decode(typeof value.data === "string" ? value.data : "");
+    if (!data) return notice("Invalid image.");
     if (!Object.prototype.hasOwnProperty.call(this.repository.readCatalog(), value.id)) {
-      return notice('That capture was not found for this picture.');
+      return notice("That capture was not found for this picture.");
     }
     try {
       this.repository.setIcon(value.id, this.repository.addPicture(data));
@@ -160,7 +162,9 @@ export class LiveLibraryService implements LiveLibraryPort {
       const entry = this.repository.entries()[identity];
       if (!entry) return null;
       const source = this.repository.sourcePath(identity, entry);
-      const name = String(entry.name || 'capture').replace(/[/\\]/g, '_').slice(0, 80);
+      const name = String(entry.name || "capture")
+        .replace(/[/\\]/g, "_")
+        .slice(0, 80);
       return [name + source.extension, new Uint8Array(readFileSync(source.path))];
     } catch {
       return null;
@@ -177,22 +181,22 @@ export class LiveLibraryService implements LiveLibraryPort {
     const pictures: Record<string, string> = {};
     for (const identity of identities) {
       const data = this.repository.pictures.read(identity);
-      if (data) pictures[identity] = `data:image/png;base64,${Buffer.from(data).toString('base64')}`;
+      if (data) pictures[identity] = `data:image/png;base64,${Buffer.from(data).toString("base64")}`;
     }
     return pictures;
   }
 
   private libraryEdit(value: unknown): ServerMessage[] {
-    if (isRecord(value) && value.do === 'openSource') {
-      return notice('Opening a capture’s source page is not available in this live session yet.');
+    if (isRecord(value) && value.do === "openSource") {
+      return notice("Opening a capture’s source page is not available in this live session yet.");
     }
     const checked = checkedLibrary(value, this.repository.readCatalog());
-    if (!checked) return notice('That library change is not available.');
+    if (!checked) return notice("That library change is not available.");
     const [action, identity, choice] = checked;
     try {
-      if (action === 'iconDelete') this.repository.removePicture(String(choice));
+      if (action === "iconDelete") this.repository.removePicture(String(choice));
       else if (identity) this.applyEdit(action, identity, choice);
-      else return notice('That library change is not available.');
+      else return notice("That library change is not available.");
     } catch (error) {
       return notice(errorText(error));
     }
@@ -200,17 +204,17 @@ export class LiveLibraryService implements LiveLibraryPort {
   }
 
   private applyEdit(action: string, identity: string, choice: unknown): void {
-    if (action === 'remove') this.repository.remove(identity);
-    else if (action === 'gear') this.repository.update(identity, { gear: String(choice) });
-    else if (action === 'instrument') this.repository.setInstrument(identity, String(choice));
-    else if (action === 'icon') this.repository.setIcon(identity, String(choice));
-    else throw new Error('That library change is not available.');
+    if (action === "remove") this.repository.remove(identity);
+    else if (action === "gear") this.repository.update(identity, { gear: String(choice) });
+    else if (action === "instrument") this.repository.setInstrument(identity, String(choice));
+    else if (action === "icon") this.repository.setIcon(identity, String(choice));
+    else throw new Error("That library change is not available.");
   }
 
   private keepNam(data: Uint8Array, filename: string): KeptNam | ServerMessage[] {
-    const name = basename(filename || 'capture.nam');
-    if (!name.toLowerCase().endsWith('.nam') || data.length === 0) {
-      return notice('Choose a valid .nam file.');
+    const name = basename(filename || "capture.nam");
+    if (!name.toLowerCase().endsWith(".nam") || data.length === 0) {
+      return notice("Choose a valid .nam file.");
     }
     try {
       checkNam(data);
@@ -218,7 +222,7 @@ export class LiveLibraryService implements LiveLibraryPort {
       return notice(`NAM file refused: ${errorText(error)}`);
     }
     try {
-      const added = this.repository.addData(data, name, { source: 'file' });
+      const added = this.repository.addData(data, name, { source: "file" });
       return { identity: added.identity, name, isNew: added.isNew };
     } catch (error) {
       return notice(errorText(error));
@@ -226,7 +230,7 @@ export class LiveLibraryService implements LiveLibraryPort {
   }
 
   private async conversion(kept: KeptNam, data: Uint8Array): Promise<ServerMessage[]> {
-    const base = `${kept.name} was ${kept.isNew ? 'added to' : 'already in'} the NAM library.`;
+    const base = `${kept.name} was ${kept.isNew ? "added to" : "already in"} the NAM library.`;
     const converter = this.converter;
     if (!converter || !converter.available()) {
       return notice(`${base} Floor conversion is not available in this build; the capture is kept.`);

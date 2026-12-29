@@ -1,14 +1,14 @@
 // Shared page-state plumbing from session_base.py: state records, DSP meter, selected block
 // synchronization, look changes, library view and the poll queue.
 
-import type { ServerMessage } from '../../../shared/protocol/messages';
-import { NAM_TINT } from '../catalog/focusParameters';
-import { isRecord } from '../catalog/catalogRecord';
-import type { CatalogEntry, UnknownRecord } from '../library/types';
-import { clone } from './bytes';
-import { defaultValues } from './demoState';
-import { buildLibraryView, type LibraryViewOptions } from './libraryView';
-import { lookChange, lookView } from './look';
+import type { ServerMessage } from "../../../shared/protocol/messages";
+import { NAM_TINT } from "../catalog/focusParameters";
+import { isRecord } from "../catalog/catalogRecord";
+import type { CatalogEntry, UnknownRecord } from "../library/types";
+import { clone } from "./bytes";
+import { defaultValues } from "./demoState";
+import { buildLibraryView, type LibraryViewOptions } from "./libraryView";
+import { lookChange, lookView } from "./look";
 import {
   catalogMessage,
   dspMessage,
@@ -18,16 +18,16 @@ import {
   notice,
   optionsMessage,
   stateMessage,
-} from './messages';
-import { roundOne } from './settings';
-import { resetSnapshotsForBlock } from './snapshots';
+} from "./messages";
+import { roundOne } from "./settings";
+import { resetSnapshotsForBlock } from "./snapshots";
 import {
   applySavedControls,
   assignmentSnapshots,
   defaultControls,
   footswitchFor,
   offeredModelsFromCatalog,
-} from './selection';
+} from "./selection";
 import type {
   DemoAssignment,
   DemoContext,
@@ -41,13 +41,13 @@ import type {
   SnapshotBlockRecord,
   SnapshotValueRecord,
   TonePort,
-} from './types';
+} from "./types";
 
 const NAM_NAMES: Readonly<Record<string, string>> = {
-  HD2_AmpNAMLite: 'NAM A2 Lite',
-  HD2_AmpNAMPedal: 'NAM Pedal',
-  HD2_AmpNAMLite16: 'NAM Lite 16',
-  HD2_AmpNAMLite14: 'NAM Lite 14',
+  HD2_AmpNAMLite: "NAM A2 Lite",
+  HD2_AmpNAMPedal: "NAM Pedal",
+  HD2_AmpNAMLite16: "NAM Lite 16",
+  HD2_AmpNAMLite14: "NAM Lite 14",
 };
 
 const NAM_COSTS: Readonly<Record<string, number>> = {
@@ -99,14 +99,14 @@ export abstract class SessionBase implements DemoContext {
   private ensureNamModels(): void {
     const models = this.catalog.models ?? (this.catalog.models = {});
     const loads = this.catalog.loads ?? (this.catalog.loads = {});
-    const amp = Object.values(models).find(model => model.key === 'amp');
+    const amp = Object.values(models).find((model) => model.key === "amp");
     for (const symbol of this.catalog.nam ?? []) {
       if (!(symbol in models) && amp) {
         const model = clone(amp);
         Object.assign(model, {
-          name: NAM_NAMES[symbol] ?? 'NAM capture',
-          category: 'NAM',
-          key: 'amp',
+          name: NAM_NAMES[symbol] ?? "NAM capture",
+          category: "NAM",
+          key: "amp",
           tint: [...NAM_TINT],
           bypass: true,
         });
@@ -121,16 +121,16 @@ export abstract class SessionBase implements DemoContext {
   }
 
   protected handleRequest(request: unknown): ServerMessage[] | Promise<ServerMessage[]> {
-    if (!isRecord(request) || typeof request.name !== 'string') return notice('Invalid request.');
+    if (!isRecord(request) || typeof request.name !== "string") return notice("Invalid request.");
     const { name, value } = request;
-    if (name === 'select') return this.selectBlock(value);
-    if (name === 'menu') {
-      return value === 'focus' ? [navigateMessage('/focus')] : notice('This action is not available in this session.');
+    if (name === "select") return this.selectBlock(value);
+    if (name === "menu") {
+      return value === "focus" ? [navigateMessage("/focus")] : notice("This action is not available in this session.");
     }
-    if (name === 'exit') return [navigateMessage('/')];
-    if (name === 'look') return this.changeLook(value);
-    if (name === 'poll') return this.pollMessages();
-    return notice('This action is not available in this session.');
+    if (name === "exit") return [navigateMessage("/")];
+    if (name === "look") return this.changeLook(value);
+    if (name === "poll") return this.pollMessages();
+    return notice("This action is not available in this session.");
   }
 
   private selectBlock(value: unknown): ServerMessage[] {
@@ -154,13 +154,13 @@ export abstract class SessionBase implements DemoContext {
   bootMessages(): ServerMessage[] {
     return [
       catalogMessage(this.catalog),
-      { type: 'dspCosts', costs: {} },
+      { type: "dspCosts", costs: {} },
       stateMessage(clone(this.state)),
       dspMessage(this.dspState()),
       lookMessage(clone(this.look)),
       ...this.libraryMessage(),
-      optionsMessage({ layout: 'stage' }),
-      { type: 'shown', shown: true },
+      optionsMessage({ layout: "stage" }),
+      { type: "shown", shown: true },
     ] as ServerMessage[];
   }
 
@@ -172,8 +172,11 @@ export abstract class SessionBase implements DemoContext {
     if (!isRecord(value)) return null;
     const dsp = value.dsp;
     const ident = value.id;
-    return this.state.blocks.find(block => block.dsp === dsp && block.id === ident
-      && (!chainOnly || String(block.id).startsWith('block'))) ?? null;
+    return (
+      this.state.blocks.find(
+        (block) => block.dsp === dsp && block.id === ident && (!chainOnly || String(block.id).startsWith("block")),
+      ) ?? null
+    );
   }
 
   identity(block: SessionBlock): string {
@@ -181,9 +184,9 @@ export abstract class SessionBase implements DemoContext {
   }
 
   stereoFigure(symbol: unknown, stereo: unknown): number {
-    if (typeof symbol !== 'string') return 0;
+    if (typeof symbol !== "string") return 0;
     const stereoFigure = stereo === true ? this.catalog.loadsStereo?.[symbol] : undefined;
-    const figure = stereoFigure !== undefined ? stereoFigure : this.catalog.loads?.[symbol] ?? 0;
+    const figure = stereoFigure !== undefined ? stereoFigure : (this.catalog.loads?.[symbol] ?? 0);
     return Number(figure);
   }
 
@@ -218,7 +221,7 @@ export abstract class SessionBase implements DemoContext {
       dsp: block.dsp,
       id: block.id,
       controls: {},
-      footswitch: { index: null, color: 0, label: '', momentary: false, enabled: true, cc: 0 },
+      footswitch: { index: null, color: 0, label: "", momentary: false, enabled: true, cc: 0 },
     };
     const controls = defaultControls(model.params ?? []);
     applySavedControls(controls, saved);
@@ -238,7 +241,7 @@ export abstract class SessionBase implements DemoContext {
   dspCost(dsp: number, extra?: SessionBlock, moving?: SessionBlock, exclude?: SessionBlock): number {
     let total = 0;
     for (const block of this.state.blocks) {
-      if (!String(block.id).startsWith('block') || block === moving || block === exclude || block.dsp !== dsp) continue;
+      if (!String(block.id).startsWith("block") || block === moving || block === exclude || block.dsp !== dsp) continue;
       total += this.stereoFigure(block.model, block.stereo);
     }
     if (extra) total += this.stereoFigure(extra.model, extra.stereo);
@@ -247,9 +250,9 @@ export abstract class SessionBase implements DemoContext {
   }
 
   dspState(): { used: number; budget: number; level: string }[] {
-    return [0, 1].map(dsp => {
+    return [0, 1].map((dsp) => {
       const cost = this.dspCost(dsp);
-      return { used: roundOne(cost), budget: 75, level: cost > 75 ? 'over' : '' };
+      return { used: roundOne(cost), budget: 75, level: cost > 75 ? "over" : "" };
     });
   }
 
@@ -267,7 +270,7 @@ export abstract class SessionBase implements DemoContext {
     view.pictures = { ...view.pictures, ...this.demoPictures };
     if (Object.keys(this.demoPictures).length > 0) {
       view.groups.unshift({
-        label: 'Demo pictures',
+        label: "Demo pictures",
         ids: Object.keys(this.demoPictures).reverse(),
         uploaded: true,
       });
@@ -288,34 +291,38 @@ export abstract class SessionBase implements DemoContext {
       this.catalog.pictures ?? {},
       this.catalog.models ?? {},
     );
-    if (Object.keys(changed).length === 0) return notice('That scene change is not available for this preset.');
+    if (Object.keys(changed).length === 0) return notice("That scene change is not available for this preset.");
     Object.assign(this.settings, changed);
     this.look = lookView(this.settings);
     return [lookMessage(clone(this.look))];
   }
 
   hasSplit(dsp: number): boolean {
-    return this.state.blocks.some(block => block.id === 'split' && block.dsp === dsp);
+    return this.state.blocks.some((block) => block.id === "split" && block.dsp === dsp);
   }
 
   hasJoin(dsp: number): boolean {
-    return this.state.blocks.some(block => block.id === 'join' && block.dsp === dsp);
+    return this.state.blocks.some((block) => block.id === "join" && block.dsp === dsp);
   }
 
   topologyWord(dsp: number): string {
-    const hasB = this.state.blocks.some(block => block.path === 1 && String(block.id).startsWith('block') && block.dsp === dsp);
+    const hasB = this.state.blocks.some(
+      (block) => block.path === 1 && String(block.id).startsWith("block") && block.dsp === dsp,
+    );
     const split = this.hasSplit(dsp);
     const join = this.hasJoin(dsp);
-    if (!hasB && !split && !join) return 'A';
-    return `${split ? 'S' : ''}AB${join ? 'J' : ''}`;
+    if (!hasB && !split && !join) return "A";
+    return `${split ? "S" : ""}AB${join ? "J" : ""}`;
   }
 
   refreshTopology(): void {
     for (const dsp of [0, 1]) {
-      const laneB = this.state.blocks.some(block => block.dsp === dsp && block.path === 1 && String(block.id).startsWith('block'));
+      const laneB = this.state.blocks.some(
+        (block) => block.dsp === dsp && block.path === 1 && String(block.id).startsWith("block"),
+      );
       const split = this.hasSplit(dsp);
       const join = this.hasJoin(dsp);
-      const word = laneB || split || join ? `${split ? 'S' : ''}AB${join ? 'J' : ''}` : 'A';
+      const word = laneB || split || join ? `${split ? "S" : ""}AB${join ? "J" : ""}` : "A";
       if (this.state.topology.length === 2) this.state.topology[dsp] = word;
     }
   }
@@ -347,7 +354,7 @@ export abstract class SessionBase implements DemoContext {
 
   editStart(block: SessionBlock, key: string, phase: string): void {
     const gesture = { identity: this.identity(block), key };
-    if (phase === 'begin' || phase === 'move' || phase === 'end') {
+    if (phase === "begin" || phase === "move" || phase === "end") {
       if (this.gesture?.identity !== gesture.identity || this.gesture?.key !== gesture.key) {
         this.gesture = null;
         this.beginEdit();
@@ -360,7 +367,7 @@ export abstract class SessionBase implements DemoContext {
   }
 
   stereoVersion(symbol: string, value: unknown): boolean | null {
-    if (!isRecord(value) || typeof value.stereo !== 'boolean') return null;
+    if (!isRecord(value) || typeof value.stereo !== "boolean") return null;
     const model = this.catalog.models?.[symbol] ?? {};
     return model.stereo ? value.stereo : null;
   }

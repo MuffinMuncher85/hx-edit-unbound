@@ -1,10 +1,10 @@
 // The saved TONE3000 Publishable Key. Free of Electron imports so node --test can check it.
 
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
-export const KEY_PREFIX = 't3k_pub_';
+export const KEY_PREFIX = "t3k_pub_";
 
 export interface ToneKeyOptions {
   platform?: NodeJS.Platform;
@@ -26,21 +26,19 @@ export class ToneKeyStore implements IToneKeyStore {
 
   keyFile(options: ToneKeyOptions = {}): string {
     const { platform, home, env } = this.resolve(options);
-    const base = platform === 'darwin'
-      ? path.join(home, 'Library', 'Application Support')
-      : (env.LOCALAPPDATA || home);
-    return path.join(base, 'HX Edit NAM', 'tone3000-publishable-key');
+    const base = platform === "darwin" ? path.join(home, "Library", "Application Support") : env.LOCALAPPDATA || home;
+    return path.join(base, "HX Edit NAM", "tone3000-publishable-key");
   }
 
   validKey(value: unknown): boolean {
-    return typeof value === 'string' && value.startsWith(KEY_PREFIX) && !/\s/.test(value);
+    return typeof value === "string" && value.startsWith(KEY_PREFIX) && !/\s/.test(value);
   }
 
   readKey(options: ToneKeyOptions = {}): string {
     try {
-      return fs.readFileSync(this.keyFile(options), 'utf8').trim();
+      return fs.readFileSync(this.keyFile(options), "utf8").trim();
     } catch {
-      return '';
+      return "";
     }
   }
 
@@ -49,10 +47,10 @@ export class ToneKeyStore implements IToneKeyStore {
   }
 
   writeKey(value: unknown, options: ToneKeyOptions = {}): boolean {
-    if (!this.validKey(value) || typeof value !== 'string') return false;
+    if (!this.validKey(value) || typeof value !== "string") return false;
     const file = this.keyFile(options);
     fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
-    fs.writeFileSync(file, value, { encoding: 'utf8', mode: 0o600 });
+    fs.writeFileSync(file, value, { encoding: "utf8", mode: 0o600 });
     return true;
   }
 

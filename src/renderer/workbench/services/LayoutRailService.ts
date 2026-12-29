@@ -1,9 +1,9 @@
 // The rail: its model cache and dispatch.
 
-import type { WorkbenchViewState } from '../../../domain/workbench/chain/layout';
-import type { ServerSnapshot } from './ServerSnapshotStore';
-import { buildRailModel } from './LayoutViewModels';
-import type { DrawerKind, LayoutViewDeps } from './LayoutViewTypes';
+import type { WorkbenchViewState } from "../../../domain/workbench/chain/layout";
+import type { ServerSnapshot } from "./ServerSnapshotStore";
+import { buildRailModel } from "./LayoutViewModels";
+import type { DrawerKind, LayoutViewDeps } from "./LayoutViewTypes";
 
 export interface LayoutRailDeps {
   server: ServerSnapshot;
@@ -16,12 +16,12 @@ export interface LayoutRailDeps {
 }
 
 export class LayoutRailService {
-  private shownRail = '';
+  private shownRail = "";
 
   constructor(private readonly deps: LayoutRailDeps) {}
 
   invalidateRail(): void {
-    this.shownRail = '';
+    this.shownRail = "";
   }
 
   drawRail(): void {
@@ -32,7 +32,7 @@ export class LayoutRailService {
     if (key === this.shownRail) return;
     this.shownRail = key;
     this.deps.dispatch({
-      type: 'rail',
+      type: "rail",
       rail: buildRailModel(this.deps.viewDeps, { layout, view, toolPopped, drawers: this.deps.drawers }),
     });
   }
