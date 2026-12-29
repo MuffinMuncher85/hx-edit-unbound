@@ -40,7 +40,7 @@ function copyIfChanged(source: string, target: string): boolean {
 
 /** Builds the model folder. */
 export function buildModelFolder(options: FloorModelFolderOptions): string | null {
-  const root = join(options.rendererRoot, "images", "helix_model_icons");
+  const root = join(options.rendererRoot, "static", "img", "helix_model_icons");
   let icons: Record<string, ModelIcon>;
   try {
     const parsed = JSON.parse(readFileSync(join(root, "icons.json"), "utf8")) as { icons?: unknown };

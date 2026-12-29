@@ -201,7 +201,7 @@ test("Workbench state and page shell are React modules with the target feature f
   assert.match(hard, /<svg className="mark" viewBox="0 0 32 32"/);
   assert.ok(!hard.includes('<svg className="app"'));
   assert.match(
-    fs.readFileSync(path.join(RENDERER, "static", "topbar.css"), "utf8"),
+    fs.readFileSync(path.join(RENDERER, "static", "css", "topbar.css"), "utf8"),
     /\.logo \.mark \{[^}]*width: 28px;\s*height: 28px;/,
   );
   assert.match(hard, /id="save"/);
@@ -372,7 +372,7 @@ test("Workbench state and page shell are React modules with the target feature f
   assert.match(contextMenu, /className="cmdelete"/);
   assert.match(contextMenu, /Delete/);
   assert.match(contextMenu, /createPortal\(/);
-  const drawersCss = fs.readFileSync(path.join(RENDERER, "static", "drawers.css"), "utf8");
+  const drawersCss = fs.readFileSync(path.join(RENDERER, "static", "css", "drawers.css"), "utf8");
   assert.match(drawersCss, /\.ctxmenu \.cmdelete/);
   const preload = fs.readFileSync(path.join(ROOT, "src", "preload", "preload.ts"), "utf8");
   assert.match(preload, /webUtils\.getPathForFile\(file\)/);
@@ -473,9 +473,11 @@ test("the UI is split into React components and styles stay in CSS files", () =>
     assert.ok(!/\bconst STYLE\s*=/.test(source), name);
   }
   for (const name of ["workbench.css", "focus_view.css", "demo-tone.css", "live-banner.css", "floor_packs.css"]) {
-    assert.ok(fs.statSync(path.join(RENDERER, "static", name)).isFile(), name);
+    assert.ok(fs.statSync(path.join(RENDERER, "static", "css", name)).isFile(), name);
   }
-  const workbenchCss = fs.readFileSync(path.join(RENDERER, "static", "workbench.css"), "utf8");
+  assert.ok(fs.statSync(path.join(RENDERER, "static", "img")).isDirectory());
+  assert.ok(!fs.existsSync(path.join(RENDERER, "images")));
+  const workbenchCss = fs.readFileSync(path.join(RENDERER, "static", "css", "workbench.css"), "utf8");
   for (const name of [
     "base.css",
     "drawers.css",
@@ -486,7 +488,7 @@ test("the UI is split into React components and styles stay in CSS files", () =>
     "picker.css",
     "layouts.css",
   ]) {
-    assert.ok(fs.statSync(path.join(RENDERER, "static", name)).isFile(), name);
+    assert.ok(fs.statSync(path.join(RENDERER, "static", "css", name)).isFile(), name);
     assert.ok(workbenchCss.includes(`./${name}`), name);
   }
   for (const name of [

@@ -342,7 +342,7 @@ describe("NAM library rules", () => {
 
 describe("capture icon rules", () => {
   const rules = parseIconRules(
-    JSON.parse(readFileSync(resolve("src/renderer/images/nam_capture_icons/icons.json"), "utf8")),
+    JSON.parse(readFileSync(resolve("src/renderer/static/img/nam_capture_icons/icons.json"), "utf8")),
   );
 
   it("picks the same icons as capture_icons for known gear names", () => {
@@ -437,7 +437,7 @@ describe("Python parity for pure library rules", () => {
       "",
     ];
     const rules = parseIconRules(
-      JSON.parse(readFileSync(resolve("src/renderer/images/nam_capture_icons/icons.json"), "utf8")),
+      JSON.parse(readFileSync(resolve("src/renderer/static/img/nam_capture_icons/icons.json"), "utf8")),
     );
     expect(icons.map((name) => pickIcon(name, null, rules))).toEqual(output.picks);
     expect([

@@ -31,7 +31,7 @@ this repository, not vendored code from that project.
   block reads from a User IR slot. The other eight files are its helpers/data and licence.
 - `sidecar/nam/vendor/helix-lt-nam/helix-lt-nam-fit/` is a runtime clone made by the optional training-tool download.
   It is gitignored and is not part of a built app unless fetched.
-- `src/renderer/images/` contains the model pictures, capture icon set and focus backgrounds the app uses.
+- `src/renderer/static/img/` contains the model pictures, capture icon set and focus backgrounds the app uses.
 - Firmware is never bundled.
 
 ## Helix models and identifiers

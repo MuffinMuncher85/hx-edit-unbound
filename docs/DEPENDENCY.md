@@ -80,10 +80,10 @@ teaching the tool to use the app's own filenames) first.
 ## Bundled model art
 
 Workbench and Focus View now draw stock model pictures from the app's generated render set at
-[src/renderer/images/helix_model_icons/hxedit](../src/renderer/images/helix_model_icons/hxedit).
+[src/renderer/static/img/helix_model_icons/hxedit](../src/renderer/static/img/helix_model_icons/hxedit).
 It contains 427 PNGs with the same filenames as HX Edit's non-input/output stock pictures; the app's mapping is in
-[icons.json](../src/renderer/images/helix_model_icons/icons.json), and the generated origin is described in
-the [image-set README](../src/renderer/images/helix_model_icons/README.md). Optional larger renders still
+[icons.json](../src/renderer/static/img/helix_model_icons/icons.json), and the generated origin is described in
+the [image-set README](../src/renderer/static/img/helix_model_icons/README.md). Optional larger renders still
 come from the same own art pack, not from HX Edit.
 
 The TypeScript Focus view takes no HX Edit resource path when choosing picture folders: its model folder is always the

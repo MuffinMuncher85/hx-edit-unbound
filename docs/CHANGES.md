@@ -3,6 +3,12 @@
 This changelog describes the behaviour of the Electron desktop app in this repository. Earlier releases were
 script-based macOS/Windows launchers; those are retired and their old manuals are no longer shipped.
 
+## Renderer assets grouped into css and img
+
+- Moved every renderer CSS file into `src/renderer/static/css/` and every file from `src/renderer/images/` into
+  `src/renderer/static/img/`. Updated the HTML links, host asset paths, tests, ignore rules and documentation for the
+  new locations; `real_names.csv` stays directly under `src/renderer/static/` and the empty `images/` folder is gone.
+
 ## Renderer static assets grouped
 
 - Moved all renderer CSS and CSV assets into `src/renderer/static/` and updated the HTML links, `workbench.css`
@@ -166,7 +172,7 @@ script-based macOS/Windows launchers; those are retired and their old manuals ar
 ## Bundled model pictures
 
 - Workbench and Focus View now always draw stock model pictures from the app's own generated render set in
-  `src/renderer/images/helix_model_icons/hxedit`, instead of HX Edit's `res/icons_models` (or a prepared
+  `src/renderer/static/img/helix_model_icons/hxedit`, instead of HX Edit's `res/icons_models` (or a prepared
   copy's `icons_models_3d`). The bundled set uses HX Edit's stock picture names, so `icons.json`, optional full-size
   renders and the Floor-art path keep matching it. `focus_view.art_folders(settings)` no longer takes an HX Edit
   resource path; capture icons, model-chain pictures and Floor backgrounds stay app assets.

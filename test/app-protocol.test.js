@@ -35,7 +35,7 @@ test("the app protocol serves the renderer and its boot config", async () => {
   const { handle } = protocol({
     "workbench.html": "<title>Workbench</title>",
     "focus_view.html": "<title>Focus Mode</title>",
-    "static/workbench.css": "body{}",
+    "static/css/workbench.css": "body{}",
   });
   const index = await handle(new Request(`${APP_ORIGIN}/`));
   assert.equal(index.status, 200);
@@ -43,7 +43,7 @@ test("the app protocol serves the renderer and its boot config", async () => {
   assert.match(index.headers.get("content-security-policy"), /default-src 'self'/);
   assert.equal(await index.text(), "<title>Workbench</title>");
   assert.equal(await (await handle(new Request(`${APP_ORIGIN}/focus`))).text(), "<title>Focus Mode</title>");
-  assert.equal(await (await handle(new Request(`${APP_ORIGIN}/static/workbench.css`))).text(), "body{}");
+  assert.equal(await (await handle(new Request(`${APP_ORIGIN}/static/css/workbench.css`))).text(), "body{}");
 
   const boot = await handle(new Request(`${APP_ORIGIN}/api/boot.js`));
   assert.equal(await boot.text(), 'window.__HX_BOOT__ = {"demo":true,"live":false};\n');
@@ -86,7 +86,7 @@ test("the app protocol serves API and asset routes from the in-process host", as
 test("the app protocol refuses files outside the renderer and unknown routes", async () => {
   const { root, handle } = protocol({ "workbench.html": "page" });
   fs.writeFileSync(path.join(root, "secret.txt"), "not for the page");
-  for (const target of ["/missing.html", "/..%2fsecret.txt", "/images/..%2f..%2fsecret.txt"]) {
+  for (const target of ["/missing.html", "/..%2fsecret.txt", "/static/img/..%2f..%2f..%2fsecret.txt"]) {
     assert.equal((await handle(new Request(`${APP_ORIGIN}${target}`))).status, 404, target);
   }
   assert.equal((await handle(new Request("hxapp://other/"))).status, 404);

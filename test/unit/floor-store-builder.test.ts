@@ -100,12 +100,12 @@ describe("Floor store builder", () => {
     await mkdir(real, { recursive: true });
     await writeFile(join(real, "bass_agua51.png"), "real");
     const renderer = join(folder, "renderer");
-    await mkdir(join(renderer, "images", "helix_model_icons", "hxedit"), { recursive: true });
+    await mkdir(join(renderer, "static", "img", "helix_model_icons", "hxedit"), { recursive: true });
     await writeFile(
-      join(renderer, "images", "helix_model_icons", "icons.json"),
+      join(renderer, "static", "img", "helix_model_icons", "icons.json"),
       JSON.stringify({ icons: { "AMP_HX_BASS_Agua51.png": { render: "bass_agua51", full: "full/bass_agua51.png" } } }),
     );
-    await writeFile(join(renderer, "images", "helix_model_icons", "hxedit", "AMP_HX_BASS_Agua51.png"), "3d");
+    await writeFile(join(renderer, "static", "img", "helix_model_icons", "hxedit", "AMP_HX_BASS_Agua51.png"), "3d");
     const store = buildFloorStore({
       host: host([]),
       library: library(folder),

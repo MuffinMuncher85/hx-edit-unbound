@@ -11,6 +11,6 @@ lib/
 sidecar/nam/vendor/
 
 # Data assets and test fixtures rather than source code.
-src/renderer/images/
+src/renderer/static/img/
 test/unit/fixtures/
 test/fixtures/

@@ -80,7 +80,7 @@ async function modelAssets(
   fullPictures: ReadonlySet<string>;
   realGearPictures: ReadonlySet<string>;
 }> {
-  const renders = await readJsonOptional(path.join(rendererRoot, "images", "helix_model_icons", "icons.json"));
+  const renders = await readJsonOptional(path.join(rendererRoot, "static", "img", "helix_model_icons", "icons.json"));
   return {
     renders: iconsOf(renders),
     modelPictures: new Set(await listFiles(folders.models)),
@@ -129,7 +129,7 @@ function sessionOptions(captureManifest: unknown): DemoSessionOptions {
 export async function loadDemoCatalog(input: DemoCatalogInput): Promise<LoadedDemoCatalog> {
   const resources = path.resolve(input.resources);
   const rendererRoot = path.resolve(input.rendererRoot);
-  const images = path.join(rendererRoot, "images");
+  const images = path.join(rendererRoot, "static", "img");
   const focus = path.join(images, "focus_backgrounds");
   const { definitions, tree, controls } = await readCatalogResources(resources);
   const art = await chooseArtFolders(input, images, focus);

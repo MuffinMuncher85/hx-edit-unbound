@@ -99,36 +99,36 @@ function fixture(): { resources: string; renderer: string; realGear: string; env
   write(path.join(resources, "HX_ModelCatalog.bin"), encode(tree));
   write(path.join(resources, "HelixControls.json"), JSON.stringify(controls));
   write(
-    path.join(renderer, "images", "helix_model_icons", "icons.json"),
+    path.join(renderer, "static", "img", "helix_model_icons", "icons.json"),
     JSON.stringify({
       icons: { "amp.png": { render: "amp_render", full: "full/amp_render.png" } },
     }),
   );
-  write(path.join(renderer, "images", "helix_model_icons", "hxedit", "amp.png"), png(128, 128));
-  write(path.join(renderer, "images", "helix_model_icons", "hxedit", "cab.png"), png(128, 128));
-  write(path.join(renderer, "images", "helix_model_icons", "full", "amp_render.png"), png(450, 450));
+  write(path.join(renderer, "static", "img", "helix_model_icons", "hxedit", "amp.png"), png(128, 128));
+  write(path.join(renderer, "static", "img", "helix_model_icons", "hxedit", "cab.png"), png(128, 128));
+  write(path.join(renderer, "static", "img", "helix_model_icons", "full", "amp_render.png"), png(450, 450));
   write(path.join(realGear, "amp_render.png"), png(450, 450));
   write(
-    path.join(renderer, "images", "nam_capture_icons", "icons.json"),
+    path.join(renderer, "static", "img", "nam_capture_icons", "icons.json"),
     JSON.stringify({
       icons: [{ id: "amp_icon", group: "amp", keywords: ["mar"] }],
       generic: { amp: ["amp_icon"], rig: [], cab: [], pedal: [], other: [] },
     }),
   );
   write(
-    path.join(renderer, "images", "focus_backgrounds", "focus_backgrounds.json"),
+    path.join(renderer, "static", "img", "focus_backgrounds", "focus_backgrounds.json"),
     JSON.stringify({
       styles: [{ id: "stage", name: "Stage", group: "scene", background: "backgrounds/stage.png" }],
     }),
   );
   write(
-    path.join(renderer, "images", "focus_backgrounds", "styles.json"),
+    path.join(renderer, "static", "img", "focus_backgrounds", "styles.json"),
     JSON.stringify({
       stage: { plate: "stage.png", focus: [0.5, 0.4], zoom: 1.2, gain: 0.9 },
     }),
   );
-  write(path.join(renderer, "images", "focus_backgrounds", "backgrounds", "stage.png"), png(800, 480));
-  write(path.join(renderer, "images", "focus_backgrounds", "plates", "stage.png"), png(1024, 640));
+  write(path.join(renderer, "static", "img", "focus_backgrounds", "backgrounds", "stage.png"), png(800, 480));
+  write(path.join(renderer, "static", "img", "focus_backgrounds", "plates", "stage.png"), png(1024, 640));
   return { resources, renderer, realGear, env: { HX_EDIT_REAL_GEAR_ART: realGear } };
 }
 
@@ -169,11 +169,11 @@ describe("loadDemoCatalog", () => {
       gain: 0.9,
     });
     expect(loaded.folders).toMatchObject({
-      models: path.join(renderer, "images", "helix_model_icons", "hxedit"),
-      full: path.join(renderer, "images", "helix_model_icons", "full"),
-      captures: path.join(renderer, "images", "nam_capture_icons"),
-      scenes: path.join(renderer, "images", "focus_backgrounds", "backgrounds"),
-      plates: path.join(renderer, "images", "focus_backgrounds", "plates"),
+      models: path.join(renderer, "static", "img", "helix_model_icons", "hxedit"),
+      full: path.join(renderer, "static", "img", "helix_model_icons", "full"),
+      captures: path.join(renderer, "static", "img", "nam_capture_icons"),
+      scenes: path.join(renderer, "static", "img", "focus_backgrounds", "backgrounds"),
+      plates: path.join(renderer, "static", "img", "focus_backgrounds", "plates"),
     });
   });
 
