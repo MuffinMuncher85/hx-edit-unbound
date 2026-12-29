@@ -3,6 +3,11 @@
 This changelog describes the behaviour of the Electron desktop app in this repository. Earlier releases were
 script-based macOS/Windows launchers; those are retired and their old manuals are no longer shipped.
 
+## Renderer static assets grouped
+
+- Moved all renderer CSS and CSV assets into `src/renderer/static/` and updated the HTML links, `workbench.css`
+  imports, tests and documentation. The built CSS continues to live under `build/renderer/static/`.
+
 ## Workbench is the startup layout
 
 - The app now opens in the **Workbench** layout instead of **Rig on stage**. Classic+ and Rig on stage remain available
@@ -101,8 +106,8 @@ script-based macOS/Windows launchers; those are retired and their old manuals ar
 - Right-clicking a capture or IR row in a drawer opens a menu with a red Delete button. Delete clears that User IR
   slot: a NAM capture stays in the local NAM library, an IR is removed from the Floor, and a slot used by the loaded
   preset is still refused.
-- Workbench CSS is split into feature sheets under `workbench/styles/`; `workbench.css` is an ordered `@import` sheet so
-  the cascade remains the same while the styles it contains live beside their features.
+- Workbench CSS was split into feature sheets; `workbench.css` remains an ordered `@import` sheet so the cascade stays
+  stable while those sheets now live under `src/renderer/static/`.
 
 ## TypeScript HLX converter
 

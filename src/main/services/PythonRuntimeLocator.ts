@@ -199,10 +199,7 @@ export class PythonRuntimeLocator {
           path.join(bundleRoot, "sidecar", "nam", "requirements-train.txt"),
           path.join(bundleRoot, "requirements-train.txt"),
         ]
-      : [
-          path.join(root, "sidecar", "nam", "requirements-train.txt"),
-          path.join(root, "lib", "legacy", "requirements-train.txt"),
-        ];
+      : [path.join(root, "sidecar", "nam", "requirements-train.txt")];
     return candidates.find((candidate) => this.exists(candidate)) ?? candidates[0]!;
   }
 }

@@ -1,9 +1,0 @@
-/* Workbench styles are split by feature; imports stay in this order to preserve the cascade. */
-@import "./workbench/styles/base.css";
-@import "./workbench/styles/drawers.css";
-@import "./workbench/styles/views.css";
-@import "./workbench/styles/topbar.css";
-@import "./workbench/styles/chain.css";
-@import "./workbench/styles/inspector.css";
-@import "./workbench/styles/picker.css";
-@import "./workbench/styles/layouts.css";

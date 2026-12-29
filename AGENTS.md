@@ -68,7 +68,8 @@ npm run build              # tsc (main + preload) + Vite (renderer)
 - `src/shared/` — IPC channels, protocol commands/messages, and DTOs (no Electron/Node/DOM imports).
 - `src/domain/` — Pure TypeScript business logic: `workbench/` (chain, layout, history, levels, library, presets) and
   `backend/` (catalog, `.hlx`, IR/WAV, USB protocol, demo/live sessions, TONE3000). No Electron/DOM/`fs` imports.
-- `src/renderer/` — React 19 + TSX UI (`workbench.html`, `focus_view.html`, `app.tsx`, CSS, static images).
+- `src/renderer/` — React 19 + TSX UI (`workbench.html`, `focus_view.html`, `app.tsx`), with CSS/CSV assets in
+  `static/` and images under `images/`.
 - `sidecar/nam/` — JSON-RPC stdio NAM/audio worker, its `tests/`, and vendored converter (`vendor/helix-lt-nam/`).
 - `lib/hx-unbound-floor/` — Pinned git submodule for Floor look/Art-pack transfers (`floor_look.py`).
 - `config/` — Per-process `tsconfig.*.json`, `vitest.config.ts`, `shape-baseline.json`, `electron-builder.config.cjs`.
@@ -86,7 +87,6 @@ npm run build              # tsc (main + preload) + Vite (renderer)
 
 ### Avoid
 
-- `src/renderer/legacy/` — Retired HX Edit-injected views; never load, import, or package.
 - Reintroducing a Python session/HTTP backend or `PATH` Python lookups (`PythonRuntimeLocator` intentionally skips `PATH`).
 - Importing Electron, DOM, or `node:fs` inside `src/domain/` or `src/shared/`.
 - Reading or writing real player data (`~/Library/Application Support/HX Edit NAM` or `%LOCALAPPDATA%`) in tests.

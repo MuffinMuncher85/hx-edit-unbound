@@ -87,7 +87,6 @@
       "src/**/*",
       "build/main/**/*",
       "build/preload/**/*",
-      "!src/renderer/legacy/**/*",
       "!src/renderer/**/__pycache__/**",
       "package.json"
     ],

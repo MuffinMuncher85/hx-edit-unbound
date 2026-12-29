@@ -34,7 +34,6 @@ function sourceFiles(folder) {
     const full = path.join(folder, entry);
     const relative = path.relative(ROOT, full).split(path.sep).join("/");
     if (statSync(full).isDirectory()) {
-      if (relative === "src/renderer/legacy") continue;
       out.push(...sourceFiles(full));
     } else if (/\.tsx?$/.test(entry) && !/\.d\.ts$/.test(entry)) {
       out.push(relative);

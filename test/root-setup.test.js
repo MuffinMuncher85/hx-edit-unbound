@@ -94,7 +94,6 @@ test("the build scripts, Vite config and electron-builder config are wired", () 
     { from: "build/renderer", to: "renderer" },
   ]);
   assert.deepEqual(builderConfig.asarUnpack, ["src/renderer/**/*", "node_modules/usb/**/*"]);
-  assert.ok(builderConfig.files.includes("!src/renderer/legacy/**/*"));
   assert.equal(builderConfig.directories.buildResources, "resources");
   assert.equal(builderConfig.mac.icon, "resources/icon.icns");
   assert.equal(builderConfig.win.icon, "resources/icon.ico");

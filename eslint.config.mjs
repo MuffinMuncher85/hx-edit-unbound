@@ -3,7 +3,7 @@ import tseslint from "@typescript-eslint/eslint-plugin";
 
 export default [
   {
-    ignores: ["build/**", "dist/**", "node_modules/**", "lib/**", "src/renderer/legacy/**"],
+    ignores: ["build/**", "dist/**", "node_modules/**", "lib/**"],
   },
   {
     files: ["src/**/*.ts", "src/**/*.tsx"],
