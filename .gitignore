@@ -35,5 +35,9 @@ release-assets/
 Thumbs.db
 Desktop.ini
 
+# GitHub Spec Kit local feature specs & active state
+/specs/
+.specify/feature.json
+
 # Misc
 .deepzora
