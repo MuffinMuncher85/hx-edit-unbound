@@ -1,183 +1,124 @@
 # AGENTS.md
 
-HX Edit Unbound: the standalone **Workbench** desktop editor for the Line 6 Helix Floor, with the NAM library,
-Focus view, DSP meter, Tuner and the other Workbench companions. One **Electron app** at the repository root (`src/`,
-`resources/`, `test/`) with TypeScript demo/live session hosts, a slim Python NAM/audio sidecar (`sidecar/nam/`) and
-the pinned HX Unbound Floor tools (`lib/hx-unbound-floor/`), built over Line 6's HX Edit 3.82 catalog and a Helix Floor
-running [HX Unbound Floor](https://github.com/Suddl3/hx-unbound-floor) firmware.
-The old macOS and Windows script launchers and the native HX Edit integrations are gone — Electron is the app on both
-(the `.dmg` from `scripts/build-macos.sh`, the NSIS installer from `scripts/build-windows.py`).
-HX Edit 3.82 is now only a source of its local catalog files; the app does not start or inject into it.
-The retired Python session/HTTP backend has been removed. The only Python the product runs is the NAM sidecar and the
-pinned Floor tool.
-Player-facing docs live in `docs/`: start at `docs/README.md`; the manuals are `docs/guide/manual-en.html` and
-`manual-fr.html` with generated PDFs. The docs describe the current Electron build; do not restore instructions for
-the retired HX Edit-injection scripts, the old forced-Python host or the separate Floor send window.
-The Floor is optional to work here: the in-memory demo and the test suite run without any hardware.
+Standalone **Electron + React 19 + strict TypeScript** desktop editor (**HX Edit Unbound**) for the Line 6 Helix Floor,
+backed by a slim Python NAM/audio sidecar (`sidecar/nam/`) and pinned Floor tools (`lib/hx-unbound-floor/`).
+The Floor is optional: the offline demo and test suites run with no hardware and no network.
 
-# Code Readability & Structure Standards
+- Architecture, process topology, ADRs, and packaging boundaries: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- Player guides and manuals: [docs/README.md](docs/README.md)
 
-- Keep functions under 35 lines; extract helper functions with clear verb-noun names.
-- Keep TypeScript files under 600 lines; ESLint warns above that.
-- Use guard clauses and early returns; never nest conditionals deeper than 2 levels.
-- Prefer flat, procedural modules over deep inheritance or premature abstractions.
-- Write self-documenting code: remove comments that describe _what_ the code does; only comment _why_ a non-obvious decision was made.
-- Always run the project's linter/formatter after editing files and resolve all complexity warnings before finishing.
-- Format with Prettier (`npm run format`, or `npm run format:check` to verify only). Configuration is the `prettier` block in `package.json` (120 columns, double quotes); `.prettierignore` excludes generated, tool-managed, retired and data files. Python is not formatted by Prettier.
+## Environment Setup
 
-## Layout
+- **Prerequisites**: Node.js 22+, npm, Python 3.10+ (for `.venv`), git submodules.
+- **Install everything** (npm packages + `.venv` sidecar deps + Floor submodule):
+  ```bash
+  npm install
+  ```
+- **Run app**: `npm start` (builds main, preload, and renderer, then launches Electron).
+- **Force offline demo**: `HX_UNBOUND_TS_DEMO=1 npm start`.
+- **HX Edit 3.82 catalog** (optional for local/smoke checks): pass `HX_EDIT_RES="/path/to/HX Edit/res"`.
 
-| Path                                                                     | What it is                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| repository root                                                          | the Electron app, split by process: `src/main/`, `src/preload/`, `src/renderer/` and `src/shared/`, plus `resources/` (app icons), `test/` (node tests), root `tsconfig.base.json`, `vite.config.ts`, `package.json`, `package-lock.json` and the `config/` directory. Its npm packages install into `node_modules/`; the NAM sidecar, NAM converter, Floor tools, docs and build tooling sit beside it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `src/main/`                                                              | the Electron main process in strict TypeScript: `main.ts`, `bootstrap.ts`, `app/` (`Application`, `ApplicationMenu`, `ApplicationOptions`, `ApplicationSession`, `LiveFixture`, `MenuBuilder`, `ResourceSetup`, `SessionMode`, `TsDemoBootstrap`, `TsLiveBootstrap`, `WindowManager`), sender-checked IPC controllers under `ipc/` (including `SessionIpcController`), and `services/` (`AppProtocolService`, `ConfigStore`, `DesktopLogger`, `LibraryDialogService`, `DemoHost`, `LiveSessionWorkerClient`, `LiveLibraryService`, `LiveListenService`, `LiveLevelsService`, `LiveOptimizeService`, `LiveSlotService`, `LevelGuitarStore`, `LevelsRuntime`, `NamSidecarClient`, `PythonRuntimeLocator`, `PathResolver`, `ToneKeyStore`, `paths`, `libraryFiles`) with the Floor look/Art-pack services under `services/floor/`; `workers/` hosts the USB hardware worker, the synchronous live session host, the asynchronous libusb transfer worker and the hardware lease                                                                                                                                   |
-| `src/preload/`                                                           | TypeScript preloads: `preload.ts` exposes the typed page host as `window.hxApi` (with the legacy `window.hxWebview` alias), `key-preload.ts` exposes the key window's calls as `window.hxToneKey`, and `bridge.ts` is the page's typed IPC host                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `src/shared/`                                                            | TypeScript contracts shared by main, preload, renderer and domain: `ipc/` (channels, IPC contracts, preload API) and `protocol/` (commands, server messages), plus shared DTOs under `types/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `src/domain/`                                                            | Pure TypeScript domain logic with no Electron/DOM/file-system imports: `workbench/` (chain, history, levels, library, presets) and `backend/` (catalog, Helix/HLX, NAM library/TONE3000, DSP-cost and IR/WAV ports, demo session, live session, USB protocol/editor, Levels analysis)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `sidecar/nam/`                                                           | the slim, self-contained JSON-RPC stdio NAM/audio sidecar: PyTorch/NumPy/SciPy conversion, optimization, A/B rendering, loudness measurement, audio recording/playback and training-tools management, with the vendored converter under `vendor/helix-lt-nam/`; `src/main/services/NamSidecarClient.ts` spawns and talks to it and `PythonRuntimeLocator.ts` chooses its interpreter.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `resources/`                                                             | the app icons (`icon.png`, `icon.ico`; macOS generates `icon.icns` from `icon.png`); electron-builder uses this as its build-resources folder                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `scripts/`                                                               | root build/setup tooling: `setup-dependencies.mjs` (one-command dependency setup), `bundle-backend.py`, `build-macos.sh`, `build-windows.py`, `after-pack.js`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `package.json`                                                           | root npm scripts, Electron dependencies and build metadata; the thin electron-builder wrapper that adds the `afterPack` hook is `config/electron-builder.config.cjs`. The Vite `build` script and the Electron `start`/`devtools`/`test` scripts live here: `start` builds the renderer before launching. The packaged app carries `build/renderer` as `Resources/renderer`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `config/`                                                                | the per-process TypeScript configs (`tsconfig.main.json`, `tsconfig.preload.json`, `tsconfig.renderer.json`, `tsconfig.test.json`), the Vitest config and the electron-builder wrapper. The npm scripts and packagers pass these paths explicitly; shared TypeScript options stay in root `tsconfig.base.json`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `src/renderer/`                                                          | the React 19 renderer in strict TypeScript/TSX: `workbench.html`/`focus_view.html` mount `app.tsx`; `workbench/WorkbenchPage.tsx` and `focus/FocusPage.tsx` are context-driven, with typed models under `workbench/` and `focus/`. Shared host, formatting/control and banner components live under `shared/`; the Workbench provider starts `workbench/WorkbenchFacade.ts` over the extracted services, and pure layout/chain rules live in `src/domain/workbench/`. Art packs are TypeScript under `floor_packs/` and React uses `shared/components/FloorPacks/` wrappers. CSS lives in separate `*.css` files. `images/`, `real_names.csv` and `library_card.html` stay source assets the tools read through the asset root (`HX_EDIT_UNBOUND_RENDERER`). Vite builds the pages to `build/renderer/`. Pages load `/api/boot.js` and the module entry only. Old HX Edit-injected views (`tone_card.html`, `tone_side.html`, `focus_view.js`, `nam_view.js`, `tone_view.js`, `target_binding.js`, …) stay in `src/renderer/legacy/`; the app does not load them and Electron packaging excludes that folder. |
-| `sidecar/nam/tests/`                                                     | the standard pytest suite for the sidecar (around 36 pass here): worker closure, conversion, loudness measurement, optimization/rendering and cancellation. `conftest.py` isolates every run from the player's data.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `sidecar/nam/requirements-dev.txt`, `sidecar/nam/requirements-train.txt` | the sidecar's test/audio packages (`msgpack`, `numpy`, `sounddevice`, `soundfile`, `pytest`, `pillow`, `pyusb`, `libusb-package`) and the NAM training-tools pins. `npm install` installs the dev file into `.venv`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `docs/`                                                                  | the player docs: `README.md` (index), `README-MACOS.md`, `README-WINDOWS.md`, `CHANGES.md`, `DEPENDENCY.md` (remaining HX Edit data), `FLOOR-SETUP.md`, `FLOOR-WORKFLOW.md`, `PRODUCT-VISION.md`, `OPTIMIZE-AB.md`, `README_UPSTREAM.md`, `NOTES-portable-runtime-fr.md`, `guide/` (the EN/FR manual HTML sources + generated PDFs) and `screenshots/` (an archive of 39 pictures from earlier builds plus the app icon; see its README). The old macOS-only manuals were folded into the two platform-neutral manuals.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `lib/`                                                                   | `hx-unbound-floor/` is the pinned HX Unbound Floor git submodule (`helix-floor/floor/auto/floor_look.py`, the Art packs/Floor look tools); the bundle stages it at `lib/hx-unbound-floor/`. The NAM converter is vendored under `sidecar/nam/vendor/helix-lt-nam/`; its `helix-lt-nam-fit/` training clone is gitignored.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `.github/workflows/`                                                     | `tests.yml` runs typecheck, lint, build, Node/Vitest and the slim sidecar pytest suite on pushes and pull requests; `build-macos.yml` and `build-windows.yml` are the manual/reusable desktop builds; `release.yml` runs on a `v*` tag, calls both and publishes the `.dmg` and `.exe` GitHub Release assets.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+## Commands
 
-**Packaging boundary.** Electron's app.asar carries `src/**`; `src/renderer/**` is unpacked to
-`Resources/app.asar.unpacked/src/renderer` so the Floor tool and other tools can read its pictures and metadata, and the
-Electron main process passes that asset root in `HX_EDIT_UNBOUND_RENDERER` (it is not a Python runtime path). The
-Python bundle is an extra resource at `Contents/Resources/backend` on macOS and `resources\backend` on Windows:
-`runtime/`, `sidecar/nam/` (the worker modules, the vendored converter and `requirements-train.txt`),
-`lib/hx-unbound-floor/` and `manifest.json`; it has no Python session source tree and no renderer copy. In a checkout
-the sidecar, converter and Floor tools are in `sidecar/nam/` and `lib/hx-unbound-floor/`. `HX_EDIT_UNBOUND_BACKEND`
-names a staged backend bundle root. Electron's main process launches the sidecar with `HX_EDIT_NAM_PYTHON` (or
-`HX_EDIT_UNBOUND_PYTHON`) if set, else the bundled runtime when one is present, else the checkout `.venv`; it never
-searches `PATH`. The sidecar finds its own modules and the vendored converter beside `server.py` in both the checkout
-and the bundle. The bundled runtime carries msgpack, Pillow, pyusb, libusb-package,
-numpy, sounddevice and soundfile; torch, scipy and neural-amp-modeler are not bundled, so optimization and A/B rendering
-need a separate training Python (`HX_EDIT_NAM_TRAIN_PYTHON` or the one `nam_light` finds). The renderer source stays
-unpacked for pictures and metadata; Electron's page protocol serves the Vite build instead (`build/renderer` in a
-checkout, `Resources/renderer` in the packaged app). Keep those shapes when you package.
-
-## How the app fits together
-
-- Two pages speak the same protocol: `workbench.html` (the editor) and `focus_view.html` (Focus Mode / Focus view).
-  The page posts `{name, value}` asks (`select`, `set`, `model`, `add`, `capture`, `snapshot`, `preset`, `undo`,
-  `redo`, `menu`, `exit`, …) and receives `{type, …}` messages (`catalog`, `state`, `dsp`, `notice`, …).
-- The pages, their TypeScript/TSX source and the pictures they show live in `src/renderer/`. A new GUI asset goes
-  there; Electron serves it and the tools can read it through the asset root.
-- The renderer source is React 19: the built `workbench.html` and `focus_view.html` load `/api/boot.js` and then the
-  shared `app.tsx` Vite entry, which connects `useHostBridge`, mounts the page tree with `createRoot`, and lets the
-  Focus/Workbench context register the receiver while the bridge queues boot messages. Run
-  `npm run build:renderer` (or `npm start`, which builds first) after renderer changes.
-  Electron's app protocol serves `/api/boot.js` from the boot config and serves `/api/*` and `/assets/*` from the
-  in-process TypeScript host. The boot config comes from `TsDemoBootstrap`/`TsLiveBootstrap`; there is no Python
-  session or HTTP host to fall back to. The `src/main/services/AppProtocolService.ts` reader rejects paths outside the
-  renderer and applies the page CSP. The plain-browser host is gone. Legacy files in `src/renderer/legacy/` are not
-  wired into the app and are excluded from Electron packaging.
-- Electron serves `/` and `/focus` from the Vite build in `build/renderer/`; its preload exposes the typed page host
-  through `contextBridge` as `window.hxApi` (with the legacy `window.hxWebview` alias). Session boot, page asks and live
-  status use the typed `hx:boot`, `hx:command` and `hx:live-status` IPC channels; `SessionIpcController` serves them
-  from the in-process TypeScript host. File routes (native import/export, library downloads, pictures and `boot.js`)
-  stay on the `hxapp://app` protocol.
-- **The live Workbench over USB**: the TypeScript session uses Node `usb` in a worker over the same MessagePort
-  protocol (editor service: 0x14 load preset, 0x15 set / 0x16 get edit buffer, 0x17 current preset, 0x47 save preset,
-  0x4f the HX Unbound identify query, librarian 0x01 preset list, plus the User IR opcodes and stored-preset rename).
-  It builds the page's state from the "l6-helix" edit-buffer blob (two DSP grids of 20 entries, the `.models` sections,
-  the snapshots) and writes the page's asks back (params, `@enabled`, models, add/remove/move, tempo, preset load,
-  undo/redo, snapshots, the routing ends, and save after the page's confirmation — a flash write). A five-second
-  `hx:live-status` poll adopts unit-side changes (a preset switch, a knob move) and makes the page load the fresh
-  state. Model ids are HX Edit's `res/Helix.sym` table (its position is the id) plus the NAM blocks the firmware
-  declares in its 0x4f reply. **HX Edit holds the same USB interface**: with it running the app falls back to the demo
-  session and the banner says why.
-- The Floor tools (pinned `lib/hx-unbound-floor`) run as child processes of the live session. For Save for the Floor,
-  Send, Apply and Check, the worker releases its USB session under a hardware lease, the tool runs, and the session is
-  recreated while the Electron app stays open. There is no separate send window and no app quit/relaunch handover.
-- The app is a standalone Electron app: there is no native platform layer and no HX Edit launcher/injection. The old
-  C#/ObjC/Frida helpers, `start-hx-edit-nam*`, and the native pane / TONE3000 browser drivers are
-  gone. OS differences are limited to small capability branches (resource lookup, the libusb backend, data paths).
-- In a checkout `build/backend` is gitignored build output from `scripts/bundle-backend.py`, only for the packaged app.
-
-## Current Electron session boundary (document this honestly)
-
-- The default host is the TypeScript demo (`DemoSessionService` plus `DemoHost`) when the Node `usb` USB worker sees no editable Helix. An editable Helix on USB starts the TypeScript live session in the USB worker; a failed USB detection also falls back to the TypeScript demo. `HX_UNBOUND_TS_DEMO=1` forces the demo. There is no forced-Python session mode, no Python session/HTTP backend spawn and no backend URL. The NAM sidecar is the only Python child in the TypeScript hosts; the pinned Floor tool is launched on demand under the hardware lease.
-- The TypeScript demo edits an in-memory preset and in-memory sample NAM/IR library. Its TONE3000 host uses the key window, a local OAuth callback server, PKCE, the system browser, the persistent tone-link file, the sidecar converter and a mirror into the in-memory library. NAM imports use the sidecar when its converter files are present. It still does not persist demo edits, run Levels or optimizer/training jobs, or offer A/B Hear (a permanent demo limitation, explained in its notices).
-- The TypeScript live session (`LiveSessionService`) runs in the USB worker. It supports the unit's edit buffer, save-after-confirmation, snapshots, tempo, routing, undo/redo, setlist browsing/loading, preset-JSON export/re-import, stored-preset rename after Save, direct `.hlx` import/export (now in TypeScript; the import clears blocks, applies the plan through edit commands, verifies read-back and rolls back), controller/footswitch assignments, TONE3000 selection through a browser-open bridge, a persistent NAM library port over `LibraryRepository` (view, metadata edits, NAM import/export/picture upload, IR WAV validation), User IR slot inventory/install/preview/clear with content-id read-back verification, optimizer/version training and the training-tools download over the NAM sidecar, **Levels** (scan, apply, undo, guitar recording, cancel; loudness/audio work in the sidecar, routing/undo/persistence in TypeScript), **A/B Hear** (last Levels guitar or NAM input, matched original/version render pair, cache reuse, original then optimized on PC output, refusal when the output is the Floor, Stop/cancel), and **Floor look/Art packs** (persisted look choices, Art-pack downloads/cancel/dismiss, readiness, and Save/Send/Apply/Check through the pinned tool while the app stays open). The demo-format JSON import remains limited to placeable model kinds (`PLACEABLE_KEYS`). Helix `.hls`/`.hlb` containers remain demo-only.
-- The Workbench page still polls `{name: "poll"}` every 500 ms; keep background job state JSON-serialisable. The live session itself runs in the USB worker and its hardware lease covers the Floor tool. `SessionBase.boot_messages()` starts the page in the `workbench` layout unless a host overrides it; layout changes are not written to a settings file, so do not promise persisted layout choices.
-- The top-bar Save button calls the typed export action (`actions.exportPreset`, a preset-JSON export); the menu's Ctrl/⌘+S is **Export Preset JSON** too. The session host's confirmed `save` ask (flash write) is reached from the **Save** control in the Presets view and **Save, then load**. Keep this distinction in the docs if you change it.
-
-## Verified commands
-
-From the repository root, `npm install` installs both halves' dependencies: the Electron app's npm packages into
-`node_modules/` and `sidecar/nam/requirements-dev.txt` into `.venv` (`scripts/setup-dependencies.mjs`;
-`npm run setup` is the explicit alias). Python: `.venv/bin/python` has the sidecar's test and audio packages.
+### File-Scoped (Preferred — Fast Feedback)
 
 ```bash
-# the standard Python suite is the slim NAM worker (pyproject.toml pins sidecar/nam/tests)
-.venv/bin/python -m pytest -q --tb=no
-npm test                                   # node --test: 68 pass, 3 skip at this checkout (Electron smokes skip) (+ opt-in smokes)
-npm run typecheck && npm run lint && npm run test:unit && npm run format:check
-npm run build                              # tsc for build/main + build/preload, Vite -> build/renderer
+npx vitest run --config config/vitest.config.ts test/unit/<file>.test.ts
+node --test test/<file>.test.js
+.venv/bin/python -m pytest sidecar/nam/tests/test_<file>.py -q
+npx eslint src/path/to/file.ts
+npx prettier --check src/path/to/file.ts
 ```
 
-The suites were green on this checkout: typecheck and lint are clean, Vitest passed 630 tests, Node passed 68 with 3
-skips (the default Electron smoke and opt-in smokes skip without the needed display/resources), and the sidecar pytest
-suite passed 36. Run these commands again and refresh these counts after adding tests; T084/T085 in
-`specs/001-phase-6-completion/tasks.md` owns the final verification record.
+### Full Suite (Before Finishing / When Requested)
 
-Building: `bash scripts/build-macos.sh` (dmg) and `python scripts/build-windows.py` (NSIS
-installer, run on Windows) both bundle the Python runtime, and are what `.github/workflows/build-macos.yml` and
-`.github/workflows/build-windows.yml` run (both reusable). `.github/workflows/release.yml` runs on a `v*` tag: it calls
-both build workflows and publishes the installers on the GitHub Release. `bundle-backend.py` copies the slim sidecar work
-modules, its requirements, the converter, the pinned Floor tool submodule and a uv Python runtime (macOS: bin/python3.13;
-Windows: python.exe) with its packages (msgpack, Pillow, pyusb, numpy, sounddevice, soundfile, libusb-package on both
-platforms). Rebuilding the Electron bundle starts by deleting managed files in `build/backend` (`clean()` in
-`bundle-backend.py`), so `--skip-runtime` wipes a runtime earlier runs bundled.
-The `.hlx` converter is TypeScript under `src/domain/backend/helix/`; building needs no Rust/cargo toolchain.
+```bash
+npm run typecheck
+npm run lint
+npm run format:check
+npm run audit:shape
+npm run test:unit          # 82 Vitest files (630 tests)
+npm test                   # Node tests (68 pass, 3 Electron smokes skip without HX_EDIT_RES)
+.venv/bin/python -m pytest -q  # 36 sidecar pytest tests
+npm run build              # tsc (main + preload) + Vite (renderer)
+```
 
-On a machine with HX Edit 3.82 installed, its `res` folder (for example `/Applications/Line6/HX Edit.app/Contents/Resources` on macOS; it contains `HelixModelDefs.bin`, `HX_ModelCatalog.bin` and `HelixControls.json`) can be passed as `HX_EDIT_RES` for checks against the real catalog. Those msgpack
-files use NUL-terminated keys: the TypeScript catalog decoder strips the trailing `\0`.
+### Packaging (Target OS Only)
 
-## Contracts that bite
+- macOS `.dmg`: `npm run dist:mac` (`scripts/build-macos.sh`)
+- Windows NSIS `.exe`: `npm run dist:win` (`scripts/build-windows.py`)
+- Backend bundle only: `npm run bundle:backend` (pass `--skip-runtime` to omit `uv` Python runtime)
 
-- **Guard tests still pin wiring.** Several Node tests under `test/` and a few unit tests assert source snippets,
-  layout rules or session-mode wiring (`test/layout.test.js`, Electron smokes, source-shape guards and related files).
-  Editing those sources means updating the matching assertions in the same change. Prefer behavior tests where the
-  behaviour can be exercised. The old Python page-contract tests are retired.
-- **Tests never touch the player's data.** `sidecar/nam/tests/conftest.py` points `LOCALAPPDATA` at a temp dir and
-  clears `HX_EDIT_NAM_*`. Keep new tests inside that isolation; nothing may read or write the real
-  `~/Library/Application Support/HX Edit NAM` or `%LOCALAPPDATA%`.
-- **GUI assets live in `src/renderer/`.** Tools read pictures and metadata through the asset root (the checkout path or
-  the unpacked renderer path Electron passes in `HX_EDIT_UNBOUND_RENDERER`). That variable is an asset root, not a
-  Python runtime path.
-- **No firmware, installers, keys or art in commits.** `*.dmg`, `*.pkg`, `*Setup*.zip`, `HX-Edit-Unbound-Setup*.exe`,
-  `**/art/`, `**/settings.json`, `**/tone3000-publishable-key`, `node_modules/`, `build/backend/` are
-  gitignored (see `.gitignore`); big installers go to GitHub Releases.
-- `.gitattributes` keeps LF on `*.sh`/`*.command`/`*.yml` and CRLF on `*.bat`/`*.cmd`/`*.ps1`/`*.iss` — don't let an
-  editor flip line endings on those.
-- **Offline by default.** The Workbench, the demo and the test suite run with no network and no Floor; the network is
-  only for optional downloads the app offers and build tooling. Keep it that way: the catalog comes from HX Edit's
-  local `res` folder. `lib/hx-unbound-floor` is a git submodule: clone with `--recurse-submodules` or run
-  `npm run setup` (which runs `git submodule update --init --recursive`); the macOS and Windows CI checkouts fetch it.
-  `bundle-backend.py` fails if it is missing and copies it to `lib/hx-unbound-floor/`.
+## Code Style & Standards
 
-## Finishing a change
+- **Strict TypeScript** (`allowJs: false`, `noUncheckedIndexedAccess: true`, no `any`).
+- **Shape ceilings** (`npm run audit:shape`): ≤ 350 lines/file (≤ 250 for `src/main/services/`, `src/main/app/`,
+  `src/renderer/workbench/services/`), ≤ 35 lines/function, max nesting depth 2 (use guard clauses).
+- **Formatting**: Prettier (`npm run format`, 120 columns, double quotes). Python and `sidecar/nam/vendor/` are
+  excluded from Prettier.
+- **Line endings**: `.gitattributes` pins LF for `*.sh`/`*.yml` and CRLF for `*.bat`/`*.cmd`/`*.ps1`/`*.iss`.
 
-1. Put platform-neutral Python for the worker in `sidecar/nam/` (one copy, no per-system duplicates); Electron
-   main-process IPC code in `src/main/ipc`, main services in `src/main/services` (Floor look/Art packs in
-   `src/main/services/floor`), preload code in `src/preload`, shared code in `src/shared`; React components,
-   controllers and CSS in `src/renderer`; app icons in `resources`; the Vite build in `build/renderer`.
-   Do not reintroduce a Python session/HTTP host; the only Python is the NAM sidecar and the pinned Floor tool.
-   Refresh the doc that names the behaviour (`README.md`, `docs/FRONTEND.md`, `docs/*.md`).
-   The manuals are `docs/guide/manual-en.html` and `manual-fr.html`; the PDFs are generated from them (headless
-   Chrome `--print-to-pdf` works), so update the HTML source and regenerate both PDFs.
-2. Update the guard tests your edit broke, and add a test where the change is a behaviour (the demo/Electron tests
-   are the cheap place to assert wiring; `sidecar/nam/tests` is where the worker and its modules are pinned).
-3. Run: `.venv/bin/python -m pytest -q`, `npm run typecheck`, `npm run lint`, `npm test`, `npm run test:unit` and, for
-   renderer changes, `npm run build`. For a renderer change, start Electron and check both pages; the Python server
-   alone does not serve them.
-4. Remove scratch files and `__pycache__`/`.pytest_cache` you created; review `git diff` (moved files show as renames
-   when staged) — no stray leftovers, no new failures.
+## Project Structure
+
+- `src/main/` — Electron main process: composition root (`bootstrap.ts`), lifecycle (`app/`), sender-checked IPC
+  (`ipc/`), OS/hardware/sidecar adapters (`services/`, `services/floor/`), and USB worker threads (`workers/`).
+- `src/preload/` — Typed `contextBridge` API (`window.hxApi`, `window.hxToneKey`).
+- `src/shared/` — IPC channels, protocol commands/messages, and DTOs (no Electron/Node/DOM imports).
+- `src/domain/` — Pure TypeScript business logic: `workbench/` (chain, layout, history, levels, library, presets) and
+  `backend/` (catalog, `.hlx`, IR/WAV, USB protocol, demo/live sessions, TONE3000). No Electron/DOM/`fs` imports.
+- `src/renderer/` — React 19 + TSX UI (`workbench.html`, `focus_view.html`, `app.tsx`, CSS, static images).
+- `sidecar/nam/` — JSON-RPC stdio NAM/audio worker, its `tests/`, and vendored converter (`vendor/helix-lt-nam/`).
+- `lib/hx-unbound-floor/` — Pinned git submodule for Floor look/Art-pack transfers (`floor_look.py`).
+- `config/` — Per-process `tsconfig.*.json`, `vitest.config.ts`, `shape-baseline.json`, `electron-builder.config.cjs`.
+- `scripts/` — Setup, backend bundler, macOS/Windows packagers, `audit-shape.mjs`.
+- `test/` — Node wiring/smoke tests (`test/*.test.js`), Vitest unit tests (`test/unit/`), frozen parity fixtures.
+
+## Code Patterns
+
+### Good Patterns
+
+- Composition root & DI: `src/main/bootstrap.ts`
+- Sender-checked IPC controller: `src/main/ipc/SessionIpcController.ts`
+- Pure domain module (zero I/O): `src/domain/workbench/chain/chain.ts`
+- Sidecar stdio client: `src/main/services/NamSidecarClient.ts`
+
+### Avoid
+
+- `src/renderer/legacy/` — Retired HX Edit-injected views; never load, import, or package.
+- Reintroducing a Python session/HTTP backend or `PATH` Python lookups (`PythonRuntimeLocator` intentionally skips `PATH`).
+- Importing Electron, DOM, or `node:fs` inside `src/domain/` or `src/shared/`.
+- Reading or writing real player data (`~/Library/Application Support/HX Edit NAM` or `%LOCALAPPDATA%`) in tests.
+
+## Testing & Data Isolation
+
+- **Isolation**: `sidecar/nam/tests/conftest.py` redirects `LOCALAPPDATA` to a temp dir and clears `HX_EDIT_NAM_*`.
+  All new tests must use temporary isolated directories.
+- **Guard tests**: `test/*.test.js` and `test/unit/source-shape.test.ts` pin wiring and shape rules—update matching
+  assertions when moving or renaming files, and prefer behavior tests for new features.
+- **Coverage**: `npm run test:coverage` writes HTML/JSON reports to `coverage/` (gitignored).
+
+## Security & Secrets
+
+- Never commit firmware, installers (`*.dmg`, `*.exe`), `settings.json`, `**/art/`, or `tone3000-publishable-key`.
+- Secrets live in the user's app data folder (`ToneKeyStore.ts`) or environment variables—never hardcode or log them.
+
+## Permissions
+
+### Allowed Without Prompting
+
+- Read files, search code, list directories.
+- Run file-scoped typecheck, lint, Prettier check, shape audit, and unit/pytest tests.
+
+### Require Approval First
+
+- Installing or upgrading packages (`npm install`, `npm add`, `.venv` changes).
+- Git mutations (`git commit`, `git push`, branch/history rewrites).
+- Deleting directories or modifying CI/CD workflows (`.github/workflows/`).
+
+## Finishing a Change
+
+1. Update matching docs if behavior or layout changed (`docs/ARCHITECTURE.md`, `README.md`, `docs/*.md`, and regenerate
+   EN/FR manual PDFs when `docs/guide/manual-*.html` changes).
+2. Run the relevant verification commands and `git diff --check`.
+3. Remove scratch files and `__pycache__`/`.pytest_cache` artifacts.
+4. When blocked or if tests fail repeatedly on an unclear contract, stop and ask a clarifying question.

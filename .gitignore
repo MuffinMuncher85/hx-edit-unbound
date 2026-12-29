@@ -37,6 +37,10 @@ release-assets/
 Thumbs.db
 Desktop.ini
 
+# GitHub Spec Kit temporary feature specs (the code itself is the context)
+specs/
+.specify/specs/
+
 # Misc
 .dsh
 /coverage/

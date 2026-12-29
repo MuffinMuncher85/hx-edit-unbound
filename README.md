@@ -251,6 +251,7 @@ See [docs/FRONTEND.md](docs/FRONTEND.md) for checkout layout, build details and 
   [optimization and A/B](docs/OPTIMIZE-AB.md).
 - [Electron app guide](docs/FRONTEND.md), [upstream lineage](docs/README_UPSTREAM.md) and
   [French runtime notes](docs/NOTES-portable-runtime-fr.md).
+- [Architecture](docs/ARCHITECTURE.md) — system topology, layer boundaries, and key architectural decisions.
 - [AGENTS.md](AGENTS.md) — repository conventions for contributors and coding agents.
 
 ## Credits and legal notices

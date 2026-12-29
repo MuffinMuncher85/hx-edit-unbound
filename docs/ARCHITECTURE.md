@@ -1,0 +1,158 @@
+# HX Edit Unbound — Architecture
+
+This document maps the system architecture, design philosophy, process boundaries, data flows, and key architectural
+decisions of **HX Edit Unbound**. For day-to-day agent commands and conventions, see [AGENTS.md](../AGENTS.md). For
+user-facing guides, see [docs/README.md](README.md).
+
+---
+
+## 1. Architectural Philosophy
+
+HX Edit Unbound is a **single, self-contained Electron desktop application** in strict TypeScript (`allowJs: false`)
+for the Line 6 Helix Floor running [HX Unbound Floor](https://github.com/Suddl3/hx-unbound-floor) firmware.
+
+Core principles:
+
+1. **Strict Process & Layer Separation**: Electron's Main process, Preload bridge, Renderer UI, and Pure Domain logic
+   are compiled with separate `tsconfig.*.json` projects and communicate only across typed contracts in `src/shared/`.
+2. **Pure Domain Core**: `src/domain/` contains zero Electron, DOM, or filesystem imports. All I/O (USB, filesystem,
+   audio, HTTP/OAuth, child processes) is injected through narrow port interfaces at the composition root.
+3. **Offline-First & Hardware-Optional**: The app, demo session, and test suites run with no network and no physical
+   Helix Floor. Network access is strictly opt-in (TONE3000 OAuth, Art-pack downloads, optional training-tools setup).
+4. **Minimal Python Footprint**: All session state, USB MessagePort editing, catalog decoding, and `.hlx` conversion
+   run in TypeScript. Python is restricted to two tightly scoped child-process roles:
+   - The **NAM/audio sidecar** (`sidecar/nam/`) for PyTorch/NumPy/SciPy conversion, loudness measurement, A/B rendering,
+     and model optimization.
+   - The **pinned Floor tool** (`lib/hx-unbound-floor/`) for eMMC/RAM picture-store transfers (`floor_look.py`).
+5. **Small, Composable Modules**: First-party TypeScript files enforce a 350-line ceiling (250 lines for services and
+   app coordinators), 35-line function target, and maximum nesting depth of 2 (`npm run audit:shape`). Ceiling does not include comments.
+
+---
+
+## 2. System Topology & Process Map
+
+```text
+┌──────────────────────────────────────────────────────────────────────────┐
+│                        Renderer Process (React 19)                       │
+│  workbench.html / focus_view.html → app.tsx                              │
+│  WorkbenchContext + WorkbenchFacade + Services │ FocusContext            │
+│  (No Node/Electron/fs; talks only via window.hxApi & hxapp://app)        │
+└───────────────────────────────┬──────────────────────────────────────────┘
+                                │ Typed IPC (hx:boot, hx:command, hx:live-status)
+                                │ + Custom Protocol (hxapp://app for files/assets)
+┌───────────────────────────────▼──────────────────────────────────────────┐
+│                       Preload Process (src/preload/)                     │
+│  contextBridge → window.hxApi (alias: window.hxWebview), window.hxToneKey│
+└───────────────────────────────┬──────────────────────────────────────────┘
+                                │
+┌───────────────────────────────▼──────────────────────────────────────────┐
+│                      Main Process (src/main/)                            │
+│  Composition root: bootstrap.ts → Application                            │
+│  IPC controllers (sender-verified) · AppProtocolService (CSP + sandbox)  │
+│  TsDemoBootstrap (in-process DemoHost) │ TsLiveBootstrap (worker client) │
+└──────────────────┬─────────────────────────────┬─────────────────────────┘
+                   │                             │ Node worker_threads
+                   │ stdio JSON-RPC              ▼
+                   │               ┌───────────────────────────────────────┐
+                   │               │   USB Hardware Worker (src/main/      │
+                   │               │   workers/usb-hardware.worker.ts)     │
+                   │               │   LiveSessionWorker + Hardware Lease  │
+                   │               └──────────┬──────────────┬─────────────┘
+                   │                          │ SharedArray  │ child_process
+                   │                          │ Buffer       │ (under lease)
+                   ▼                          ▼              ▼
+┌────────────────────────────┐  ┌─────────────────────┐  ┌─────────────────────┐
+│  NAM/Audio Sidecar         │  │ USB Transfer Worker │  │ Pinned Floor Tool   │
+│  sidecar/nam/server.py     │  │ usb-transfer.worker │  │ lib/hx-unbound-floor│
+│  + vendor/helix-lt-nam/    │  │ (async libusb I/O)  │  │ (floor_look.py)     │
+└────────────────────────────┘  └─────────────────────┘  └─────────────────────┘
+```
+
+---
+
+## 3. Layer Responsibilities
+
+| Layer           | Location                | Responsibility                                                                                                                                                                         | Prohibited                                                   |
+| --------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| **Shared**      | `src/shared/`           | IPC channel names, IPC request/response maps, protocol commands/messages (`{name, value}` / `{type, ...}`), domain DTOs.                                                               | Side effects, Electron/Node/DOM imports.                     |
+| **Domain**      | `src/domain/`           | Pure business logic: `workbench/` (chain geometry, layout rules, history, levels, library, presets) and `backend/` (catalog, HLX, IR/WAV, USB protocol, Demo/Live sessions, TONE3000). | Electron, DOM, `fs`, or direct hardware I/O.                 |
+| **Main**        | `src/main/`             | Composition root (`bootstrap.ts`), window/menu lifecycle (`app/`), sender-checked IPC (`ipc/`), OS/hardware/sidecar adapters (`services/`), and USB workers (`workers/`).              | React/UI state, business rules that belong in `src/domain/`. |
+| **Preload**     | `src/preload/`          | Typed `contextBridge` surface (`window.hxApi`, `window.hxToneKey`) and `webUtils.getPathForFile` for drag-and-drop file paths.                                                         | Business logic, DOM manipulation, raw `ipcRenderer` leaks.   |
+| **Renderer**    | `src/renderer/`         | React 19 + TSX UI for `workbench.html` and `focus_view.html`, context-driven views, `WorkbenchFacade`, CSS sheets, and static assets.                                                  | Direct `ipcRenderer`, filesystem access, `window.__*` state. |
+| **NAM Sidecar** | `sidecar/nam/`          | Self-contained newline-delimited JSON-RPC stdio worker + vendored `vendor/helix-lt-nam/` converter (`nam2ir.py`, SHARC helpers).                                                       | HTTP serving, session state, USB preset editing, catalog.    |
+| **Floor Tools** | `lib/hx-unbound-floor/` | Pinned git submodule providing `helix-floor/floor/auto/floor_look.py` for eMMC/RAM picture-store transfers.                                                                            | Direct edits in this repo (managed as a pinned submodule).   |
+
+---
+
+## 4. Key Architectural Decisions
+
+### ADR-001: Single TypeScript Runtime with Slim Python Sidecar
+
+- **Decision**: Retired the legacy Python session/HTTP backend (`lib/legacy/`) and moved all session, catalog, USB, and
+  `.hlx` logic into strict TypeScript. Kept Python only for `sidecar/nam/` (ML/audio) and `lib/hx-unbound-floor/`
+  (Floor eMMC transfers).
+- **Rationale**: Eliminates localhost HTTP proxying, dual-runtime drift, and Python packaging complexity for core UI
+  workflows while preserving PyTorch/NumPy/SciPy capabilities where TypeScript is not viable.
+
+### ADR-002: Two-Worker USB Architecture (`usb-hardware.worker` + `usb-transfer.worker`)
+
+- **Decision**: Live USB sessions run in `usb-hardware.worker.ts` (synchronous protocol logic) and delegate asynchronous
+  `libusb` transfers to `usb-transfer.worker.ts` over a `SharedArrayBuffer` + `Atomics` handshake (`transferBuffer.ts`).
+- **Rationale**: Keeps the Helix MessagePort protocol (`0x14`–`0x4f` editor/librarian opcodes) clean, sequential, and
+  deterministic without blocking Electron's Main process event loop.
+
+### ADR-003: Hardware Lease for Pinned Floor Tools
+
+- **Decision**: When the user runs Floor look / Art-pack transfers (`send`, `look`, `status`, `plan`), `LiveFloorService`
+  acquires a hardware lease that cleanly closes the USB editor session, spawns `floor_look.py` as a child process, and
+  reopens the USB session upon completion—all while the Electron window stays open.
+- **Rationale**: Replaces the old separate send window and app quit/relaunch handover, preventing USB interface
+  contention with a single predictable lifecycle.
+
+### ADR-004: Dual Transport — Typed IPC for Session, `hxapp://app` for Files & Assets
+
+- **Decision**: Session boot, page commands, and 5-second live-status polling use typed Electron IPC (`hx:boot`,
+  `hx:command`, `hx:live-status`). File routes (native import/export, library downloads, images, `/api/boot.js`) use the
+  custom `hxapp://app` protocol served by `AppProtocolService` with path-traversal rejection and strict CSP.
+- **Rationale**: Avoids serializing binary assets/images over IPC while keeping session messaging strictly typed and
+  sender-verified.
+
+### ADR-005: Vendored NAM Converter Inside the Sidecar
+
+- **Decision**: The nine upstream `helix-lt-nam` converter files live under `sidecar/nam/vendor/helix-lt-nam/` with
+  their `LICENSE`, and the optional runtime training clone (`helix-lt-nam-fit/`) sits beside `nam2ir.py` (gitignored).
+- **Rationale**: Gives the repo a single NAM root (`sidecar/nam/`) so `server.py` resolves `DEFAULT_CONVERTER` relative
+  to itself in both checkouts and packaged bundles, while keeping third-party provenance and upgrades isolated.
+
+### ADR-006: Startup Layout & Session Boundary
+
+- **Decision**: `SessionBase.bootMessages()` starts the Workbench in the `workbench` layout by default (with `classicplus`
+  and `stage` available in-session). When no editable Helix is detected on USB (or HX Edit holds the interface, or
+  `HX_UNBOUND_TS_DEMO=1`), the app falls back to the in-memory `DemoSessionService` and withholds hardware-only features
+  (Levels, A/B Hear, optimizer/training, Floor transfers) with explicit notices.
+- **Rationale**: Provides an immediately usable, predictable editor layout on launch and honest degradation without
+  hardware.
+
+---
+
+## 5. Packaging & Runtime Boundary
+
+In a packaged app (`dist/*.dmg` on macOS, `dist/*.exe` on Windows):
+
+| Artifact              | Checkout Path                   | Packaged Path                                                 | Purpose                                                                                             |
+| --------------------- | ------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Main & Preload JS     | `build/main/`, `build/preload/` | Inside `app.asar`                                             | Compiled Electron main/preload processes                                                            |
+| Built Renderer        | `build/renderer/`               | `Resources/renderer/`                                         | Vite-built HTML/JS/CSS served by `hxapp://app`                                                      |
+| Unpacked Assets       | `src/renderer/`                 | `Resources/app.asar.unpacked/src/renderer/`                   | Pictures & metadata read by tools via `HX_EDIT_UNBOUND_RENDERER`                                    |
+| Python Backend Bundle | `build/backend/` (staging)      | `Resources/backend/` (`Contents/Resources/backend/` on macOS) | `runtime/`, `sidecar/nam/` (incl. `vendor/helix-lt-nam/`), `lib/hx-unbound-floor/`, `manifest.json` |
+
+**Python Interpreter Resolution** (`src/main/services/PythonRuntimeLocator.ts`):
+
+1. Explicit `HX_EDIT_NAM_PYTHON` or `HX_EDIT_UNBOUND_PYTHON`
+2. Bundled `runtime/` (`python-build-standalone` 3.13.7 installed via `uv` with `msgpack`, `Pillow`, `pyusb`,
+   `libusb-package`, `numpy`, `sounddevice`, `soundfile`)
+3. Checkout `.venv`
+4. **Never** searches `PATH`.
+
+Optional training packages (`torch`, `scipy`, `neural-amp-modeler`) are not bundled; they are downloaded on demand into
+`<data-folder>/train-venv` or supplied via `HX_EDIT_NAM_TRAIN_PYTHON`.

@@ -45,10 +45,11 @@ The top-bar Save button calls the typed export action (`actions.exportPreset`), 
 ## What is inside
 
 The Electron source is organised by process: `src/main/` for the main process (`main.ts`, `bootstrap.ts`, app lifecycle under `app/`,
-channel controllers in `ipc/`, process services in `services/`, and `workers/` reserved for Phase 6 Node worker threads),
+channel controllers in `ipc/`, process services in `services/`, and `workers/` for the USB discovery, live session, and async libusb transfer threads),
 `src/preload/` for the preloads and their page-host bridge, `src/renderer/` for page code and assets, and
-`src/shared/` for the IPC contract both sides import. `resources/` holds the app icons, `test/` the Node suite, and
-`package.json`'s `main` points at `build/main/main.js`.
+`src/shared/` for the IPC contract both sides import. See [ARCHITECTURE.md](ARCHITECTURE.md) for the full topology and
+design decisions. `resources/` holds the app icons, `test/` the Node suite, and `package.json`'s `main` points at
+`build/main/main.js`.
 
 Shared TypeScript options are in the root `tsconfig.base.json`; the per-process TypeScript configs, the Vitest config
 and the electron-builder wrapper live under `config/`. `vite.config.ts` and `eslint.config.mjs` stay at the root so
