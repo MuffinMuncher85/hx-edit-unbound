@@ -96,7 +96,7 @@ export class PresetNavigationService {
     this.deps.closeMenu();
     this.views.resetPresetsList();
     this.presetListOpen = true;
-    this.deps.dispatch({ type: "preset-list-open", open: true });
+    this.deps.setPresetListOpen(true);
     this.views.fillPresets();
     this.deps.syncTool();
   }
@@ -104,7 +104,7 @@ export class PresetNavigationService {
   /** Closes the presets. */
   closePresets(keepLook?: boolean): void {
     this.presetListOpen = false;
-    this.deps.dispatch({ type: "preset-list-open", open: false });
+    this.deps.setPresetListOpen(false);
     this.deps.syncTool();
     if (!keepLook) this.letLookGo();
   }
@@ -153,7 +153,7 @@ export class PresetNavigationService {
 
   /** Implements the `suspendQuiet` helper in the preset navigation service module. */
   suspendQuiet(): void {
-    this.deps.dispatch({ type: "ui", patch: { leave: null } });
+    this.deps.setLeave(null);
   }
 
   /** Implements the `confirmSavePreset` helper in the preset navigation service module. */

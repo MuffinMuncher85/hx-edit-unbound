@@ -2,7 +2,7 @@
 
 import { Fragment } from "react";
 import { createPortal } from "react-dom";
-import { useWorkbench } from "../WorkbenchContext";
+import { useWorkbenchRuntime, useWorkbenchStore } from "../WorkbenchContext";
 import type { LibraryState } from "../../../shared/types/library";
 import type { Catalog } from "../../../shared/types/catalog";
 import FallbackImage from "../../shared/components/FallbackImage";
@@ -26,12 +26,14 @@ function pictureUrls(library: LibraryState | null, catalog: Catalog | null, iden
 // The picture picker over the NAM library. It replaces a body-appended modal, so it uses a body
 // portal and resolves its choices through the same `library` and `choose` asks.
 export default function WorkbenchPicturePicker() {
-  const { ui, dispatch, ask, library, catalog, confirm } = useWorkbench();
-  const row = ui.picturePicker;
+  const { store, ask, confirm } = useWorkbenchRuntime();
+  const row = useWorkbenchStore((state) => state.picturePicker);
+  const library = useWorkbenchStore((state) => state.server.library);
+  const catalog = useWorkbenchStore((state) => state.server.catalog);
   if (!row) return null;
   /** Implements the `close` operation. */
   const close = (): void => {
-    dispatch({ type: "picture-picker", row: null });
+    store.getState().setPicturePicker(null);
   };
   /** Implements the `libAsk` helper in the workbench picture picker module. */
   const libAsk = (doing: string, value: unknown): void => ask("library", { do: doing, id: row.id, value });

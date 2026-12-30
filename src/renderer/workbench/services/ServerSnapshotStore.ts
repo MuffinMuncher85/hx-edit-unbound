@@ -1,7 +1,6 @@
-// The provider-scoped snapshot of the local backend's messages. The store applies typed server messages and notifies
-// subscribers; components and domain services read this object instead of reaching for window globals.
+// Pure, immutable reducer for the Workbench server snapshot. Host ServerMessage events are validated here and
+// produce a new snapshot object only when a recognized message changes a field; prior objects are never mutated.
 
-import type { ServerMessage } from "../../../shared/protocol/messages";
 import type { BootConfig, WorkbenchOptions } from "../../../shared/types/app";
 import type { Catalog } from "../../../shared/types/catalog";
 import type { FloorLookState } from "../../../shared/types/floor";
@@ -44,7 +43,7 @@ export interface ServerSnapshot {
 
 export type SnapshotListener = (snapshot: ServerSnapshot) => void;
 
-/** Implements the `emptySnapshot` helper in the server snapshot store module. */
+/** Returns a fresh empty snapshot with the given visibility flag. */
 export function emptySnapshot(visible: boolean): ServerSnapshot {
   return {
     catalog: null,
@@ -66,108 +65,60 @@ export function emptySnapshot(visible: boolean): ServerSnapshot {
   };
 }
 
-export class ServerSnapshotStore {
-  private snapshot: ServerSnapshot;
-  private readonly listeners = new Set<SnapshotListener>();
+/** One immutable message update, keyed by the message's `type`. */
+type SnapshotUpdater = (snapshot: ServerSnapshot, input: Record<string, unknown>) => ServerSnapshot;
 
-  /** Initializes the ServerSnapshotStore instance and its dependencies. */
-  constructor(options: { visible: boolean }) {
-    this.snapshot = emptySnapshot(options.visible);
-  }
+const SNAPSHOT_UPDATERS: Record<string, SnapshotUpdater> = {
+  catalog: (snapshot, input) => ({ ...snapshot, catalog: (input.catalog as Catalog | null) ?? null }),
+  state: (snapshot, input) => ({ ...snapshot, state: (input.state as PresetState | null) ?? null }),
+  dsp: (snapshot, input) => ({ ...snapshot, dsp: (input.dsp as Record<string, unknown> | null) ?? null }),
+  dspCosts: (snapshot, input) => ({ ...snapshot, dspCosts: numberRecord(input.costs) }),
+  look: (snapshot, input) => ({ ...snapshot, look: (input.look as Record<string, unknown> | null) ?? null }),
+  floor: (snapshot, input) => ({ ...snapshot, floor: (input.floor as FloorLookState | null) ?? null }),
+  library: (snapshot, input) => ({ ...snapshot, library: (input.library as LibraryState | null) ?? null }),
+  tone: (snapshot, input) => ({ ...snapshot, tone: (input.tone as ToneTrayState | null) ?? null }),
+  options: (snapshot, input) => ({ ...snapshot, options: optionsRecord(input.options) }),
+  notice: (snapshot, input) => ({ ...snapshot, notice: String(input.text || "") }),
+  pins: (snapshot, input) => ({ ...snapshot, pins: stringList(input.pins) }),
+  usage: (snapshot, input) => ({ ...snapshot, usage: array(input.usage) }),
+  previews: (snapshot, input) => ({ ...snapshot, previews: array(input.previews) }),
+  shown: (snapshot, input) => ({ ...snapshot, visible: input.shown === true }),
+  session: (snapshot, input) => reduceSession(snapshot, input),
+};
 
-  /** Returns the current value. */
-  get current(): ServerSnapshot {
-    return this.snapshot;
-  }
-
-  /** Implements the `subscribe` helper in the server snapshot store module. */
-  subscribe(listener: SnapshotListener): () => void {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  }
-
-  /** Applies the message. */
-  applyMessage(message: unknown): void {
-    if (!message || typeof message !== "object") return;
-    this.apply(message as Partial<ServerMessage> & Record<string, unknown>);
-    for (const listener of Array.from(this.listeners)) listener(this.snapshot);
-  }
-
-  /** Implements the `apply` operation. */
-  private apply(message: Record<string, unknown>): void {
-    switch (message.type) {
-      case "notice":
-        this.snapshot.notice = String(message.text || "");
-        return;
-      case "pins":
-        this.snapshot.pins = stringList(message.pins);
-        return;
-      case "usage":
-        this.snapshot.usage = array(message.usage);
-        return;
-      case "previews":
-        this.snapshot.previews = array(message.previews);
-        return;
-      case "dspCosts":
-        this.snapshot.dspCosts = record(message.costs);
-        return;
-      case "shown":
-        this.snapshot.visible = message.shown === true;
-        return;
-      case "session":
-        this.applySession(message);
-        return;
-      case "options":
-        this.snapshot.options = record(message.options);
-        return;
-      case "catalog":
-        this.snapshot.catalog = (message.catalog as Catalog | null) ?? null;
-        return;
-      case "state":
-        this.snapshot.state = (message.state as PresetState | null) ?? null;
-        return;
-      case "dsp":
-        this.snapshot.dsp = (message.dsp as Record<string, unknown> | null) ?? null;
-        return;
-      case "look":
-        this.snapshot.look = (message.look as Record<string, unknown> | null) ?? null;
-        return;
-      case "floor":
-        this.snapshot.floor = (message.floor as FloorLookState | null) ?? null;
-        return;
-      case "library":
-        this.snapshot.library = (message.library as LibraryState | null) ?? null;
-        return;
-      case "tone":
-        this.snapshot.tone = (message.tone as ToneTrayState | null) ?? null;
-        return;
-      default:
-        return;
-    }
-  }
-
-  /** Applies the session. */
-  private applySession(message: Record<string, unknown>): void {
-    if (message.kind === "tone") this.snapshot.toneTray = (message.data as ToneTrayState | null) || null;
-    else if (message.kind === "toneEnded") this.snapshot.toneTray = null;
-  }
+/** Applies a recognized message; malformed or unknown messages return the same snapshot reference. */
+export function reduceServerSnapshot(snapshot: ServerSnapshot, message: unknown): ServerSnapshot {
+  if (!message || typeof message !== "object") return snapshot;
+  const input = message as Record<string, unknown>;
+  const update = SNAPSHOT_UPDATERS[typeof input.type === "string" ? input.type : ""];
+  return update ? update(snapshot, input) : snapshot;
 }
 
-/** Implements the `stringList` helper in the server snapshot store module. */
+/** Applies the tone-tray session kinds; every other session kind leaves the snapshot unchanged. */
+function reduceSession(snapshot: ServerSnapshot, input: Record<string, unknown>): ServerSnapshot {
+  if (input.kind === "tone") return { ...snapshot, toneTray: (input.data as ToneTrayState | null) ?? null };
+  if (input.kind === "toneEnded") return { ...snapshot, toneTray: null };
+  return snapshot;
+}
+
+/** Returns only the string entries of a pins payload. */
 function stringList(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 }
 
-/** Implements the `array` helper in the server snapshot store module. */
+/** Returns the payload when it is an array, otherwise an empty list. */
 function array(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [];
 }
 
-/** Implements the `record` helper in the server snapshot store module. */
-function record(value: unknown): Record<string, number> {
+/** Returns the payload as a numeric map when it is an object, otherwise an empty map. */
+function numberRecord(value: unknown): Record<string, number> {
   return value && typeof value === "object" ? (value as Record<string, number>) : {};
+}
+
+/** Returns the payload as Workbench options when it is an object, otherwise an empty object. */
+function optionsRecord(value: unknown): WorkbenchOptions {
+  return value && typeof value === "object" ? (value as WorkbenchOptions) : {};
 }
 
 /** The app's boot configuration from /api/boot.js. */

@@ -1,12 +1,12 @@
 // Lower-half tool area that selects between the level, look, and other tool cards and full views.
 
-import { useWorkbench } from "../WorkbenchContext";
+import { traceRender } from "../../shared/dev/renderTrace";
+import { useWorkbenchRuntime, useWorkbenchStore } from "../WorkbenchContext";
 import type { WorkbenchActions } from "../WorkbenchFacade";
 import type { ToolCardModel } from "../models";
 import FallbackImage from "../../shared/components/FallbackImage";
 import FloorLookView from "./views/FloorLookView";
 import LevelsView from "./views/LevelsView";
-import type { LevelsViewModel, LookViewModel } from "../view-models";
 
 /** Implements the `Buttons` helper in the workbench tool module. */
 function Buttons({ data, actions }: { data: ToolCardModel; actions: WorkbenchActions }) {
@@ -66,9 +66,12 @@ function ToolCard({ data, actions }: { data: ToolCardModel; actions: WorkbenchAc
 
 /** Implements the `WorkbenchTool` helper in the workbench tool module. */
 export default function WorkbenchTool() {
-  const { ui, actions } = useWorkbench();
-  const tool = ui.tool;
-  const half = ui.view && ui.view.half;
+  traceRender("WorkbenchTool");
+  const { actions } = useWorkbenchRuntime();
+  const tool = useWorkbenchStore((state) => state.tool);
+  const half = useWorkbenchStore((state) => state.view?.half);
+  const lookView = useWorkbenchStore((state) => state.lookView);
+  const levelsView = useWorkbenchStore((state) => state.levelsView);
   return (
     <section
       className={"tool" + (tool && tool.half === "look" ? " look" : "")}
@@ -86,12 +89,8 @@ export default function WorkbenchTool() {
         ) : null}
       </div>
       <div className="tbody" id="toolBody">
-        {half === "look" && ui.lookView ? (
-          <FloorLookView data={ui.lookView as LookViewModel} actions={actions} half />
-        ) : null}
-        {half === "level" && ui.levelsView ? (
-          <LevelsView data={ui.levelsView as LevelsViewModel} actions={actions} />
-        ) : null}
+        {half === "look" && lookView ? <FloorLookView data={lookView} actions={actions} half /> : null}
+        {half === "level" && levelsView ? <LevelsView data={levelsView} actions={actions} /> : null}
       </div>
     </section>
   );

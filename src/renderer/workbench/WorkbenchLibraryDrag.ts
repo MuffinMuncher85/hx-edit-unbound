@@ -3,7 +3,8 @@
 import type { LibraryDragTarget, LibraryRow, LibraryService } from "./services/LibraryService";
 import type { DrawerKind } from "./services/LayoutViewService";
 import type { ChainService } from "./services/ChainService";
-import type { DispatchFn, DrawerLiftEvent } from "./WorkbenchFacadeTypes";
+import type { DrawerLiftEvent } from "./WorkbenchFacadeTypes";
+import type { LibraryDragModel } from "./models";
 
 /** Implements the `slotTarget` helper in the workbench library drag module. */
 function slotTarget(near: HTMLElement, allowed: number[]): LibraryDragTarget | null {
@@ -15,6 +16,12 @@ function slotTarget(near: HTMLElement, allowed: number[]): LibraryDragTarget | n
     lane: Number(near.dataset.lane),
     place: Number(near.dataset.place),
   };
+}
+
+/** Reports whether two drop targets describe the same tile or slot. */
+function sameTarget(a: LibraryDragTarget | null, b: LibraryDragTarget | null): boolean {
+  if (!a || !b) return a === b;
+  return a.kind === b.kind && a.dsp === b.dsp && a.id === b.id && a.lane === b.lane && a.place === b.place;
 }
 
 /** Implements the `libraryDropTarget` helper in the workbench library drag module. */
@@ -50,7 +57,7 @@ export function libraryDropTarget(
 export interface LibraryLiftDeps {
   libraryService: LibraryService;
   chainService: ChainService;
-  dispatch: DispatchFn | null;
+  setLibraryDrag: (drag: LibraryDragModel | null) => void;
 }
 
 /** Implements the `liftLibrary` helper in the workbench library drag module. */
@@ -62,9 +69,9 @@ export function liftLibrary(
   deps: LibraryLiftDeps,
 ): void {
   if (!kind || event.button !== 0 || event.ctrlKey) return;
-  const { libraryService, chainService, dispatch } = deps;
+  const { libraryService, chainService, setLibraryDrag } = deps;
   const start = { x: event.clientX, y: event.clientY };
-  const info = libraryService.dragInfo(which, kind, capture) as { allowed: number[] } & Record<string, unknown>;
+  const info = libraryService.dragInfo(which, kind, capture);
   let active = false;
   let target: LibraryDragTarget | null = null;
   /** Implements the `move` operation. */
@@ -73,8 +80,9 @@ export function liftLibrary(
       if (Math.hypot(e.clientX - start.x, e.clientY - start.y) < 7) return;
       active = true;
     }
-    target = libraryDropTarget(kind, e.clientX, e.clientY, info.allowed);
-    dispatch?.({ type: "ui", patch: { libraryDrag: { ...info, x: e.clientX, y: e.clientY, target } } });
+    const found = libraryDropTarget(kind, e.clientX, e.clientY, info.allowed);
+    if (!sameTarget(found, target)) target = found;
+    setLibraryDrag({ ...info, x: e.clientX, y: e.clientY, target });
   };
   /** Implements the `up` helper in the workbench library drag module. */
   const up = (): void => {
@@ -85,7 +93,7 @@ export function liftLibrary(
       libraryService.put(kind, capture);
       return;
     }
-    dispatch?.({ type: "ui", patch: { libraryDrag: null } });
+    setLibraryDrag(null);
     libraryService.drop(kind, capture, target);
     chainService.publish(true);
   };

@@ -35,7 +35,8 @@ Core principles:
 ┌──────────────────────────────────────────────────────────────────────────┐
 │                        Renderer Process (React 19)                       │
 │  workbench.html / focus_view.html → app.tsx                              │
-│  WorkbenchContext + WorkbenchFacade + Services │ FocusContext            │
+│  Workbench store (7 Zustand slices) + WorkbenchFacade + Services         │
+│  Focus store (2 Zustand slices)                                          │
 │  (No Node/Electron/fs; talks only via window.hxApi & hxapp://app)        │
 └───────────────────────────────┬──────────────────────────────────────────┘
                                 │ Typed IPC (hx:boot, hx:command, hx:live-status)
@@ -72,15 +73,15 @@ Core principles:
 
 ## 3. Layer Responsibilities
 
-| Layer           | Location                | Responsibility                                                                                                                                                                         | Prohibited                                                   |
-| --------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| **Shared**      | `src/shared/`           | IPC channel names, IPC request/response maps, protocol commands/messages (`{name, value}` / `{type, ...}`), domain DTOs.                                                               | Side effects, Electron/Node/DOM imports.                     |
-| **Domain**      | `src/domain/`           | Pure business logic: `workbench/` (chain geometry, layout rules, history, levels, library, presets) and `backend/` (catalog, HLX, IR/WAV, USB protocol, Demo/Live sessions, TONE3000). | Electron, DOM, `fs`, or direct hardware I/O.                 |
-| **Main**        | `src/main/`             | Composition root (`bootstrap.ts`), window/menu lifecycle (`app/`), sender-checked IPC (`ipc/`), OS/hardware/sidecar adapters (`services/`), and USB workers (`workers/`).              | React/UI state, business rules that belong in `src/domain/`. |
-| **Preload**     | `src/preload/`          | Typed `contextBridge` surface (`window.hxApi`, `window.hxToneKey`) and `webUtils.getPathForFile` for drag-and-drop file paths.                                                         | Business logic, DOM manipulation, raw `ipcRenderer` leaks.   |
-| **Renderer**    | `src/renderer/`         | React 19 + TSX UI for `workbench.html` and `focus_view.html`, context-driven views, `WorkbenchFacade`, CSS/CSV assets under `static/`, and images under `static/img/`.                 | Direct `ipcRenderer`, filesystem access, `window.__*` state. |
-| **NAM Sidecar** | `sidecar/nam/`          | Self-contained newline-delimited JSON-RPC stdio worker + vendored `vendor/helix-lt-nam/` converter (`nam2ir.py`, SHARC helpers).                                                       | HTTP serving, session state, USB preset editing, catalog.    |
-| **Floor Tools** | `lib/hx-unbound-floor/` | Pinned git submodule providing `helix-floor/floor/auto/floor_look.py` for eMMC/RAM picture-store transfers.                                                                            | Direct edits in this repo (managed as a pinned submodule).   |
+| Layer           | Location                | Responsibility                                                                                                                                                                                                                                                                                              | Prohibited                                                   |
+| --------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| **Shared**      | `src/shared/`           | IPC channel names, IPC request/response maps, protocol commands/messages (`{name, value}` / `{type, ...}`), domain DTOs.                                                                                                                                                                                    | Side effects, Electron/Node/DOM imports.                     |
+| **Domain**      | `src/domain/`           | Pure business logic: `workbench/` (chain geometry, layout rules, history, levels, library, presets) and `backend/` (catalog, HLX, IR/WAV, USB protocol, Demo/Live sessions, TONE3000).                                                                                                                      | Electron, DOM, `fs`, or direct hardware I/O.                 |
+| **Main**        | `src/main/`             | Composition root (`bootstrap.ts`), window/menu lifecycle (`app/`), sender-checked IPC (`ipc/`), OS/hardware/sidecar adapters (`services/`), and USB workers (`workers/`).                                                                                                                                   | React/UI state, business rules that belong in `src/domain/`. |
+| **Preload**     | `src/preload/`          | Typed `contextBridge` surface (`window.hxApi`, `window.hxToneKey`) and `webUtils.getPathForFile` for drag-and-drop file paths.                                                                                                                                                                              | Business logic, DOM manipulation, raw `ipcRenderer` leaks.   |
+| **Renderer**    | `src/renderer/`         | React 19 + TSX UI for `workbench.html` and `focus_view.html`; provider-scoped Zustand stores (`src/renderer/workbench/store/` — 7 slices; `src/renderer/focus/store/` — 2 slices) with narrow selector hooks, `WorkbenchFacade` + services, CSS/CSV assets under `static/`, and images under `static/img/`. | Direct `ipcRenderer`, filesystem access, `window.__*` state. |
+| **NAM Sidecar** | `sidecar/nam/`          | Self-contained newline-delimited JSON-RPC stdio worker + vendored `vendor/helix-lt-nam/` converter (`nam2ir.py`, SHARC helpers).                                                                                                                                                                            | HTTP serving, session state, USB preset editing, catalog.    |
+| **Floor Tools** | `lib/hx-unbound-floor/` | Pinned git submodule providing `helix-floor/floor/auto/floor_look.py` for eMMC/RAM picture-store transfers.                                                                                                                                                                                                 | Direct edits in this repo (managed as a pinned submodule).   |
 
 ---
 
@@ -135,6 +136,18 @@ Core principles:
   (Levels, A/B Hear, optimizer/training, Floor transfers) with explicit notices.
 - **Rationale**: Provides an immediately usable, predictable editor layout on launch and honest degradation without
   hardware.
+
+### ADR-007: Modular Renderer Zustand Stores
+
+- **Decision**: Each Workbench and Focus Mode page owns a factory-created Zustand store (`createWorkbenchStore`,
+  `createFocusStore`) provided through a stable React Context whose value never changes reference. Workbench state is
+  split into 7 typed slices (server, chain, inspector, layout, preset, views, overlay); Focus Mode into 2 (server, UI).
+  Components subscribe with narrow selector hooks (`useWorkbenchStore`, `useFocusStore`), imperative services receive
+  typed slice writers, and host `ServerMessage` events flow through one immutable `applyServerMessage` path. Per-store
+  factory instantiation keeps tests and page mounts isolated.
+- **Rationale**: Removes whole-tree `useReducer` re-renders during 60–120 Hz library drag and overlay updates, gives
+  Workbench services synchronous typed access without module-level singletons, and replaces mutable server snapshots,
+  `unknown` view-model fields and string-dispatched UI patches with explicit slice contracts.
 
 ---
 

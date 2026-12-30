@@ -1,17 +1,19 @@
 // Renders the snapshot bar and its transport controls.
 
+import { traceRender } from "../../../shared/dev/renderTrace";
 import { useEffect, useRef, useState } from "react";
 import { workbenchNameTyped } from "../../../../domain/workbench/index";
-import { useWorkbench } from "../../WorkbenchContext";
+import { useWorkbenchRuntime, useWorkbenchStore } from "../../WorkbenchContext";
 
 const PEN =
   '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 2.5l3 3-8 8H2.5v-3z"/><path d="M9 4l3 3"/></svg>';
 
 /** Implements the `SnapshotBar` helper in the snapshot bar module. */
 export default function SnapshotBar() {
-  const { ui, actions } = useWorkbench();
-  const data = ui.snapshots;
-  const rename = ui.snapshotRename;
+  traceRender("SnapshotBar");
+  const { actions } = useWorkbenchRuntime();
+  const data = useWorkbenchStore((state) => state.snapshots);
+  const rename = useWorkbenchStore((state) => state.snapshotRename);
   const [value, setValue] = useState(rename ? rename.value : "");
   const inputRef = useRef<HTMLInputElement | null>(null);
   useEffect(() => {

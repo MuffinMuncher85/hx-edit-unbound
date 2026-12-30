@@ -1,6 +1,7 @@
 // Renders the Workbench left tool rail and routes tool selections to actions.
 
-import { useWorkbench } from "../../WorkbenchContext";
+import { traceRender } from "../../../shared/dev/renderTrace";
+import { useWorkbenchRuntime, useWorkbenchStore } from "../../WorkbenchContext";
 import type { RailButtonModel } from "../../models";
 
 /** Implements the `RailButton` helper in the rail module. */
@@ -21,8 +22,10 @@ function RailButton({ item, onSelect }: { item: RailButtonModel; onSelect: (name
 // The side rail and, in Classic+, its Tools box. The view models are produced by the runtime's
 // rail logic (workbenchRailOn); selection is sent back through the runtime actions ref.
 export default function Rail() {
-  const { ui, actions } = useWorkbench();
-  const data = ui.rail || { ariaLabel: "Library", hidden: true, items: [], tools: [], toolboxImplicit: true };
+  traceRender("Rail");
+  const { actions } = useWorkbenchRuntime();
+  const rail = useWorkbenchStore((state) => state.rail);
+  const data = rail || { ariaLabel: "Library", hidden: true, items: [], tools: [], toolboxImplicit: true };
   /** Implements the `select` operation. */
   const select = (name: string): void => actions.setView("rail", name);
   /** Renders the item. */

@@ -1,8 +1,9 @@
 // Handles drag-and-drop file routing and renders the active Workbench side drawer.
 
+import { traceRender } from "../../../shared/dev/renderTrace";
 import { useRef, useState } from "react";
 import type { DragEvent } from "react";
-import { useWorkbench } from "../../WorkbenchContext";
+import { useWorkbenchRuntime, useWorkbenchStore } from "../../WorkbenchContext";
 import Rail from "./Rail";
 import PresetDrawer from "./PresetDrawer";
 import CaptureDrawer from "./CaptureDrawer";
@@ -18,15 +19,18 @@ function draggingFiles(event: DragEvent<HTMLElement>): boolean {
 
 /** Implements the `WorkbenchSide` helper in the workbench side module. */
 export default function WorkbenchSide() {
-  const { ui, actions } = useWorkbench();
-  const drawer = (ui.view && ui.view.drawer) || "";
+  traceRender("WorkbenchSide");
+  const { actions } = useWorkbenchRuntime();
+  const drawer = useWorkbenchStore((state) => state.view?.drawer) || "";
+  const presetDrawer = useWorkbenchStore((state) => state.presetDrawer);
+  const drawerData = useWorkbenchStore((state) => state.drawer);
   const [over, setOver] = useState(false);
   const depth = useRef(0);
   const accepts = FILE_DRAWERS.has(drawer);
   let content = null;
-  if (drawer === "presets" && ui.presetDrawer) content = <PresetDrawer data={ui.presetDrawer} actions={actions} />;
-  else if (drawer === "captures" && ui.drawer) content = <CaptureDrawer data={ui.drawer} actions={actions} />;
-  else if (drawer === "irs" && ui.drawer) content = <IrDrawer data={ui.drawer} actions={actions} />;
+  if (drawer === "presets" && presetDrawer) content = <PresetDrawer data={presetDrawer} actions={actions} />;
+  else if (drawer === "captures" && drawerData) content = <CaptureDrawer data={drawerData} actions={actions} />;
+  else if (drawer === "irs" && drawerData) content = <IrDrawer data={drawerData} actions={actions} />;
   const handlers = accepts
     ? {
         /** Handles the drag enter event. */
@@ -63,9 +67,9 @@ export default function WorkbenchSide() {
       <Rail />
       <aside className="drawer" id="drawer" aria-label="On the Floor" hidden={!drawer} {...handlers}>
         {content}
-        {over && accepts && ui.drawer ? (
+        {over && accepts && drawerData ? (
           <div className="dropveil" aria-hidden="true">
-            {ui.drawer.dropHint}
+            {drawerData.dropHint}
           </div>
         ) : null}
       </aside>

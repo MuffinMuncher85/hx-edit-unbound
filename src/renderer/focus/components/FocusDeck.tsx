@@ -1,12 +1,16 @@
 // Renders the selected block's parameter deck and controls in Focus Mode.
 
+import { traceRender } from "../../shared/dev/renderTrace";
 import ParamControl from "../../shared/controls/ParamControl";
-import { useFocus } from "../FocusContext";
+import { useFocusRuntime, useFocusStore } from "../FocusContext";
 import { useFocusLook } from "../hooks/useFocusLook";
 
 /** Implements the `FocusDeck` helper in the focus deck module. */
 export default function FocusDeck() {
-  const { catalog, state, ask } = useFocus();
+  traceRender("FocusDeck");
+  const { ask } = useFocusRuntime();
+  const catalog = useFocusStore((s) => s.catalog);
+  const state = useFocusStore((s) => s.state);
   const look = useFocusLook();
   const block = look && look.current();
   const m = block ? look.model(block) : null;

@@ -1,13 +1,14 @@
 // Renders the scene backdrop and gear images for the Rig on stage Workbench layout.
 
+import { traceRender } from "../../../shared/dev/renderTrace";
 import { useEffect, useState } from "react";
-import { useWorkbench } from "../../WorkbenchContext";
+import { useWorkbenchStore } from "../../WorkbenchContext";
 import type { StageModel } from "../../models";
 
 /** Implements the `StageScene` helper in the stage scene module. */
 export default function StageScene() {
-  const { ui } = useWorkbench();
-  const stage = ui.stage;
+  traceRender("StageScene");
+  const stage = useWorkbenchStore((state) => state.stage);
   const [plates, setPlates] = useState<Array<StageModel | null>>([null, null]);
   const [on, setOn] = useState(0);
   useEffect(() => {

@@ -15,12 +15,13 @@ import KnobDefs from "./components/KnobDefs";
 import WorkbenchPicturePicker from "./components/WorkbenchPicturePicker";
 import WorkbenchLeaveDialog from "./components/WorkbenchLeaveDialog";
 import Tuner from "./components/Tuner";
-import { WorkbenchProvider, useWorkbench } from "./WorkbenchContext";
+import { WorkbenchProvider, useWorkbenchRuntime, useWorkbenchStore } from "./WorkbenchContext";
 
 /** Implements the `WorkbenchShell` helper in the workbench page module. */
 function WorkbenchShell() {
-  const { ui, dispatch } = useWorkbench();
-  const frame = ui.view || {};
+  const { store } = useWorkbenchRuntime();
+  const frame = useWorkbenchStore((state) => state.view) || {};
+  const sticky = useWorkbenchStore((state) => state.sticky);
   const appClass =
     "app lay-" +
     (frame.layout || "workbench") +
@@ -35,7 +36,7 @@ function WorkbenchShell() {
   }, []);
   return (
     <div className={appClass}>
-      <StickyNote text={ui.sticky} onDismiss={() => dispatch({ type: "sticky", text: "" })} />
+      <StickyNote text={sticky} onDismiss={() => store.getState().setSticky("")} />
       <WorkbenchConfirm />
       <KnobDefs />
       <WorkbenchPicturePicker />

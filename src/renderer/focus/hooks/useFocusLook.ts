@@ -1,7 +1,8 @@
 // React hook that memoizes the Focus view model: current block, gear, scene, and look data.
 
 import { useMemo } from "react";
-import { useFocus } from "../FocusContext";
+import { useShallow } from "zustand/react/shallow";
+import { useFocusStore } from "../FocusContext";
 import type { Block } from "../../../shared/types/preset";
 import type { ParamShape } from "../../shared/controls/useParamDrag";
 import type {
@@ -227,6 +228,8 @@ export function createFocusLook(
 
 /** Provides the React hook state and behavior for focus look. */
 export function useFocusLook(): FocusLook {
-  const { catalog, state, look } = useFocus();
+  const { catalog, state, look } = useFocusStore(
+    useShallow((store) => ({ catalog: store.catalog, state: store.state, look: store.look })),
+  );
   return useMemo(() => createFocusLook(catalog, state, look), [catalog, state, look]);
 }

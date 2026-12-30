@@ -7,12 +7,12 @@ import type { InspectorService } from "./services/InspectorService";
 import type { LayoutViewService } from "./services/LayoutViewService";
 import type { PresetNavigationService } from "./services/PresetNavigationService";
 import type { ServerSnapshot } from "./services/ServerSnapshotStore";
-import type { DispatchFn } from "./WorkbenchFacadeTypes";
+import type { WorkbenchStoreApi } from "./store/types";
 
 export interface WorkbenchEventDeps {
   host: WorkbenchApi | undefined;
   server: ServerSnapshot;
-  dispatch: DispatchFn | null;
+  store: WorkbenchStoreApi;
   ask: (name: string, value?: unknown) => void;
   presetService: PresetNavigationService;
   layoutService: LayoutViewService;
@@ -35,10 +35,10 @@ export function startWorkbenchTimers(deps: WorkbenchEventDeps): void {
 
 /** Binds the menu actions. */
 function bindMenuActions(deps: WorkbenchEventDeps): void {
-  const { host, dispatch, ask, presetService } = deps;
+  const { host, store, ask, presetService } = deps;
   if (!host || typeof host.onMenuAction !== "function") return;
   host.onMenuAction((action) => {
-    if (action === "tuner") dispatch?.({ type: "tuner-toggle" });
+    if (action === "tuner") store.getState().toggleTuner();
     else if (action === "nextPreset") {
       presetService.closePresets();
       presetService.loadPreset("next");

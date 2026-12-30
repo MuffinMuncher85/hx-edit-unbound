@@ -5,6 +5,7 @@ import type { BlockFactsService } from "./BlockFactsService";
 import type { ChainService } from "./ChainService";
 import type { HistoryService } from "./HistoryService";
 import type { ServerSnapshot } from "./ServerSnapshotStore";
+import type { InspectorModel } from "../models";
 
 export interface InspectorPickingAdd {
   name: string;
@@ -91,7 +92,7 @@ export interface EndpointChoice {
 
 export interface InspectorServiceDeps {
   server: ServerSnapshot;
-  dispatch: (action: unknown) => void;
+  setInspector: (inspector: InspectorModel | null) => void;
   ask: (name: string, value?: unknown) => void;
   toast: (text: string) => void;
   blockFacts: BlockFactsService;

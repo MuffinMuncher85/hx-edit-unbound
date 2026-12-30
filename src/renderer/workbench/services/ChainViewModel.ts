@@ -4,6 +4,15 @@ import { workbenchMixNote, workbenchNodeGaps, workbenchSplitNote } from "../../.
 import type { ChainPath } from "../../../domain/workbench/chain/chain";
 import type { Block } from "../../../shared/types/preset";
 import type { ChainServiceDeps, ChainSizes } from "./ChainService";
+import type {
+  BoardEndpoint,
+  BoardMeter,
+  BoardModel,
+  BoardPath,
+  BoardPreview,
+  BoardStage,
+  BoardTile,
+} from "../board-models";
 
 export interface ChainModelInput {
   deps: ChainServiceDeps;
@@ -13,9 +22,37 @@ export interface ChainModelInput {
   now: Block | { dsp: number; id: string } | null;
 }
 
+/** Builds a minimal tile when no inspector block view is available for the block. */
+function chainTileFallback(deps: ChainServiceDeps, block: Block): BoardTile {
+  const facts = deps.blockFacts;
+  return {
+    block,
+    name: facts.title(block),
+    status: facts.blockStatus(block),
+    pictures: facts.pictures(block),
+    gear: null,
+    tint: facts.tint(block),
+    kind: facts.kindOf(block),
+    isChain: facts.isChain(block),
+    isEnd: facts.isEnd(block),
+    isNam: facts.isNam(block),
+    isSplit: block.id === "split",
+    isJoin: block.id === "join",
+    bypass: !!facts.model(block).bypass,
+    enabled: !!block.enabled,
+    taken: null,
+    costShare: null,
+    dspShare: null,
+    route: null,
+    splitTypes: null,
+    isPlace: !!(block as { isPlace?: boolean }).isPlace,
+  };
+}
+
 /** Returns the chain tile view. */
-function chainTileView(deps: ChainServiceDeps, block: Block): Record<string, unknown> {
-  const view = deps.getBlockView(block) || {};
+function chainTileView(deps: ChainServiceDeps, block: Block): BoardTile {
+  const view = deps.getBlockView(block);
+  if (!view) return chainTileFallback(deps, block);
   const stage = deps.getLayout() === "stage";
   return {
     ...view,
@@ -35,15 +72,12 @@ export function chainSplitFormat(deps: ChainServiceDeps, split: Block): (key: st
 }
 
 /** Returns the chain endpoint view. */
-function chainEndpointView(
-  deps: ChainServiceDeps,
-  end: { block: Block; name: string } | null,
-): Record<string, unknown> | null {
+function chainEndpointView(deps: ChainServiceDeps, end: { block: Block; name: string } | null): BoardEndpoint | null {
   return end ? { name: end.name, view: chainTileView(deps, end.block) } : null;
 }
 
 /** Returns the chain path view. */
-function chainPathView(deps: ChainServiceDeps, path: ChainPath): Record<string, unknown> {
+function chainPathView(deps: ChainServiceDeps, path: ChainPath): BoardPath {
   return {
     ...path,
     a: path.a.map((block) => (block ? chainTileView(deps, block) : null)),
@@ -73,7 +107,7 @@ function chainPathView(deps: ChainServiceDeps, path: ChainPath): Record<string, 
 function chainPreviewView(
   deps: ChainServiceDeps,
   preview: ReturnType<ChainServiceDeps["tone3000"]["previewNow"]>,
-): Record<string, unknown> | null {
+): BoardPreview | null {
   if (!preview) return null;
   return {
     tone: preview.tone,
@@ -87,14 +121,14 @@ function chainPreviewView(
 }
 
 /** Returns the chain stage view. */
-function chainStageView(deps: ChainServiceDeps, layout: string): Record<string, unknown> | null {
+function chainStageView(deps: ChainServiceDeps, layout: string): BoardStage | null {
   return layout === "stage"
     ? { name: deps.server.state ? deps.stage.sceneName() : "", pinned: deps.stage.pinned() }
     : null;
 }
 
 /** Implements the `dspShare` helper in the chain view model module. */
-function dspShare(deps: ChainServiceDeps, index: number): { share: number; level: string } | null {
+function dspShare(deps: ChainServiceDeps, index: number): BoardMeter | null {
   const view =
     deps.server.dsp && (deps.server.dsp[index] as { used?: number; budget?: number; level?: string } | undefined);
   return view && typeof view.used === "number" && view.budget
@@ -103,7 +137,7 @@ function dspShare(deps: ChainServiceDeps, index: number): { share: number; level
 }
 
 /** Builds the chain model. */
-export function buildChainModel(input: ChainModelInput): Record<string, unknown> {
+export function buildChainModel(input: ChainModelInput): BoardModel {
   const { deps, sizes, paths, width, now } = input;
   const layout = deps.getLayout();
   const nowKey = now ? now.dsp + "|" + now.id : null;

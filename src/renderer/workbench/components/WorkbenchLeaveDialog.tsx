@@ -1,13 +1,15 @@
 // Dialog that asks how to handle unsaved changes when leaving the Workbench or switching context.
 
+import { traceRender } from "../../shared/dev/renderTrace";
 import { createPortal } from "react-dom";
 import type { CSSProperties } from "react";
-import { useWorkbench } from "../WorkbenchContext";
+import { useWorkbenchRuntime, useWorkbenchStore } from "../WorkbenchContext";
 
 // The unsaved-preset question before a load: Stay here / Don't save / Save, then load.
 export default function WorkbenchLeaveDialog() {
-  const { ui, actions } = useWorkbench();
-  const leave = ui.leave;
+  traceRender("WorkbenchLeaveDialog");
+  const { actions } = useWorkbenchRuntime();
+  const leave = useWorkbenchStore((state) => state.leave);
   if (!leave) return null;
   /** Implements the `answer` helper in the workbench leave dialog module. */
   const answer = (value: string): void => actions.leaveAnswer(value);

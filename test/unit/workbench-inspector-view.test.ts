@@ -235,7 +235,7 @@ describe("inspector block views", () => {
     expect(noCostView).toMatchObject({ isChain: true, isNam: false, costShare: null, dspShare: 13 });
     const split = buildBlockView(splitBlock, ctx);
     expect(split).toMatchObject({ isSplit: true, splitTypes: expect.any(Array) });
-    expect((split?.splitTypes as Array<Record<string, unknown>>)[0]).toEqual({
+    expect((split?.splitTypes as unknown as Array<Record<string, unknown>>)[0]).toEqual({
       label: "Y",
       symbol: "HD2_AppDSPFlowSplitY",
       on: true,

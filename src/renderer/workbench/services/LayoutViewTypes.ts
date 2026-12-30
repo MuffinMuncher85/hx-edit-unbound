@@ -11,10 +11,30 @@ import type { Tone3000Service } from "./Tone3000Service";
 import type { PresetNavigationService } from "./PresetNavigationService";
 import type { LibraryService } from "./LibraryService";
 import type { ServerSnapshot } from "./ServerSnapshotStore";
+import type {
+  AppMenuModel,
+  DrawerModel,
+  MiniRowModel,
+  RailModel,
+  StageModel,
+  ToolCardModel,
+  ViewFrame,
+  ViewHeaderModel,
+} from "../models";
 
 export interface LayoutViewDeps {
   server: ServerSnapshot;
-  dispatch: (action: unknown) => void;
+  setView: (view: ViewFrame | null) => void;
+  setRail: (rail: RailModel | null) => void;
+  setDrawer: (drawer: DrawerModel | null) => void;
+  setStage: (stage: StageModel | null) => void;
+  setAppMenu: (menu: AppMenuModel | null) => void;
+  setViewHeader: (header: ViewHeaderModel | null) => void;
+  setMini: (mini: MiniRowModel[] | null) => void;
+  setTool: (tool: ToolCardModel | null) => void;
+  setToneOpenError: (text: string | null) => void;
+  setScenePinned: (pinned: boolean) => void;
+  clearToneTray: () => void;
   ask: (name: string, value?: unknown) => void;
   demo: boolean;
   blockFacts: BlockFactsService;

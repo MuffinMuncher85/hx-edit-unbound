@@ -30,7 +30,7 @@ function harness(confirm = vi.fn(async (_message: string, _label?: string, _inpu
   const deps: LevelsServiceDeps = {
     server,
     view: () => ({ drawer: "", half: "", full: "level" }),
-    dispatch: vi.fn(),
+    setLevelsView: vi.fn(),
     ask,
     confirm,
     toast: vi.fn(),

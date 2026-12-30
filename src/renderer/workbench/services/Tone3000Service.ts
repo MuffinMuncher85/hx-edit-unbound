@@ -8,12 +8,13 @@ import type { ServerSnapshot } from "./ServerSnapshotStore";
 import type { BlockFactsService } from "./BlockFactsService";
 import { choiceView, itemView, ownBlockOf, same, trayEmptyText } from "./Tone3000ViewModels";
 import type { ToneChoice, ToneTray } from "./Tone3000ViewModels";
+import type { ToneTrayModel } from "../view-models";
 
 export type { ToneChoice, ToneItem } from "./Tone3000ViewModels";
 
 export interface Tone3000Deps {
   server: ServerSnapshot;
-  dispatch: (action: unknown) => void;
+  setToneView: (view: ToneTrayModel | null) => void;
   view: () => WorkbenchViewState;
   demo: boolean;
   blockFacts: BlockFactsService;
@@ -173,10 +174,7 @@ export class Tone3000Service {
   /** Implements the `publish` operation. */
   publish(): void {
     if (this.deps.view().full !== "tone") return;
-    this.deps.dispatch({
-      type: "ui",
-      patch: { toneView: this.buildTrayData(), toneStatus: this.deps.server.tone || {} },
-    });
+    this.deps.setToneView(this.buildTrayData() as unknown as ToneTrayModel);
   }
 
   /** Implements the `refresh` helper in the TONE3000 service module. */

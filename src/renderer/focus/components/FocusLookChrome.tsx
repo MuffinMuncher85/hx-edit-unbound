@@ -1,28 +1,22 @@
 // The Focus look panel's header, scope tabs and footer.
 
-import type { Dispatch } from "react";
 import { tabDot } from "../../floor_packs/index";
-import type { FocusAction } from "../models";
 import { FocusFloorChip } from "./FocusLookPacks";
 
 interface LookPanelHeaderProps {
   floor: Record<string, unknown> | null;
   floorAsk: (doing: string, more?: Record<string, unknown>) => void;
-  dispatch: Dispatch<FocusAction>;
+  setLookTab: (tab: string) => void;
+  closeLook: () => void;
 }
 
 /** Implements the `LookPanelHeader` helper in the focus look chrome module. */
-export function LookPanelHeader({ floor, floorAsk, dispatch }: LookPanelHeaderProps) {
+export function LookPanelHeader({ floor, floorAsk, setLookTab, closeLook }: LookPanelHeaderProps) {
   return (
     <header>
       <h2>Look</h2>
-      <FocusFloorChip
-        id="lookChip"
-        send={floorAsk}
-        state={floor}
-        onOpenPacks={() => dispatch({ type: "look-tab", tab: "packs" })}
-      />
-      <button id="lookClose" onClick={() => dispatch({ type: "close-look" })}>
+      <FocusFloorChip id="lookChip" send={floorAsk} state={floor} onOpenPacks={() => setLookTab("packs")} />
+      <button id="lookClose" onClick={closeLook}>
         Done
       </button>
     </header>
@@ -38,31 +32,20 @@ const LOOK_TABS = [
 interface LookScopeTabsProps {
   lookTab: string;
   floor: Record<string, unknown> | null;
-  dispatch: Dispatch<FocusAction>;
+  setLookTab: (tab: string) => void;
 }
 
 /** Implements the `LookScopeTabs` helper in the focus look chrome module. */
-export function LookScopeTabs({ lookTab, floor, dispatch }: LookScopeTabsProps) {
+export function LookScopeTabs({ lookTab, floor, setLookTab }: LookScopeTabsProps) {
   return (
     <div className="scope" role="tablist">
       {LOOK_TABS.map(([tab, label]) => (
-        <button
-          key={tab}
-          role="tab"
-          data-tab={tab}
-          aria-selected={lookTab === tab}
-          onClick={() => dispatch({ type: "look-tab", tab })}
-        >
+        <button key={tab} role="tab" data-tab={tab} aria-selected={lookTab === tab} onClick={() => setLookTab(tab)}>
           {label}
         </button>
       ))}
       <span className="div" />
-      <button
-        role="tab"
-        data-tab="packs"
-        aria-selected={lookTab === "packs"}
-        onClick={() => dispatch({ type: "look-tab", tab: "packs" })}
-      >
+      <button role="tab" data-tab="packs" aria-selected={lookTab === "packs"} onClick={() => setLookTab("packs")}>
         Art packs
         <span className="ap-tabdot" hidden={!tabDot(floor)} />
       </button>

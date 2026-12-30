@@ -5,10 +5,12 @@ import type { BlockFactsService } from "./BlockFactsService";
 import type { ChainService } from "./ChainService";
 import type { FloorLookService } from "./FloorLookService";
 import type { ServerSnapshot } from "./ServerSnapshotStore";
+import type { StageModel } from "../models";
 
 export interface LayoutStageDeps {
   server: ServerSnapshot;
-  dispatch: (action: unknown) => void;
+  setStage: (stage: StageModel | null) => void;
+  setScenePinned: (pinned: boolean) => void;
   ask: (name: string, value?: unknown) => void;
   blockFacts: BlockFactsService;
   chainService: ChainService;
@@ -74,7 +76,7 @@ export class LayoutStageService {
     if (!on) {
       if (this.shownScene !== "") {
         this.shownScene = "";
-        this.deps.dispatch({ type: "stage", stage: null });
+        this.deps.setStage(null);
       }
       return;
     }
@@ -87,17 +89,14 @@ export class LayoutStageService {
     const key = picture + "|" + ((scene && scene.focus) || "");
     if (key === this.shownScene) return;
     this.shownScene = key;
-    this.deps.dispatch({
-      type: "stage",
-      stage: { on: true, key, picture, focus: scene && Array.isArray(scene.focus) ? scene.focus : null },
-    });
+    this.deps.setStage({ on: true, key, picture, focus: scene && Array.isArray(scene.focus) ? scene.focus : null });
   }
 
   /** Toggles the scene pin. */
   toggleScenePin(): void {
     const pinned = this.scenePinned();
     this.frozenScene = pinned ? null : { key: this.sceneKey(), name: this.stageScene() || "" };
-    this.deps.server.options = { ...this.deps.server.options, scenePin: !pinned };
+    this.deps.setScenePinned(!pinned);
     this.deps.ask("scenePin", !pinned);
     this.deps.chainService.invalidate();
     this.deps.chainService.publish(true);

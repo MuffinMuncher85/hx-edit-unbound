@@ -4,6 +4,7 @@ import type { Block } from "../../../shared/types/preset";
 import type { BlockFactsService, CaptureFacts } from "./BlockFactsService";
 import type { InspectorViewContext } from "./InspectorTypes";
 import type { ServerSnapshot } from "./ServerSnapshotStore";
+import type { InspectorBlockView, InspectorTaken } from "../models";
 
 type State = ServerSnapshot["state"];
 
@@ -40,7 +41,7 @@ export function routeChoice(state: State, block: Block): { label: string; hint: 
 }
 
 /** Returns the taken view. */
-function takenView(block: Block, facts: BlockFactsService, taken: CaptureFacts | null): Record<string, unknown> | null {
+function takenView(block: Block, facts: BlockFactsService, taken: CaptureFacts | null): InspectorTaken | null {
   if (!taken) return null;
   return {
     slot: block.slot,
@@ -65,7 +66,7 @@ function dspShare(view: { used?: number; budget?: number } | undefined): number 
 }
 
 /** Builds the block view. */
-export function buildBlockView(block: Block, ctx: InspectorViewContext): Record<string, unknown> | null {
+export function buildBlockView(block: Block, ctx: InspectorViewContext): InspectorBlockView | null {
   if (!block) return null;
   const facts = ctx.blockFacts;
   const model = facts.model(block);
@@ -96,7 +97,7 @@ export function buildBlockView(block: Block, ctx: InspectorViewContext): Record<
     route: route ? { label: route.label, hint: route.hint } : null,
     splitTypes: splitTypes(block),
     isPlace: !!(block as { isPlace?: boolean }).isPlace,
-    lane: block.lane,
-    place: block.place,
+    lane: typeof block.lane === "number" ? block.lane : undefined,
+    place: typeof block.place === "number" ? block.place : undefined,
   };
 }

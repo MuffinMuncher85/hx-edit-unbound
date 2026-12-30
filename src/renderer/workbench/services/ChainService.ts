@@ -9,6 +9,8 @@ import type { BlockFactsService } from "./BlockFactsService";
 import type { ServerSnapshot } from "./ServerSnapshotStore";
 import type { Tone3000Service } from "./Tone3000Service";
 import { buildChainModel, chainSplitFormat } from "./ChainViewModel";
+import type { InspectorBlockView } from "../models";
+import type { BoardModel } from "../board-models";
 
 export interface ChainSizes {
   YA: number;
@@ -44,13 +46,13 @@ export interface ChainStage {
 
 export interface ChainServiceDeps {
   server: ServerSnapshot;
-  dispatch: (action: unknown) => void;
+  setBoard: (board: BoardModel | null) => void;
   ask: (name: string, value?: unknown) => void;
   blockFacts: BlockFactsService;
   tone3000: Tone3000Service;
   getLayout: () => string;
   getPicking: () => ChainPicking | null | undefined;
-  getBlockView: (block: Block) => Record<string, unknown> | null;
+  getBlockView: (block: Block) => InspectorBlockView | null;
   getShown: (param: unknown, value: unknown) => string;
   measureBoard: (sizes: ChainSizes) => number | null;
   stage: ChainStage;
@@ -170,10 +172,7 @@ export class ChainService {
     ]);
     if (!force && key === this.shownChain) return;
     this.shownChain = key;
-    this.deps.dispatch({
-      type: "ui",
-      patch: { board: buildChainModel({ deps: this.deps, sizes, paths, width, now }) },
-    });
+    this.deps.setBoard(buildChainModel({ deps: this.deps, sizes, paths, width, now }));
   }
 
   /** Checks the `fitsOn` condition. */

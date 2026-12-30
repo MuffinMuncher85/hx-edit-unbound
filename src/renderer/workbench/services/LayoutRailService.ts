@@ -4,10 +4,11 @@ import type { WorkbenchViewState } from "../../../domain/workbench/chain/layout"
 import type { ServerSnapshot } from "./ServerSnapshotStore";
 import { buildRailModel } from "./LayoutViewModels";
 import type { DrawerKind, LayoutViewDeps } from "./LayoutViewTypes";
+import type { RailModel } from "../models";
 
 export interface LayoutRailDeps {
   server: ServerSnapshot;
-  dispatch: (action: unknown) => void;
+  setRail: (rail: RailModel | null) => void;
   drawers: Record<string, DrawerKind>;
   viewDeps: LayoutViewDeps;
   getView: () => WorkbenchViewState;
@@ -34,9 +35,13 @@ export class LayoutRailService {
     const key = JSON.stringify([view, !!this.deps.server.options.level, layout, toolPopped]);
     if (key === this.shownRail) return;
     this.shownRail = key;
-    this.deps.dispatch({
-      type: "rail",
-      rail: buildRailModel(this.deps.viewDeps, { layout, view, toolPopped, drawers: this.deps.drawers }),
-    });
+    this.deps.setRail(
+      buildRailModel(this.deps.viewDeps, {
+        layout,
+        view,
+        toolPopped,
+        drawers: this.deps.drawers,
+      }) as unknown as RailModel,
+    );
   }
 }

@@ -3,9 +3,10 @@
 import { Fragment, useState } from "react";
 import type { MouseEvent } from "react";
 import FallbackImage from "../../../shared/components/FallbackImage";
-import { useOptionalWorkbench } from "../../WorkbenchContext";
+import { useShallow } from "zustand/react/shallow";
+import { useOptionalWorkbenchStore } from "../../WorkbenchContext";
 import type { WorkbenchActions } from "../../WorkbenchFacade";
-import type { DrawerModel, DrawerMenuItem, DrawerRowModel, LibraryDragModel } from "../../models";
+import type { DrawerModel, DrawerMenuItem, DrawerRowModel } from "../../models";
 import DrawerContextMenu from "./DrawerContextMenu";
 
 const SEARCH =
@@ -48,11 +49,15 @@ function Row({
 
 /** Implements the `LibraryDrawer` helper in the library drawer module. */
 export default function LibraryDrawer({ data, actions }: { data?: DrawerModel; actions?: WorkbenchActions } = {}) {
-  const context = useOptionalWorkbench();
+  const drag = useOptionalWorkbenchStore(
+    useShallow((state) => ({
+      which: state.libraryDrag?.which ?? null,
+      slot: state.libraryDrag?.slot ?? null,
+    })),
+  );
   const [menu, setMenu] = useState<DrawerMenuItem | null>(null);
   if (!data) return null;
   const act = actions;
-  const drag: LibraryDragModel | null = context ? context.ui.libraryDrag : null;
   /** Opens the menu. */
   const openMenu = (event: MouseEvent, row: DrawerRowModel): void => {
     event.preventDefault();
@@ -117,7 +122,7 @@ export default function LibraryDrawer({ data, actions }: { data?: DrawerModel; a
                 row={row}
                 actions={act as WorkbenchActions}
                 onMenu={openMenu}
-                lifted={!!drag && drag.which === data.which && drag.slot === row.item.slot}
+                lifted={drag?.which === data.which && drag.slot === row.item.slot}
               />
             ))}
           </Fragment>

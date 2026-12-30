@@ -10,7 +10,7 @@ export { buildRailModel } from "./LayoutViewRailModels";
 export type { RailState } from "./LayoutViewRailModels";
 export { buildDrawerModel } from "./LayoutViewDrawerModels";
 export type { DrawerBuildState } from "./LayoutViewDrawerModels";
-export { buildMiniModel, buildToolCard, buildViewHeaderAction } from "./LayoutViewBuilders";
+export { buildMiniModel, buildToolCard, buildViewHeader } from "./LayoutViewBuilders";
 export { buildGearClass, buildStagePictures, buildStageSizes } from "./LayoutViewStageModels";
 
 type Word = (floor: string, demo: string) => string;

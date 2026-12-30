@@ -1,5 +1,6 @@
 // Renders the Workbench inspector shell and selects among its block and control tabs.
 
+import { traceRender } from "../../../shared/dev/renderTrace";
 import type { CSSProperties, ReactNode } from "react";
 import BlockCard from "./BlockCard";
 import BlockControls from "./BlockControls";
@@ -8,7 +9,7 @@ import SnapshotTab from "./SnapshotTab";
 import EndpointPicker from "./EndpointPicker";
 import ClassicEditArea from "./ClassicEditArea";
 import ModelCapturePicker, { BlockPicture } from "../picker/ModelCapturePicker";
-import { useOptionalWorkbench } from "../../WorkbenchContext";
+import { useOptionalWorkbenchRuntime, useOptionalWorkbenchStore } from "../../WorkbenchContext";
 import type { WorkbenchActions } from "../../WorkbenchFacade";
 import type { InspectorAdding, InspectorAsk, InspectorBlockView, InspectorModel } from "../../models";
 
@@ -174,10 +175,12 @@ interface WorkbenchInspectorProps {
 
 /** Implements the `WorkbenchInspector` helper in the workbench inspector module. */
 export default function WorkbenchInspector({ data, actions, ask }: WorkbenchInspectorProps = {}) {
-  const context = useOptionalWorkbench();
-  const model = data || (context && context.ui.inspector);
-  const act = actions || (context && context.actions) || ({} as WorkbenchActions);
-  const send = ask || (context && context.ask) || (() => {});
+  traceRender("WorkbenchInspector");
+  const context = useOptionalWorkbenchRuntime();
+  const inspector = useOptionalWorkbenchStore((state) => state.inspector);
+  const model = data || inspector;
+  const act = actions || context?.actions || ({} as WorkbenchActions);
+  const send = ask || context?.ask || (() => {});
   if (!model) return <section className="insp" id="insp" aria-label="The selected block" />;
   const style = model.view
     ? ({ "--c": model.view.tint.join(" ") } as CSSProperties)

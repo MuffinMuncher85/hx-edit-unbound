@@ -1,9 +1,11 @@
 // Renders the Focus look settings panel for scenes, pictures, and Floor look choices.
 
+import { traceRender } from "../../shared/dev/renderTrace";
 import { useCallback, useEffect, useRef } from "react";
 import FallbackImage from "../../shared/components/FallbackImage";
 import type { FocusPicture } from "../models";
-import { useFocus } from "../FocusContext";
+import { useFocusRuntime, useFocusStore } from "../FocusContext";
+import { useFocusLookPanelState } from "../hooks/useFocusLookPanelState";
 import { useFocusLook } from "../hooks/useFocusLook";
 import { LookPanelFooter, LookPanelHeader, LookScopeTabs } from "./FocusLookChrome";
 import { FocusArtPacksView } from "./FocusLookPacks";
@@ -11,8 +13,12 @@ import { LookHeading, PicturePartButton, SceneGrid, ScenePartButton } from "./Fo
 
 /** Implements the `FocusLookPanel` helper in the focus look panel module. */
 export default function FocusLookPanel() {
-  const focus = useFocus();
-  const { catalog, look: settings, lookOpen, lookTab, lookPart, lookKind, lookFind, floor, dispatch, ask } = focus;
+  traceRender("FocusLookPanel");
+  const { store, ask } = useFocusRuntime();
+  const catalog = useFocusStore((s) => s.catalog);
+  const settings = useFocusStore((s) => s.look);
+  const { lookOpen, lookTab, lookPart, lookKind, lookFind } = useFocusLookPanelState();
+  const floor = useFocusStore((s) => s.floor);
   const view = useFocusLook();
   const block = view.current();
   const pane = useRef<HTMLDivElement | null>(null);
@@ -74,8 +80,20 @@ export default function FocusLookPanel() {
         </p>
         <p className="lead">Only this block, only in this preset. Everything else keeps its look.</p>
         <div className="parts">
-          <ScenePartButton catalog={catalog} view={view} block={block} lookPart={lookPart} dispatch={dispatch} />
-          <PicturePartButton catalog={catalog} view={view} block={block} lookPart={lookPart} dispatch={dispatch} />
+          <ScenePartButton
+            catalog={catalog}
+            view={view}
+            block={block}
+            lookPart={lookPart}
+            setLookPart={(part) => store.getState().setLookPart(part)}
+          />
+          <PicturePartButton
+            catalog={catalog}
+            view={view}
+            block={block}
+            lookPart={lookPart}
+            setLookPart={(part) => store.getState().setLookPart(part)}
+          />
         </div>
         {lookPart === "scene" ? (
           <>
@@ -114,7 +132,7 @@ export default function FocusLookPanel() {
               type="search"
               placeholder="Search the pictures"
               value={lookFind}
-              onChange={(event) => dispatch({ type: "look-find", text: event.target.value })}
+              onChange={(event) => store.getState().setLookFind(event.target.value)}
             />
             <div className="pics">
               {pictureList.map(([id, p]) => (
@@ -157,7 +175,7 @@ export default function FocusLookPanel() {
           <button
             className={whole ? "changed" : ""}
             aria-expanded={lookKind === "preset"}
-            onClick={() => dispatch({ type: "look-kind", kind: lookKind === "preset" ? null : "preset" })}
+            onClick={() => store.getState().setLookKind(lookKind === "preset" ? null : "preset")}
           >
             <span>Whole preset</span>
             <img
@@ -193,8 +211,8 @@ export default function FocusLookPanel() {
                   className={(item === block ? "cur" : "") + (from.from !== "default" ? " changed" : "")}
                   title="Change this block's look"
                   onClick={() => {
-                    dispatch({ type: "look-tab", tab: "block" });
-                    dispatch({ type: "look-part", part: "scene" });
+                    store.getState().setLookTab("block");
+                    store.getState().setLookPart("scene");
                     ask("select", { dsp: item.dsp, id: item.id });
                   }}
                 >
@@ -278,7 +296,7 @@ export default function FocusLookPanel() {
                       ". Click to choose."
                     : ""
                 }
-                onClick={() => dispatch({ type: "look-kind", kind: lookKind === row.key ? null : row.key })}
+                onClick={() => store.getState().setLookKind(lookKind === row.key ? null : row.key)}
               >
                 <span>{row.label}</span>
                 <img alt="" loading="lazy" src={view.sceneThumb(row.now) || undefined} />
@@ -328,8 +346,13 @@ export default function FocusLookPanel() {
       aria-label="Change look"
       inert={!lookOpen}
     >
-      <LookPanelHeader floor={floor} floorAsk={floorAsk} dispatch={dispatch} />
-      <LookScopeTabs lookTab={lookTab} floor={floor} dispatch={dispatch} />
+      <LookPanelHeader
+        floor={floor}
+        floorAsk={floorAsk}
+        setLookTab={(tab) => store.getState().setLookTab(tab)}
+        closeLook={() => store.getState().closeLook()}
+      />
+      <LookScopeTabs lookTab={lookTab} floor={floor} setLookTab={(tab) => store.getState().setLookTab(tab)} />
       <div className="pane" id="lookPane" ref={pane}>
         {lookOpen ? tabBody : null}
       </div>

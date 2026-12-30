@@ -1,237 +1,138 @@
-// React context, reducer, and state adapter that connect a Workbench page to the session bridge and WorkbenchFacade.
+// React context and selector hooks that connect Workbench components to their provider-scoped Zustand store.
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef } from "react";
-import type { Dispatch, ReactNode } from "react";
-import type { HostBridge } from "../shared/host/useHostBridge";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { useStore } from "zustand";
 import { useHostBridge } from "../shared/host/useHostBridge";
-import type { ServerMessage } from "../../shared/protocol/messages";
+import type { HostBridge } from "../shared/host/useHostBridge";
 import { startWorkbenchEngine } from "./WorkbenchFacade";
 import type { WorkbenchActions } from "./WorkbenchFacade";
-import { ServerSnapshotStore } from "./services/ServerSnapshotStore";
-import type { ServerSnapshot } from "./services/ServerSnapshotStore";
-import type { WorkbenchUiState, UiAction } from "./models";
+import { selectOverlayOpen } from "./store/overlaySlice";
+import { createWorkbenchStore } from "./store/workbenchStore";
+import type { WorkbenchStore, WorkbenchStoreApi } from "./store/types";
 
-const WorkbenchContext = createContext<WorkbenchContextValue | null>(null);
-
-const initial: WorkbenchState = {
-  serverVersion: 0,
-  ui: {
-    toast: "",
-    sticky: "",
-    firmwareDismissed: "",
-    confirm: null,
-    rename: null,
-    picker: null,
-    pendingPick: null,
-    drawer: null,
-    view: null,
-    rail: null,
-    picturePicker: null,
-    snapshots: null,
-    snapshotRename: null,
-    viewHeader: null,
-    presetBar: null,
-    presetRename: null,
-    presetList: null,
-    presetListOpen: false,
-    appMenu: null,
-    transport: null,
-    presetGrid: null,
-    presetDrawer: null,
-    stage: null,
-    tool: null,
-    mini: null,
-    leave: null,
-    tunerOpen: false,
-    toneOpenError: null,
-    libraryDrag: null,
-    board: null,
-    inspector: null,
-    lookView: null,
-    levelsView: null,
-    libraryView: null,
-    toneView: null,
-  },
-};
-
-type Patch = Partial<WorkbenchUiState>;
-type UiPatch = (action: UiAction, state: WorkbenchState) => Patch;
-
-const UI_PATCH: Record<string, UiPatch> = {
-  /** Implements the `ui` helper in the workbench context module. */
-  ui: (action) => action.patch || {},
-  /** Implements the `toast` helper in the workbench context module. */
-  toast: (action) => ({ toast: String(action["text"] || ""), confirm: null }),
-  /** Implements the `"clear-toast"` helper in the workbench context module. */
-  "clear-toast": (_action, state) => (state.ui.toast ? { toast: "" } : {}),
-  /** Implements the `sticky` helper in the workbench context module. */
-  sticky: (action) => ({ sticky: String(action["text"] || "") }),
-  /** Implements the `"firmware-dismiss"` helper in the workbench context module. */
-  "firmware-dismiss": (action) => ({ firmwareDismissed: String(action["text"] || "") }),
-  /** Implements the `confirm` helper in the workbench context module. */
-  confirm: (action) => ({ confirm: (action["confirm"] as WorkbenchUiState["confirm"]) || null }),
-  /** Implements the `rename` helper in the workbench context module. */
-  rename: (action) => ({ rename: action["rename"] || null }),
-  /** Implements the `picker` helper in the workbench context module. */
-  picker: (action) => ({ picker: (action["picker"] as WorkbenchUiState["picker"]) || null }),
-  /** Implements the `"pending-pick"` helper in the workbench context module. */
-  "pending-pick": (action) => ({ pendingPick: (action["pendingPick"] as WorkbenchUiState["pendingPick"]) || null }),
-  /** Implements the `drawer` helper in the workbench context module. */
-  drawer: (action) => ({ drawer: (action["drawer"] as WorkbenchUiState["drawer"]) || null }),
-  /** Implements the `view` helper in the workbench context module. */
-  view: (action) => ({ view: (action["view"] as WorkbenchUiState["view"]) || null }),
-  /** Implements the `rail` helper in the workbench context module. */
-  rail: (action) => ({ rail: (action["rail"] as WorkbenchUiState["rail"]) || null }),
-  /** Implements the `"picture-picker"` helper in the workbench context module. */
-  "picture-picker": (action) => ({ picturePicker: (action["row"] as WorkbenchUiState["picturePicker"]) || null }),
-  /** Implements the `snapshots` helper in the workbench context module. */
-  snapshots: (action) => ({ snapshots: (action["snapshots"] as WorkbenchUiState["snapshots"]) || null }),
-  /** Implements the `"snapshot-rename"` helper in the workbench context module. */
-  "snapshot-rename": (action) => ({ snapshotRename: (action["rename"] as WorkbenchUiState["snapshotRename"]) || null }),
-  /** Implements the `"view-header"` helper in the workbench context module. */
-  "view-header": (action) => ({ viewHeader: (action["header"] as WorkbenchUiState["viewHeader"]) || null }),
-  /** Implements the `"preset-bar"` helper in the workbench context module. */
-  "preset-bar": (action) => ({ presetBar: (action["bar"] as WorkbenchUiState["presetBar"]) || null }),
-  /** Implements the `"preset-rename"` helper in the workbench context module. */
-  "preset-rename": (action) => ({ presetRename: (action["rename"] as WorkbenchUiState["presetRename"]) || null }),
-  /** Implements the `"preset-list"` helper in the workbench context module. */
-  "preset-list": (action) => ({ presetList: (action["list"] as WorkbenchUiState["presetList"]) || null }),
-  /** Implements the `"preset-list-open"` helper in the workbench context module. */
-  "preset-list-open": (action) => ({ presetListOpen: !!action["open"] }),
-  /** Implements the `"app-menu"` helper in the workbench context module. */
-  "app-menu": (action) => ({ appMenu: (action["menu"] as WorkbenchUiState["appMenu"]) || null }),
-  /** Implements the `transport` helper in the workbench context module. */
-  transport: (action) => ({ transport: (action["transport"] as WorkbenchUiState["transport"]) || null }),
-  /** Implements the `"preset-grid"` helper in the workbench context module. */
-  "preset-grid": (action) => ({ presetGrid: action["grid"] || null }),
-  /** Implements the `"preset-drawer"` helper in the workbench context module. */
-  "preset-drawer": (action) => ({ presetDrawer: (action["drawer"] as WorkbenchUiState["presetDrawer"]) || null }),
-  /** Implements the `stage` helper in the workbench context module. */
-  stage: (action) => ({ stage: (action["stage"] as WorkbenchUiState["stage"]) || null }),
-  /** Implements the `"tuner-toggle"` helper in the workbench context module. */
-  "tuner-toggle": (_action, state) => ({ tunerOpen: !state.ui.tunerOpen }),
-};
-
-interface WorkbenchState {
-  serverVersion: number;
-  ui: WorkbenchUiState;
+export interface WorkbenchRuntime {
+  readonly store: WorkbenchStoreApi;
+  readonly bridge: HostBridge;
+  readonly ask: HostBridge["ask"];
+  readonly actions: WorkbenchActions;
+  readonly confirm: (message: string, okLabel?: string, withInput?: boolean | string) => Promise<unknown>;
+  readonly answerConfirm: (id: number, answer: unknown) => void;
 }
 
-/** Implements the `reducer` helper in the workbench context module. */
-function reducer(state: WorkbenchState, action: UiAction): WorkbenchState {
-  if (action.type === "server-changed") return { ...state, serverVersion: state.serverVersion + 1 };
-  const patch = UI_PATCH[action.type]?.(action, state);
-  return patch ? { ...state, ui: { ...state.ui, ...patch } } : state;
+const WorkbenchContext = createContext<WorkbenchRuntime | null>(null);
+
+/** Creates the provider-scoped store; a standalone page (no host bridge) shows the Workbench. */
+function createProviderStore(): WorkbenchStoreApi {
+  return createWorkbenchStore({ visible: typeof window === "undefined" || !(window.hxApi || window.hxWebview) });
 }
 
-export interface WorkbenchContextValue extends ServerSnapshot {
-  server: ServerSnapshot;
-  ui: WorkbenchUiState;
-  dispatch: Dispatch<UiAction>;
-  ask: HostBridge["ask"];
-  bridge: HostBridge;
-  onServerMessage: (message: ServerMessage) => void;
-  confirm: (message: string, okLabel?: string, withInput?: boolean | string) => Promise<unknown>;
-  answerConfirm: (id: number, answer: unknown) => void;
-  actions: WorkbenchActions;
-}
-
-/** Implements the `WorkbenchProvider` helper in the workbench context module. */
-export function WorkbenchProvider({ children }: { children?: ReactNode }) {
-  const bridge = useHostBridge();
-  const [state, dispatch] = useReducer(reducer, initial);
-  const storeRef = useRef<ServerSnapshotStore | null>(null);
-  if (!storeRef.current)
-    storeRef.current = new ServerSnapshotStore({
-      visible: typeof window === "undefined" || !(window.hxApi || window.hxWebview),
+/** Subscribes to the store's toast changes and arms or clears the 6000 ms auto-dismiss timer. */
+function useToastTimer(store: WorkbenchStoreApi): void {
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    /** Starts a fresh 6000 ms timer for a visible toast, or stops the timer when the toast is empty. */
+    const schedule = (text: string, id: number): void => {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      if (!text) return;
+      timer = setTimeout(() => {
+        if (store.getState().toastId === id) store.getState().clearToast();
+      }, 6000);
+    };
+    const initial = store.getState();
+    schedule(initial.toast, initial.toastId);
+    const unsubscribe = store.subscribe((state, previous) => {
+      if (state.toast !== previous.toast || state.toastId !== previous.toastId) schedule(state.toast, state.toastId);
     });
-  const store = storeRef.current;
-  useEffect(() => store.subscribe(() => dispatch({ type: "server-changed" })), [store, dispatch]);
-  const onServerMessage = useCallback(
-    (message: ServerMessage) => {
-      store.applyMessage(message);
-      if (message && typeof message === "object" && message.type === "notice") {
-        dispatch({ type: "toast", text: String(message.text || "") });
-      }
-    },
-    [store],
-  );
+    return () => {
+      if (timer) clearTimeout(timer);
+      unsubscribe();
+    };
+  }, [store]);
+}
+
+/** Keeps the host's overlay state in sync with the store's overlay predicates. */
+function useOverlaySync(store: WorkbenchStoreApi, actions: WorkbenchActions): void {
+  useEffect(() => {
+    let open = selectOverlayOpen(store.getState());
+    actions.setOverlayOpen?.(open);
+    return store.subscribe((state) => {
+      const next = selectOverlayOpen(state);
+      if (next === open) return;
+      open = next;
+      actions.setOverlayOpen?.(next);
+    });
+  }, [store, actions]);
+}
+
+/** Provides the stable runtime bundle and selector hooks for the Workbench page. */
+export function WorkbenchProvider({ children, store: given }: { children?: ReactNode; store?: WorkbenchStoreApi }) {
+  const bridge = useHostBridge();
+  const [fallback] = useState<WorkbenchStoreApi>(createProviderStore);
+  const store = given ?? fallback;
+  const actions = useRef<WorkbenchActions>({} as WorkbenchActions).current;
   const confirmSeq = useRef(0);
   const confirmResolvers = useRef(new Map<number, (answer: unknown) => void>());
-  const actions = useRef<WorkbenchActions>({} as WorkbenchActions).current;
   const confirm = useCallback(
     (message: string, okLabel?: string, withInput?: boolean | string) =>
       new Promise<unknown>((resolve) => {
         const id = ++confirmSeq.current;
         confirmResolvers.current.set(id, resolve);
-        dispatch({
-          type: "confirm",
-          confirm: {
-            id,
-            message: String(message || ""),
-            okLabel: String(okLabel || "OK"),
-            withInput: withInput !== undefined,
-            initial: typeof withInput === "string" ? withInput : "",
-          },
+        store.getState().setConfirm({
+          id,
+          message: String(message || ""),
+          okLabel: String(okLabel || "OK"),
+          withInput: withInput !== undefined,
+          initial: typeof withInput === "string" ? withInput : "",
         });
       }),
-    [],
+    [store],
   );
-  const answerConfirm = useCallback((id: number, answer: unknown) => {
-    const resolve = confirmResolvers.current.get(id);
-    confirmResolvers.current.delete(id);
-    dispatch({ type: "confirm", confirm: null });
-    if (resolve) resolve(answer);
-  }, []);
+  const answerConfirm = useCallback(
+    (id: number, answer: unknown) => {
+      const resolve = confirmResolvers.current.get(id);
+      confirmResolvers.current.delete(id);
+      store.getState().setConfirm(null);
+      if (resolve) resolve(answer);
+    },
+    [store],
+  );
   const engineStarted = useRef(false);
   useEffect(() => {
     if (engineStarted.current) return;
     engineStarted.current = true;
-    startWorkbenchEngine(
-      bridge,
-      onServerMessage,
-      (action) => dispatch(action as UiAction),
-      confirm,
-      actions,
-      store.current,
-    );
-  }, [bridge, onServerMessage, dispatch, confirm, actions, store]);
-  const overlayOpen = !!(state.ui.confirm || state.ui.leave || state.ui.picturePicker || state.ui.sticky);
-  useEffect(() => {
-    actions.setOverlayOpen?.(overlayOpen);
-  }, [overlayOpen, actions]);
-  useEffect(() => {
-    if (!state.ui.toast) return undefined;
-    const timer = setTimeout(() => dispatch({ type: "clear-toast" }), 6000);
-    return () => clearTimeout(timer);
-  }, [state.ui.toast]);
-  const server = store.current;
-  const value = useMemo<WorkbenchContextValue>(
-    () => ({
-      ...server,
-      server,
-      ui: state.ui,
-      dispatch,
-      ask: bridge.ask,
-      bridge,
-      onServerMessage,
-      confirm,
-      answerConfirm,
-      actions,
-    }),
-    [state, dispatch, bridge, onServerMessage, confirm, answerConfirm, actions, server],
+    startWorkbenchEngine(bridge, confirm, actions, store);
+  }, [bridge, confirm, actions, store]);
+  useOverlaySync(store, actions);
+  useToastTimer(store);
+  const runtime = useMemo<WorkbenchRuntime>(
+    () => ({ store, bridge, ask: bridge.ask, actions, confirm, answerConfirm }),
+    [store, bridge, actions, confirm, answerConfirm],
   );
-  return <WorkbenchContext.Provider value={value}>{children}</WorkbenchContext.Provider>;
+  return <WorkbenchContext.Provider value={runtime}>{children}</WorkbenchContext.Provider>;
 }
 
-/** Provides the React hook state and behavior for workbench. */
-export function useWorkbench(): WorkbenchContextValue {
+/** Returns the stable Workbench runtime bundle; throws outside a provider. */
+export function useWorkbenchRuntime(): WorkbenchRuntime {
   const value = useContext(WorkbenchContext);
-  if (!value) throw new Error("useWorkbench must be used inside WorkbenchProvider");
+  if (!value) throw new Error("useWorkbenchRuntime must be used inside WorkbenchProvider");
   return value;
 }
 
-/** Provides the React hook state and behavior for optional workbench. */
-export function useOptionalWorkbench(): WorkbenchContextValue | null {
+/** Returns the stable Workbench runtime bundle, or null outside a provider. */
+export function useOptionalWorkbenchRuntime(): WorkbenchRuntime | null {
   return useContext(WorkbenchContext);
+}
+
+/** Subscribes to a narrow slice of the Workbench store. */
+export function useWorkbenchStore<T>(selector: (state: WorkbenchStore) => T): T {
+  return useStore(useWorkbenchRuntime().store, selector);
+}
+
+/** Subscribes to a narrow slice of the Workbench store, or returns undefined outside a provider. */
+export function useOptionalWorkbenchStore<T>(selector: (state: WorkbenchStore) => T): T | undefined {
+  const runtime = useContext(WorkbenchContext);
+  if (!runtime) return undefined;
+  return useStore(runtime.store, selector);
 }

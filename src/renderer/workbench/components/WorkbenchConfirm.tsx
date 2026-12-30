@@ -1,14 +1,16 @@
 // Renders the pending confirmation prompt for destructive or state-changing Workbench actions.
 
+import { traceRender } from "../../shared/dev/renderTrace";
 import { useEffect, useState } from "react";
 import ConfirmDialog from "../../shared/components/ConfirmDialog";
-import { useWorkbench } from "../WorkbenchContext";
+import { useWorkbenchRuntime, useWorkbenchStore } from "../WorkbenchContext";
 
 // The pending Workbench question. The runtime's `confirmBox()` returns a promise and receives
 // the confirm button's answer (true), Cancel (false), or the typed text when it asked for one.
 export default function WorkbenchConfirm() {
-  const { ui, answerConfirm } = useWorkbench();
-  const pending = ui.confirm;
+  traceRender("WorkbenchConfirm");
+  const { answerConfirm } = useWorkbenchRuntime();
+  const pending = useWorkbenchStore((state) => state.confirm);
   const [value, setValue] = useState("");
   useEffect(() => {
     setValue(pending?.initial || "");

@@ -31,7 +31,7 @@ export function beginSnapshotRename(ctx: PresetRenameContext, index: number): vo
   ctx.closePresets();
   ctx.deps.closeMenu();
   ctx.state.snapRename = { index, before, limit, preset: presetWordOf(state) };
-  ctx.deps.dispatch({ type: "snapshot-rename", rename: { index, value: workbenchNameTyped(before, limit), limit } });
+  ctx.deps.setSnapshotRename({ index, value: workbenchNameTyped(before, limit), limit });
 }
 
 /** Implements the `finishSnapshotRename` helper in the preset navigation renames module. */
@@ -39,7 +39,7 @@ export function finishSnapshotRename(ctx: PresetRenameContext, value: string, ke
   const pending = ctx.state.snapRename;
   if (!pending) return;
   ctx.state.snapRename = null;
-  ctx.deps.dispatch({ type: "snapshot-rename", rename: null });
+  ctx.deps.setSnapshotRename(null);
   if (keep) {
     const name = workbenchNameDone(value, pending.before, pending.limit);
     if (name) {
@@ -71,10 +71,7 @@ export function beginPresetRename(ctx: PresetRenameContext): void {
   ctx.deps.closeMenu();
   const word = presetWordOf(state);
   ctx.state.presetRename = { before, limit, preset: word };
-  ctx.deps.dispatch({
-    type: "preset-rename",
-    rename: { preset: word, value: workbenchNameTyped(before, limit), limit },
-  });
+  ctx.deps.setPresetRename({ preset: word, value: workbenchNameTyped(before, limit), limit });
 }
 
 /** Implements the `keepPresetRename` helper in the preset navigation renames module. */
@@ -97,7 +94,7 @@ export function finishPresetRename(ctx: PresetRenameContext, value: string, keep
   const pending = ctx.state.presetRename;
   if (!pending) return;
   ctx.state.presetRename = null;
-  ctx.deps.dispatch({ type: "preset-rename", rename: null });
+  ctx.deps.setPresetRename(null);
   if (keep) keepPresetRename(ctx, value, pending);
   if (ctx.deps.server.state) ctx.drawBar();
 }

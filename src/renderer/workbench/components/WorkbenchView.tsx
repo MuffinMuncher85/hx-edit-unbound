@@ -1,16 +1,16 @@
 // Switches the Workbench center pane between full, half, and empty views based on UI state.
 
+import { traceRender } from "../../shared/dev/renderTrace";
 import { Fragment } from "react";
 import type { ReactNode } from "react";
-import { useWorkbench } from "../WorkbenchContext";
+import { useWorkbenchRuntime, useWorkbenchStore } from "../WorkbenchContext";
 import FallbackImage from "../../shared/components/FallbackImage";
 import PresetGridView from "./views/PresetGridView";
 import FloorLookView from "./views/FloorLookView";
 import LevelsView from "./views/LevelsView";
 import LibraryView from "./views/LibraryView";
 import Tone3000View from "./views/Tone3000View";
-import type { LevelsViewModel, LookViewModel, PresetGridModel, ToneStatus, ToneTrayModel } from "../view-models";
-import type { LibraryViewModel } from "./views/library/libraryTypes";
+import type { ToneStatus } from "../view-models";
 
 const boot =
   typeof window !== "undefined" ? window.__HX_BOOT__ || { demo: false, live: false } : { demo: false, live: false };
@@ -22,24 +22,28 @@ function Waiting({ children }: { children?: ReactNode }) {
 
 /** Returns the workbench view. */
 export default function WorkbenchView() {
-  const { ui, actions, ask, confirm, tone } = useWorkbench();
-  const header = ui.viewHeader;
+  traceRender("WorkbenchView");
+  const { actions, ask, confirm } = useWorkbenchRuntime();
+  const header = useWorkbenchStore((state) => state.viewHeader);
+  const full = useWorkbenchStore((state) => state.view?.full) || "";
+  const presetGrid = useWorkbenchStore((state) => state.presetGrid);
+  const lookView = useWorkbenchStore((state) => state.lookView);
+  const levelsView = useWorkbenchStore((state) => state.levelsView);
+  const libraryView = useWorkbenchStore((state) => state.libraryView);
+  const toneView = useWorkbenchStore((state) => state.toneView);
+  const mini = useWorkbenchStore((state) => state.mini);
+  const tone = useWorkbenchStore((state) => state.server.tone);
   const act = actions;
-  const full = (ui.view && ui.view.full) || "";
   let view: ReactNode = null;
   if (full === "presets") {
-    const grid = ui.presetGrid as PresetGridModel | null;
-    view = grid ? <PresetGridView grid={grid} actions={act} /> : <Waiting>Reading the presets…</Waiting>;
+    view = presetGrid ? <PresetGridView grid={presetGrid} actions={act} /> : <Waiting>Reading the presets…</Waiting>;
   } else if (full === "look") {
-    const look = ui.lookView as LookViewModel | null;
-    view = look ? <FloorLookView data={look} actions={act} /> : <Waiting>Reading the looks…</Waiting>;
+    view = lookView ? <FloorLookView data={lookView} actions={act} /> : <Waiting>Reading the looks…</Waiting>;
   } else if (full === "level") {
-    const levels = ui.levelsView as LevelsViewModel | null;
-    view = levels ? <LevelsView data={levels} actions={act} /> : <Waiting>Opening Levels…</Waiting>;
+    view = levelsView ? <LevelsView data={levelsView} actions={act} /> : <Waiting>Opening Levels…</Waiting>;
   } else if (full === "library") {
-    const library = ui.libraryView as LibraryViewModel | null;
-    view = library ? (
-      <LibraryView data={library} actions={act} ask={ask} confirm={confirm} />
+    view = libraryView ? (
+      <LibraryView data={libraryView} actions={act} ask={ask} confirm={confirm} />
     ) : (
       <Waiting>Reading the library…</Waiting>
     );
@@ -51,7 +55,7 @@ export default function WorkbenchView() {
         demo={!!boot.demo}
         actions={act}
         onOpenLibrary={() => act.setView("open", "library")}
-        tray={ui.toneView as ToneTrayModel | null}
+        tray={toneView}
       />
     );
   return (
@@ -63,7 +67,7 @@ export default function WorkbenchView() {
             <span className="sub">{header.sub}</span>
             <span className="sp" />
             <div className="mini">
-              {(ui.mini || []).map((row) => (
+              {(mini || []).map((row) => (
                 <Fragment key={row.dsp}>
                   <small>Path {row.dsp + 1}</small>
                   {row.blocks.map((block) => (

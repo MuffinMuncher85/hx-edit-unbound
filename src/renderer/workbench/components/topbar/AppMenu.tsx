@@ -1,6 +1,7 @@
 // Renders the application menu button and recursive menu entries for layouts, views, and commands.
 
-import { useWorkbench } from "../../WorkbenchContext";
+import { traceRender } from "../../../shared/dev/renderTrace";
+import { useWorkbenchRuntime, useWorkbenchStore } from "../../WorkbenchContext";
 
 const TICK =
   '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 7.5l3 3 6-7"/></svg>';
@@ -28,8 +29,9 @@ function MenuItem({ item, onClick }: { item: MenuItemModel; onClick: () => void 
 
 /** Implements the `AppMenu` helper in the app menu module. */
 export default function AppMenu() {
-  const { ui, actions } = useWorkbench();
-  const menu = ui.appMenu;
+  traceRender("AppMenu");
+  const { actions } = useWorkbenchRuntime();
+  const menu = useWorkbenchStore((state) => state.appMenu);
   if (!menu) return <div className="drop menu" id="menu" hidden />;
   return (
     <div className="drop menu lay4" id="menu">

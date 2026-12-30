@@ -5,6 +5,7 @@ import type { Block } from "../../../shared/types/preset";
 
 export interface LibraryRow {
   id?: string;
+  slot?: number;
   name?: string;
   gear?: string;
   instrument?: string;

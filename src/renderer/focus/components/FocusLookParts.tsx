@@ -1,9 +1,8 @@
 // Focus look panel pieces shared by its block, preset and defaults tabs.
 
-import type { Dispatch } from "react";
 import FallbackImage from "../../shared/components/FallbackImage";
 import type { Block } from "../../../shared/types/preset";
-import type { FocusAction, FocusCatalog, FocusLook } from "../models";
+import type { FocusCatalog, FocusLook } from "../models";
 
 export interface SceneGridProps {
   catalog: FocusCatalog;
@@ -64,17 +63,17 @@ export interface LookBlockPartProps {
   view: FocusLook;
   block: Block;
   lookPart: string;
-  dispatch: Dispatch<FocusAction>;
+  setLookPart: (part: string) => void;
 }
 
 /** Implements the `ScenePartButton` helper in the focus look parts module. */
-export function ScenePartButton({ catalog, view, block, lookPart, dispatch }: LookBlockPartProps) {
+export function ScenePartButton({ catalog, view, block, lookPart, setLookPart }: LookBlockPartProps) {
   const from = view.sceneOf(block);
   return (
     <button
       className={from.from === "own" ? "changed" : ""}
       aria-selected={lookPart === "scene"}
-      onClick={() => dispatch({ type: "look-part", part: "scene" })}
+      onClick={() => setLookPart("scene")}
     >
       <img className="bg" alt="" src={view.sceneThumb(from.name) || undefined} />
       <span>
@@ -86,7 +85,7 @@ export function ScenePartButton({ catalog, view, block, lookPart, dispatch }: Lo
 }
 
 /** Implements the `PicturePartButton` helper in the focus look parts module. */
-export function PicturePartButton({ catalog, view, block, lookPart, dispatch }: LookBlockPartProps) {
+export function PicturePartButton({ catalog, view, block, lookPart, setLookPart }: LookBlockPartProps) {
   const m = view.model(block),
     taken = view.capture(block),
     given = view.givenPicture(block);
@@ -95,7 +94,7 @@ export function PicturePartButton({ catalog, view, block, lookPart, dispatch }: 
     <button
       className={given ? "changed" : ""}
       aria-selected={lookPart === "picture"}
-      onClick={() => dispatch({ type: "look-part", part: "picture" })}
+      onClick={() => setLookPart("picture")}
     >
       <FallbackImage urls={view.pictures(block)} small alt="" />
       <span>

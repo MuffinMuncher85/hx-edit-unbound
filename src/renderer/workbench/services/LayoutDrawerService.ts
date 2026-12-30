@@ -7,10 +7,11 @@ import type { PresetNavigationService } from "./PresetNavigationService";
 import type { ServerSnapshot } from "./ServerSnapshotStore";
 import { buildDrawerModel } from "./LayoutViewModels";
 import type { DrawerKind, LayoutViewDeps } from "./LayoutViewTypes";
+import type { DrawerModel } from "../models";
 
 export interface LayoutDrawerDeps {
   server: ServerSnapshot;
-  dispatch: (action: unknown) => void;
+  setDrawer: (drawer: DrawerModel | null) => void;
   blockFacts: BlockFactsService;
   presetService: PresetNavigationService;
   drawers: Record<string, DrawerKind>;
@@ -56,7 +57,7 @@ export class LayoutDrawerService {
 
   /** Implements the `drawDrawer` helper in the layout drawer service module. */
   drawDrawer(): void {
-    const { server, dispatch, drawers } = this.deps;
+    const { server, drawers } = this.deps;
     const drawer = workbenchPlaces(this.deps.getLayout(), this.deps.getView()).drawer;
     const kind = drawers[drawer];
     if (drawer === "presets") {
@@ -92,6 +93,6 @@ export class LayoutDrawerService {
       capQueryText: this.capQueryText,
     });
     this.capKind = built.capKind;
-    dispatch({ type: "drawer", drawer: built.data });
+    this.deps.setDrawer(built.data as unknown as DrawerModel);
   }
 }

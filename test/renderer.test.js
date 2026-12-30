@@ -103,9 +103,15 @@ test("both pages use one React entry with grouped controller logic modules", () 
   assert.ok(!fs.existsSync(path.join(RENDERER, "workbench", "workbench-controller.js")));
   assert.ok(!fs.existsSync(path.join(RENDERER, "focus", "focus-controller.js")));
   const focusContext = fs.readFileSync(path.join(RENDERER, "focus", "FocusContext.tsx"), "utf8");
-  assert.match(focusContext, /useReducer\(reducer/);
+  assert.match(focusContext, /export function useFocusStore/);
+  assert.match(focusContext, /createFocusStore\(/);
+  assert.ok(!focusContext.includes("useReducer("));
+  const focusStore = [
+    fs.readFileSync(path.join(RENDERER, "focus", "store", "focusServerSlice.ts"), "utf8"),
+    fs.readFileSync(path.join(RENDERER, "focus", "store", "focusUiSlice.ts"), "utf8"),
+  ].join("\n");
   for (const field of ["catalog", "state", "dsp", "look", "floor", "picking", "lookOpen", "lookTab", "toast"]) {
-    assert.ok(focusContext.includes(field), field);
+    assert.ok(focusStore.includes(field), field);
   }
   for (const name of [
     "hooks/useGearCutout.ts",
@@ -128,9 +134,34 @@ test("both pages use one React entry with grouped controller logic modules", () 
 
 test("Workbench state and page shell are React modules with the target feature folders", () => {
   const context = fs.readFileSync(path.join(RENDERER, "workbench", "WorkbenchContext.tsx"), "utf8");
-  assert.match(context, /useReducer\(reducer/);
-  assert.match(context, /onServerMessage/);
-  assert.ok(context.includes("ServerSnapshotStore"));
+  assert.match(context, /export function useWorkbenchStore/);
+  assert.ok(!context.includes("useReducer("));
+  assert.ok(!context.includes("ServerSnapshotStore"));
+  const workbenchStore = fs.readFileSync(path.join(RENDERER, "workbench", "store", "workbenchStore.ts"), "utf8");
+  assert.match(workbenchStore, /export function createWorkbenchStore/);
+  assert.match(workbenchStore, /export function createServerReader/);
+  const slices = [
+    "serverSlice",
+    "chainSlice",
+    "inspectorSlice",
+    "layoutSlice",
+    "presetSlice",
+    "viewsSlice",
+    "overlaySlice",
+  ]
+    .map((name) => fs.readFileSync(path.join(RENDERER, "workbench", "store", `${name}.ts`), "utf8"))
+    .join("\n");
+  for (const name of [
+    "createServerSlice",
+    "createChainSlice",
+    "createInspectorSlice",
+    "createLayoutSlice",
+    "createPresetSlice",
+    "createViewsSlice",
+    "createOverlaySlice",
+  ]) {
+    assert.ok(slices.includes(name), name);
+  }
   const store = fs.readFileSync(path.join(RENDERER, "workbench", "services", "ServerSnapshotStore.ts"), "utf8");
   for (const name of [
     "catalog",
@@ -149,9 +180,9 @@ test("Workbench state and page shell are React modules with the target feature f
   }
   const page = fs.readFileSync(path.join(RENDERER, "workbench", "WorkbenchPage.tsx"), "utf8");
   assert.match(page, /<WorkbenchProvider>/);
-  assert.ok(!page.includes("useWorkbenchRuntime"));
+  assert.match(page, /useWorkbenchRuntime/);
   assert.match(page, /<WorkbenchLeaveDialog \/>/);
-  assert.match(page, /<StickyNote text=\{ui\.sticky\}/);
+  assert.match(page, /<StickyNote text=\{sticky\}/);
   assert.match(page, /<WorkbenchConfirm \/>/);
   const files = [
     "components/topbar/WorkbenchHeader.tsx",
@@ -206,10 +237,10 @@ test("Workbench state and page shell are React modules with the target feature f
   );
   assert.match(hard, /id="save"/);
   assert.match(hard, /id="tuner"/);
-  assert.match(hard, /<Toast text=\{ui\.toast\}/);
+  assert.match(hard, /<Toast text=\{toast\}/);
   const note = fs.readFileSync(path.join(RENDERER, "workbench", "components", "WorkbenchFirmwareNote.tsx"), "utf8");
-  assert.match(note, /workbenchFirmwareNote\(options, ui\.firmwareDismissed\)/);
-  assert.match(note, /type: "firmware-dismiss"/);
+  assert.match(note, /workbenchFirmwareNote\(options, dismissed\)/);
+  assert.match(note, /dismissFirmware\(/);
   for (const field of [
     "toast",
     "sticky",
@@ -226,8 +257,8 @@ test("Workbench state and page shell are React modules with the target feature f
     "transport",
     "stage",
   ])
-    assert.ok(context.includes(field), field);
-  assert.ok(context.includes("presetDrawer"));
+    assert.ok(slices.includes(field), field);
+  assert.ok(slices.includes("presetDrawer"));
   const engine = fs.readFileSync(path.join(RENDERER, "workbench", "WorkbenchFacade.ts"), "utf8");
   assert.ok(!fs.existsSync(path.join(RENDERER, "workbench", "runtime.js")));
   assert.ok(!fs.existsSync(path.join(RENDERER, "workbench", "hooks", "useWorkbenchRuntime.js")));
@@ -256,65 +287,73 @@ test("Workbench state and page shell are React modules with the target feature f
     assert.ok(engine.includes(field), field);
   }
   assert.ok(
-    fs.readFileSync(path.join(RENDERER, "workbench", "services", "LevelsService.ts"), "utf8").includes("levelsView"),
+    fs.readFileSync(path.join(RENDERER, "workbench", "services", "LevelsService.ts"), "utf8").includes("setLevelsView"),
   );
   assert.ok(
-    fs.readFileSync(path.join(RENDERER, "workbench", "services", "Tone3000Service.ts"), "utf8").includes("toneView"),
+    fs.readFileSync(path.join(RENDERER, "workbench", "services", "Tone3000Service.ts"), "utf8").includes("setToneView"),
   );
   assert.ok(
-    fs.readFileSync(path.join(RENDERER, "workbench", "services", "FloorLookService.ts"), "utf8").includes("lookView"),
+    fs
+      .readFileSync(path.join(RENDERER, "workbench", "services", "FloorLookService.ts"), "utf8")
+      .includes("setLookView"),
   );
   assert.ok(
-    fs.readFileSync(path.join(RENDERER, "workbench", "services", "LibraryService.ts"), "utf8").includes("libraryView"),
+    fs
+      .readFileSync(path.join(RENDERER, "workbench", "services", "LibraryService.ts"), "utf8")
+      .includes("setLibraryView"),
   );
-  assert.match(context, /startWorkbenchEngine\(\s*bridge,\s*onServerMessage,/);
-  assert.ok(context.includes("useReducer(reducer"));
+  assert.match(context, /startWorkbenchEngine\(bridge, confirm, actions, store\)/);
+  assert.ok(context.includes("createWorkbenchStore"));
   assert.match(context, /actions = useRef<WorkbenchActions>/);
   const boardView = fs.readFileSync(
     path.join(RENDERER, "workbench", "components", "chain", "WorkbenchBoard.tsx"),
     "utf8",
   );
-  assert.match(boardView, /useOptionalWorkbench\(\)/);
+  assert.match(boardView, /useOptionalWorkbenchStore\(/);
+  assert.match(boardView, /useShallow\(/);
   assert.match(boardView, /useChainDrag\(/);
   assert.ok(boardView.includes("act.chainMove"));
   const inspectorView = fs.readFileSync(
     path.join(RENDERER, "workbench", "components", "inspector", "WorkbenchInspector.tsx"),
     "utf8",
   );
-  assert.match(inspectorView, /useOptionalWorkbench\(\)/);
+  assert.match(inspectorView, /useOptionalWorkbenchStore\(/);
   assert.match(inspectorView, /ModelCapturePicker/);
   assert.match(inspectorView, /ClassicEditArea/);
   assert.match(inspectorView, /BlockControls/);
   const viewShell = fs.readFileSync(path.join(RENDERER, "workbench", "components", "WorkbenchView.tsx"), "utf8");
   for (const view of ["PresetGridView", "FloorLookView", "LevelsView", "LibraryView", "Tone3000View"])
     assert.ok(viewShell.includes(view), view);
-  assert.ok(viewShell.includes("ui.mini"));
+  assert.ok(viewShell.includes("state.mini"));
   const sideShell = fs.readFileSync(
     path.join(RENDERER, "workbench", "components", "drawers", "WorkbenchSide.tsx"),
     "utf8",
   );
   for (const drawer of ["PresetDrawer", "CaptureDrawer", "IrDrawer"]) assert.ok(sideShell.includes(drawer), drawer);
   const toolShell = fs.readFileSync(path.join(RENDERER, "workbench", "components", "WorkbenchTool.tsx"), "utf8");
-  assert.match(toolShell, /const tool = ui\.tool/);
+  assert.match(toolShell, /const tool = useWorkbenchStore\(\(state\) => state\.tool\)/);
   const leave = fs.readFileSync(path.join(RENDERER, "workbench", "components", "WorkbenchLeaveDialog.tsx"), "utf8");
   assert.match(leave, /createPortal\(/);
   assert.match(leave, /actions.leaveAnswer/);
   assert.match(
     fs.readFileSync(path.join(RENDERER, "workbench", "hooks", "useSaveFlow.ts"), "utf8"),
-    /useWorkbench\(\)/,
+    /useWorkbenchStore\(/,
   );
   assert.match(
     fs.readFileSync(path.join(RENDERER, "workbench", "components", "topbar", "WorkbenchHeader.tsx"), "utf8"),
     /useSaveFlow\(\)/,
   );
-  assert.match(fs.readFileSync(path.join(RENDERER, "workbench", "hooks", "useRename.ts"), "utf8"), /useWorkbench\(\)/);
+  assert.match(
+    fs.readFileSync(path.join(RENDERER, "workbench", "hooks", "useRename.ts"), "utf8"),
+    /useWorkbenchStore\(/,
+  );
   assert.match(
     fs.readFileSync(path.join(RENDERER, "workbench", "components", "topbar", "PresetBar.tsx"), "utf8"),
     /useRename\(\)/,
   );
   assert.match(
     fs.readFileSync(path.join(RENDERER, "workbench", "hooks", "useSetlistBrowse.ts"), "utf8"),
-    /useWorkbench\(\)/,
+    /useWorkbenchRuntime\(/,
   );
   assert.match(
     fs.readFileSync(path.join(RENDERER, "workbench", "components", "topbar", "PresetDropdown.tsx"), "utf8"),
@@ -337,10 +376,13 @@ test("Workbench state and page shell are React modules with the target feature f
       engine,
     ),
   );
-  assert.match(context, /store\.applyMessage\(message\)/);
+  assert.match(
+    fs.readFileSync(path.join(RENDERER, "workbench", "WorkbenchMessages.ts"), "utf8"),
+    /applyServerMessage\(input\)/,
+  );
   assert.match(page, /const appClass =\s*"app lay-"/);
   assert.ok(page.includes("frame.full") && page.includes("frame.half") && page.includes("frame.drawer"));
-  assert.ok(boardView.includes("context.ui.libraryDrag"));
+  assert.ok(boardView.includes("state.libraryDrag"));
   assert.match(
     fs.readFileSync(path.join(RENDERER, "workbench", "components", "drawers", "LibraryDrawer.tsx"), "utf8"),
     /actions\.drawerLift\(data\.which, row\.item, event\)/,

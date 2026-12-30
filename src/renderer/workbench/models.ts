@@ -1,7 +1,10 @@
 // Typed view models the Workbench page renders. The facade's services build these shapes; components read them
 // through WorkbenchContext.
 
-import type { InspectorModel, InspectorPickerModel, InspectorPickItem } from "./inspector-models";
+import type { BoardModel } from "./board-models";
+import type { LevelsViewModel, LookViewModel, PresetGridModel, ToneTrayModel } from "./view-models";
+import type { LibraryViewModel } from "./components/views/library/libraryTypes";
+import type { InspectorModel } from "./inspector-models";
 
 export * from "./inspector-models";
 
@@ -54,6 +57,8 @@ export interface PresetBarModel {
   nameTitle: string;
   setlist: string;
   edited: boolean;
+  holding?: boolean;
+  saveLabel?: string;
 }
 
 export interface TransportModel {
@@ -304,9 +309,6 @@ export interface WorkbenchUiState {
   sticky: string;
   firmwareDismissed: string;
   confirm: ConfirmModel | null;
-  rename: unknown;
-  picker: InspectorPickerModel | null;
-  pendingPick: InspectorPickItem | null;
   drawer: DrawerModel | null;
   view: ViewFrame | null;
   rail: RailModel | null;
@@ -320,7 +322,7 @@ export interface WorkbenchUiState {
   presetListOpen: boolean;
   appMenu: AppMenuModel | null;
   transport: TransportModel | null;
-  presetGrid: unknown;
+  presetGrid: PresetGridModel | null;
   presetDrawer: PresetDrawerModel | null;
   stage: StageModel | null;
   tool: ToolCardModel | null;
@@ -329,16 +331,10 @@ export interface WorkbenchUiState {
   tunerOpen: boolean;
   toneOpenError: string | null;
   libraryDrag: LibraryDragModel | null;
-  board: unknown;
+  board: BoardModel | null;
   inspector: InspectorModel | null;
-  lookView: unknown;
-  levelsView: unknown;
-  libraryView: unknown;
-  toneView: unknown;
-}
-
-export interface UiAction {
-  type: string;
-  patch?: Partial<WorkbenchUiState>;
-  [key: string]: unknown;
+  lookView: LookViewModel | null;
+  levelsView: LevelsViewModel | null;
+  libraryView: LibraryViewModel | null;
+  toneView: ToneTrayModel | null;
 }

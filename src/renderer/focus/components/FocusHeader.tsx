@@ -1,14 +1,22 @@
 // Renders the Focus Mode header with preset information, transport controls, and layout actions.
 
+import { traceRender } from "../../shared/dev/renderTrace";
 import { useEffect, useRef, useState } from "react";
 import Toast from "../../shared/components/Toast";
-import { useFocus } from "../FocusContext";
+import { useFocusRuntime, useFocusStore } from "../FocusContext";
 import { useFocusLook } from "../hooks/useFocusLook";
 import FocusChainStrip from "./FocusChainStrip";
 
 /** Implements the `FocusHeader` helper in the focus header module. */
 export default function FocusHeader() {
-  const { state, dsp, look, lookOpen, floorPreview, toast, dispatch, ask } = useFocus();
+  traceRender("FocusHeader");
+  const { store, ask } = useFocusRuntime();
+  const state = useFocusStore((s) => s.state);
+  const dsp = useFocusStore((s) => s.dsp);
+  const look = useFocusStore((s) => s.look);
+  const lookOpen = useFocusStore((s) => s.lookOpen);
+  const floorPreview = useFocusStore((s) => s.floorPreview);
+  const toast = useFocusStore((s) => s.toast);
   const view = useFocusLook();
   const block = view.current();
   const [presetOpen, setPresetOpen] = useState(false);
@@ -238,9 +246,7 @@ export default function FocusHeader() {
               title="Backgrounds and pictures, for this preset or for all"
               hidden={!look}
               onClick={() =>
-                lookOpen
-                  ? dispatch({ type: "close-look" })
-                  : dispatch({ type: "open-look", tab: block ? "block" : "preset" })
+                lookOpen ? store.getState().closeLook() : store.getState().openLook(block ? "block" : "preset")
               }
             >
               <svg
@@ -261,7 +267,7 @@ export default function FocusHeader() {
               className="pill"
               id="floorToggle"
               aria-pressed={floorPreview}
-              onClick={() => dispatch({ type: "floor-preview", on: !floorPreview })}
+              onClick={() => store.getState().setFloorPreview(!floorPreview)}
             >
               Floor preview
             </button>
@@ -314,7 +320,7 @@ export default function FocusHeader() {
           </button>
         ))}
       </div>
-      <Toast text={toast} onDismiss={() => dispatch({ type: "clear-toast" })} />
+      <Toast text={toast} onDismiss={() => store.getState().clearToast()} />
     </header>
   );
 }

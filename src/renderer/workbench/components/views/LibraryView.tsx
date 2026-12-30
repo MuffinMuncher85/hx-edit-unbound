@@ -2,7 +2,7 @@
 
 import { Component, useEffect, useRef, useState } from "react";
 import type { ErrorInfo, ReactNode } from "react";
-import { useOptionalWorkbench } from "../../WorkbenchContext";
+import { useOptionalWorkbenchRuntime, useOptionalWorkbenchStore } from "../../WorkbenchContext";
 import type { WorkbenchActions } from "../../WorkbenchFacade";
 import type {
   LibraryAsk,
@@ -27,7 +27,8 @@ export interface LibraryViewProps {
 
 /** Implements the `LibraryViewContent` helper in the library view module. */
 function LibraryViewContent({ data, actions, ask, confirm }: LibraryViewProps = {}) {
-  const context = useOptionalWorkbench();
+  const context = useOptionalWorkbenchRuntime();
+  const storedLibrary = useOptionalWorkbenchStore((state) => state.libraryView);
   const act: Partial<WorkbenchActions> = actions || context?.actions || {};
   const send: LibraryAsk = ask || context?.ask || (act.libAsk ? (name, value) => act.libAsk?.(name, value) : () => {});
   const askConfirm: LibraryConfirm = confirm || context?.confirm || (() => Promise.resolve(false));
@@ -35,7 +36,7 @@ function LibraryViewContent({ data, actions, ask, confirm }: LibraryViewProps = 
   const [menuOpen, setMenuOpen] = useState(false);
   const toolsSeen = useRef(0);
   const asked128 = useRef("");
-  const contextView = context ? (context.ui.libraryView as LibraryViewModel | null | undefined) : null;
+  const contextView = storedLibrary;
   const modelData = data || contextView;
   const expanded: LibraryExpandedModel | null = modelData ? { ...modelData, ask: send, confirm: askConfirm } : null;
   const fs: LibraryFloorStatus = (expanded && expanded.floorStatus) || {};

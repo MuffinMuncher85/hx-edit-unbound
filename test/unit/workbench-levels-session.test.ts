@@ -21,7 +21,7 @@ function harness(options: { view?: Partial<WorkbenchViewState>; withNow?: boolea
   const deps = {
     server,
     view: () => view,
-    dispatch: vi.fn(),
+    setLevelsView: vi.fn(),
     ask: vi.fn(),
     confirm: vi.fn(async () => true),
     toast: vi.fn(),

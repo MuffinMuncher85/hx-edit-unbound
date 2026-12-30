@@ -3,6 +3,8 @@
 import type { PendingName } from "../../../domain/workbench/presets/names";
 import type { SavedMark } from "../../../domain/workbench/presets/save-state";
 import type { PresetNavigationDeps } from "./PresetNavigationTypes";
+import type { PresetBarModel, PresetDrawerModel, PresetListModel, SnapshotsModel, TransportModel } from "../models";
+import type { PresetGridModel } from "../view-models";
 import { presetGridInput, presetListState } from "./PresetNavigationListState";
 import type { ServerSnapshot } from "./ServerSnapshotStore";
 import {
@@ -108,9 +110,8 @@ export class PresetNavigationViewService {
       !!preset &&
       (!!loadedPresetsOf(state, this.source.getLoadedNames(), setlistOfState(state)) ||
         setlistNamesOf(state).length > 0);
-    this.deps.dispatch({
-      type: "preset-bar",
-      bar: buildPresetBar({
+    this.deps.setPresetBar(
+      buildPresetBar({
         state,
         listed,
         number: preset ? String(preset.number).padStart(3, "0") : "",
@@ -118,8 +119,8 @@ export class PresetNavigationViewService {
         nameTitle: pending ? "Renamed here: the Floor gets this name at the next Save" : "",
         setlist: preset && Number.isInteger(preset.setlist) ? setlistNameOf(state, preset.setlist) : " ",
         edited: changedHereOf(state, word, this.source.getSavedMark(), this.source.getPendingName()),
-      }),
-    });
+      }) as unknown as PresetBarModel,
+    );
     if (!listed) this.source.closePresets();
     else if (this.source.isPresetListOpen()) this.fillPresets();
     this.dispatchTransport(state);
@@ -128,21 +129,19 @@ export class PresetNavigationViewService {
   /** Implements the `dispatchTransport` helper in the preset navigation view service module. */
   private dispatchTransport(state: NonNullable<ServerSnapshot["state"]>): void {
     const can = this.deps.historyService.offers(state as unknown as { undo?: unknown; redo?: unknown });
-    this.deps.dispatch({
-      type: "transport",
-      transport: buildTransportModel(
+    this.deps.setTransport(
+      buildTransportModel(
         state,
         can,
         this.deps.historyService.isBusy("undo"),
         this.deps.historyService.isBusy("redo"),
-      ),
-    });
-    this.deps.dispatch({
-      type: "snapshots",
-      snapshots: buildSnapshotsModel(state, this.source.getSnapGroup(), (index, saved) =>
+      ) as unknown as TransportModel,
+    );
+    this.deps.setSnapshots(
+      buildSnapshotsModel(state, this.source.getSnapGroup(), (index, saved) =>
         this.source.snapshotName(index, saved),
-      ),
-    });
+      ) as unknown as SnapshotsModel,
+    );
   }
 
   /** Fills the presets. */
@@ -173,7 +172,7 @@ export class PresetNavigationViewService {
     });
     if (built.key === this.shownPresets) return;
     this.shownPresets = built.key;
-    this.deps.dispatch({ type: "preset-list", list: built.list });
+    this.deps.setPresetList(built.list as unknown as PresetListModel);
   }
 
   /** Implements the `drawPresetDrawer` helper in the preset navigation view service module. */
@@ -207,7 +206,7 @@ export class PresetNavigationViewService {
     });
     if (built.key === this.shownPresetDrawer) return;
     this.shownPresetDrawer = built.key;
-    this.deps.dispatch({ type: "preset-drawer", drawer: built.data });
+    this.deps.setPresetDrawer(built.data as unknown as PresetDrawerModel);
   }
 
   /** Implements the `drawPresetGrid` helper in the preset navigation view service module. */
@@ -226,6 +225,6 @@ export class PresetNavigationViewService {
       this.deps.presetsSubtitle() +
         (built.namesLength ? " · " + built.used + " of " + built.namesLength + " in use" : ""),
     );
-    this.deps.dispatch({ type: "preset-grid", grid: built.grid });
+    this.deps.setPresetGrid(built.grid as unknown as PresetGridModel);
   }
 }

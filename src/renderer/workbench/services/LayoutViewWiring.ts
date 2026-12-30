@@ -10,7 +10,8 @@ import type { DrawerKind, LayoutViewDeps } from "./LayoutViewTypes";
 export function createLayoutStage(deps: LayoutViewDeps, getLayout: () => string): LayoutStageService {
   return new LayoutStageService({
     server: deps.server,
-    dispatch: deps.dispatch,
+    setStage: deps.setStage,
+    setScenePinned: deps.setScenePinned,
     ask: deps.ask,
     blockFacts: deps.blockFacts,
     chainService: deps.chainService,
@@ -28,7 +29,7 @@ export function createLayoutDrawer(
 ): LayoutDrawerService {
   return new LayoutDrawerService({
     server: deps.server,
-    dispatch: deps.dispatch,
+    setDrawer: deps.setDrawer,
     blockFacts: deps.blockFacts,
     presetService: deps.presetService,
     drawers,
@@ -48,7 +49,7 @@ export function createLayoutRail(
 ): LayoutRailService {
   return new LayoutRailService({
     server: deps.server,
-    dispatch: deps.dispatch,
+    setRail: deps.setRail,
     drawers,
     viewDeps: deps,
     getView,

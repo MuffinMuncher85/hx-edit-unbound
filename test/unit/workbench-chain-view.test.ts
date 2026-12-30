@@ -20,7 +20,7 @@ function harness(layout = "workbench") {
     irs: [{ slot: 5, name: "My IR" }],
     topology: ["SABJ", "AB"],
   });
-  const dispatch = vi.fn();
+  const setBoard = vi.fn();
   const ask = vi.fn();
   const stagePictures = vi.fn(() => ["/stage.png"]);
   const stageGear = vi.fn(() => ["gear", "big"]);
@@ -35,13 +35,13 @@ function harness(layout = "workbench") {
   let measure: number | null = 800;
   const deps: ChainServiceDeps = {
     server,
-    dispatch,
+    setBoard,
     ask,
     blockFacts: facts,
     tone3000: { previewNow, previewKey } as unknown as ChainServiceDeps["tone3000"],
     getLayout: () => currentLayout,
     getPicking: () => picking,
-    getBlockView: blockView,
+    getBlockView: () => blockView() as unknown as ReturnType<ChainServiceDeps["getBlockView"]>,
     getShown: (param, value) => (param as { id?: string } | undefined)?.id + "=" + String(value),
     measureBoard: () => measure,
     stage: {
@@ -57,7 +57,7 @@ function harness(layout = "workbench") {
     deps,
     server,
     facts,
-    dispatch,
+    setBoard,
     ask,
     stagePictures,
     stageGear,
@@ -264,17 +264,15 @@ describe("chain service", () => {
     const h = harness();
     const service = new ChainService(h.deps);
     service.publish();
-    expect(h.dispatch).toHaveBeenCalledTimes(1);
-    const action = h.dispatch.mock.calls[0]?.[0] as { type: string; patch: { board: Record<string, unknown> } };
-    expect(action.type).toBe("ui");
-    expect(action.patch.board).toMatchObject({ layout: "workbench", width: 800 });
+    expect(h.setBoard).toHaveBeenCalledTimes(1);
+    expect(h.setBoard.mock.calls[0]?.[0]).toMatchObject({ layout: "workbench", width: 800 });
     service.publish();
-    expect(h.dispatch).toHaveBeenCalledTimes(1);
+    expect(h.setBoard).toHaveBeenCalledTimes(1);
     service.publish(true);
-    expect(h.dispatch).toHaveBeenCalledTimes(2);
+    expect(h.setBoard).toHaveBeenCalledTimes(2);
     service.invalidate();
     service.publish();
-    expect(h.dispatch).toHaveBeenCalledTimes(3);
+    expect(h.setBoard).toHaveBeenCalledTimes(3);
     expect(service.tileTop).toBe(52);
   });
 
@@ -283,15 +281,15 @@ describe("chain service", () => {
     const service = new ChainService(h.deps);
     h.server.catalog = null;
     service.publish();
-    expect(h.dispatch).not.toHaveBeenCalled();
+    expect(h.setBoard).not.toHaveBeenCalled();
     h.server.catalog = viewFacts().server.catalog;
     h.server.state = null;
     service.publish();
-    expect(h.dispatch).not.toHaveBeenCalled();
+    expect(h.setBoard).not.toHaveBeenCalled();
     h.server.state = viewFacts().server.state;
     h.setMeasure(null);
     service.publish();
-    expect(h.dispatch).not.toHaveBeenCalled();
+    expect(h.setBoard).not.toHaveBeenCalled();
   });
 
   it("uses stage sizes, keys and the adding-picker target", () => {
@@ -301,20 +299,19 @@ describe("chain service", () => {
     h.setPicking({ adding: true, dsp: 0, lane: 0, place: 0 });
     service.publish();
     expect(service.tileTop).toBe(4);
-    const first = h.dispatch.mock.calls[0]?.[0] as { patch: { board: Record<string, unknown> } };
-    expect(first.patch.board).toMatchObject({ stage: { name: "StageScene", pinned: true } });
+    expect(h.setBoard.mock.calls[0]?.[0]).toMatchObject({ stage: { name: "StageScene", pinned: true } });
     expect(h.stageKey).toHaveBeenCalled();
     h.setPicking({ adding: true, dsp: 1, lane: 1, place: 5 });
     service.publish();
-    expect(h.dispatch).toHaveBeenCalledTimes(2);
+    expect(h.setBoard).toHaveBeenCalledTimes(2);
     h.previewKey.mockReturnValue("other");
     service.publish();
-    expect(h.dispatch).toHaveBeenCalledTimes(3);
+    expect(h.setBoard).toHaveBeenCalledTimes(3);
     h.setMeasure(1200);
     service.publish();
-    expect(h.dispatch).toHaveBeenCalledTimes(4);
+    expect(h.setBoard).toHaveBeenCalledTimes(4);
     service.publish();
-    expect(h.dispatch).toHaveBeenCalledTimes(4);
+    expect(h.setBoard).toHaveBeenCalledTimes(4);
   });
 
   it("publishes once when a change or picker state arrives", () => {
@@ -323,13 +320,11 @@ describe("chain service", () => {
     const service = new ChainService(h.deps);
     h.setPicking({ adding: true, dsp: 1, lane: 1, place: 6 });
     service.publish();
-    const action = h.dispatch.mock.calls[0]?.[0] as { patch: { board: { nowKey: string } } };
-    expect(action.patch.board.nowKey).toBe("1|pending");
+    expect(h.setBoard.mock.calls[0]?.[0]).toMatchObject({ nowKey: "1|pending" });
     h.setPicking({ adding: true, dsp: 0, lane: 0, place: 0 });
     h.blockView.mockReturnValue({ custom: true });
     service.publish();
-    const second = h.dispatch.mock.calls[1]?.[0] as { patch: { board: { nowKey: string } } };
-    expect(second.patch.board.nowKey).toBe("0|block1");
+    expect(h.setBoard.mock.calls[1]?.[0]).toMatchObject({ nowKey: "0|block1" });
   });
 
   it("shows pending blocks until the reading settles and runs the pending timer", () => {
@@ -352,9 +347,9 @@ describe("chain service", () => {
     service.ask("remove", { dsp: 0, id: "block1", place: 0, lane: 0 });
     expect(service.addFollow).toBeNull();
     expect(service.shownBlocks().map((block) => block.id)).toEqual(["block2", "block4", "block5"]);
-    const dispatchBefore = local.dispatch.mock.calls.length;
+    const callsBefore = local.setBoard.mock.calls.length;
     vi.advanceTimersByTime(3050);
-    expect(local.dispatch.mock.calls.length).toBeGreaterThan(dispatchBefore);
+    expect(local.setBoard.mock.calls.length).toBeGreaterThan(callsBefore);
     expect(service.shownBlocks().map((block) => block.id)).toEqual(["block1", "block2", "block4", "block5"]);
   });
 

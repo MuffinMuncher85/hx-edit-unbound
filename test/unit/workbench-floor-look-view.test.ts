@@ -69,7 +69,7 @@ interface Harness {
   state: FloorLookState;
   server: ServerSnapshot;
   ask: ReturnType<typeof vi.fn>;
-  dispatch: ReturnType<typeof vi.fn>;
+  setLookView: ReturnType<typeof vi.fn>;
   dispatchTool: ReturnType<typeof vi.fn>;
   modeWord: ReturnType<typeof vi.fn>;
 }
@@ -113,14 +113,14 @@ function harness(
     ...(options.state ?? {}),
   };
   const ask = vi.fn();
-  const dispatch = vi.fn();
+  const setLookView = vi.fn();
   const dispatchTool = vi.fn();
   const modeWord = vi.fn((floor: string, demo: string) => demo);
   const ctx: FloorLookContext = {
     deps: {
       server,
       view: () => ({ drawer: "", half: "look", full: "" }),
-      dispatch,
+      setLookView,
       dispatchTool,
       blockFacts: facts,
       ask,
@@ -131,7 +131,7 @@ function harness(
     },
     state,
   };
-  return { ctx, state, server, ask, dispatch, dispatchTool, modeWord };
+  return { ctx, state, server, ask, setLookView, dispatchTool, modeWord };
 }
 
 describe("Floor look queries", () => {

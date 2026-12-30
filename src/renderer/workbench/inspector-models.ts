@@ -92,6 +92,8 @@ export interface InspectorState {
 export interface InspectorTaken {
   slot?: number;
   name?: string;
+  gear?: string;
+  icon?: string;
   kind: string;
   urls: string[];
 }

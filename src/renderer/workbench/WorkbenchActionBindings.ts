@@ -11,13 +11,14 @@ import type { LibraryRow, LibraryService } from "./services/LibraryService";
 import type { LevelsService } from "./services/LevelsService";
 import type { FloorLookService } from "./services/FloorLookService";
 import type { ChainService } from "./services/ChainService";
-import type { DispatchFn, DrawerLiftEvent, WorkbenchActions } from "./WorkbenchFacadeTypes";
+import type { DrawerLiftEvent, WorkbenchActions } from "./WorkbenchFacadeTypes";
+import type { WorkbenchStoreApi } from "./store/types";
 
 export interface WorkbenchActionBindingDeps {
   actions: WorkbenchActions;
   server: ServerSnapshot;
   host: WorkbenchApi | undefined;
-  dispatch: DispatchFn | null;
+  store: WorkbenchStoreApi;
   ask: (name: string, value?: unknown) => void;
   toast: (words: unknown) => void;
   pickBlock: (block: Block, added?: boolean) => void;
@@ -39,7 +40,7 @@ export function bindWorkbenchActions(deps: WorkbenchActionBindingDeps): void {
     actions,
     server,
     host,
-    dispatch,
+    store,
     ask,
     toast,
     pickBlock,
@@ -169,7 +170,7 @@ export function bindWorkbenchActions(deps: WorkbenchActionBindingDeps): void {
   actions.levelOffsetStep = (key, delta) => levelsService.stepOffset(key, delta);
   actions.levelSkip = (preset) => levelsService.toggleSkip(preset);
   actions.savePreset = () => presetService.confirmSavePreset();
-  actions.toggleTuner = () => dispatch?.({ type: "tuner-toggle" });
+  actions.toggleTuner = () => store.getState().toggleTuner();
   actions.exportPreset = () => {
     if (host && typeof host.exportPreset === "function") host.exportPreset();
     else toast("Exporting the preset needs the desktop app.");

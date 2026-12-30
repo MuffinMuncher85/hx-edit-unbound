@@ -12,12 +12,16 @@ import type { LibraryFilterPatch, LibraryFilterState } from "./LibraryFilters";
 import { buildSlotFacts } from "./LibrarySlotFacts";
 import { buildLibraryData as buildLibraryDataView } from "./LibraryViewModels";
 import type { LibraryDragTarget, LibraryKind, LibraryRow } from "./LibraryTypes";
+import type { LibraryViewModel } from "../components/views/library/libraryTypes";
+import type { PicturePickerModel } from "../models";
+import type { LibraryDragModel } from "../models";
 
 export type { LibraryDragTarget, LibraryKind, LibraryRow, LibrarySlotFact } from "./LibraryTypes";
 
 export interface LibraryServiceDeps {
   server: ServerSnapshot;
-  dispatch: (action: unknown) => void;
+  setLibraryView: (view: LibraryViewModel | null) => void;
+  setPicturePicker: (row: PicturePickerModel | null) => void;
   ask: (name: string, value?: unknown) => void;
   toast: (text: string) => void;
   blockFacts: BlockFactsService;
@@ -42,7 +46,7 @@ export class LibraryService {
     const view = this.deps.getView();
     if (view.full !== "library" || !this.deps.server.catalog || !this.deps.server.state) return;
     const data = this.buildLibraryData();
-    this.deps.dispatch({ type: "ui", patch: { libraryView: data } });
+    this.deps.setLibraryView(data as unknown as LibraryViewModel);
     const said = data.words as { trouble?: string };
     const all = data.all as unknown[];
     this.deps.dispatchViewHeader(
@@ -93,7 +97,7 @@ export class LibraryService {
 
   /** Implements the `picture` helper in the library service module. */
   picture(row: unknown): void {
-    this.deps.dispatch({ type: "picture-picker", row });
+    this.deps.setPicturePicker(row as PicturePickerModel | null);
   }
 
   /** Implements the `libAsk` helper in the library service module. */
@@ -112,7 +116,7 @@ export class LibraryService {
   }
 
   /** Implements the `dragInfo` helper in the library service module. */
-  dragInfo(which: string, kind: LibraryKind, capture: LibraryRow): Record<string, unknown> {
+  dragInfo(which: string, kind: LibraryKind, capture: LibraryRow): LibraryDragModel {
     return {
       which,
       dragClass: kind.drag,

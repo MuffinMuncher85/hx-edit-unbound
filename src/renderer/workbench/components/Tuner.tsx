@@ -1,13 +1,16 @@
 // Workbench tuner overlay that manages input selection, pitch readings, and close actions.
 
-import { useWorkbench } from "../WorkbenchContext";
+import { traceRender } from "../../shared/dev/renderTrace";
+import { useWorkbenchRuntime, useWorkbenchStore } from "../WorkbenchContext";
 import { useTunerAudio } from "../hooks/useTunerAudio";
 
 /** Implements the `Tuner` helper in the tuner module. */
 export default function Tuner() {
-  const { ui, dispatch } = useWorkbench();
-  if (!ui.tunerOpen) return null;
-  return <TunerPanel onClose={() => dispatch({ type: "ui", patch: { tunerOpen: false } })} />;
+  traceRender("Tuner");
+  const open = useWorkbenchStore((state) => state.tunerOpen);
+  const { store } = useWorkbenchRuntime();
+  if (!open) return null;
+  return <TunerPanel onClose={() => store.getState().setTunerOpen(false)} />;
 }
 
 /** Implements the `TunerPanel` helper in the tuner module. */

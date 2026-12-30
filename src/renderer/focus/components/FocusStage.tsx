@@ -1,8 +1,9 @@
 // Renders the Focus Mode stage with the gear cutout, scene, and current-block overlay.
 
+import { traceRender } from "../../shared/dev/renderTrace";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, RefObject } from "react";
-import { useFocus } from "../FocusContext";
+import { useFocusRuntime, useFocusStore } from "../FocusContext";
 import { useFocusLook } from "../hooks/useFocusLook";
 import { useGearCutout } from "../hooks/useGearCutout";
 import type { FocusScene } from "../models";
@@ -22,7 +23,12 @@ function focusGearBox(G: number, shape: number, widest: number): { w: number; h:
 
 /** Implements the `FocusStage` helper in the focus stage module. */
 export default function FocusStage({ sceneRef }: { sceneRef: RefObject<HTMLElement | null> }) {
-  const { catalog, state, picking, lookOpen, dispatch } = useFocus();
+  traceRender("FocusStage");
+  const { store } = useFocusRuntime();
+  const catalog = useFocusStore((s) => s.catalog);
+  const state = useFocusStore((s) => s.state);
+  const picking = useFocusStore((s) => s.picking);
+  const lookOpen = useFocusStore((s) => s.lookOpen);
   const look = useFocusLook();
   const block = look && look.current();
   const m = block && look.model(block);
@@ -176,15 +182,11 @@ export default function FocusStage({ sceneRef }: { sceneRef: RefObject<HTMLEleme
   /** Implements the `pick` operation. */
   const pick = (kind: string): void => {
     if (picking === kind) {
-      dispatch({ type: "close-picker" });
+      store.getState().closePicker();
       return;
     }
     if (!block) return;
-    dispatch({
-      type: "open-picker",
-      kind,
-      pickedKind: kind === "capture" || look.isNam(block) ? "NAM" : look.model(block).category,
-    });
+    store.getState().openPicker(kind, kind === "capture" || look.isNam(block) ? "NAM" : look.model(block).category);
   };
 
   let hintText = "Waiting for HX Edit.";

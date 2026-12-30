@@ -1,7 +1,7 @@
 // Renders the Floor look and Art packs full view for browsing and applying looks.
 
 import type { ComponentType } from "react";
-import { useOptionalWorkbench } from "../../WorkbenchContext";
+import { useOptionalWorkbenchRuntime, useOptionalWorkbenchStore } from "../../WorkbenchContext";
 import ArtPacksViewRaw from "../../../shared/components/FloorPacks/ArtPacksView";
 import FloorChipRaw from "../../../shared/components/FloorPacks/FloorChip";
 import FallbackImage from "../../../shared/components/FallbackImage";
@@ -212,8 +212,9 @@ interface FloorLookViewProps {
 
 /** Returns the floor look view. */
 export default function FloorLookView({ data, actions, half = false }: FloorLookViewProps = {}) {
-  const context = useOptionalWorkbench();
-  const model = data || (context?.ui.lookView as LookViewModel | null | undefined);
+  const context = useOptionalWorkbenchRuntime();
+  const storedLook = useOptionalWorkbenchStore((state) => state.lookView);
+  const model = data || storedLook;
   const act: Partial<WorkbenchActions> = actions || context?.actions || {};
   if (!model) return null;
   if (half) return <LookPanel model={model} act={act} />;

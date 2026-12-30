@@ -3,11 +3,12 @@
 import type { LevelPrefs } from "./LevelsTypes";
 import type { WorkbenchViewState } from "../../../domain/workbench/chain/layout";
 import type { ServerSnapshot } from "./ServerSnapshotStore";
+import type { LevelsViewModel } from "../view-models";
 
 export interface LevelsServiceDeps {
   server: ServerSnapshot;
   view: () => WorkbenchViewState;
-  dispatch: (action: unknown) => void;
+  setLevelsView: (view: LevelsViewModel | null) => void;
   ask: (name: string, value?: unknown) => void;
   confirm: (message: string, okLabel?: string, withInput?: boolean | string) => Promise<unknown>;
   toast: (text: string) => void;

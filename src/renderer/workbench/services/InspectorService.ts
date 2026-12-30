@@ -15,6 +15,7 @@ import {
   settleReplaced as settleReplacedFlow,
 } from "./InspectorPickerFlow";
 import type { InspectorPickFilterPatch } from "./InspectorPickerFlow";
+import type { InspectorBlockView, InspectorModel } from "../models";
 import { endpointRule, pickRule, replaceEndpoint, replaceLined as replaceLinedFlow } from "./InspectorPickRules";
 import {
   buildBlockView,
@@ -62,7 +63,7 @@ export class InspectorService implements InspectorPickHost {
 
   /** Implements the `publish` operation. */
   publish(): void {
-    this.deps.dispatch({ type: "ui", patch: { inspector: this.buildInspectorModel() } });
+    this.deps.setInspector(this.buildInspectorModel());
   }
 
   /** Sets the panel tab. */
@@ -181,7 +182,7 @@ export class InspectorService implements InspectorPickHost {
   }
 
   /** Returns the block view. */
-  blockView(block: Block): Record<string, unknown> | null {
+  blockView(block: Block): InspectorBlockView | null {
     return buildBlockView(block, this.deps);
   }
 
@@ -204,7 +205,7 @@ export class InspectorService implements InspectorPickHost {
   }
 
   /** Builds the inspector model. */
-  private buildInspectorModel(): Record<string, unknown> {
+  private buildInspectorModel(): InspectorModel {
     const block = this.deps.blockFacts.current();
     const target = this.picking && this.picking.empty ? placeTargetOf(this.picking) : block;
     return buildInspectorViewModel({

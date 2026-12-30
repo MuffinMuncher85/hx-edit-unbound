@@ -13,6 +13,7 @@ import type { PresetFlowContext } from "./PresetNavigationFlowTypes";
 import { flowNow } from "./PresetNavigationFlowTypes";
 import { HOLD_LOOK_MS, SAVE_WAIT_MS } from "./PresetNavigationTypes";
 import type { ServerSnapshot } from "./ServerSnapshotStore";
+import type { LeaveModel } from "../models";
 import { number3 } from "./PresetNavigationViewShared";
 import { presetSettleLook } from "./PresetNavigationStateFlow";
 import { presetSave } from "./PresetNavigationLeaveSaveFlow";
@@ -80,7 +81,7 @@ function leaveAnswerHandler(ctx: PresetFlowContext, info: LoadInfo, stop: () => 
   return (answer: string | null): void => {
     stop();
     ctx.state.leaveRequest = null;
-    ctx.deps.dispatch({ type: "ui", patch: { leave: null } });
+    ctx.deps.setLeave(null);
     ctx.state.leaving = false;
     if (answer === "drop") ctx.deps.ask("preset", info.target);
     if (answer === "save") saveThenLoad(ctx, info);
@@ -141,5 +142,5 @@ export function presetLoad(ctx: PresetFlowContext, target: LoadTarget): void {
   ctx.state.leaving = true;
   const request = { id: ++ctx.state.leaveSeq, accept: done };
   ctx.state.leaveRequest = request;
-  ctx.deps.dispatch({ type: "ui", patch: { leave: leaveDialog(request.id, state.preset, there, saveLabel) } });
+  ctx.deps.setLeave(leaveDialog(request.id, state.preset, there, saveLabel) as unknown as LeaveModel);
 }

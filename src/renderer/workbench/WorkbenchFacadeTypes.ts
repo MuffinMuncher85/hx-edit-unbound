@@ -4,11 +4,10 @@ import type { PickHold } from "../../domain/workbench/chain/selection";
 import type { SelectionRef } from "../../domain/workbench/chain/selection";
 import type { ServerMessage } from "../../shared/protocol/messages";
 import type { Block } from "../../shared/types/preset";
-import type { ServerSnapshot } from "./services/ServerSnapshotStore";
 import type { LibraryRow } from "./services/LibraryService";
+import type { OptimisticSnapshotRestore, WorkbenchStoreApi } from "./store/types";
 
 export type ConfirmFn = (message: string, okLabel?: string, withInput?: boolean | string) => Promise<unknown>;
-export type DispatchFn = (action: unknown) => void;
 
 export interface DrawerLiftEvent {
   button: number;
@@ -118,15 +117,13 @@ export interface WorkbenchEngineBridge {
 
 export interface WorkbenchFacadeOptions {
   bridge: WorkbenchEngineBridge;
-  onMessage: ((message: ServerMessage) => void) | null;
-  dispatch: DispatchFn | null;
   confirm: ConfirmFn | null;
   actions: WorkbenchActions | null;
-  server: ServerSnapshot;
+  store: WorkbenchStoreApi;
 }
 
 export interface WorkbenchPickState {
   localPick: PickHold | null;
   hxSelected: SelectionRef | null;
-  hxShown: { selected?: SelectionRef | null; values?: Record<string, unknown>; assign?: unknown } | null;
+  hxShown: OptimisticSnapshotRestore | null;
 }

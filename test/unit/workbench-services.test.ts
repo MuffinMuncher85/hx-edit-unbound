@@ -115,7 +115,7 @@ describe("ChainService", () => {
     const blockFacts = new BlockFactsService(server);
     return {
       server,
-      dispatch: () => {},
+      setBoard: () => {},
       ask: () => {},
       blockFacts,
       tone3000: { previewKey: () => "none", previewNow: () => null } as unknown as ChainServiceDeps["tone3000"],

@@ -3,7 +3,7 @@
 import type { InspectorBlockView } from "./models";
 
 export interface BoardTile extends InspectorBlockView {
-  gear?: string[];
+  gear?: string[] | null;
   note?: string;
   gaps?: number[];
 }
@@ -20,8 +20,8 @@ export interface BoardEndpoint {
 
 export interface BoardPath {
   dsp: number;
-  from: number;
-  to: number;
+  from: number | null;
+  to: number | null;
   a: Array<BoardTile | null>;
   b: Array<BoardTile | null> | null;
   input: BoardEndpoint | null;

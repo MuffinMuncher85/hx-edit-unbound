@@ -1,39 +1,55 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import { emptySnapshot, ServerSnapshotStore } from "../../src/renderer/workbench/services/ServerSnapshotStore";
+import {
+  emptySnapshot,
+  reduceServerSnapshot,
+  SERVER_FIELDS,
+} from "../../src/renderer/workbench/services/ServerSnapshotStore";
 
-describe("ServerSnapshotStore", () => {
-  it("starts empty and applies catalog, state and notices in place", () => {
-    const store = new ServerSnapshotStore({ visible: true });
-    expect(store.current.catalog).toBeNull();
-    expect(store.current.visible).toBe(true);
-    store.applyMessage({ type: "catalog", catalog: { nam: ["NAM"] } });
-    store.applyMessage({ type: "state", state: { blocks: [] } });
-    store.applyMessage({ type: "notice", text: "Saved" });
-    expect(store.current.catalog).toEqual({ nam: ["NAM"] });
-    expect(store.current.state).toEqual({ blocks: [] });
-    expect(store.current.notice).toBe("Saved");
+describe("reduceServerSnapshot", () => {
+  it("applies catalog, state and notices immutably", () => {
+    const start = emptySnapshot(true);
+    const withCatalog = reduceServerSnapshot(start, { type: "catalog", catalog: { nam: ["NAM"] } });
+    const withState = reduceServerSnapshot(withCatalog, { type: "state", state: { blocks: [] } });
+    const withNotice = reduceServerSnapshot(withState, { type: "notice", text: "Saved" });
+    expect(start.catalog).toBeNull();
+    expect(start.state).toBeNull();
+    expect(withCatalog).not.toBe(start);
+    expect(withState.notice).toBe("");
+    expect(withNotice.catalog).toEqual({ nam: ["NAM"] });
+    expect(withNotice.state).toEqual({ blocks: [] });
+    expect(withNotice.notice).toBe("Saved");
+    expect(withState.visible).toBe(true);
   });
 
-  it("notifies subscribers and normalizes lists and session trays", () => {
-    const store = new ServerSnapshotStore({ visible: true });
-    const listener = vi.fn();
-    store.subscribe(listener);
-    store.applyMessage({ type: "pins", pins: ["0:1", 3, null] });
-    store.applyMessage({ type: "shown", shown: false });
-    store.applyMessage({ type: "session", kind: "tone", data: { trial: 2 } });
-    expect(store.current.pins).toEqual(["0:1"]);
-    expect(store.current.visible).toBe(false);
-    expect(store.current.toneTray).toEqual({ trial: 2 });
-    store.applyMessage({ type: "session", kind: "toneEnded" });
-    expect(store.current.toneTray).toBeNull();
-    expect(listener).toHaveBeenCalledTimes(4);
+  it("normalizes lists, costs, options and session trays", () => {
+    const start = emptySnapshot(true);
+    const pins = reduceServerSnapshot(start, { type: "pins", pins: ["0:1", 3, null] });
+    const costs = reduceServerSnapshot(pins, { type: "dspCosts", costs: { amp: 20 } });
+    const options = reduceServerSnapshot(costs, { type: "options", options: { layout: "stage" } });
+    const shown = reduceServerSnapshot(options, { type: "shown", shown: false });
+    const tray = reduceServerSnapshot(shown, { type: "session", kind: "tone", data: { trial: 2 } });
+    const ended = reduceServerSnapshot(tray, { type: "session", kind: "toneEnded" });
+    expect(pins.pins).toEqual(["0:1"]);
+    expect(costs.dspCosts).toEqual({ amp: 20 });
+    expect(options.options).toEqual({ layout: "stage" });
+    expect(shown.visible).toBe(false);
+    expect(tray.toneTray).toEqual({ trial: 2 });
+    expect(ended.toneTray).toBeNull();
+    expect(start.pins).toEqual([]);
   });
 
-  it("ignores malformed messages", () => {
-    const store = new ServerSnapshotStore({ visible: true });
-    store.applyMessage(null);
-    store.applyMessage({ type: "unknown" });
-    expect(store.current).toEqual(emptySnapshot(true));
+  it("keeps the same snapshot reference for malformed or unknown messages", () => {
+    const start = emptySnapshot(true);
+    expect(reduceServerSnapshot(start, null)).toBe(start);
+    expect(reduceServerSnapshot(start, { type: "unknown" })).toBe(start);
+    expect(reduceServerSnapshot(start, { type: "session", kind: "toolOpen" })).toBe(start);
+    expect(reduceServerSnapshot(start, "nope")).toBe(start);
+  });
+
+  it("declares the server fields the reader adapter mirrors", () => {
+    expect(SERVER_FIELDS).toContain("state");
+    expect(SERVER_FIELDS).toContain("options");
+    expect(emptySnapshot(false).visible).toBe(false);
   });
 });

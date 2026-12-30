@@ -21,6 +21,7 @@ import {
   createLayoutThings,
 } from "./LayoutViewModels";
 import type { DrawerKind, LayoutSize, LayoutViewDeps, ThingInfo } from "./LayoutViewTypes";
+import type { AppMenuModel } from "../models";
 import { createLayoutDrawer, createLayoutRail, createLayoutStage } from "./LayoutViewWiring";
 
 export type { DrawerKind, LayoutSize, LayoutViewDeps } from "./LayoutViewTypes";
@@ -125,14 +126,14 @@ export class LayoutViewService {
   openMenu(): void {
     this.deps.presetService.closePresets();
     this.menuOpen = true;
-    this.deps.dispatch({ type: "app-menu", menu: buildAppMenu(this.deps, this.layout, (kind) => layoutThumb(kind)) });
+    this.deps.setAppMenu(buildAppMenu(this.deps, this.layout, (kind) => layoutThumb(kind)) as unknown as AppMenuModel);
     this.tool.syncTool();
   }
 
   /** Closes the menu. */
   closeMenu(): void {
     this.menuOpen = false;
-    this.deps.dispatch({ type: "app-menu", menu: null });
+    this.deps.setAppMenu(null);
     this.tool.syncTool();
   }
 

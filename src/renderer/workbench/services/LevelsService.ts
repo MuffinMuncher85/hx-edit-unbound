@@ -16,6 +16,7 @@ import {
   levelSignal,
   levelUnit,
 } from "./LevelsServiceCalc";
+import type { LevelsViewModel } from "../view-models";
 
 export class LevelsService {
   private readonly deps: LevelsServiceDeps;
@@ -271,7 +272,7 @@ export class LevelsService {
     const key = this.shownKey(full, half);
     if (key === this.shownLevels) return;
     this.shownLevels = key;
-    this.deps.dispatch({ type: "ui", patch: { levelsView: buildLevelsModel(this.modelInput(full)) } });
+    this.deps.setLevelsView(buildLevelsModel(this.modelInput(full)) as unknown as LevelsViewModel);
   }
 }
 

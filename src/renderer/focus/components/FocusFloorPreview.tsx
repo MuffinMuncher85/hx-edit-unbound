@@ -1,14 +1,19 @@
 // Renders the selected Floor look and Art preview inside Focus Mode.
 
+import { traceRender } from "../../shared/dev/renderTrace";
 import { useMemo, useRef } from "react";
 import { createParamTools } from "../../shared/controls/useParamDrag";
-import { useFocus } from "../FocusContext";
+import { useFocusRuntime, useFocusStore } from "../FocusContext";
 import { useFocusLook } from "../hooks/useFocusLook";
 import { useGearCutout } from "../hooks/useGearCutout";
 
 /** Implements the `FocusFloorPreview` helper in the focus floor preview module. */
 export default function FocusFloorPreview() {
-  const { catalog, state, floorPreview, ask } = useFocus();
+  traceRender("FocusFloorPreview");
+  const { ask } = useFocusRuntime();
+  const catalog = useFocusStore((s) => s.catalog);
+  const state = useFocusStore((s) => s.state);
+  const floorPreview = useFocusStore((s) => s.floorPreview);
   const look = useFocusLook();
   const block = look && look.current();
   const m = block && look.model(block);

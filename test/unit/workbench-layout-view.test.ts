@@ -20,7 +20,7 @@ import {
   buildStagePictures,
   buildStageSizes,
   buildToolCard,
-  buildViewHeaderAction,
+  buildViewHeader,
   createLayoutDrawers,
   createLayoutThings,
 } from "../../src/renderer/workbench/services/LayoutViewModels";
@@ -442,21 +442,18 @@ describe("stage and mini views", () => {
     expect(captures).toBeNull();
     const noLook = buildToolCard(harness().deps, things, "workbench", "level");
     expect(noLook).toMatchObject({ look: null, canExpand: true });
-    expect(buildViewHeaderAction(things, "workbench", null)).toEqual({ type: "view-header", header: null });
-    expect(buildViewHeaderAction(things, "workbench", undefined)).toEqual({ type: "view-header", header: null });
-    expect(buildViewHeaderAction(things, "workbench", "missing")).toBeNull();
-    expect(buildViewHeaderAction(things, "workbench", "look", "Custom sub")).toMatchObject({
-      type: "view-header",
-      header: {
-        title: "Floor look",
-        sub: "Custom sub",
-        canShrink: true,
-        shrinkWords: things.look?.shrink,
-        shrinkIcon: expect.any(String),
-        backIcon: expect.any(String),
-      },
+    expect(buildViewHeader(things, "workbench", null)).toBeNull();
+    expect(buildViewHeader(things, "workbench", undefined)).toBeNull();
+    expect(buildViewHeader(things, "workbench", "missing")).toBeNull();
+    expect(buildViewHeader(things, "workbench", "look", "Custom sub")).toMatchObject({
+      title: "Floor look",
+      sub: "Custom sub",
+      canShrink: true,
+      shrinkWords: things.look?.shrink,
+      shrinkIcon: expect.any(String),
+      backIcon: expect.any(String),
     });
-    expect(buildViewHeaderAction(things, "workbench", "library")?.header).toMatchObject({
+    expect(buildViewHeader(things, "workbench", "library")).toMatchObject({
       title: "NAM library",
       canShrink: false,
       shrinkWords: "",

@@ -3,12 +3,13 @@ import { describe, expect, it, vi, type Mock } from "vitest";
 import { LevelsService } from "../../src/renderer/workbench/services/LevelsService";
 import type { LevelsServiceDeps } from "../../src/renderer/workbench/services/LevelsServiceTypes";
 import type { LevelRow } from "../../src/renderer/workbench/services/LevelsTypes";
+import type { LevelsViewModel } from "../../src/renderer/workbench/view-models";
 import type { WorkbenchViewState } from "../../src/domain/workbench/chain/layout";
 import { viewFacts } from "./fixtures/workbenchView";
 
 type HarnessDeps = LevelsServiceDeps & {
   ask: Mock;
-  dispatch: Mock;
+  setLevelsView: Mock;
   confirm: Mock;
   toast: Mock;
   setView: Mock;
@@ -34,7 +35,7 @@ function harness(
   const deps = {
     server,
     view: () => view,
-    dispatch: vi.fn(),
+    setLevelsView: vi.fn(),
     ask: vi.fn(),
     confirm: options.confirm ?? vi.fn(async () => true),
     toast: vi.fn(),
@@ -61,9 +62,7 @@ function harness(
     },
     open,
     lastView: () => {
-      const action = deps.dispatch.mock.calls.at(-1)?.[0] as
-        { type: string; patch: { levelsView: Record<string, unknown> } } | undefined;
-      return action?.patch?.levelsView;
+      return deps.setLevelsView.mock.calls.at(-1)?.[0] as LevelsViewModel | undefined;
     },
   };
 }
@@ -95,35 +94,35 @@ describe("LevelsService", () => {
   it("publishes only on the Levels views, with caching and a forced repaint", () => {
     const h = harness();
     h.open({ rows, running: "scan" });
-    expect(h.deps.dispatch).toHaveBeenCalledTimes(1);
+    expect(h.deps.setLevelsView).toHaveBeenCalledTimes(1);
     const view = h.lastView();
     expect(view).toMatchObject({ scope: "current", running: "scan", empty: false });
     h.service.publish();
-    expect(h.deps.dispatch).toHaveBeenCalledTimes(1);
+    expect(h.deps.setLevelsView).toHaveBeenCalledTimes(1);
     h.service.viewChanged();
-    expect(h.deps.dispatch).toHaveBeenCalledTimes(2);
+    expect(h.deps.setLevelsView).toHaveBeenCalledTimes(2);
     h.setView({ full: "library" });
     h.service.publish();
-    expect(h.deps.dispatch).toHaveBeenCalledTimes(2);
+    expect(h.deps.setLevelsView).toHaveBeenCalledTimes(2);
     h.setView({ full: "", half: "level" });
     h.service.publish();
-    expect(h.deps.dispatch).toHaveBeenCalledTimes(3);
+    expect(h.deps.setLevelsView).toHaveBeenCalledTimes(3);
     h.setView({ full: "presets" });
     h.service.publish();
-    expect(h.deps.dispatch).toHaveBeenCalledTimes(3);
+    expect(h.deps.setLevelsView).toHaveBeenCalledTimes(3);
     h.server.catalog = null;
     h.setView({ full: "level" });
     h.service.publish();
-    expect(h.deps.dispatch).toHaveBeenCalledTimes(3);
+    expect(h.deps.setLevelsView).toHaveBeenCalledTimes(3);
   });
 
   it("merges kept preferences and saves each preference through an ask", () => {
     const h = harness();
     h.open({ rows });
     h.deps.ask.mockClear();
-    h.deps.dispatch.mockClear();
+    h.deps.setLevelsView.mockClear();
     h.service.applyPrefs(null);
-    expect(h.deps.dispatch).not.toHaveBeenCalled();
+    expect(h.deps.setLevelsView).not.toHaveBeenCalled();
     h.service.applyPrefs({ target: "custom", custom: -22, metric: "peak", snapshots: "4", signal: "g2" });
     expect(h.deps.ask).not.toHaveBeenCalled();
     expect(h.lastView()).toMatchObject({

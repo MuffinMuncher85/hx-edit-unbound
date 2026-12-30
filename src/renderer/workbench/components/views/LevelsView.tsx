@@ -1,7 +1,7 @@
 // Renders the Levels workflow view, including its controls, results, and status.
 
 import { useEffect, useState } from "react";
-import { useOptionalWorkbench } from "../../WorkbenchContext";
+import { useOptionalWorkbenchRuntime, useOptionalWorkbenchStore } from "../../WorkbenchContext";
 import type { WorkbenchActions } from "../../WorkbenchFacade";
 import type { LevelsOption, LevelsViewModel } from "../../view-models";
 import { LevelsAxis, LevelsOffsetStepper, LevelsProgress, LevelsRowTrack, LevelsSeg } from "./LevelsControls";
@@ -13,8 +13,9 @@ interface LevelsViewProps {
 
 /** Returns the levels view. */
 export default function LevelsView({ data, actions }: LevelsViewProps = {}) {
-  const context = useOptionalWorkbench();
-  const model = data || (context?.ui.levelsView as LevelsViewModel | null | undefined);
+  const context = useOptionalWorkbenchRuntime();
+  const storedLevels = useOptionalWorkbenchStore((state) => state.levelsView);
+  const model = data || storedLevels;
   const act: Partial<WorkbenchActions> = actions || context?.actions || {};
   const [custom, setCustom] = useState(model ? String(model.custom ?? "") : "");
   const [from, setFrom] = useState(model ? String(model.rangeFrom ?? "") : "");

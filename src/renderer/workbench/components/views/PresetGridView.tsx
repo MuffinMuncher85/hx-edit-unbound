@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from "react";
 import FallbackImage from "../../../shared/components/FallbackImage";
-import { useOptionalWorkbench } from "../../WorkbenchContext";
+import { useOptionalWorkbenchRuntime, useOptionalWorkbenchStore } from "../../WorkbenchContext";
 import type { WorkbenchActions } from "../../WorkbenchFacade";
 import type { PresetGridModel } from "../../view-models";
 
@@ -16,8 +16,9 @@ interface PresetGridViewProps {
 
 /** Returns the preset grid view. */
 export default function PresetGridView(props: PresetGridViewProps = {}) {
-  const context = useOptionalWorkbench();
-  const grid = props.grid || (context?.ui.presetGrid as PresetGridModel | null | undefined);
+  const context = useOptionalWorkbenchRuntime();
+  const storedGrid = useOptionalWorkbenchStore((state) => state.presetGrid);
+  const grid = props.grid || storedGrid;
   const act: Partial<WorkbenchActions> = props.actions || context?.actions || {};
   if (!grid) return <div className="waiting">Reading the presets…</div>;
   const preset = grid.preset;

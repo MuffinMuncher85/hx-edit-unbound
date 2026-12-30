@@ -1,15 +1,18 @@
 // Renders the preset bar with preset name, save state, and rename controls.
 
+import { traceRender } from "../../../shared/dev/renderTrace";
 import { useEffect, useRef, useState } from "react";
 import { workbenchNameTyped } from "../../../../domain/workbench/index";
-import { useWorkbench } from "../../WorkbenchContext";
+import { useWorkbenchRuntime, useWorkbenchStore } from "../../WorkbenchContext";
 import { useRename } from "../../hooks/useRename";
 
 /** Implements the `PresetBar` helper in the preset bar module. */
 export default function PresetBar() {
-  const { ui, actions } = useWorkbench();
-  const data = ui.presetBar;
-  const rename = ui.presetRename;
+  traceRender("PresetBar");
+  const { actions } = useWorkbenchRuntime();
+  const data = useWorkbenchStore((state) => state.presetBar);
+  const rename = useWorkbenchStore((state) => state.presetRename);
+  const presetListOpen = useWorkbenchStore((state) => state.presetListOpen);
   const [value, setValue] = useState(rename ? rename.value : "");
   const inputRef = useRef<HTMLInputElement | null>(null);
   useEffect(() => {
@@ -61,9 +64,9 @@ export default function PresetBar() {
       <button
         className={"preset" + (rename ? " naming" : "")}
         id="presetButton"
-        title={bar.listed && !ui.presetListOpen ? "Choose a preset" : ""}
+        title={bar.listed && !presetListOpen ? "Choose a preset" : ""}
         disabled={!bar.listed}
-        aria-expanded={!!ui.presetListOpen}
+        aria-expanded={!!presetListOpen}
         onClick={() => {
           if (!rename) act.togglePresetList();
         }}

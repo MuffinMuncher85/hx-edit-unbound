@@ -5,9 +5,10 @@ import type { ChainPath } from "../../../domain/workbench/chain/chain";
 import type { WorkbenchViewState } from "../../../domain/workbench/chain/layout";
 import type { Block } from "../../../shared/types/preset";
 import type { ServerSnapshot } from "./ServerSnapshotStore";
-import { buildMiniModel, buildViewHeaderAction } from "./LayoutViewBuilders";
+import { buildMiniModel, buildViewHeader } from "./LayoutViewBuilders";
 import type { LayoutToolService } from "./LayoutToolService";
 import type { LayoutViewDeps, ThingInfo } from "./LayoutViewTypes";
+import type { MiniRowModel } from "../models";
 
 export interface LayoutFrameHost {
   layout: string;
@@ -63,30 +64,25 @@ export class LayoutFrameService {
     const built = buildMiniModel(this.deps, { now, aim, rows: this.miniRows() });
     if (built.key === this.shownMini) return;
     this.shownMini = built.key;
-    this.deps.dispatch({ type: "ui", patch: { mini: built.model } });
+    this.deps.setMini(built.model as unknown as MiniRowModel[]);
   }
 
   /** Implements the `dispatchViewHeader` helper in the layout frame service module. */
   dispatchViewHeader(full: string | null | undefined, sub?: string): void {
-    const action = buildViewHeaderAction(this.things, this.host.layout, full, sub);
-    if (action) this.deps.dispatch(action);
+    if (full && !this.things[full]) return;
+    this.deps.setViewHeader(buildViewHeader(this.things, this.host.layout, full, sub));
   }
 
   /** Synchronizes the frames. */
   syncFrames(): void {
     const places = workbenchPlaces(this.host.layout, this.host.view);
-    this.deps.dispatch({
-      type: "ui",
-      patch: {
-        view: {
-          layout: this.host.layout,
-          full: places.full,
-          half: places.half,
-          drawer: places.drawer,
-          rail: places.rail,
-          sidebar: places.sidebar,
-        },
-      },
+    this.deps.setView({
+      layout: this.host.layout,
+      full: places.full,
+      half: places.half,
+      drawer: places.drawer,
+      rail: places.rail,
+      sidebar: places.sidebar,
     });
     this.tool.dispatchTool(places.half);
     const key = JSON.stringify([places.full, places.half]);

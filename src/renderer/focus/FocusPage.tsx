@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { ComponentType } from "react";
-import { FocusProvider, useFocus } from "./FocusContext";
+import { FocusProvider, useFocusRuntime, useFocusStore } from "./FocusContext";
 import { useFocusLook } from "./hooks/useFocusLook";
 import FocusHeader from "./components/FocusHeader";
 import FocusStageRaw from "./components/FocusStage";
@@ -15,7 +15,11 @@ const FocusStage = FocusStageRaw as unknown as ComponentType<{ sceneRef: React.R
 
 /** Implements the `FocusShell` helper in the focus page module. */
 function FocusShell() {
-  const { state, lookOpen, picking, visible, dispatch, ask } = useFocus();
+  const { store, ask } = useFocusRuntime();
+  const state = useFocusStore((s) => s.state);
+  const lookOpen = useFocusStore((s) => s.lookOpen);
+  const picking = useFocusStore((s) => s.picking);
+  const visible = useFocusStore((s) => s.visible);
   const view = useFocusLook();
   const block = view.current();
   const sceneRef = useRef<HTMLElement | null>(null);
@@ -38,8 +42,8 @@ function FocusShell() {
   }, [picking, block]);
 
   useEffect(() => {
-    if (state && !block && picking) dispatch({ type: "close-picker" });
-  }, [state, block, picking, dispatch]);
+    if (state && !block && picking) store.getState().closePicker();
+  }, [state, block, picking, store]);
 
   useEffect(() => {
     const scene = sceneRef.current;
@@ -47,11 +51,11 @@ function FocusShell() {
     /** Implements the `down` helper in the focus page module. */
     const down = (event: PointerEvent) => {
       const target = event.target as Element | null;
-      if (picking && !target?.closest(".picker")) dispatch({ type: "close-picker" });
+      if (picking && !target?.closest(".picker")) store.getState().closePicker();
     };
     scene.addEventListener("pointerdown", down);
     return () => scene.removeEventListener("pointerdown", down);
-  }, [picking, dispatch]);
+  }, [picking, store]);
 
   useEffect(() => {
     /** Implements the `prevent` helper in the focus page module. */
@@ -64,13 +68,13 @@ function FocusShell() {
     /** Implements the `key` helper in the focus page module. */
     const key = (event: KeyboardEvent): void => {
       if (event.key !== "Escape" || !visible) return;
-      if (picking) dispatch({ type: "close-picker" });
-      else if (lookOpen) dispatch({ type: "close-look" });
+      if (picking) store.getState().closePicker();
+      else if (lookOpen) store.getState().closeLook();
       else ask("exit");
     };
     addEventListener("keydown", key);
     return () => removeEventListener("keydown", key);
-  }, [visible, picking, lookOpen, dispatch, ask]);
+  }, [visible, picking, lookOpen, store, ask]);
 
   return (
     <>

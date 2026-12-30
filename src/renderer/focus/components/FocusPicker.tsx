@@ -1,9 +1,10 @@
 // Renders the Focus Mode picker for browsing and selecting models, captures, and IRs.
 
+import { traceRender } from "../../shared/dev/renderTrace";
 import { useEffect, useRef } from "react";
 import type { CSSProperties, ReactElement, ReactNode } from "react";
 import FallbackImage from "../../shared/components/FallbackImage";
-import { useFocus } from "../FocusContext";
+import { useFocusRuntime, useFocusStore } from "../FocusContext";
 import { useFocusLook } from "../hooks/useFocusLook";
 import type { FocusCapture, FocusCatalogFolder, FocusCatalogList } from "../models";
 
@@ -32,7 +33,13 @@ function Row({
 
 /** Implements the `FocusPicker` helper in the focus picker module. */
 export default function FocusPicker() {
-  const { catalog, state, picking, pickedKind, pickerQuery, dispatch, ask } = useFocus();
+  traceRender("FocusPicker");
+  const { store, ask } = useFocusRuntime();
+  const catalog = useFocusStore((s) => s.catalog);
+  const state = useFocusStore((s) => s.state);
+  const picking = useFocusStore((s) => s.picking);
+  const pickedKind = useFocusStore((s) => s.pickedKind);
+  const pickerQuery = useFocusStore((s) => s.pickerQuery);
   const look = useFocusLook();
   const block = picking && look ? look.current() : null;
   const rowsRef = useRef<HTMLDivElement | null>(null);
@@ -71,7 +78,7 @@ export default function FocusPicker() {
     );
   const taken = look.capture(block);
   /** Implements the `close` operation. */
-  const close = () => dispatch({ type: "close-picker" });
+  const close = () => store.getState().closePicker();
   /** Chooses the capture. */
   const chooseCapture = (c: FocusCapture): void => {
     ask("capture", { dsp: block.dsp, id: block.id, slot: c.slot });
@@ -188,7 +195,7 @@ export default function FocusPicker() {
         spellCheck="false"
         hidden={picking === "capture"}
         value={pickerQuery}
-        onChange={(event) => dispatch({ type: "picker-query", query: event.target.value })}
+        onChange={(event) => store.getState().setPickerQuery(event.target.value)}
       />
       <div className="kinds" id="pickerKinds" hidden={picking === "capture"}>
         {picking === "model"
@@ -197,7 +204,7 @@ export default function FocusPicker() {
                 key={group.name}
                 className={!query && group.name === pickedKind ? "on" : ""}
                 style={{ "--k": group.tint.join(" ") } as CSSProperties}
-                onClick={() => dispatch({ type: "picker-kind", kind: group.name })}
+                onClick={() => store.getState().setPickerKind(group.name)}
               >
                 {group.name}
               </button>

@@ -3,6 +3,13 @@
 import { sameBlock } from "../../../domain/workbench";
 import type { Block } from "../../../shared/types/preset";
 import type { CaptureFacts } from "./BlockFactsService";
+import type {
+  InspectorCatalog,
+  InspectorEndpointModel,
+  InspectorModel,
+  InspectorPickerModel,
+  InspectorState,
+} from "../models";
 import { buildBlockView } from "./InspectorBlockViews";
 import { buildCategoryOf, buildRoom, endpointChoices, endpointNow, folderStereo } from "./InspectorLookups";
 import type { PickChoices } from "./InspectorPickerModels";
@@ -36,7 +43,7 @@ function inspectorMode(input: InspectorModelInput): string {
 }
 
 /** Builds the inspector model. */
-export function buildInspectorModel(input: InspectorModelInput): Record<string, unknown> {
+export function buildInspectorModel(input: InspectorModelInput): InspectorModel {
   const { block, target, layout, picking, ctx } = input;
   const mode = inspectorMode(input);
   return {
@@ -52,14 +59,17 @@ export function buildInspectorModel(input: InspectorModelInput): Record<string, 
         ? {
             ...picking.adding,
             dsp: target?.dsp,
-            lane: (target as Block | null)?.lane,
-            place: (target as Block | null)?.place,
+            lane: typeof target?.lane === "number" ? target.lane : undefined,
+            place: typeof target?.place === "number" ? target.place : undefined,
           }
         : null,
-    picker: (mode === "picker" || mode === "edit") && target ? input.picker(target) : null,
-    endpoint: mode === "endpoint" && block ? input.endpoint(block) : null,
-    state: ctx.server.state,
-    catalog: ctx.server.catalog,
+    picker:
+      (mode === "picker" || mode === "edit") && target
+        ? (input.picker(target) as unknown as InspectorPickerModel)
+        : null,
+    endpoint: mode === "endpoint" && block ? (input.endpoint(block) as unknown as InspectorEndpointModel) : null,
+    state: ctx.server.state as unknown as InspectorState | null,
+    catalog: ctx.server.catalog as unknown as InspectorCatalog | null,
     dsp: ctx.server.dsp,
     costs: ctx.server.dspCosts,
   };

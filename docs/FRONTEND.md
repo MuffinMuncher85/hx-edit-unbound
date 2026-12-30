@@ -100,19 +100,23 @@ its receiver. `LiveBanner` is mounted from the entry when `window.__HX_BOOT__.li
   parameter controls (`controls/format.ts`, `controls/useParamDrag.ts`, `controls/ParamControl.tsx`), the React
   `LiveBanner`, `DemoTonePanel`, `ConfirmDialog` and `Toast`, and the `FloorPacks/` wrappers over the pure Floor pack
   view models. `format.ts` takes the catalog explicitly; `useParamDrag.ts` owns the short-lived drag value.
-- `src/renderer/focus/FocusContext.tsx` is a `useReducer` context for the Focus server snapshot and UI state
-  (picker, Look panel, selection tabs, Floor preview and toast). The stateful components under
-  `focus/components/` are prop/context driven, with `useGearCutout` for the transparent image cutout and
-  `useFocusLook` for the pure look helpers.
-- `src/renderer/workbench/WorkbenchContext.tsx` owns the host server snapshot as one provider-scoped object and keeps
-  the reducer's UI/view state beside it. `onServerMessage` updates that snapshot before the Workbench engine
-  (`workbench/WorkbenchFacade.ts`) runs its message logic; the facade receives the same object and publishes view models into
-  the context through the services under `workbench/services/`, so it has no second copy of catalog, preset, DSP, library, look, Floor, tone or pin state. The provider
-  starts the engine once and supplies `dispatch`, the bridge `ask`, and the message callback.
-  `WorkbenchPage` derives the `.app` frame classes from the context view, and all feature components under
-  `components/{topbar,chain,inspector,picker,drawers,views}` render and command their models without DOM builders or
-  dedicated React roots. The tuner overlay and library drawer drag ghost are React components; the engine only reads
-  element geometry for drop targets, chain sizing and native tool-window placement. The pure layout rules stay grouped under `src/domain/workbench/`.
+- `src/renderer/focus/FocusContext.tsx` provides a stable Focus runtime around a factory-created Zustand store
+  (`focus/store/focusStore.ts`, split into `focusServerSlice` and `focusUiSlice`). Components subscribe through
+  `useFocusStore` narrow selectors; the store owns the Focus server snapshot, picker, Look panel, Floor preview, visibility
+  and toast state. `useGearCutout` still handles the transparent image cutout and `useFocusLook` memoizes the pure look
+  helpers from a shallow `catalog`/`state`/`look` selector.
+- `src/renderer/workbench/WorkbenchContext.tsx` provides a stable Workbench runtime around a factory-created Zustand
+  store (`workbench/store/workbenchStore.ts`) split into 7 typed slices (server, chain, inspector, layout, preset,
+  views, overlay), with `useWorkbenchStore` / `useOptionalWorkbenchStore` selectors and a read-only
+  `createServerReader(store)` for the imperative services. `WorkbenchMessages` applies each host `ServerMessage` once
+  through `serverSlice.applyServerMessage` (immutable replacement, optimistic pick actions included); the facade and the
+  services under `workbench/services/` receive typed slice writers and publish view models into the same store. The
+  provider starts the engine once and manages the 6-second toast timer and `overlayOpen` sync through store
+  subscriptions. `WorkbenchPage` derives the `.app` frame classes from the store's view, and all feature components under
+  `components/{topbar,chain,inspector,picker,drawers,views}` subscribe narrowly without DOM builders or dedicated React
+  roots. `LibraryDragGhost` subscribes to the pointer coordinates while `WorkbenchBoard` only follows the shallow-
+  compared drag target. The engine only reads element geometry for drop targets, chain sizing and native tool-window
+  placement. The pure layout rules stay grouped under `src/domain/workbench/`.
 - `src/renderer/floor_packs/` is framework-free TypeScript: wording, table cells, the connection sheet, view models and
   actions. The React app renders `ArtPacksView` and `FloorChip` from the pure `packsView()` / `chipView()` models; the
   retired Python library page is not part of the current renderer.

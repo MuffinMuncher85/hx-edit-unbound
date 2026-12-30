@@ -1,15 +1,20 @@
 // Renders the compact block strip used to navigate the signal chain in Focus Mode.
 
+import { traceRender } from "../../shared/dev/renderTrace";
+import { memo } from "react";
 import type { CSSProperties } from "react";
 import FallbackImage from "../../shared/components/FallbackImage";
-import { useFocus } from "../FocusContext";
+import { useFocusRuntime, useFocusStore } from "../FocusContext";
 import { useFocusLook } from "../hooks/useFocusLook";
 
 /** Implements the `FocusChainStrip` helper in the focus chain strip module. */
-export default function FocusChainStrip() {
-  const { catalog, state, ask } = useFocus();
+function FocusChainStrip() {
+  traceRender("FocusChainStrip");
+  const { ask } = useFocusRuntime();
+  const catalog = useFocusStore((s) => s.catalog);
+  const presetState = useFocusStore((s) => s.state);
   const look = useFocusLook();
-  if (!catalog || !state) return null;
+  if (!catalog || !presetState) return null;
   const now = look.current();
   const groups = look.ordered();
   return (
@@ -59,3 +64,6 @@ export default function FocusChainStrip() {
     </nav>
   );
 }
+
+/** Memoized so a Focus header update does not redraw the chain strip. */
+export default memo(FocusChainStrip);

@@ -1,6 +1,6 @@
 // React hook that drives the preset save flow, including confirmation and asynchronous save state.
 
-import { useWorkbench } from "../WorkbenchContext";
+import { useWorkbenchRuntime, useWorkbenchStore } from "../WorkbenchContext";
 import type { PresetBarModel } from "../models";
 
 export interface SaveFlowHook {
@@ -13,8 +13,9 @@ export interface SaveFlowHook {
 // The save flow's page-side state (unsaved mark, confirmation, a held save) is computed by the
 // engine and published as context UI; the commands stay the engine's action object.
 export function useSaveFlow(): SaveFlowHook {
-  const { ui, actions } = useWorkbench();
-  const bar = (ui.presetBar || {}) as Partial<PresetBarModel> & { holding?: boolean; saveLabel?: string };
+  const { actions } = useWorkbenchRuntime();
+  const storedBar = useWorkbenchStore((state) => state.presetBar);
+  const bar: Partial<PresetBarModel> = storedBar || {};
   return {
     /** Implements the `save` operation. */
     save: () => actions.savePreset(),

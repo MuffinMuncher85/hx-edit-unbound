@@ -4,6 +4,7 @@ import type { WorkbenchViewState } from "../../../domain/workbench/chain/layout"
 import { TOOL_WAIT_MS } from "./LayoutViewAssets";
 import { buildToolCard } from "./LayoutViewBuilders";
 import type { LayoutViewDeps, ThingInfo } from "./LayoutViewTypes";
+import type { ToolCardModel } from "../models";
 
 export interface LayoutToolHost {
   layout: string;
@@ -56,14 +57,14 @@ export class LayoutToolService {
     const key = data ? JSON.stringify([data.half, data.canExpand, data.look]) : "";
     if (key === this.shownTool) return;
     this.shownTool = key;
-    this.deps.dispatch({ type: "ui", patch: { tool: data } });
+    this.deps.setTool(data as unknown as ToolCardModel | null);
   }
 
   /** Implements the `toolArrived` helper in the layout tool service module. */
   toolArrived(): void {
     this.toolUp = true;
     if (this.toolWaitTimer) clearTimeout(this.toolWaitTimer);
-    this.deps.dispatch({ type: "ui", patch: { toneOpenError: null } });
+    this.deps.setToneOpenError(null);
   }
 
   /** Implements the `toolFailed` helper in the layout tool service module. */
@@ -100,7 +101,7 @@ export class LayoutToolService {
 
   /** Implements the `toneGone` helper in the layout tool service module. */
   toneGone(): void {
-    this.deps.server.toneTray = null;
+    this.deps.clearToneTray();
     this.deps.toneService.resetShown();
     if (this.deps.server.state && this.deps.server.catalog) this.deps.chainService.publish();
   }
@@ -123,7 +124,7 @@ export class LayoutToolService {
 
   /** Implements the `retryTone` helper in the layout tool service module. */
   retryTone(): void {
-    this.deps.dispatch({ type: "ui", patch: { toneOpenError: null } });
+    this.deps.setToneOpenError(null);
     const name = this.toolShown;
     this.toolShown = "";
     if (name) this.syncTool();
@@ -202,10 +203,7 @@ export class LayoutToolService {
   /** Implements the `send2page` helper in the layout tool service module. */
   private send2page(why: string, said?: string): void {
     if (this.toolWaitTimer) clearTimeout(this.toolWaitTimer);
-    this.deps.dispatch({
-      type: "ui",
-      patch: { toneOpenError: said || "HX Edit had no place to open it. Pick a block in the chain, then try again." },
-    });
+    this.deps.setToneOpenError(said || "HX Edit had no place to open it. Pick a block in the chain, then try again.");
     if (!said) this.deps.ask("toolClose", { why });
   }
 }

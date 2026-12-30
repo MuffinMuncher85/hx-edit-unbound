@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { CSSProperties } from "react";
 import FallbackImage from "../../../shared/components/FallbackImage";
 import DemoTonePanel from "../../../shared/components/DemoTonePanel";
-import { useOptionalWorkbench } from "../../WorkbenchContext";
+import { useOptionalWorkbenchRuntime, useOptionalWorkbenchStore } from "../../WorkbenchContext";
 import type { WorkbenchActions } from "../../WorkbenchFacade";
 import type { ToneGroup, ToneListItem, TonePlaying, ToneProfile, ToneStatus, ToneTrayModel } from "../../view-models";
 
@@ -277,10 +277,11 @@ interface Tone3000ViewProps {
 
 /** Returns the TONE3000 view. */
 export default function Tone3000View({ tone, ask, demo, onOpenLibrary, tray, actions }: Tone3000ViewProps = {}) {
-  const context = useOptionalWorkbench();
-  const status: ToneStatus = tone || (context?.tone as ToneStatus | null) || {};
+  const context = useOptionalWorkbenchRuntime();
+  const storedTone = useOptionalWorkbenchStore((state) => state.server.tone);
+  const toneOpenError = useOptionalWorkbenchStore((state) => state.toneOpenError);
+  const status: ToneStatus = tone || (storedTone as ToneStatus | null) || {};
   const send: (name: string, value?: unknown) => void = ask || context?.ask || (() => {});
-  const ui = context?.ui;
   const act: Partial<WorkbenchActions> = actions || context?.actions || {};
   const isDemo = demo !== undefined ? demo : boot.demo;
   const main = (
@@ -303,10 +304,10 @@ export default function Tone3000View({ tone, ask, demo, onOpenLibrary, tray, act
       {status.running ? (
         <>
           <div className="waiting">
-            {ui && ui.toneOpenError ? (
+            {toneOpenError ? (
               <div className="notopen">
                 <b>TONE3000 did not open.</b>
-                <span>{ui.toneOpenError}</span>
+                <span>{toneOpenError}</span>
                 <button className="btn" onClick={() => act.toneRetry?.()}>
                   Try again
                 </button>

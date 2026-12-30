@@ -2,7 +2,6 @@
 // the renderer that talks to the preload host's actions and turns the server's messages into service calls.
 
 import { workbenchSetlistName } from "../../domain/workbench";
-import type { ServerMessage } from "../../shared/protocol/messages";
 import { createParamTools } from "../shared/controls/useParamDrag";
 import type { ParamShape } from "../shared/controls/useParamDrag";
 import { tabDot } from "../floor_packs/index";
@@ -17,7 +16,9 @@ import { LibraryService, type LibraryRow } from "./services/LibraryService";
 import { LayoutViewService } from "./services/LayoutViewService";
 import type { DrawerKind } from "./services/LayoutViewService";
 import { PresetNavigationService } from "./services/PresetNavigationService";
-import type { ServerSnapshot } from "./services/ServerSnapshotStore";
+import { createServerReader } from "./store/workbenchStore";
+import { createWorkbenchWriters } from "./store/writers";
+import type { WorkbenchStoreApi } from "./store/types";
 import { Tone3000Service } from "./services/Tone3000Service";
 import { bindWorkbenchActions } from "./WorkbenchActionBindings";
 import { createWorkbenchAskTracker } from "./WorkbenchAsks";
@@ -31,7 +32,6 @@ import { liftLibrary as liftLibraryHelper } from "./WorkbenchLibraryDrag";
 import { createNoticeSenders } from "./WorkbenchNotices";
 import type {
   ConfirmFn,
-  DispatchFn,
   DrawerLiftEvent,
   WorkbenchActions,
   WorkbenchEngineBridge,
@@ -51,27 +51,20 @@ export class WorkbenchFacade {
 
   /** Implements the `start` operation. */
   start(): void {
-    startWorkbenchEngine(
-      this.options.bridge,
-      this.options.onMessage,
-      this.options.dispatch,
-      this.options.confirm,
-      this.options.actions,
-      this.options.server,
-    );
+    startWorkbenchEngine(this.options.bridge, this.options.confirm, this.options.actions, this.options.store);
   }
 }
 
 /** Starts the workbench engine. */
 export function startWorkbenchEngine(
   bridge: WorkbenchEngineBridge,
-  onMessage: ((message: ServerMessage) => void) | null,
-  dispatch: DispatchFn | null,
   confirm: ConfirmFn | null,
   actions: WorkbenchActions | null,
-  server: ServerSnapshot,
+  store: WorkbenchStoreApi,
 ): void {
   "use strict";
+  const server = createServerReader(store);
+  const writers = createWorkbenchWriters(store);
   /** Implements the `$` helper in the workbench facade module. */
   const $ = (id: string): HTMLElement | null => document.getElementById(id);
   const host = window.hxWebview;
@@ -97,8 +90,7 @@ export function startWorkbenchEngine(
     server,
     /** Implements the `view` helper in the workbench facade module. */
     view: () => layoutService.view,
-    /** Implements the `dispatch` helper in the workbench facade module. */
-    dispatch: (action) => dispatch?.(action),
+    ...writers,
     /** Implements the `dispatchTool` helper in the workbench facade module. */
     dispatchTool: (half) => layoutService.dispatchTool(half),
     blockFacts,
@@ -115,8 +107,7 @@ export function startWorkbenchEngine(
   });
   const toneService: Tone3000Service = new Tone3000Service({
     server,
-    /** Implements the `dispatch` helper in the workbench facade module. */
-    dispatch: (action) => dispatch?.(action),
+    ...writers,
     /** Implements the `view` helper in the workbench facade module. */
     view: () => layoutService.view,
     demo: !!HX_BOOT.demo,
@@ -130,8 +121,7 @@ export function startWorkbenchEngine(
   });
   const chainService: ChainService = new ChainService({
     server,
-    /** Implements the `dispatch` helper in the workbench facade module. */
-    dispatch: (action) => dispatch?.(action),
+    ...writers,
     /** Implements the `ask` helper in the workbench facade module. */
     ask: (name, value) => ask(name, value),
     blockFacts,
@@ -188,8 +178,7 @@ export function startWorkbenchEngine(
   });
   const inspectorService: InspectorService = new InspectorService({
     server,
-    /** Implements the `dispatch` helper in the workbench facade module. */
-    dispatch: (action) => dispatch?.(action),
+    ...writers,
     /** Implements the `ask` helper in the workbench facade module. */
     ask: (name, value) => ask(name, value),
     /** Implements the `toast` helper in the workbench facade module. */
@@ -208,8 +197,7 @@ export function startWorkbenchEngine(
     server,
     /** Implements the `view` helper in the workbench facade module. */
     view: () => layoutService.view,
-    /** Implements the `dispatch` helper in the workbench facade module. */
-    dispatch: (action) => dispatch?.(action),
+    ...writers,
     /** Implements the `ask` helper in the workbench facade module. */
     ask: (name, value) => ask(name, value),
     /** Implements the `confirm` helper in the workbench facade module. */
@@ -227,8 +215,7 @@ export function startWorkbenchEngine(
   });
   const libraryService: LibraryService = new LibraryService({
     server,
-    /** Implements the `dispatch` helper in the workbench facade module. */
-    dispatch: (action) => dispatch?.(action),
+    ...writers,
     /** Implements the `ask` helper in the workbench facade module. */
     ask: (name, value) => ask(name, value),
     /** Implements the `toast` helper in the workbench facade module. */
@@ -251,8 +238,7 @@ export function startWorkbenchEngine(
   });
   const presetService: PresetNavigationService = new PresetNavigationService({
     server,
-    /** Implements the `dispatch` helper in the workbench facade module. */
-    dispatch: (action) => dispatch?.(action),
+    ...writers,
     /** Implements the `ask` helper in the workbench facade module. */
     ask: (name, value) => ask(name, value),
     /** Implements the `toast` helper in the workbench facade module. */
@@ -294,8 +280,7 @@ export function startWorkbenchEngine(
   });
   const layoutService: LayoutViewService = new LayoutViewService({
     server,
-    /** Implements the `dispatch` helper in the workbench facade module. */
-    dispatch: (action) => dispatch?.(action),
+    ...writers,
     /** Implements the `ask` helper in the workbench facade module. */
     ask: (name, value) => ask(name, value),
     demo: !!HX_BOOT.demo,
@@ -342,7 +327,7 @@ export function startWorkbenchEngine(
   /** Implements the `render` operation. */
   const render = (): void => renderWorkbench(renderDeps);
   const { pick, pickBlock } = createBlockPicker({
-    server,
+    store,
     inspectorService,
     chainService,
     layoutService,
@@ -354,7 +339,7 @@ export function startWorkbenchEngine(
       actions,
       server,
       host,
-      dispatch,
+      store,
       /** Implements the `ask` helper in the workbench facade module. */
       ask: (name, value) => ask(name, value),
       /** Implements the `toast` helper in the workbench facade module. */
@@ -388,7 +373,10 @@ export function startWorkbenchEngine(
   const { setValue } = tools;
   /** Implements the `shown` helper in the workbench facade module. */
   const shown = (param: unknown, value: unknown): string => tools.shown(param as ParamShape, value);
-  const { stickyNote, toast } = createNoticeSenders(dispatch);
+  const { stickyNote, toast } = createNoticeSenders({
+    showToast: (text) => store.getState().showToast(text),
+    setSticky: (text) => store.getState().setSticky(text),
+  });
 
   // ---- a question before something is done --------------------------------------------------------------------------
   // (resolves true, the typed text with withInput, or false)
@@ -399,13 +387,17 @@ export function startWorkbenchEngine(
 
   /** Implements the `liftLibrary` helper in the workbench facade module. */
   function liftLibrary(event: DrawerLiftEvent, which: string, kind: DrawerKind | undefined, capture: LibraryRow): void {
-    liftLibraryHelper(event, which, kind, capture, { libraryService, chainService, dispatch });
+    liftLibraryHelper(event, which, kind, capture, {
+      libraryService,
+      chainService,
+      setLibraryDrag: writers.setLibraryDrag,
+    });
   }
 
   const eventDeps: WorkbenchEventDeps = {
     host,
     server,
-    dispatch,
+    store,
     ask,
     presetService,
     layoutService,
@@ -415,9 +407,7 @@ export function startWorkbenchEngine(
   };
   startWorkbenchTimers(eventDeps);
   const receive = createWorkbenchReceiver({
-    server,
-    onMessage,
-    dispatch,
+    store,
     chainService,
     inspectorService,
     historyService,
@@ -429,7 +419,6 @@ export function startWorkbenchEngine(
     presetService,
     pick,
     pickBlock,
-    toast,
     stickyNote,
     render,
   });

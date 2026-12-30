@@ -1,11 +1,12 @@
 // Renders the main signal-chain board, including tiles, drop slots, wiring, previews, and drag ghosts.
 
+import { traceRender } from "../../../shared/dev/renderTrace";
 import type { CSSProperties, ReactNode } from "react";
 import FallbackImage from "../../../shared/components/FallbackImage";
 import { WORKBENCH_NOTE_GAP, workbenchNoteRoom } from "../../../../domain/workbench/index";
 import { useChainDrag } from "../../hooks/useChainDrag";
-import { useOptionalWorkbench } from "../../WorkbenchContext";
-import type { LibraryDragModel } from "../../models";
+import { useOptionalWorkbenchRuntime, useOptionalWorkbenchStore } from "../../WorkbenchContext";
+import { useShallow } from "zustand/react/shallow";
 import type { WorkbenchActions } from "../../WorkbenchFacade";
 import type { BoardEndpoint, BoardModel, BoardNode, BoardPath, BoardPreview, BoardTile } from "../../board-models";
 import { BOARD_JACK, BOARD_MIX, BOARD_SPLIT, boardGeometry } from "./WorkbenchBoardChrome";
@@ -13,6 +14,7 @@ import { FlowHead, StageHead } from "./WorkbenchBoardHeads";
 import { BlockDragGhost, LibraryDragGhost } from "./WorkbenchBoardGhosts";
 
 const R = 14;
+const NO_ALLOWED: number[] = [];
 
 /** Implements the `PreviewBanner` helper in the workbench board module. */
 function PreviewBanner({
@@ -76,24 +78,33 @@ interface WorkbenchBoardProps {
 
 /** Implements the `WorkbenchBoard` helper in the workbench board module. */
 export default function WorkbenchBoard({ data: given, actions, ask }: WorkbenchBoardProps = {}) {
-  const context = useOptionalWorkbench();
-  const model = given || (context?.ui.board as BoardModel | null | undefined);
+  traceRender("WorkbenchBoard");
+  const context = useOptionalWorkbenchRuntime();
+  const board = useOptionalWorkbenchStore((state) => state.board);
+  const model = given || board;
   const act: Partial<WorkbenchActions> = actions || context?.actions || {};
   const send: (name: string, value?: unknown) => void = ask || context?.ask || (() => {});
+  const libraryDrag = useOptionalWorkbenchStore(
+    useShallow((state) => ({
+      active: Boolean(state.libraryDrag),
+      target: state.libraryDrag?.target ?? null,
+      allowed: state.libraryDrag?.allowed ?? NO_ALLOWED,
+      dragClass: state.libraryDrag?.dragClass ?? "",
+    })),
+  );
   const { drag, beginBlock, beginNode, justDragged } = useChainDrag({
     /** Handles the move event. */
     onMove: (block, target) => act.chainMove && act.chainMove(block, target),
     /** Handles the move node event. */
     onMoveNode: (dsp, id, gap) => act.chainMoveNode && act.chainMoveNode(dsp, id, gap),
   });
-  const libraryDrag: LibraryDragModel | null | undefined = context ? context.ui.libraryDrag : null;
   if (!model) return <section className="board" id="board" aria-label="Signal chain" />;
   const data = model;
   const { layout, width, sizes } = data;
   const g = boardGeometry(width);
   const branchY = sizes.YA + 44;
   const nowKey = data.nowKey;
-  const dragging = !!drag || !!libraryDrag;
+  const dragging = !!drag || !!libraryDrag?.active;
 
   /** Implements the `tile` helper in the workbench board module. */
   const tile = (block: BoardTile | null, place: number, y: number, lane: number): ReactNode => {
@@ -101,8 +112,7 @@ export default function WorkbenchBoard({ data: given, actions, ask }: WorkbenchB
     const on = block.block.dsp + "|" + block.block.id === nowKey;
     const previewing = data.preview && data.preview.blockKey === block.block.dsp + "|" + block.block.id;
     const libraryOver =
-      libraryDrag &&
-      libraryDrag.target &&
+      libraryDrag?.target &&
       libraryDrag.target.kind === "tile" &&
       libraryDrag.target.dsp === block.block.dsp &&
       libraryDrag.target.id === block.block.id;
@@ -162,13 +172,12 @@ export default function WorkbenchBoard({ data: given, actions, ask }: WorkbenchB
       drag.target.lane === lane &&
       drag.target.place === place;
     const libraryTarget =
-      libraryDrag &&
-      libraryDrag.target &&
+      libraryDrag?.target &&
       libraryDrag.target.kind === "slot" &&
       libraryDrag.target.dsp === path.dsp &&
       libraryDrag.target.lane === lane &&
       libraryDrag.target.place === place;
-    const offPath = libraryDrag && !libraryDrag.allowed.includes(path.dsp);
+    const offPath = Boolean(libraryDrag?.active) && !libraryDrag?.allowed.includes(path.dsp);
     return (
       <button
         key={"slot" + path.dsp + ":" + lane + ":" + place}
@@ -261,24 +270,26 @@ export default function WorkbenchBoard({ data: given, actions, ask }: WorkbenchB
 
   const paths = data.paths.map((p: BoardPath) => {
     const bl = !!p.b;
+    const from = p.from ?? 0;
+    const to = p.to ?? 0;
     const wires = [`M32 ${sizes.YA}H${width - 32}`];
     const children: ReactNode[] = [];
     const laneB = p.b;
     if (laneB) {
       wires.push(
-        `M${p.inputB ? "32 " + sizes.YB : g.gap(p.from) + " " + sizes.YA + "V" + (sizes.YB - R) + "Q" + g.gap(p.from) + " " + sizes.YB + " " + (g.gap(p.from) + R) + " " + sizes.YB}${p.outputB ? "H" + (width - 32) : "H" + (g.gap(p.to) - R) + "Q" + g.gap(p.to) + " " + sizes.YB + " " + g.gap(p.to) + " " + (sizes.YB - R) + "V" + sizes.YA}`,
+        `M${p.inputB ? "32 " + sizes.YB : g.gap(from) + " " + sizes.YA + "V" + (sizes.YB - R) + "Q" + g.gap(from) + " " + sizes.YB + " " + (g.gap(from) + R) + " " + sizes.YB}${p.outputB ? "H" + (width - 32) : "H" + (g.gap(to) - R) + "Q" + g.gap(to) + " " + sizes.YB + " " + g.gap(to) + " " + (sizes.YB - R) + "V" + sizes.YA}`,
       );
-      for (let k = p.from; k < p.to; k++)
+      for (let k = from; k < to; k++)
         children.push(laneB[k] ? tile(laneB[k] ?? null, k, sizes.YB, 1) : slot(k, sizes.YB, 1, p));
       if (p.inputB) children.push(io(p.inputB, sizes.YB, false));
       else if (p.split) {
-        children.push(node(p.split, "split", p, p.from, sizes.YA));
-        children.push(note(p.split, "split", p, p.from, sizes.YB));
+        children.push(node(p.split, "split", p, from, sizes.YA));
+        children.push(note(p.split, "split", p, from, sizes.YB));
       }
       if (p.outputB) children.push(io(p.outputB, sizes.YB, true));
       else if (p.join) {
-        children.push(node(p.join, "join", p, p.to, sizes.YA));
-        children.push(note(p.join, "join", p, p.to, sizes.YB));
+        children.push(node(p.join, "join", p, to, sizes.YA));
+        children.push(note(p.join, "join", p, to, sizes.YB));
       }
     }
     p.a.forEach((block: BoardTile | null, k: number) =>
@@ -336,7 +347,9 @@ export default function WorkbenchBoard({ data: given, actions, ask }: WorkbenchB
 
   return (
     <section
-      className={"board" + (dragging ? " dragging" : "") + (libraryDrag ? " " + (libraryDrag.dragClass || "") : "")}
+      className={
+        "board" + (dragging ? " dragging" : "") + (libraryDrag?.active ? " " + (libraryDrag.dragClass || "") : "")
+      }
       id="board"
       aria-label="Signal chain"
       style={{ "--gh": sizes.TILE_TOP + "px" } as CSSProperties}
@@ -346,7 +359,7 @@ export default function WorkbenchBoard({ data: given, actions, ask }: WorkbenchB
       {layout === "classicplus" ? <FlowHead dsp={data.dsp} /> : null}
       {paths}
       {drag && drag.kind === "block" ? <BlockDragGhost drag={drag} /> : null}
-      {libraryDrag ? <LibraryDragGhost drag={libraryDrag} /> : null}
+      {libraryDrag?.active ? <LibraryDragGhost /> : null}
     </section>
   );
 }

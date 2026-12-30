@@ -130,28 +130,3 @@ export interface FocusLook {
   presetTitle(): string;
   defaultScenes(): Array<[string, string]>;
 }
-
-export interface FocusUiState {
-  catalog: FocusCatalog | null;
-  state: FocusPresetState | null;
-  dsp: FocusDspItem[] | null;
-  look: FocusLookState | null;
-  floor: Record<string, unknown> | null;
-  picking: string | null;
-  pickedKind: string;
-  pickerQuery: string;
-  lookOpen: boolean;
-  lookTab: string;
-  lookPart: string;
-  lookKind: string | null;
-  lookFind: string;
-  floorPreview: boolean;
-  visible: boolean;
-  toast: string;
-  toastId: number;
-}
-
-export interface FocusAction {
-  type: string;
-  [key: string]: unknown;
-}

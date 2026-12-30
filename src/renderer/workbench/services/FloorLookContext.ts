@@ -2,12 +2,13 @@
 
 import type { WorkbenchViewState } from "../../../domain/workbench/chain/layout";
 import type { BlockFactsService } from "./BlockFactsService";
+import type { LookViewModel } from "../view-models";
 import type { ServerSnapshot } from "./ServerSnapshotStore";
 
 export interface FloorLookDeps {
   server: ServerSnapshot;
   view: () => WorkbenchViewState;
-  dispatch: (action: unknown) => void;
+  setLookView: (view: LookViewModel | null) => void;
   dispatchTool: (half: string | null | undefined) => void;
   blockFacts: BlockFactsService;
   ask: (name: string, value?: unknown) => void;

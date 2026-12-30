@@ -21,6 +21,7 @@ import {
   usableScene,
 } from "./FloorLookQueries";
 import type { PresetLookState } from "./FloorLookTypes";
+import type { LookViewModel } from "../view-models";
 
 export type { FloorLookDeps } from "./FloorLookContext";
 
@@ -88,7 +89,7 @@ export class FloorLookService {
     const half = !view.full && view.half === "look";
     if ((!full && !half) || !this.deps.server.catalog || !this.deps.server.state) return;
     if (!this.deps.server.look) {
-      this.deps.dispatch({ type: "ui", patch: { lookView: null } });
+      this.deps.setLookView(null);
       this.deps.dispatchTool(half ? "look" : "");
       return;
     }
@@ -96,7 +97,7 @@ export class FloorLookService {
     const key = lookPublishKey(this.ctx, full, half);
     if (key === this.state.shown) return;
     this.state.shown = key;
-    this.deps.dispatch({ type: "ui", patch: { lookView: buildLookModel(this.ctx) } });
+    this.deps.setLookView(buildLookModel(this.ctx) as unknown as LookViewModel);
     if (half) this.deps.dispatchTool("look");
   }
 

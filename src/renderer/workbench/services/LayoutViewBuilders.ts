@@ -4,6 +4,7 @@ import { workbenchSizes } from "../../../domain/workbench";
 import type { Block } from "../../../shared/types/preset";
 import { ICON, RAIL_ICON } from "./LayoutViewAssets";
 import type { LayoutViewDeps, PendingTool, ThingInfo } from "./LayoutViewTypes";
+import type { ViewHeaderModel } from "../models";
 
 /** Builds the mini model. */
 export function buildMiniModel(
@@ -67,26 +68,23 @@ function sameBlock(
   return !!a && !!b && a.dsp === b.dsp && a.id === b.id;
 }
 
-/** Builds the view header action. */
-export function buildViewHeaderAction(
+/** Builds the full-view header model; null means the header is cleared or unknown. */
+export function buildViewHeader(
   things: Record<string, ThingInfo>,
   layout: string,
   full: string | null | undefined,
   sub?: string,
-): { type: "view-header"; header: Record<string, unknown> | null } | null {
-  if (!full) return { type: "view-header", header: null };
+): ViewHeaderModel | null {
+  if (!full) return null;
   const thing = things[full];
   if (!thing) return null;
   const more = (workbenchSizes(layout)[full] || []).length > 1;
   return {
-    type: "view-header",
-    header: {
-      title: thing.title,
-      sub: sub === undefined ? thing.sub : sub,
-      canShrink: more,
-      shrinkWords: thing.shrink || "",
-      shrinkIcon: ICON.shrink,
-      backIcon: ICON.back,
-    },
+    title: thing.title,
+    sub: sub === undefined ? thing.sub : sub,
+    canShrink: more,
+    shrinkWords: thing.shrink || "",
+    shrinkIcon: ICON.shrink,
+    backIcon: ICON.back,
   };
 }
