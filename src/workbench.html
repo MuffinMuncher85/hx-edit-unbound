@@ -97,6 +97,11 @@
   .prow:hover { background: var(--raise); }
   .prow.cur { background: var(--raise2); box-shadow: inset 2px 0 0 #f0c94a; } .prow.cur span:first-child { color: #f0c94a; }
   .prow.blank span:last-child { color: var(--faint); }
+  /* a preset's grip (state.canDragOut): dragged into a folder, it takes the preset's file there */
+  .prow:has(> .grip), .drop button:has(> .grip) { position: relative; }
+  .prow > .grip, .drop button > .grip { position: absolute; right: 0; top: 0; bottom: 0; width: 26px; display: grid; place-items: center; font-style: normal; border-radius: 6px; background: var(--raise2); color: var(--ink); cursor: grab; opacity: 0; }
+  .prow > .grip::after, .drop button > .grip::after { content: '\2913'; }
+  .prow:hover > .grip, .drop button:hover > .grip { opacity: .85; }
 
   /* ---- a tool in the lower half (in place of the block panel), and a full view (the whole work area) ------------- */
   .app.half > .insp { display: none; }
@@ -1842,6 +1847,22 @@ function presetEntries(index, load) {
   const setlist = shownSetlist(), pinned = isPinned(index, setlist);
   return [{label: 'Load preset', do: load}, {label: pinned ? 'Unpin' : 'Pin', do: () => pin(index, !pinned, setlist)}, null,
           ofMenu('Preset list: copy, paste, rename...', 'presets', 'Ctrl+Shift+L')];
+}
+// A preset's grip in a list, where the host can make its file (state.canDragOut): dragged into a folder, it is the preset as
+// Export makes it. The file is asked for once the pointer rests on the grip, not for one that only passes.
+const GRIP_REST = 250;                                          // ms
+let gripTimer = 0;
+function presetGrip(index, name) {
+  if (!state || !state.canDragOut) return [];
+  const grip = el('i', 'grip'), items = [{setlist: shownSetlist(), number: index}];
+  const out = how => { clearTimeout(gripTimer); ask('dragOut', {do: how, what: 'preset', name, items}); };
+  grip.title = 'Drag to a folder'; grip.draggable = true;
+  grip.onpointerenter = () => { clearTimeout(gripTimer); gripTimer = setTimeout(() => out('make'), GRIP_REST); };
+  grip.onpointerleave = () => clearTimeout(gripTimer);
+  grip.onpointerdown = () => out('make');
+  grip.onclick = event => event.stopPropagation();              // (it loads nothing)
+  grip.ondragstart = event => { event.preventDefault(); out('go'); };
+  return [grip];
 }
 const loadedEntries = () => [
   {label: 'Rename preset', key: 'F2', do: () => startRename('preset')}, {label: 'Save preset', key: 'Ctrl+S', do: savePreset}, ofMenu('Save preset as...', 'saveAs', 'Ctrl+Shift+S'), null,
@@ -3673,7 +3694,7 @@ function fillPresets() {
   shownPresets = key;
   const row = (index, pinned) => {
     const button = el('button', (index === at ? 'cur' : '') + (pinned ? ' pinned' : ''));
-    button.append(el('span', 'num', number3(index)), el('span', '', pendingRow(index, names)));
+    button.append(el('span', 'num', number3(index)), ...presetGrip(index, names[index]), el('span', '', pendingRow(index, names)));
     if (pinned) button.title = 'Pinned';
     // (the target first: a row of a setlist looked at loads that setlist's preset, and the list closes without letting
     // that look go, or the way back would make the click a preset of the loaded setlist; live check 2026-11-24 10:40)
@@ -4892,7 +4913,7 @@ function drawPresetDrawer(box) {
     const name = names[index], number = number3(index);
     if (query && !String(name).toLowerCase().includes(query) && !number.toLowerCase().includes(query)) return;
     const button = el('button', 'prow' + (index === at ? ' cur' : '') + (isBlank(name) ? ' blank' : '') + (pinned ? ' pinned' : ''));
-    button.append(el('span', 'num', number), el('span', '', pendingRow(index, names)));
+    button.append(el('span', 'num', number), ...presetGrip(index, name), el('span', '', pendingRow(index, names)));
     if (pinned) button.firstChild.classList.add('pinmark');                    // (a pinned one's number is gold)
     button.title = number + ' ' + name + (isPinned(index, shown) ? ' (pinned)' : '');
     button.onclick = () => { if (index !== at) loadPreset(presetTarget(index)); };
