@@ -40,6 +40,7 @@ import {
   type UsbMap,
 } from "../../src/domain/backend/usb";
 import { CountingUnit, FakeUnit, message } from "./fixtures/usbFakeUnit";
+import { parameterNotice } from "./fixtures/helixNotifications";
 
 function bytes(text: string): Uint8Array {
   return new TextEncoder().encode(text);
@@ -150,6 +151,37 @@ describe("Editor request/reply over a fake unit", () => {
     expect(editor.current().name).toBe("US Double Nrm");
     const notes = editor.notify!.drain(0.01);
     expect(notes.some((item) => item instanceof Map && item.get(0x64) === 0x0a)).toBe(true);
+  });
+
+  it("consumes complete notifications without waiting and returns their window credit", () => {
+    const unit = new FakeUnit();
+    const editor = unitEditor(unit);
+    const before = unit.windowMessages;
+    unit.emitNotify(parameterNotice(3, 0, 0.1));
+    const notes = editor.pollNotifications();
+    expect(notes).toHaveLength(1);
+    expect(mapGet(asMap(notes[0]), 0x69)).toBe(0x1e);
+    expect(unit.windowMessages).toBeGreaterThan(before);
+  });
+
+  it("waits for a matching edit-buffer completion and discards earlier notifications from the old buffer", () => {
+    const unit = new FakeUnit({ blob: bytes("l6-helix\0payload"), completeEdits: true });
+    const editor = unitEditor(unit);
+    unit.emitNotify(parameterNotice(3, 0, 0.1));
+    const started = Date.now();
+    editor.setEditBuffer(bytes("l6-helix\0payload"), 0.2);
+    expect(Date.now() - started).toBeLessThan(150);
+    expect(editor.pollNotifications()).toEqual([]);
+  });
+
+  it("falls back after the bounded edit-buffer completion timeout", () => {
+    const unit = new FakeUnit({ blob: bytes("l6-helix\0payload") });
+    const editor = unitEditor(unit);
+    const started = Date.now();
+    editor.setEditBuffer(bytes("l6-helix\0payload"), 0.05);
+    expect(Date.now() - started).toBeGreaterThanOrEqual(40);
+    expect(Date.now() - started).toBeLessThan(200);
+    expect(unit.writtenBlobs).toHaveLength(1);
   });
 
   it("closes the link when the editor goes", () => {

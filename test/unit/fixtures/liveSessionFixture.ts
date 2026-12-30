@@ -183,6 +183,7 @@ export class FakeLiveEditor implements LiveEditor {
   otherPresets: string[];
   product: number;
   writes: Uint8Array[] = [];
+  fullWrites = 0;
   controlWrites: string[] = [];
   notifications: UsbValue[] = [];
   loads: [number, number][] = [];
@@ -190,6 +191,8 @@ export class FakeLiveEditor implements LiveEditor {
   renames: [number, number, string][] = [];
   closed = false;
   heartbeats = 0;
+  refuseControl = false;
+  normalizeControl: ((value: boolean | number) => boolean | number) | undefined;
   port: { link: { product?: number }; startHeartbeat(interval?: number): void; stopHeartbeat(): void };
 
   constructor(options: {
@@ -230,6 +233,7 @@ export class FakeLiveEditor implements LiveEditor {
 
   setEditBuffer(blob: Uint8Array, settle = 0): void {
     void settle;
+    this.fullWrites += 1;
     this.writes.push(blob);
     this.blob = blob;
     this.modified = true;
@@ -261,24 +265,28 @@ export class FakeLiveEditor implements LiveEditor {
   }
 
   setBlockParam(block: number, index: number, value: boolean | number): void {
+    if (this.refuseControl) throw new Error('status 255, error -3');
+    const accepted = this.normalizeControl?.(value) ?? value;
     const dsp = Math.floor(block / 20);
     const at = block % 20;
-    this.controlWrites.push(`param:${block}:${index}:${String(value)}`);
+    this.controlWrites.push(`param:${block}:${index}:${String(accepted)}`);
     this.direct(sections => {
-      blockValues(grid(sections, dsp)[at] as WireMap)[index] = value;
+      blockValues(grid(sections, dsp)[at] as WireMap)[index] = accepted;
       const record = snapshotRecord(sections, dsp, at, index);
-      if (record) setSnapshotValue(sections, snapshotIndex(sections), record.row, value);
+      if (record) setSnapshotValue(sections, snapshotIndex(sections), record.row, accepted);
     });
     this.writes.push(this.blob);
   }
 
   setBlockEnabled(block: number, enabled: boolean): void {
+    if (this.refuseControl) throw new Error('status 255, error -3');
+    const accepted = Boolean(this.normalizeControl?.(enabled) ?? enabled);
     const dsp = Math.floor(block / 20);
     const at = block % 20;
-    this.controlWrites.push(`enabled:${block}:${String(enabled)}`);
+    this.controlWrites.push(`enabled:${block}:${String(accepted)}`);
     this.direct(sections => {
-      setBlockEnabled(grid(sections, dsp)[at] as WireMap, enabled);
-      setSnapshotEnabled(sections, snapshotIndex(sections), dsp, at, enabled);
+      setBlockEnabled(grid(sections, dsp)[at] as WireMap, accepted);
+      setSnapshotEnabled(sections, snapshotIndex(sections), dsp, at, accepted);
     });
     this.writes.push(this.blob);
   }

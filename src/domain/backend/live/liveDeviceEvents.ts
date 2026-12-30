@@ -21,15 +21,10 @@ import type { SessionBlock } from "../session/types";
 import { entryOf, gridIndexOf } from "./liveBlobRead";
 import { applyValueKey } from "./liveBlockActions";
 import { GRAMMAR_SWITCHES, parametersOf } from "./liveModels";
+import type { UnitChange } from "./liveSyncTypes";
 import type { LiveHost } from "./liveTypes";
 
-/** One decoded unit-originated event; unknown keeps the caller on its reconcile path. */
-export type UnitChange =
-  | { kind: "value"; slot: number; index: number; value: boolean | number }
-  | { kind: "bypass"; slot: number; value: boolean }
-  | { kind: "presetLoaded" }
-  | { kind: "completion"; requestSeq?: number }
-  | { kind: "unknown"; eventId: number };
+export type { UnitChange } from "./liveSyncTypes";
 
 /** Returns the map carried inside the notify envelope's nested 0x6a payload. */
 function innerPayload(raw: UsbMap): UsbMap | null {

@@ -32,7 +32,7 @@ import type { LiveSessionOptions } from "../../src/domain/backend/live";
 import type { SessionBlock } from "../../src/domain/backend/session/types";
 import type { ServerMessage } from "../../src/shared/protocol/messages";
 import { usbMap } from "../../src/domain/backend/usb/types";
-import { bypassNotice, parameterNotice } from "./fixtures/helixNotifications";
+import { bypassNotice, parameterNotice, presetLoadedNotice, unknownNotice } from "./fixtures/helixNotifications";
 import {
   FakeLiveEditor,
   liveCatalog,
@@ -40,6 +40,8 @@ import {
   liveEditBuffer,
   liveSymbolEntries,
 } from "./fixtures/liveSessionFixture";
+import { FakeScheduler } from "./fixtures/fakeScheduler";
+import { FakeClock } from "./fixtures/fakeClock";
 
 type TestSession = LiveSessionService & { editor: FakeLiveEditor };
 
@@ -769,5 +771,216 @@ describe("LiveSessionService decoded unit notifications", () => {
     session.editor.notifications.push(bypassNotice(1, false));
     session.pollUnitNotifications();
     expect(liveBlock(session, 0, "block0").enabled).toBe(false);
+  });
+});
+
+describe("LiveSessionService latest-wins control queue", () => {
+  it("coalesces a drag until the scheduler wake and writes only the final value", () => {
+    const editor = new FakeLiveEditor();
+    const scheduler = new FakeScheduler();
+    const session = makeSession(editor, { scheduler });
+    ask(session, { name: "select", value: { dsp: 0, id: "block0" } });
+    for (const [value, phase] of [
+      [0.4, "begin"],
+      [0.5, "move"],
+      [0.6, "move"],
+      [0.7, "end"],
+    ] as const) {
+      ask(session, { name: "set", value: { dsp: 0, id: "block0", key: "Drive", value, phase } });
+    }
+    expect(editor.controlWrites).toEqual([]);
+    expect(session.state.values.Drive).toBeCloseTo(0.7);
+    expect(session.undoBlobs).toHaveLength(1);
+    expect(scheduler.pendingCount).toBe(1);
+
+    scheduler.flush();
+
+    expect(editor.controlWrites).toEqual(["param:1:0:0.7"]);
+    expect(editor.writes).toHaveLength(1);
+    expect(session.state.values.Drive).toBeCloseTo(0.7);
+    expect(scheduler.pendingCount).toBe(0);
+  });
+
+  it("sends one target per scheduler wake so two controls do not block each other", () => {
+    const editor = new FakeLiveEditor();
+    const scheduler = new FakeScheduler();
+    const session = makeSession(editor, { scheduler });
+    ask(session, { name: "set", value: { dsp: 0, id: "block0", key: "Drive", value: 0.5 } });
+    ask(session, { name: "set", value: { dsp: 0, id: "block0", key: "Bass", value: 0.9 } });
+    expect(editor.controlWrites).toEqual([]);
+
+    expect(scheduler.runNext()).toBe(true);
+    expect(editor.controlWrites).toHaveLength(1);
+    expect(scheduler.runNext()).toBe(true);
+    expect(editor.controlWrites).toHaveLength(2);
+    expect(editor.controlWrites).toEqual(expect.arrayContaining(["param:1:0:0.5", "param:1:1:0.9"]));
+  });
+
+  it("cancels queued work on reload and close without replaying it", () => {
+    const editor = new FakeLiveEditor();
+    const scheduler = new FakeScheduler();
+    const session = makeSession(editor, { scheduler });
+    ask(session, { name: "set", value: { dsp: 0, id: "block0", key: "Drive", value: 0.8 } });
+    expect(scheduler.pendingCount).toBe(1);
+    session.reload();
+    expect(scheduler.pendingCount).toBe(0);
+    scheduler.flush();
+    expect(editor.controlWrites).toEqual([]);
+
+    ask(session, { name: "set", value: { dsp: 0, id: "block0", key: "Drive", value: 0.8 } });
+    expect(scheduler.pendingCount).toBe(1);
+    session.close();
+    expect(scheduler.pendingCount).toBe(0);
+    scheduler.flush();
+    expect(editor.controlWrites).toEqual([]);
+  });
+
+  it("cancels stale control writes before a structural full-buffer action", () => {
+    const editor = new FakeLiveEditor();
+    const scheduler = new FakeScheduler();
+    const session = makeSession(editor, { scheduler });
+    ask(session, { name: "set", value: { dsp: 0, id: "block0", key: "Drive", value: 0.8 } });
+    expect(scheduler.pendingCount).toBe(1);
+
+    ask(session, { name: "tempo", value: 130 });
+
+    expect(scheduler.pendingCount).toBe(0);
+    scheduler.flush();
+    expect(editor.controlWrites).toEqual([]);
+    const sections = lastSections(editor);
+    expect(tempo(sections)).toBe(130);
+    expect(blockValues(grid(sections, 0)[1] as never)[0]).toBeCloseTo(0.8);
+  });
+});
+
+describe("LiveSessionService echo FIFO", () => {
+  it("consumes an echo without another write, undo entry or state replacement", () => {
+    const editor = new FakeLiveEditor();
+    const scheduler = new FakeScheduler();
+    const session = makeSession(editor, { scheduler });
+    ask(session, { name: "set", value: { dsp: 0, id: "block0", key: "Drive", value: 0.75 } });
+    scheduler.flush();
+    const writes = editor.controlWrites.length;
+    const undo = session.undoBlobs.length;
+    editor.notifications.push(parameterNotice(1, 0, 0.75));
+    const messages = session.pollUnitNotifications();
+
+    expect(messages).toEqual([]);
+    expect(editor.controlWrites).toHaveLength(writes);
+    expect(session.undoBlobs).toHaveLength(undo);
+    expect(session.state.values.Drive).toBeCloseTo(0.75);
+  });
+
+  it("adopts the unit's normalised echo value without another undo step", () => {
+    const editor = new FakeLiveEditor();
+    const scheduler = new FakeScheduler();
+    editor.normalizeControl = (value) => (typeof value === "number" ? Math.round(value * 100) / 100 : value);
+    const session = makeSession(editor, { scheduler });
+    ask(session, { name: "set", value: { dsp: 0, id: "block0", key: "Drive", value: 0.745 } });
+    scheduler.flush();
+    expect(editor.controlWrites).toEqual(["param:1:0:0.75"]);
+
+    editor.notifications.push(parameterNotice(1, 0, 0.75));
+    session.pollUnitNotifications();
+
+    expect(session.state.values.Drive).toBeCloseTo(0.75);
+    expect(session.undoBlobs).toHaveLength(1);
+  });
+
+  it("keeps a newer local value when an older echo arrives first", () => {
+    const editor = new FakeLiveEditor();
+    const scheduler = new FakeScheduler();
+    const session = makeSession(editor, { scheduler });
+    ask(session, { name: "set", value: { dsp: 0, id: "block0", key: "Drive", value: 0.4, phase: "begin" } });
+    scheduler.flush();
+    ask(session, { name: "set", value: { dsp: 0, id: "block0", key: "Drive", value: 0.6, phase: "move" } });
+    editor.notifications.push(parameterNotice(1, 0, 0.4));
+    expect(session.pollUnitNotifications()).toEqual([]);
+    expect(session.state.values.Drive).toBeCloseTo(0.6);
+
+    scheduler.flush();
+    expect(editor.controlWrites.at(-1)).toBe("param:1:0:0.6");
+  });
+
+  it("lets an unsolicited unit value win and removes older unsent work for that target", () => {
+    const editor = new FakeLiveEditor();
+    const scheduler = new FakeScheduler();
+    const session = makeSession(editor, { scheduler });
+    ask(session, { name: "set", value: { dsp: 0, id: "block0", key: "Drive", value: 0.6 } });
+    editor.notifications.push(parameterNotice(1, 0, 0.77));
+    const messages = session.pollUnitNotifications();
+
+    expect(messages[0]?.type).toBe("state");
+    expect(session.state.values.Drive).toBeCloseTo(0.77);
+    scheduler.flush();
+    expect(editor.controlWrites).toEqual([]);
+  });
+
+  it("reconciles a preset-load notification and an unknown family through unit truth", () => {
+    const session = makeSession();
+    session.editor.number = 1;
+    session.editor.name = "Second Preset";
+    session.editor.notifications.push(presetLoadedNotice());
+    const loaded = session.pollUnitNotifications();
+    expect(loaded[0]?.type).toBe("state");
+    expect(session.state.preset).toEqual({ setlist: 0, number: 1, name: "Second Preset" });
+
+    const known = session.state.values.Drive;
+    session.editor.notifications.push(unknownNotice());
+    session.pollUnitNotifications();
+    expect(Number(session.state.values.Drive)).toBeCloseTo(Number(known));
+  });
+
+  it("reports a refused control once and reconciles to unit truth without retrying", () => {
+    const editor = new FakeLiveEditor();
+    const scheduler = new FakeScheduler();
+    const session = makeSession(editor, { scheduler });
+    ask(session, { name: "set", value: { dsp: 0, id: "block0", key: "Drive", value: 0.8 } });
+    editor.refuseControl = true;
+    scheduler.flush();
+
+    expect(editor.controlWrites).toEqual([]);
+    expect(scheduler.pendingCount).toBe(0);
+    const notices = session.pollMessages();
+    expect(notices.some((message) => message.type === "notice" && message.text.includes("refused"))).toBe(true);
+    expect(session.pollUnitNotifications()[0]?.type).toBe("state");
+    expect(session.state.values.Drive).toBeCloseTo(0.35);
+  });
+
+  it("times out a missing echo once and reconciles instead of retrying the value", () => {
+    const editor = new FakeLiveEditor();
+    const scheduler = new FakeScheduler();
+    const clock = new FakeClock();
+    const session = makeSession(editor, { scheduler, clock });
+    ask(session, { name: "set", value: { dsp: 0, id: "block0", key: "Drive", value: 0.75 } });
+    scheduler.flush();
+    expect(editor.controlWrites).toHaveLength(1);
+
+    clock.advance(0.4);
+    session.pollUnitNotifications();
+
+    expect(session.pollMessages().some((message) => message.type === "notice")).toBe(true);
+    expect(editor.controlWrites).toHaveLength(1);
+    expect(scheduler.pendingCount).toBe(0);
+    expect(session.state.values.Drive).toBeCloseTo(0.75);
+  });
+
+  it("keeps applying later verified edits after a refusal has been reconciled", () => {
+    const editor = new FakeLiveEditor();
+    const scheduler = new FakeScheduler();
+    const session = makeSession(editor, { scheduler });
+    ask(session, { name: "set", value: { dsp: 0, id: "block0", key: "Drive", value: 0.8 } });
+    editor.refuseControl = true;
+    scheduler.flush();
+    session.pollUnitNotifications();
+    expect(session.state.values.Drive).toBeCloseTo(0.35);
+
+    editor.refuseControl = false;
+    ask(session, { name: "set", value: { dsp: 0, id: "block0", key: "Drive", value: 0.6 } });
+    scheduler.flush();
+    editor.notifications.push(parameterNotice(1, 0, 0.6));
+    session.pollUnitNotifications();
+    expect(editor.controlWrites.at(-1)).toBe("param:1:0:0.6");
+    expect(session.state.values.Drive).toBeCloseTo(0.6);
   });
 });

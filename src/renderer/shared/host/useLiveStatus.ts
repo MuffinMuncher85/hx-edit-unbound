@@ -146,7 +146,14 @@ export function useLiveStatus({ receive, liveStatus, reloadBoot, reload, interva
       intervalMs,
     });
     poller.start();
-    return () => poller.stop();
+    const onVisibility = (): void => {
+      if (document.visibilityState === "visible") void poller.loadState();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      poller.stop();
+    };
   }, [intervalMs]);
 
   return { status };

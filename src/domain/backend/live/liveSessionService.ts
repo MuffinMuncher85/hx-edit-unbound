@@ -22,8 +22,9 @@ import { deviceStatus as readDeviceStatus } from "./liveDeviceStatus";
 import { liveNativeHost } from "./liveNativeWiring";
 import { buildModelContext } from "./liveModels";
 import { applyUnitControl, parseUnitNotice } from "./liveDeviceEvents";
-import { forgetControlSync } from "./liveControlSync";
+import { acknowledgeUnitControl, expireControlWrites, forgetControlSync } from "./liveControlSync";
 import { symbolTable, textKeys } from "./liveResources";
+import type { LiveScheduler, UnitChange } from "./liveSyncTypes";
 import type {
   LiveClock,
   LiveDeferredPorts,
@@ -78,9 +79,9 @@ export class LiveSessionService extends SessionBase implements LiveHost {
   notificationsActive = false;
   readonly syncEpoch = `live-${++nextEpoch}-${Date.now()}`;
   syncRevision = 0;
-  controlEchoUntil = 0;
   unitReconcilePending = false;
   readonly trace: (message: string) => void;
+  readonly scheduler: LiveScheduler | undefined;
   private readonly modelName: string;
 
   /** Initializes the LiveSessionService instance and its dependencies. */
@@ -88,6 +89,7 @@ export class LiveSessionService extends SessionBase implements LiveHost {
     super(catalog, options);
     this.editor = options.editor;
     this.clock = options.clock ?? DEFAULT_CLOCK;
+    this.scheduler = options.scheduler;
     this.trace = options.trace ?? (() => undefined);
     this.ports = withAssignments(this, options.ports);
     this.editor.port?.startHeartbeat?.();
@@ -118,6 +120,7 @@ export class LiveSessionService extends SessionBase implements LiveHost {
 
   /** Implements the `adopt` helper in the live session service module. */
   adopt(blob: Uint8Array): void {
+    forgetControlSync(this);
     this.ports.assignments?.forget?.();
     const previous = this.state;
     const decoded = decode(blob);
@@ -157,6 +160,7 @@ export class LiveSessionService extends SessionBase implements LiveHost {
 
   /** Commits the blob. */
   commitBlob(previous?: Uint8Array): void {
+    forgetControlSync(this);
     const blob = encode(this.magic, this.sections, this.blob);
     this.editor.setEditBuffer(blob, 0.4);
     if (previous !== undefined && !bytesEqual(previous, blob)) {
@@ -321,22 +325,39 @@ export class LiveSessionService extends SessionBase implements LiveHost {
     return this.ports.native.exportNative(suffix, this.nativeHost());
   }
 
-  /** Applies directly decodable value notifications; null keeps the caller on its reconcile path. */
-  private directNotificationMessages(notices: UsbValue[]): ServerMessage[] | null {
-    if (notices.length === 0) return null;
-    const changes = notices.map(parseUnitNotice);
-    if (!changes.every((change) => change.kind === "value" || change.kind === "bypass")) return null;
-    if (this.clock.nowSeconds() < this.controlEchoUntil) return null;
-    return changes.every((change) => applyUnitControl(this, change)) ? this.messages() : null;
+  /** Applies value notifications and falls back to a full reconcile for anything unverified. */
+  private consumeNotifications(notices: UsbValue[]): ServerMessage[] {
+    let changed = false;
+    let reconcile = false;
+    for (const raw of notices) {
+      const result = this.consumeNotification(raw);
+      if (result === "changed") changed = true;
+      if (result === "reconcile") reconcile = true;
+    }
+    if (reconcile) return this.reconcileUnit();
+    return changed ? this.messages() : [];
   }
 
-  /** Adopts the unit's state after a notification has arrived. */
-  pollUnitNotifications(): ServerMessage[] {
-    const notices = this.editor.pollNotifications?.() ?? [];
-    const direct = this.directNotificationMessages(notices);
-    if (direct !== null) return direct;
-    if (notices.length > 0) this.unitReconcilePending = true;
-    if (!this.unitReconcilePending || this.clock.nowSeconds() < this.controlEchoUntil) return [];
+  /** Classifies and applies one raw unit notification. */
+  private consumeNotification(raw: UsbValue): "changed" | "confirmed" | "reconcile" {
+    const change = parseUnitNotice(raw);
+    if (change.kind === "value" || change.kind === "bypass") return this.applyValueNotification(change);
+    return change.kind === "completion" ? "confirmed" : "reconcile";
+  }
+
+  /** Applies one value notification and reports its effect on the visible state. */
+  private applyValueNotification(change: UnitChange): "changed" | "confirmed" | "reconcile" {
+    const outcome = acknowledgeUnitControl(this, change);
+    if (outcome === "none") return "reconcile";
+    if (outcome === "confirmed") return "confirmed";
+    const before = this.blob;
+    if (!applyUnitControl(this, change)) return "reconcile";
+    return bytesEqual(before, this.blob) ? "confirmed" : "changed";
+  }
+
+  /** Reconciles the session with unit truth after a preset, unknown or expired notification. */
+  private reconcileUnit(): ServerMessage[] {
+    forgetControlSync(this);
     this.unitReconcilePending = false;
     const current = this.editor.current();
     const samePreset =
@@ -360,6 +381,15 @@ export class LiveSessionService extends SessionBase implements LiveHost {
     return this.messages();
   }
 
+  /** Adopts the unit's state after a notification has arrived. */
+  pollUnitNotifications(): ServerMessage[] {
+    const expired = expireControlWrites(this);
+    const notices = this.editor.pollNotifications?.() ?? [];
+    if (notices.length > 0) return this.consumeNotifications(notices);
+    if (expired || this.unitReconcilePending) return this.reconcileUnit();
+    return [];
+  }
+
   /** Implements the `deviceStatus` helper in the live session service module. */
   deviceStatus(): LiveDeviceStatus {
     return readDeviceStatus(this, this.modelName);
@@ -367,6 +397,7 @@ export class LiveSessionService extends SessionBase implements LiveHost {
 
   /** Implements the `close` operation. */
   close(): void {
+    forgetControlSync(this);
     this.editor.port?.stopHeartbeat?.();
     try {
       this.editor.close();

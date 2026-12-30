@@ -28,6 +28,11 @@ remains as a connection banner and as the fallback when notifications are unavai
 edit buffer on the normal path. Pressing **File → Reload From Helix Floor** discards the app's unsaved changes and
 undo history and reads the edit buffer again.
 
+If several changes to one control are still waiting for the worker, only its latest value is sent. Echoes from the
+unit confirm the writes without adding undo steps or writing back, and a structural action cancels superseded queued
+controls before it sends its full buffer. Returning to a hidden editor window refreshes the page from the unit
+instead of replaying stale pending values.
+
 ## What the live session supports
 
 | Action                                | Current behaviour                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |

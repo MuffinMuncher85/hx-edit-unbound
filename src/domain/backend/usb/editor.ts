@@ -38,6 +38,7 @@ import {
   type Pending,
 } from "./constants";
 import { Channel } from "./channel";
+import { waitForCompletion } from "./editorCompletion";
 import { FloorUsbError, ProtocolError } from "./errors";
 import { presetNamesFromReply, setlistNamesFromReply } from "./editorPresets";
 import { asciiField, decodeName } from "./names";
@@ -97,6 +98,7 @@ export class Editor {
   private readonly timeout: number;
   private readonly trace: UsbTrace;
   private readonly ir: IrOperations;
+  private readonly deferredNotifications: UsbValue[] = [];
 
   /** Initializes the Editor instance and its dependencies. */
   constructor(options: EditorOptions) {
@@ -171,7 +173,9 @@ export class Editor {
   /** Reads and returns any complete notification messages without waiting for more. */
   pollNotifications(): UsbValue[] {
     this.port.poll(1);
-    return this.notify?.takeAvailable() ?? [];
+    const fresh = this.notify?.takeAvailable() ?? [];
+    if (this.deferredNotifications.length === 0) return fresh;
+    return [...this.deferredNotifications.splice(0), ...fresh];
   }
 
   /** Implements the `editBuffer` helper in the editor module. */
@@ -187,11 +191,21 @@ export class Editor {
 
   /** Sets the edit buffer. */
   setEditBuffer(blob: Uint8Array, settle = 0.5): void {
+    if (settle > 0) this.deferredNotifications.length = 0;
     const reply = this.editor.request(CMD_SET_EDITBUF, usbMap([[K_PBLOB, blob]]), {
       timeout: Math.max(this.timeout, 10),
     });
     this.traceReply("edit buffer write", reply);
-    this.settle(settle);
+    if (settle > 0) {
+      const waited = waitForCompletion(
+        this.notify,
+        () => this.port.poll(1),
+        this.editor.sequence,
+        Math.min(settle, 0.25),
+        this.deferredNotifications,
+      );
+      if (!waited && this.notify === null) this.editor.idle(Math.min(settle, 0.25));
+    }
   }
 
   /** Selects the block. */

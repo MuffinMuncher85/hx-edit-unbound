@@ -8,6 +8,8 @@ import {
   F_WIN,
   K_CMD,
   K_ERR,
+  K_NOTIFY_EVENT,
+  K_NOTIFY_PAYLOAD,
   K_NAME,
   K_PARAMS,
   K_PBLOB,
@@ -24,6 +26,7 @@ import {
   CMD_SET_EDITBUF,
   OP_LIST_SETLISTS,
   NOTIFY,
+  NOTIFY_EVENT_COMPLETION,
   PENDING,
 } from '../../../src/domain/backend/usb/constants';
 import { decodeUsbMessagePack } from '../../../src/domain/backend/usb/msgpackDecode';
@@ -69,10 +72,12 @@ export class FakeUnit {
   refuse: Map<number, number>;
   pending: Set<number>;
   notifyOnCurrent: Uint8Array | null;
+  completeEdits: boolean;
   inbound: Uint8Array = new Uint8Array(0);
   streams = new Map<number, UnitStream>();
   commands: [number, UsbValue][] = [];
   writtenBlobs: Uint8Array[] = [];
+  windowMessages = 0;
   closed = false;
 
   constructor(options: {
@@ -82,6 +87,7 @@ export class FakeUnit {
     refuse?: Record<number, number>;
     pending?: number[];
     notifyOnCurrent?: Uint8Array | null;
+    completeEdits?: boolean;
   } = {}) {
     this.blob = options.blob ?? new Uint8Array(0);
     this.presets = options.presets ?? [bytes('US Double Nrm\0'), bytes('Brit J-45\0')];
@@ -90,11 +96,14 @@ export class FakeUnit {
     this.refuse = new Map(Object.entries(options.refuse ?? {}).map(([key, value]) => [Number(key), value]));
     this.pending = new Set(options.pending ?? []);
     this.notifyOnCurrent = options.notifyOnCurrent ?? null;
+    this.completeEdits = options.completeEdits ?? false;
   }
 
   write(data: Uint8Array): void {
     for (const message of parseMessages(data)) {
-      if (message.flags === null || message.flags & (F_HB | F_WIN)) continue;
+      if (message.flags === null) continue;
+      if (message.flags & F_WIN) this.windowMessages += 1;
+      if (message.flags & (F_HB | F_WIN)) continue;
       const key = message.destination;
       if (message.flags & F_SYN) {
         const stream: UnitStream = { local: key, remote: message.source, rx: new Uint8Array(0), sequence: 0 };
@@ -118,6 +127,14 @@ export class FakeUnit {
 
   purge(seconds = 1.0): void {
     void seconds;
+  }
+
+  /** Emits a notify-stream message after the streams have been opened. */
+  emitNotify(note: UsbValue): void {
+    const stream = this.streams.get(NOTIFY.remote);
+    if (stream === undefined) throw new Error('the notify stream is not open');
+    const payload = encodeUsbMessagePack(note);
+    this.send(stream, F_DATA, concatBytes(uint16Le(1), uint16Le(4), uint32Le(payload.length), payload));
   }
 
   close(): void {
@@ -169,6 +186,12 @@ export class FakeUnit {
     }
     const payload = encodeUsbMessagePack(reply);
     this.send(stream, F_DATA, concatBytes(uint16Le(1), uint16Le(SELECTED[stream.local] ?? 6), uint32Le(payload.length), payload));
+    if (command === CMD_SET_EDITBUF && this.completeEdits) {
+      this.emitNotify(usbMap([
+        [K_NOTIFY_EVENT, NOTIFY_EVENT_COMPLETION],
+        [K_NOTIFY_PAYLOAD, usbMap([[K_SEQ, sequence]])],
+      ]));
+    }
   }
 
   private result(command: number, params: UsbMap, stream: UnitStream): UsbValue {

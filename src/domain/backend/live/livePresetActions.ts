@@ -3,6 +3,7 @@
 import type { ServerMessage } from "../../../shared/protocol/messages";
 import { isRecord } from "../catalog/catalogRecord";
 import { clone } from "../session/bytes";
+import { flushControlWrites } from "./liveControlSync";
 import type { LiveHost, LiveLooking } from "./liveTypes";
 
 /** Returns the error text. */
@@ -106,6 +107,7 @@ export function saveAction(host: LiveHost, value: unknown): ServerMessage[] {
   const number = host.currentPreset.preset ?? preset.number ?? 0;
   const name = host.currentPreset.name || preset.name || "";
   try {
+    flushControlWrites(host);
     host.editor.savePreset(setlist, number, name);
   } catch (error) {
     return host.notice(`The unit did not save the preset: ${errorText(error)}`);

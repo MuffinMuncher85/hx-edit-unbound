@@ -12,6 +12,7 @@ import {
   symbolEntries,
 } from "../../domain/backend/live";
 import { Editor } from "../../domain/backend/usb/editor";
+import type { LiveScheduler } from "../../domain/backend/live/liveSyncTypes";
 import type { LiveFloorService } from "../services/floor/LiveFloorService";
 import type { LiveNamConverter } from "../services/LiveLibraryConverter";
 import type { LiveLibraryService } from "../services/LiveLibraryService";
@@ -31,6 +32,15 @@ export interface LiveHardwareBuildOptions {
   saveSettings: (settings: Record<string, unknown>) => void;
 }
 
+/** Runs control queue wakes on the worker's event loop without keeping the process alive. */
+const WORKER_SCHEDULER: LiveScheduler = {
+  schedule: (callback) => {
+    const timer = setTimeout(callback, 0);
+    timer.unref?.();
+    return () => clearTimeout(timer);
+  },
+};
+
 /** Creates the editor session. */
 async function createEditorSession(options: LiveHardwareBuildOptions): Promise<LiveSessionService> {
   /** Implements the `trace` helper in the live worker hardware module. */
@@ -49,6 +59,7 @@ async function createEditorSession(options: LiveHardwareBuildOptions): Promise<L
     symbolEntries: symbols,
     defaults: modelDefaults(definitions),
     trace,
+    scheduler: WORKER_SCHEDULER,
     ports: {
       library: options.library,
       native,

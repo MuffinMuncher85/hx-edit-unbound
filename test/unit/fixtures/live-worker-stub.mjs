@@ -30,6 +30,12 @@ async function answer(request) {
   } else if (request.method === 'ask' && request.request?.name === 'emitEvent') {
     parentPort.postMessage({ method: 'live-event', messages: [{ type: 'notice', text: 'unit changed' }] });
     parentPort.postMessage({ ...common, payload: [] });
+  } else if (request.method === 'ask' && request.request?.name === 'emitReload') {
+    parentPort.postMessage({ method: 'live-event', messages: [
+      { type: 'state', state: { blocks: [{ id: 'fresh' }], epoch: 'live-2', revision: 1 } },
+      { type: 'state', state: { blocks: [{ id: 'stale' }], epoch: 'live-2', revision: 0 } },
+    ] });
+    parentPort.postMessage({ ...common, payload: [] });
   } else if (request.method === 'ask' && request.request?.name === 'fail') {
     parentPort.postMessage({
       id: request.id,

@@ -2,6 +2,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { LiveSessionWorkerClient, LiveWorkerError } from "../../src/main/services/LiveSessionWorkerClient";
+import { emptySnapshot, reduceServerSnapshot } from "../../src/renderer/workbench/services/ServerSnapshotStore";
 
 const STUB = path.resolve(__dirname, "fixtures", "live-worker-stub.mjs");
 
@@ -116,6 +117,23 @@ describe("the live session worker client event push", () => {
       await worker.open({ resources: "/res", rendererRoot: "/renderer" });
       await worker.handle({ name: "emitEvent" });
       expect(received).toContainEqual({ type: "notice", text: "unit changed" });
+    } finally {
+      await worker.close();
+    }
+  });
+
+  it("forwards a preset-reload event and the renderer ignores its stale revision", async () => {
+    const worker = client();
+    const received: unknown[] = [];
+    worker.setMessageSink((messages) => received.push(...messages));
+    try {
+      await worker.open({ resources: "/res", rendererRoot: "/renderer" });
+      await worker.handle({ name: "emitReload" });
+      let snapshot = emptySnapshot(true);
+      for (const message of received) snapshot = reduceServerSnapshot(snapshot, message);
+      expect(snapshot.state?.blocks).toEqual([{ id: "fresh" }]);
+      expect(snapshot.state?.epoch).toBe("live-2");
+      expect(snapshot.state?.revision).toBe(1);
     } finally {
       await worker.close();
     }
