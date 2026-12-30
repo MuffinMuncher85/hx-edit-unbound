@@ -24,9 +24,11 @@ REST = 6.0
 
 def main():
     parser = argparse.ArgumentParser()
-    for name in ("--data", "--nam"):
-        parser.add_argument(name, type=Path, required=True)
-    parser.add_argument("--picture", type=Path, required=True, nargs="+")
+    parser.add_argument("--data", type=Path, required=True)
+    parser.add_argument("--nam", type=Path)
+    parser.add_argument("--picture", type=Path, nargs="+")
+    parser.add_argument("--look", action="store_true", help="only ask the Floor whether its pictures are the ones COPY's record names")
+    parser.add_argument("--send", action="store_true", help="only Update your Floor, with COPY's library as it is")
     parser.add_argument("--off", type=int)
     parser.add_argument("--own-only", action="store_true", help="only the second part: a picture of its own")
     parser.add_argument("--hx-edit", type=Path, default=rig.HX_EDIT)
@@ -93,6 +95,16 @@ def checks(pages, area, given):
         finally:
             print(f"      {action} {time.monotonic() - begun:5.1f} s over", flush=True)
     send.run_tool = timed
+    if given.look:
+        print("     made of what is here now:", area._looks.artwork_sent())
+        return
+    if given.send:
+        pages.ask("floor", {"do": "send"})
+        pages.check("the send begins", lambda: art._work == "send", 30)
+        pages.check("it is over", lambda: art._work is None, 500)
+        print("     ", state(), "|", art._said["text"])
+        pages.check("in step", lambda: state() == start, 10)
+        return
     known, before = set(shelf.entries()), oneamp1.held(area)
     pages.ask("chosen", {"kind": "nam", "paths": [str(given.nam)]})
     if not pages.check("the .nam is in the library", lambda: set(shelf.entries()) - known, 30):
