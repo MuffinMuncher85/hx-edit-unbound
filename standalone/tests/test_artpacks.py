@@ -583,7 +583,8 @@ def test_only_a_developer_file_is_taken_for_one(tmp_path):
         assert is_developer_file(file) is taken, holds
 
 
-def test_a_developer_file_of_other_firmware_is_asked_for_anew(page, tools, tmp_path):
+def test_a_developer_file_of_other_firmware_is_asked_for_anew(page, tools, tmp_path, monkeypatch):
+    monkeypatch.setattr(floor_send, 'needs_live_json', lambda settings=None: True)            # (older Floor tools)
     old, new = tmp_path / 'old.live.json', tmp_path / 'new.live.json'
     old.write_text(json.dumps(DEVELOPER)), new.write_text(json.dumps(DEVELOPER))
     rig = page()

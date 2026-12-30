@@ -861,7 +861,7 @@ class SeenTests(unittest.TestCase):
         with mock.patch.object(floor_send, 'readiness', return_value=(False, ['the USB packages (pyusb, libusb-package: run setup.ps1 again)'])):
             self.assertFalse(floor_send.can_read({}))
         window = (ROOT / 'floor_send_window.pyw').read_text(encoding='utf-8')
-        self.assertIn('if not self.check and not floor_send.live_json(settings):', window)
+        self.assertIn('if not self.check and floor_send.needs_live_json(settings) and not floor_send.live_json(settings):', window)
 
     def test_read_floor_keeps_the_last_reading_when_it_cannot_read_or_is_slow(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -1826,6 +1826,9 @@ const chip = P.FloorChip((d, more) => asked.push(more ? [d, more] : [d]), {openP
         self.assertIn('Firmware’s .live.json Not found. It’s the small “.live.json” file the firmware builder gave you with '
                       'your firmware (its “Developer file (.live.json)”).', text)
         self.assertEqual(text.count('Developer file'), 1)
+        state['connection']['live'] = None
+        self.assertIn('Firmware’s .live.json Not needed: the Floor tools read it off your Floor.',
+                      self.draw(state, "find(packs.el, 'Floor connection…').onclick();")['text'])
         self.assertNotIn('developer file', text)
         self.assertIn('the small ".live.json" file the firmware builder gave you with your firmware', floor_send.LIVE_MISSING)
         window = (ROOT / 'floor_send_window.pyw').read_text(encoding='utf-8')

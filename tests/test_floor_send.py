@@ -3,6 +3,7 @@ real-gear pack download and the tool's lines; no device and no network."""
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -287,6 +288,23 @@ class FloorSendTests(unittest.TestCase):
         live = self.root / 'x.hxf.live.json'
         live.write_text('{}')
         self.assertEqual(floor_send.live_json({'floorLiveJson': str(live)}), live)
+
+    def test_the_developer_file_is_asked_for_only_by_older_tools(self):
+        tools = self.root / 'hx-unbound-floor'
+        (tools / 'helix-floor' / 'floor' / 'auto').mkdir(parents=True)
+        (tools / 'helix-floor' / 'floor' / 'auto' / 'floor_look.py').write_text('')
+        store_input, live = tools / 'helix-floor' / 'floor' / 'store_input.py', self.root / 'x.hxf.live.json'
+        live.write_text('{}')
+        with mock.patch.object(floor_send, 'hx_edit_res', return_value=self.root), mock.patch.dict(os.environ), \
+                mock.patch.object(floor_send.Path, 'home', return_value=self.root / 'nobody'):
+            os.environ.pop('HX_LIVE_JSON', None)
+            for contract, needed in ((9, True), (floor_send.FINDS_CONTRACT, False), (floor_send.FINDS_CONTRACT + 1, False)):
+                store_input.write_text(f'CONTRACT = {contract}\n', encoding='utf-8')
+                without, with_ = {'floorTools': str(tools)}, {'floorTools': str(tools), 'floorLiveJson': str(live)}
+                self.assertEqual(floor_send.LIVE_MISSING in floor_send.readiness(without)[1], needed)
+                self.assertNotIn(floor_send.LIVE_MISSING, floor_send.readiness(with_)[1])
+                # (one kept from an earlier firmware does not reach tools that look on the Floor themselves)
+                self.assertEqual(floor_send.tool_env(with_).get('HX_LIVE_JSON'), str(live) if needed else None)
 
     def test_floor_tools_older_than_this_editor_are_not_used(self):
         """Capture-set review X1: Floor tools from before the capture set read no nam.set, so a send of this editor's file

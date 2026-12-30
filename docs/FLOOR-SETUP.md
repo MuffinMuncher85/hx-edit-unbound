@@ -68,7 +68,7 @@ Coming from an older clone (folder `hx-edit-nam`, or the `floor` / `floor-naviga
 With the live look on, a look you change in Focus Mode or the Workbench goes to your Floor while HX Edit stays open: no Apply now, no window. It is off unless you turn it on, and it has run on one Floor so far.
 
 You need:
-- HX Unbound Floor firmware built in the [firmware builder](https://suddl3.github.io/hx-unbound-floor/floor-web/) with **DSP meter and Focus View** and **Live look (preview)** ticked, and that build's **Developer file (.live.json)**;
+- HX Unbound Floor firmware built in the [firmware builder](https://suddl3.github.io/hx-unbound-floor/floor-web/) with **DSP meter and Focus View** and **Live look (preview)** ticked;
 - `setup.ps1` run once with this version, for the Floor tools and the link bridge file.
 
 To turn it on, close HX Edit Unbound, then in the editor folder:

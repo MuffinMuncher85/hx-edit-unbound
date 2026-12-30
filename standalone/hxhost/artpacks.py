@@ -313,7 +313,7 @@ class ArtPacks:
             if kind == "apply" and "not the ones last sent from here" in str(last.get("message")):
                 question = (*OTHER_PICTURES, lambda: self._go("send", agreed | {("pictures",)}))
                 return
-            if last.get("event") == "error" and last.get("why") == "no-developer-file" and (used := send.live_json(self._looks.choices.settings)):
+            if last.get("event") == "error" and last.get("why") == "no-developer-file" and send.needs_live_json(self._looks.choices.settings) and (used := send.live_json(self._looks.choices.settings)):
                 title, text, detail, button = WRONG_FILE
                 question = (title, text.format(name=used.name), detail, button, lambda: self._need_file(kind, agreed))
                 return
