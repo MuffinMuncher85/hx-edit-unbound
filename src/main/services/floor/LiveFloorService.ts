@@ -39,7 +39,7 @@ export interface LiveFloorServiceOptions {
   settings: FloorLookSettings;
   dataFolder: string;
   rendererRoot: string;
-  resources?: string;
+  floorArt?: boolean;
   env: Record<string, string | undefined>;
   folders: FloorAssetFolders;
   toolRoots: string[];

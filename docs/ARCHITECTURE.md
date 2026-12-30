@@ -151,9 +151,23 @@ Core principles:
 
 ---
 
+### ADR-008: Managed Catalog Store and Capability Readiness
+
+- **Decision**: HX Edit 3.82's reference data is imported once from a user-selected local resource folder into immutable
+  generations under Electron's per-user `userData/catalog` folder. Main validates the allowlisted fixed-name files,
+  records lengths and SHA-256 digests in a manifest, generates an application-owned Floor art map from managed metadata
+  and bundled pictures, and atomically switches a small `state.json` record. A running session keeps the generation it
+  opened; a later import is recorded as pending and adopted on restart. Capability readiness (Core, Live, `.hlx`,
+  Floor Art) is derived from the valid snapshot. Native Main-process dialogs handle first-run import, the one-time
+  legacy migration offer and the Catalog menu; the renderer gets no filesystem access. After a managed catalog is
+  active, saved legacy paths, environment overrides and automatic discovery are ignored.
+- **Rationale**: Removes the ongoing HX Edit dependency without redistributing Line 6 data, keeps failed or
+  interrupted imports from damaging a working setup, and lets missing optional metadata affect only its capability.
+  Synthetic fixtures exercise the whole store, import and migration flow without HX Edit or the network.
+
 ## 5. Packaging & Runtime Boundary
 
-In a packaged app (`dist/*.dmg` on macOS, `dist/*.exe` on Windows):
+In a packaged app (`dist/*.dmg` on macOS, `dist/*.exe` on Windows, AppImage/`.deb` on Linux):
 
 | Artifact              | Checkout Path                   | Packaged Path                                                 | Purpose                                                                                             |
 | --------------------- | ------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
@@ -172,3 +186,8 @@ In a packaged app (`dist/*.dmg` on macOS, `dist/*.exe` on Windows):
 
 Optional training packages (`torch`, `scipy`, `neural-amp-modeler`) are not bundled; they are downloaded on demand into
 `<data-folder>/train-venv` or supplied via `HX_EDIT_NAM_TRAIN_PYTHON`.
+
+The user-imported catalog is never a release asset: generations live under the per-user data root, and the
+release-artifact check rejects packaging configuration that would bundle Line 6 catalog members or HX Edit reference
+data. Linux is a required test and packaging target (Ubuntu CI, `scripts/build-linux.sh`, AppImage/.deb); its packaged
+smoke imports a synthetic fixture, removes the source and restarts the app under a virtual display.

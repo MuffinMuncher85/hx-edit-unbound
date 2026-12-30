@@ -33,6 +33,8 @@ export interface ApplicationOptions {
   shell: Pick<Shell, "openExternal" | "openPath">;
   paths: IPathResolver;
   configStore: IConfigStore;
+  /** The per-user application-owned catalog folder (below Electron userData). */
+  catalogRoot: string;
   toneKey: IToneKeyStore;
   logger: ILogger;
   preloadPath: string;

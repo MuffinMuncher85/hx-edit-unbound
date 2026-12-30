@@ -24,26 +24,16 @@ async function toolRoot(folder: string, contract = 2): Promise<string> {
   return root;
 }
 
-async function resources(folder: string): Promise<string> {
-  const res = join(folder, "res");
-  await mkdir(res, { recursive: true });
-  for (const name of ["HelixModelDefs.bin", "HX_ModelCatalog.bin", "HelixControls.json"]) {
-    await writeFile(join(res, name), "x");
-  }
-  return res;
-}
-
 describe("Floor tool readiness", () => {
-  it("requires the tool contract, developer file, HX Edit resources, Python and USB packages", async () => {
+  it("requires the tool contract, developer file, managed Floor art, Python and USB packages", async () => {
     const folder = await workspace();
     const root = await toolRoot(folder);
-    const res = await resources(folder);
     const live = join(folder, "live.json");
     await writeFile(live, "{}");
     const ready = floorReadiness({
       settings: { floorLiveJson: live },
       env: { HOME: join(folder, "home") },
-      resources: res,
+      floorArt: true,
       toolRoots: [root],
       python: true,
       usb: true,
@@ -70,7 +60,7 @@ describe("Floor tool readiness", () => {
     expect(missing.missing.join(" | ")).toContain("Developer file");
     expect(missing.missing.join(" | ")).toContain("Python runtime");
     expect(missing.missing.join(" | ")).toContain("USB packages");
-    expect(missing.missing.join(" | ")).toContain("Line 6 HX Edit 3.82");
+    expect(missing.missing.join(" | ")).toContain("managed Floor art map");
 
     const readable = floorReadiness({
       settings: {},

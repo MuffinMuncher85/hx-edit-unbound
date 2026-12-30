@@ -10,18 +10,20 @@ import type { IConfigStore } from "../services/ConfigStore";
 import type { ILogger } from "../services/DesktopLogger";
 import type { IPathResolver } from "../services/PathResolver";
 import type { ToneBrowserOpener } from "../../domain/backend/tone3000";
-import type { DialogLike } from "./DialogLike";
-import { ResourceSetup } from "./ResourceSetup";
+import type { FeatureReadiness } from "../../domain/backend/catalog/catalogReadiness";
 
 export interface TsLiveBootstrapOptions {
   app: Pick<App, "isPackaged">;
-  dialog: DialogLike;
   paths: IPathResolver;
   configStore: IConfigStore;
   logger: ILogger;
   env: NodeJS.ProcessEnv;
   platform: NodeJS.Platform;
   appName: string;
+  /** The managed snapshot resource root resolved by the catalog bootstrap before the session starts. */
+  resources: string;
+  /** Per-capability readiness of the managed snapshot the session is about to use. */
+  readiness?: FeatureReadiness[];
   openBrowser?: ToneBrowserOpener;
   createClient?: () => LiveSessionWorkerClient;
 }
@@ -38,24 +40,19 @@ export class TsLiveBootstrap {
 
   /** Implements the `start` operation. */
   async start(): Promise<StartedTsLive> {
-    const config = this.options.configStore.load();
-    const resources = await new ResourceSetup({
-      appName: this.options.appName,
-      platform: this.options.platform,
-      env: this.options.env,
-      paths: this.options.paths,
-      configStore: this.options.configStore,
-      dialog: this.options.dialog,
-    }).resolve(config);
-    if (!resources) throw new Error("Line 6 HX Edit 3.82 was not found. Install it and start HX Edit Unbound again.");
+    const resources = this.options.resources;
+    if (!resources) throw new Error("The managed catalog resource root is missing.");
     const rendererRoot = this.options.paths.rendererRoot({ packaged: this.options.app.isPackaged });
     const backendRoot = this.options.paths.backendRoot({ packaged: this.options.app.isPackaged });
     this.options.logger.log(`ts live resources: ${resources}`);
     const client = (
       this.options.createClient ?? (() => new LiveSessionWorkerClient(undefined, this.options.openBrowser))
     )();
+    const hlx = this.options.readiness?.some((item) => item.capability === "hlx" && item.state === "available") ?? true;
+    const floorArt =
+      this.options.readiness?.some((item) => item.capability === "floorArt" && item.state === "available") ?? true;
     try {
-      await client.open({ resources, rendererRoot, backendRoot, env: this.options.env });
+      await client.open({ resources, rendererRoot, backendRoot, env: this.options.env, hlx, floorArt });
     } catch (error) {
       await client.close().catch(() => undefined);
       throw error;

@@ -1,17 +1,12 @@
 # Connecting a Helix Floor
 
-HX Edit Unbound is a **standalone** desktop app. It is not a launcher for HX Edit and does not inject into it. The
-only thing it takes from Line 6 HX Edit is its installed data:
-
-- the model catalog (`HelixModelDefs.bin`, `HX_ModelCatalog.bin`, `HelixControls.json`, `Helix.sym`);
-- on macOS, HX Edit's `libusb-1.0.0.dylib`, used for the USB link;
-- on Windows, the Line 6 USB driver installed with HX Edit.
+HX Edit Unbound is a **standalone** desktop app. It is not a launcher for HX Edit and does not inject into it. Line 6
+HX Edit 3.82 supplies the local model catalog **once**: the app validates and copies the allowlisted catalog metadata
+into its own per-user managed store, then reads only that copy. You can remove HX Edit or the source folder afterwards.
+USB drivers (the Line 6 driver on Windows, libusb on macOS/Linux) remain separate hardware prerequisites.
 
 You do not need to start HX Edit at any point. In fact you must not have it open while HX Edit Unbound uses the USB
-interface.
-
-For the exact files still read from HX Edit and what has moved to the app's own model art, see
-[HX Edit dependencies](DEPENDENCY.md).
+interface. For the accepted files and the managed store, see [HX Edit dependencies](DEPENDENCY.md).
 
 ## 1. What you need
 
@@ -31,11 +26,15 @@ and other firmware builds have not been validated. Do not flash another unit's f
 1. Install **HX Edit 3.82** in its usual folder:
    - macOS: `/Applications/Line6/HX Edit.app`
    - Windows: `C:\Program Files (x86)\Line6\HX Edit`
-2. Install **HX Edit Unbound** (`.dmg` on macOS, NSIS `.exe` on Windows).
-3. Start HX Edit Unbound once and let it find (or ask you to select) HX Edit's `res` folder. This is remembered in
-   the app's `desktop.json`.
-4. On macOS, confirm that `HX Edit.app/Contents/MacOS/libusb-1.0.0.dylib` exists; it comes with HX Edit 3.82. On
-   Windows, confirm the Line 6 USB driver is installed.
+   - Linux: copy the 3.82 `res` folder from an installation you are entitled to use.
+2. Install **HX Edit Unbound** (`.dmg` on macOS, NSIS `.exe` on Windows, AppImage/`.deb` on Linux).
+3. Start HX Edit Unbound once and choose HX Edit's `res` folder in the import dialog. The app validates and copies the
+   catalog into its per-user managed store; it no longer depends on that folder after the import. Existing setups
+   are offered **Migrate Now** / **Not Now** once; **Not Now** keeps the old saved source working.
+4. **Workbench ▸ Catalog…** shows the active HX Edit 3.82 profile and per-capability readiness (Core, Live, `.hlx`,
+   Floor Art). Missing optional data is reported there and can be repaired by importing another source.
+5. On macOS, confirm that `HX Edit.app/Contents/MacOS/libusb-1.0.0.dylib` exists if the USB link needs it. On
+   Windows, confirm the Line 6 USB driver is installed. Catalog import itself does not provision or check these.
 
 ## 3. Firmware
 
@@ -48,7 +47,7 @@ that query lets the app offer the NAM block identifiers and costs the firmware d
 the four HX Unbound Floor NAM block IDs. Without compatible firmware the Workbench can still edit ordinary Helix
 models, but NAM editing is not available.
 
-The catalog read from HX Edit 3.82 still supplies the stock model definitions; HX Unbound Floor supplies the NAM
+The catalog imported once from HX Edit 3.82 supplies the stock model definitions; HX Unbound Floor supplies the NAM
 blocks. This is why both are needed for the intended setup.
 
 ## 4. Start a live session

@@ -66,13 +66,14 @@ function argsFor(options: FloorToolRunOptions): string[] {
 /** Implements the `floorToolEnvironment` helper in the floor tool runner module. */
 export function floorToolEnvironment(
   base: NodeJS.ProcessEnv,
-  extra: { liveJson?: string | null; resources?: string | null } = {},
+  extra: { liveJson?: string | null } = {},
 ): NodeJS.ProcessEnv {
+  const env = { ...base };
+  delete env.HX_EDIT_RES;
   return {
-    ...base,
+    ...env,
     PYTHONIOENCODING: "utf-8",
     ...(extra.liveJson ? { HX_LIVE_JSON: extra.liveJson } : {}),
-    ...(extra.resources ? { HX_EDIT_RES: extra.resources } : {}),
   };
 }
 

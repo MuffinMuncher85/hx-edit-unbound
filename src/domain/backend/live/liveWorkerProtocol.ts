@@ -25,6 +25,10 @@ export interface LiveWorkerOpenOptions {
   rendererRoot: string;
   backendRoot?: string;
   env?: Record<string, string | undefined>;
+  /** Whether the managed snapshot has the `.hlx` metadata set; absent means the caller did not say. */
+  hlx?: boolean;
+  /** Whether the managed snapshot has a usable Floor art map; absent means the caller did not say. */
+  floorArt?: boolean;
 }
 
 export interface LiveWorkerOpenResult {
@@ -115,11 +119,15 @@ function openOptions(value: unknown): LiveWorkerOpenOptions | null {
   if (value.backendRoot !== undefined && typeof value.backendRoot !== "string") return null;
   const env = value.env === undefined ? undefined : envRecord(value.env);
   if (value.env !== undefined && env === null) return null;
+  if (value.hlx !== undefined && typeof value.hlx !== "boolean") return null;
+  if (value.floorArt !== undefined && typeof value.floorArt !== "boolean") return null;
   return {
     resources: value.resources,
     rendererRoot: value.rendererRoot,
     ...(typeof value.backendRoot === "string" ? { backendRoot: value.backendRoot } : {}),
     ...(env ? { env } : {}),
+    ...(typeof value.hlx === "boolean" ? { hlx: value.hlx } : {}),
+    ...(typeof value.floorArt === "boolean" ? { floorArt: value.floorArt } : {}),
   };
 }
 

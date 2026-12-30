@@ -7,8 +7,12 @@ import type { ApplicationOptions } from "./ApplicationOptions";
 import { startApplicationSession } from "./ApplicationSession";
 import { liveFixtureRequested } from "./LiveFixture";
 import { applicationMenuActions } from "./ApplicationMenu";
+import { CatalogBootstrap } from "./CatalogBootstrap";
+import { CatalogDialog } from "./CatalogDialog";
 import { MenuBuilder, type MenuActions } from "./MenuBuilder";
 import { WindowManager } from "./WindowManager";
+import { CatalogImporter } from "../services/catalog/CatalogImporter";
+import { CatalogStore } from "../services/catalog/CatalogStore";
 import { APP_ORIGIN, APP_SCHEME, AppProtocolService } from "../services/AppProtocolService";
 import type { LiveSessionWorkerClient } from "../services/LiveSessionWorkerClient";
 import type { DemoApiService } from "../services/DemoApiService";
@@ -33,6 +37,10 @@ export class Application {
   private library: ILibraryDialogService | null = null;
   private quitting = false;
   private stopping = false;
+  private catalog!: CatalogStore;
+  private catalogDialog!: CatalogDialog;
+  private catalogBootstrap!: CatalogBootstrap;
+  private catalogGenerationId: string | null = null;
 
   /** Initializes the Application instance and its dependencies. */
   constructor(options: ApplicationOptions) {
@@ -51,12 +59,38 @@ export class Application {
       /** Implements the `log` helper in the application module. */
       log: (line) => this.log(line),
     });
+    this.createCatalog(options);
     this.router = new IpcRouter({
       ipcMain: options.ipcMain,
       /** Returns the main window. */
       getMainWindow: () => this.windowManager.getMainWindow(),
       /** Returns the key window. */
       getKeyWindow: () => this.windowManager.getKeyWindow(),
+    });
+  }
+
+  /** Build the managed catalog store, importer, native dialog flow and startup bootstrap. */
+  private createCatalog(options: ApplicationOptions): void {
+    const rendererRoot = options.paths.rendererRoot({ packaged: options.app.isPackaged });
+    this.catalog = new CatalogStore({ root: options.catalogRoot, rendererRoot });
+    const importer = new CatalogImporter({ store: this.catalog, rendererRoot });
+    this.catalogDialog = new CatalogDialog({
+      appName: options.appName,
+      dialog: options.messageDialog,
+      store: this.catalog,
+      importer,
+      sessionGenerationId: () => this.catalogGenerationId,
+      onActivated: () => this.clearLegacyCatalogSetting(),
+    });
+    this.catalogBootstrap = new CatalogBootstrap({
+      appName: options.appName,
+      store: this.catalog,
+      dialog: this.catalogDialog,
+      configStore: options.configStore,
+      paths: options.paths,
+      env: options.env,
+      platform: process.platform,
+      logger: { log: (line) => this.log(line) },
     });
   }
 
@@ -116,26 +150,44 @@ export class Application {
       version: `Electron ${process.versions.electron}`,
       credits: "The Workbench editor, in one app.",
     });
+    let started = false;
     try {
-      await this.startSession();
+      started = await this.startSession();
     } catch (error) {
       await this.showFatal(error);
       return;
     }
+    if (!started) return;
     this.handleProtocol();
     this.registerIpc();
     this.createWorkbenchWindow();
     this.installMenu();
   }
 
-  /** Starts the session. */
-  private async startSession(): Promise<void> {
+  /** A verified import makes the managed catalog authoritative; the saved legacy source is no longer kept. */
+  private clearLegacyCatalogSetting(): void {
+    const config = this.options.configStore.load();
+    if (typeof config.resources !== "string") return;
+    const { resources: _removed, ...rest } = config;
+    this.options.configStore.save(rest);
+  }
+
+  /** Resolves the managed catalog, then starts the session. False means the user quit the catalog setup. */
+  private async startSession(): Promise<boolean> {
+    const catalog = await this.catalogBootstrap.resolve();
+    if (!catalog) {
+      this.quitting = true;
+      this.options.app.quit();
+      return false;
+    }
+    this.catalogGenerationId = catalog.snapshot?.generationId ?? null;
     const liveFixture = liveFixtureRequested(this.options.app.isPackaged, this.options.env);
-    const started = await startApplicationSession(this.options, liveFixture);
+    const started = await startApplicationSession(this.options, liveFixture, catalog);
     this.localApi = started.localApi;
     this.liveClient = started.liveClient;
     this.bootConfig = started.bootConfig;
     this.liveClient?.setMessageSink((messages) => this.windowManager.sendMessages(messages));
+    return true;
   }
 
   /** Handles the protocol. */
@@ -199,6 +251,8 @@ export class Application {
     return applicationMenuActions({
       /** Returns the library. */
       getLibrary: () => this.library,
+      /** Shows the managed catalog status. */
+      showCatalog: () => this.catalogDialog.showStatus(),
       /** Sends the page action. */
       sendPageAction: (action) => this.windowManager.sendPageAction(action),
       /** Opens the key window. */

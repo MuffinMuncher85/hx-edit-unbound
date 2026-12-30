@@ -11,10 +11,11 @@ Line 6 HX Edit. It provides a signal-chain editor, block picker, parameter contr
 undo/redo, Focus view, a DSP display and a built-in tuner. With no unit available it opens a clearly labelled,
 in-memory demo.
 
-The app is one Electron frontend with TypeScript demo/live session hosts on both Windows and macOS. Packaged builds
+The app is one Electron frontend with TypeScript demo/live session hosts on Windows, macOS and Linux. Packaged builds
 carry their own Python runtime for the NAM sidecar and the pinned HX Unbound Floor tools, so installing the app does
 not require Python or Node.js. The optional TONE3000 selection opens its page in the system browser. HX Edit 3.82 is
-still needed as the source of Line 6's local model catalog. The old Python session/HTTP backend is not part of the
+needed once as the source of Line 6's local model catalog: the app copies the allowlisted metadata into its own
+per-user store, and the original folder can then be removed. The old Python session/HTTP backend is not part of the
 supported runtime; its source remains as an unshipped developer reference only.
 
 > **Unofficial and experimental.** HX Edit Unbound is not affiliated with, endorsed by, or supported by Line 6 or
@@ -82,20 +83,23 @@ These limits are documented as current behaviour, not planned features.
 
 ## Requirements
 
-| Requirement                                    | Needed for                                                             |
-| ---------------------------------------------- | ---------------------------------------------------------------------- |
-| **Node.js 22 or newer** and **npm**            | Installing dependencies and running/building the app                   |
-| **Python 3.10 or newer**                       | Development setup for the NAM sidecar; not needed by a packaged app    |
-| **HX Edit 3.82**                               | Its local model catalog and (for live USB) its platform library/driver |
-| **uv**                                         | Building the packaged app and its bundled Python runtime               |
-| **Xcode command line tools**                   | Building on macOS (for ad-hoc signing)                                 |
-| **Windows x64**                                | Building the Windows installer                                         |
-| **Helix Floor** with HX Unbound Floor firmware | Live editing and NAM blocks; optional for the demo                     |
+| Requirement                                    | Needed for                                                          |
+| ---------------------------------------------- | ------------------------------------------------------------------- |
+| **Node.js 22 or newer** and **npm**            | Installing dependencies and running/building the app                |
+| **Python 3.10 or newer**                       | Development setup for the NAM sidecar; not needed by a packaged app |
+| **HX Edit 3.82** (one-time import source)      | A local resource folder to copy the managed model catalog from      |
+| **uv**                                         | Building the packaged app and its bundled Python runtime            |
+| **Xcode command line tools**                   | Building on macOS (for ad-hoc signing)                              |
+| **Windows x64**                                | Building the Windows installer                                      |
+| **Helix Floor** with HX Unbound Floor firmware | Live editing and NAM blocks; optional for the demo                  |
 
-HX Edit 3.82 is a data dependency: HX Edit Unbound reads its catalog but does not start HX Edit. If the catalog is in
-a non-standard location, the app asks for it once and remembers the answer. Close HX Edit while using the live USB
-Workbench, because it holds the same USB interface. The exact remaining files are listed in
-[HX Edit dependencies](docs/DEPENDENCY.md).
+HX Edit 3.82 is a one-time data source: on first run the app asks for its resource (`res`) folder, validates and
+copies the allowlisted reference files into the application-owned catalog below Electron's per-user data folder.
+After that the app reads only the managed copy, so HX Edit or the source folder can be moved or deleted. Existing
+setups are offered a one-time migration; **Not Now** keeps the remembered source working. Workbench ▸ **Catalog…**
+shows the active profile and per-capability readiness (Core, Live, `.hlx`, Floor Art) and offers an import or repair.
+Close HX Edit while using the live USB Workbench, because it holds the same USB interface. The exact accepted files
+and store layout are listed in [HX Edit dependencies](docs/DEPENDENCY.md).
 
 ## Install dependencies
 
@@ -153,8 +157,9 @@ both sides import). The app icons live in `resources/`; `package.json` starts
   loaded preset; ordinary edits go to the edit buffer, and the Presets view's save is a separate confirmed flash
   write. In this build the top-bar **Save** button and Ctrl/⌘+S are wired to preset-JSON export instead.
 - With **HX Edit running**, the app falls back to the demo and explains why in its banner.
-- If the HX Edit 3.82 catalog is not found automatically, point the app at its `res` folder when prompted. You can
-  also set `HX_EDIT_UNBOUND_RESOURCES` to that folder.
+- On first run, choose your HX Edit 3.82 `res` folder in the import dialog. The catalog is copied into the managed
+  per-user store; later startups do not ask for a location. **Workbench ▸ Catalog…** reports readiness and can import
+  or repair from another source folder.
 
 The default live link uses Node `usb` (libusb) in a worker. HX Edit Unbound recognises Helix Floor and Helix LT USB
 product IDs, but the validated pairing is a Floor with HX Unbound Floor firmware.
@@ -162,7 +167,7 @@ product IDs, but the validated pairing is a Floor with HX Unbound Floor firmware
 Tests:
 
 ```bash
-npm test                                # Node tests (Electron smokes skip without display/resources)
+npm test                                # Node tests (Electron smokes need a display; synthetic catalog data only)
 npm run test:unit                       # Vitest unit tests
 npm run test:coverage                   # V8 coverage for the workbench domain and renderer services
 npm run audit:shape                     # 350/250-line, 35-line method and nesting audit

@@ -3,15 +3,16 @@
 HX Edit Unbound is a standalone Electron desktop application with TypeScript session hosts. It carries its own Python
 runtime for the slim NAM/audio sidecar and the pinned HX Unbound Floor tools, so a player needs no Python, Node.js or
 terminal; the optional TONE3000 selection uses the system browser. There is no Python session/HTTP backend. Line 6 HX
-Edit 3.82 is still needed as a **data source**:
-its local catalog files tell HX Edit Unbound what models exist. HX Edit itself is never started, copied or patched.
+Edit 3.82 is a one-time **data source**: its local catalog files tell HX Edit Unbound what models exist, and the app
+copies the allowlisted metadata into its own per-user store so the source folder can then be removed. HX Edit itself
+is never started, copied or patched.
 
 ## Requirements
 
 |          |                                                                                                                             |
 | -------- | --------------------------------------------------------------------------------------------------------------------------- |
 | macOS    | 11 or newer, Intel or Apple Silicon                                                                                         |
-| HX Edit  | Official Line 6 **HX Edit 3.82**, normally in `/Applications/Line6/HX Edit.app`                                             |
+| HX Edit  | Official Line 6 **HX Edit 3.82** as a one-time import source, normally in `/Applications/Line6/HX Edit.app`                 |
 | Helix    | A Helix Floor with the [HX Unbound Floor](https://github.com/Suddl3/hx-unbound-floor) firmware for NAM editing and live USB |
 | Optional | A TONE3000 account and its **Publishable Key** (`t3k_pub_…`)                                                                |
 
@@ -88,7 +89,7 @@ Developer-only environment variables:
 
 | Variable                     | Effect                                                                                 |
 | ---------------------------- | -------------------------------------------------------------------------------------- |
-| `HX_EDIT_UNBOUND_RESOURCES`  | The HX Edit 3.82 `res` folder; wins over the saved choice                              |
+| `HX_EDIT_UNBOUND_RESOURCES`  | Legacy migration source override; ignored once a managed catalog is active             |
 | `HX_EDIT_UNBOUND_PYTHON`     | Explicit Python interpreter for the NAM sidecar and Floor tools, tried first           |
 | `HX_EDIT_UNBOUND_BACKEND`    | Backend bundle root (`sidecar/nam`, `lib/hx-unbound-floor`, `runtime`)                 |
 | `HX_EDIT_UNBOUND_RENDERER`   | Renderer asset root for pictures/metadata; not a runtime or Python path                |

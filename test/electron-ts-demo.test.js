@@ -1,7 +1,7 @@
 "use strict";
 
 // Manual smoke for the TypeScript demo host: the app must boot both pages with no Python backend when
-// HX_UNBOUND_TS_DEMO=1 is set. Opt-in so CI never depends on it; it also needs HX Edit's resources and a display.
+// HX_UNBOUND_TS_DEMO=1 is set. Opt-in; it uses a seeded synthetic managed catalog and needs a display.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -10,21 +10,19 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { setTimeout: delay } = require("node:timers/promises");
+const { prepareElectronWorkspace } = require("./fixtures/electronCatalog.cjs");
 
 const ROOT = path.resolve(__dirname, "..");
-const RES = process.env.HX_EDIT_RES;
 const RENDERER = path.join(ROOT, "build", "renderer", "workbench.html");
 const GATE = process.env.HX_UNBOUND_TS_DEMO_SMOKE === "1";
 const hasDisplay = process.platform !== "linux" || !!process.env.DISPLAY || !!process.env.WAYLAND_DISPLAY;
 const skip = !GATE
   ? "set HX_UNBOUND_TS_DEMO_SMOKE=1 to run the TypeScript demo Electron smoke test"
-  : !RES || !fs.existsSync(path.join(RES, "HelixModelDefs.bin"))
-    ? "no HX Edit 3.82 resources (set HX_EDIT_RES to run the Electron smoke test)"
-    : !fs.existsSync(RENDERER)
-      ? "the renderer build is absent (run npm run build first)"
-      : !hasDisplay
-        ? "no display is available to launch Electron"
-        : false;
+  : !fs.existsSync(RENDERER)
+    ? "the renderer build is absent (run npm run build first)"
+    : !hasDisplay
+      ? "no display is available to launch Electron"
+      : false;
 
 async function freePort() {
   const net = require("node:net");
@@ -66,21 +64,9 @@ async function stop(child) {
 test("Electron boots the Workbench and Focus pages on the TypeScript demo host", { skip }, async () => {
   const electronPath = require("electron");
   const port = await freePort();
-  const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "hx-electron-ts-demo-"));
-  const config = path.join(workspace, "config");
-  const local = path.join(workspace, "local");
-  fs.mkdirSync(config, { recursive: true });
-  fs.mkdirSync(local, { recursive: true });
-  const env = {
-    ...process.env,
-    HOME: workspace,
-    USERPROFILE: workspace,
-    XDG_CONFIG_HOME: config,
-    LOCALAPPDATA: local,
-    HX_EDIT_UNBOUND_RESOURCES: RES,
-    HX_EDIT_RES: RES,
-    HX_UNBOUND_TS_DEMO: "1",
-  };
+  const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "hx-electron-ts-demo"));
+  const env = await prepareElectronWorkspace(workspace);
+  env.HX_UNBOUND_TS_DEMO = "1";
   const args = [".", `--remote-debugging-port=${port}`];
   if (process.platform === "linux") args.push("--no-sandbox");
   const child = spawn(electronPath, args, { cwd: ROOT, env, stdio: "ignore" });

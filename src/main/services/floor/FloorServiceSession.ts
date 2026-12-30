@@ -26,7 +26,7 @@ export function serviceReadiness(options: LiveFloorServiceOptions, usbReady: boo
   return floorReadiness({
     settings: options.settings,
     env: options.env,
-    ...(options.resources ? { resources: options.resources } : {}),
+    floorArt: options.floorArt === true,
     toolRoots: options.toolRoots,
     python: options.runtime !== null,
     usb: usbReady,
@@ -106,10 +106,7 @@ export async function prepareTransfer(
   const runtime = options.runtime;
   const script = floorToolScript(readiness);
   if (!runtime || !script) return notice("The Floor tools are not available.");
-  const env = floorToolEnvironment(
-    { ...process.env, ...stringEnv(options.env) },
-    { liveJson: readiness.liveJson, resources: options.resources ?? null },
-  );
+  const env = floorToolEnvironment({ ...process.env, ...stringEnv(options.env) }, { liveJson: readiness.liveJson });
   const job: FloorTransferJob = {
     action,
     command: runtime.command,

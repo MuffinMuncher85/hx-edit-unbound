@@ -16,18 +16,17 @@ import type { ILogger } from "../services/DesktopLogger";
 import type { IPathResolver } from "../services/PathResolver";
 import type { IToneKeyStore } from "../services/ToneKeyStore";
 import type { ToneBrowserOpener } from "../../domain/backend/tone3000";
-import type { DialogLike } from "./DialogLike";
-import { ResourceSetup } from "./ResourceSetup";
 
 export interface TsDemoBootstrapOptions {
   app: Pick<App, "isPackaged">;
-  dialog: DialogLike;
   paths: IPathResolver;
   configStore: IConfigStore;
   logger: ILogger;
   env: NodeJS.ProcessEnv;
   platform: NodeJS.Platform;
   appName: string;
+  /** The managed snapshot resource root resolved by the catalog bootstrap before the session starts. */
+  resources: string;
   liveError?: string;
   liveFixture?: boolean;
   toneKey?: IToneKeyStore;
@@ -47,16 +46,8 @@ export class TsDemoBootstrap {
 
   /** Implements the `start` operation. */
   async start(): Promise<StartedTsDemo> {
-    const config = this.options.configStore.load();
-    const resources = await new ResourceSetup({
-      appName: this.options.appName,
-      platform: this.options.platform,
-      env: this.options.env,
-      paths: this.options.paths,
-      configStore: this.options.configStore,
-      dialog: this.options.dialog,
-    }).resolve(config);
-    if (!resources) throw new Error("Line 6 HX Edit 3.82 was not found. Install it and start HX Edit Unbound again.");
+    const resources = this.options.resources;
+    if (!resources) throw new Error("The managed catalog resource root is missing.");
     const rendererRoot = this.options.paths.rendererRoot({ packaged: this.options.app.isPackaged });
     const backendRoot = this.options.paths.backendRoot({ packaged: this.options.app.isPackaged });
     this.options.logger.log(`ts demo resources: ${resources}`);

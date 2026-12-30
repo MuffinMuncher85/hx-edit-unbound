@@ -15,7 +15,7 @@ function readiness(overrides: Partial<FloorReadiness> = {}): FloorReadiness {
     contract: 2,
     python: true,
     liveJson: "/live.json",
-    hxEditRes: true,
+    floorArt: true,
     usb: true,
     ...overrides,
   };

@@ -11,6 +11,7 @@ export interface MenuActions {
   exportHls(): unknown;
   tuner(): unknown;
   toneKey(): unknown;
+  catalog(): unknown;
   revealData(): unknown;
   nextPreset(): unknown;
   reloadFloor(): unknown;
@@ -27,6 +28,7 @@ export const MENU_ACTION_NAMES = [
   "exportHls",
   "tuner",
   "toneKey",
+  "catalog",
   "revealData",
   "nextPreset",
   "reloadFloor",
@@ -150,6 +152,7 @@ export class MenuBuilder {
       submenu: [
         this.item("Tuner", "tuner", { accelerator: "CmdOrCtrl+T" }),
         this.separator(),
+        this.item("Catalog…", "catalog"),
         this.item("TONE3000 Publishable Key…", "toneKey"),
         this.item("Reveal Data Folder", "revealData"),
         this.separator(),

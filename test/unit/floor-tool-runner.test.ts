@@ -51,14 +51,14 @@ describe("Floor tool runner", () => {
     expect(
       floorToolEnvironment(
         { HX_LIVE_JSON: "/old.json", HX_EDIT_RES: "/old-res", PYTHONIOENCODING: "latin-1", PATH: "/bin" },
-        { liveJson: "/live.json", resources: "/res" },
+        { liveJson: "/live.json" },
       ),
     ).toMatchObject({
       HX_LIVE_JSON: "/live.json",
-      HX_EDIT_RES: "/res",
       PYTHONIOENCODING: "utf-8",
       PATH: "/bin",
     });
+    expect(floorToolEnvironment({ HX_EDIT_RES: "/old-res" }, {}).HX_EDIT_RES).toBeUndefined();
   });
 
   it("forwards JSON events and asks status for the full store when there is no record yet", async () => {

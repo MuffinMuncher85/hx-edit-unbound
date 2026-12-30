@@ -10,19 +10,16 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { setTimeout: delay } = require("node:timers/promises");
+const { prepareElectronWorkspace } = require("./fixtures/electronCatalog.cjs");
 
 const ROOT = path.resolve(__dirname, "..");
-const RES = process.env.HX_EDIT_RES;
 const RENDERER = path.join(ROOT, "build", "renderer", "workbench.html");
 const hasDisplay = process.platform !== "linux" || !!process.env.DISPLAY || !!process.env.WAYLAND_DISPLAY;
-const skip =
-  !RES || !fs.existsSync(path.join(RES, "HelixModelDefs.bin"))
-    ? "no HX Edit 3.82 resources (set HX_EDIT_RES to run the live fixture smoke)"
-    : !fs.existsSync(RENDERER)
-      ? "the renderer build is absent (run npm run build first)"
-      : !hasDisplay
-        ? "no display is available to launch Electron"
-        : false;
+const skip = !fs.existsSync(RENDERER)
+  ? "the renderer build is absent (run npm run build first)"
+  : !hasDisplay
+    ? "no display is available to launch Electron"
+    : false;
 
 async function freePort() {
   const net = require("node:net");
@@ -64,21 +61,10 @@ async function stop(child) {
 test("Electron boots the live fixture, reports live status and opens the Floor/Level surfaces", { skip }, async () => {
   const electronPath = require("electron");
   const port = await freePort();
-  const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "hx-electron-live-"));
-  const config = path.join(workspace, "config");
-  const local = path.join(workspace, "local");
-  fs.mkdirSync(config, { recursive: true });
-  fs.mkdirSync(local, { recursive: true });
-  const env = {
-    ...process.env,
-    HOME: workspace,
-    USERPROFILE: workspace,
-    XDG_CONFIG_HOME: config,
-    LOCALAPPDATA: local,
-    HX_EDIT_UNBOUND_RESOURCES: RES,
-    HX_EDIT_RES: RES,
-    HX_UNBOUND_LIVE_FIXTURE: "1",
-  };
+  const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "hx-electron-live"));
+  const env = await prepareElectronWorkspace(workspace);
+  env.HX_UNBOUND_LIVE_FIXTURE = "1";
+  delete env.HX_UNBOUND_TS_DEMO;
   delete env.HX_UNBOUND_TS_DEMO;
   const args = [".", `--remote-debugging-port=${port}`];
   if (process.platform === "linux") args.push("--no-sandbox");

@@ -1,7 +1,7 @@
 "use strict";
 
-// Launches the built Electron app against isolated app data and speaks CDP to its page. It runs only when
-// HX Edit 3.82's resources and the rendered page are present locally; CI without the catalog skips it.
+// Launches the built Electron app against isolated app data and a seeded synthetic managed catalog, and speaks
+// CDP to its page. It needs the rendered page and a display, but no HX Edit installation.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -10,19 +10,16 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { setTimeout: delay } = require("node:timers/promises");
+const { prepareElectronWorkspace } = require("./fixtures/electronCatalog.cjs");
 
 const ROOT = path.resolve(__dirname, "..");
-const RES = process.env.HX_EDIT_RES;
 const RENDERER = path.join(ROOT, "build", "renderer", "workbench.html");
 const hasDisplay = process.platform !== "linux" || !!process.env.DISPLAY || !!process.env.WAYLAND_DISPLAY;
-const skip =
-  !RES || !fs.existsSync(path.join(RES, "HelixModelDefs.bin"))
-    ? "no HX Edit 3.82 resources (set HX_EDIT_RES to run the Electron smoke test)"
-    : !fs.existsSync(RENDERER)
-      ? "the renderer build is absent (run npm run build first)"
-      : !hasDisplay
-        ? "no display is available to launch Electron"
-        : false;
+const skip = !fs.existsSync(RENDERER)
+  ? "the renderer build is absent (run npm run build first)"
+  : !hasDisplay
+    ? "no display is available to launch Electron"
+    : false;
 
 async function freePort() {
   const net = require("node:net");
@@ -64,20 +61,8 @@ async function stop(child) {
 test("Electron boots the Workbench and Focus pages without console errors", { skip }, async () => {
   const electronPath = require("electron");
   const port = await freePort();
-  const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "hx-electron-smoke-"));
-  const config = path.join(workspace, "config");
-  const local = path.join(workspace, "local");
-  fs.mkdirSync(config, { recursive: true });
-  fs.mkdirSync(local, { recursive: true });
-  const env = {
-    ...process.env,
-    HOME: workspace,
-    USERPROFILE: workspace,
-    XDG_CONFIG_HOME: config,
-    LOCALAPPDATA: local,
-    HX_EDIT_UNBOUND_RESOURCES: RES,
-    HX_EDIT_RES: RES,
-  };
+  const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "hx-electron-smoke"));
+  const env = await prepareElectronWorkspace(workspace);
   const args = [".", `--remote-debugging-port=${port}`];
   if (process.platform === "linux") args.push("--no-sandbox");
   const child = spawn(electronPath, args, { cwd: ROOT, env, stdio: "ignore" });

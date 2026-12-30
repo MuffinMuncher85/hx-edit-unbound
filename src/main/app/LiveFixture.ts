@@ -15,7 +15,7 @@ const FLOOR = {
   missing: [],
   art: null,
   sends: { overlay: null, scenes: 1, captures: 0 },
-  connection: { tools: true, live: true, hx_edit: true, usb: true, can_read: true },
+  connection: { tools: true, live: true, floor_art: true, usb: true, can_read: true },
 };
 
 /** Implements the `liveFixtureRequested` helper in the live fixture module. */

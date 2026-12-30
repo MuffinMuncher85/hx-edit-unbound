@@ -28,7 +28,7 @@ export interface FloorReadiness {
   contract: number;
   python: boolean;
   liveJson: string | null;
-  hxEditRes: boolean;
+  floorArt: boolean;
   usb: boolean;
 }
 

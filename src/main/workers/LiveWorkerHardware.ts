@@ -26,6 +26,7 @@ export interface LiveHardwareBuildOptions {
   bridge: UsbTransferBridge;
   loaded: Awaited<ReturnType<typeof import("../services/DemoCatalogLoader").loadDemoCatalog>>;
   resources: string;
+  hlx: boolean;
   library: LiveLibraryService;
   tone: LiveToneHost;
   floor: LiveFloorService;
@@ -53,7 +54,7 @@ async function createEditorSession(options: LiveHardwareBuildOptions): Promise<L
     cleanStrings: true,
   });
   const native = createLiveNativePort({
-    sources: liveHlxSources((name) => resourceText(options.resources, name)),
+    sources: options.hlx ? liveHlxSources((name) => resourceText(options.resources, name)) : {},
   });
   return new LiveSessionService(options.loaded.catalog, {
     ...options.loaded.options,

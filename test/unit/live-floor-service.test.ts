@@ -72,7 +72,7 @@ async function fixture() {
     settings,
     dataFolder,
     rendererRoot: renderer,
-    resources,
+    floorArt: true,
     env: { HOME: join(root, "home") },
     folders: { captures, scenes, models } satisfies FloorAssetFolders,
     toolRoots: [toolRoot],

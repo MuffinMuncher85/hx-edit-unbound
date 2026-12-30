@@ -3,15 +3,16 @@
 HX Edit Unbound is the same standalone Electron desktop app as on macOS. It carries TypeScript session hosts and its
 own Windows Python runtime for the slim NAM/audio sidecar and the pinned HX Unbound Floor tools, so a player needs no
 Python, Node.js or terminal; the optional TONE3000 selection uses the system browser. There is no Python session/HTTP
-backend. Line 6 HX Edit 3.82 is needed as a **data source** for its local model catalog and (for live USB) its driver;
-HX Edit is never started or patched.
+backend. Line 6 HX Edit 3.82 is a one-time **data source** for its local model catalog: the app copies the allowlisted
+metadata into its own per-user store and can then run without HX Edit. The Line 6 USB driver remains a separate live
+USB requirement; HX Edit is never started or patched.
 
 ## Requirements
 
 |          |                                                                                                                             |
 | -------- | --------------------------------------------------------------------------------------------------------------------------- |
 | Windows  | 64-bit Windows 10 or 11                                                                                                     |
-| HX Edit  | Official Line 6 **HX Edit 3.82**, normally in `C:\Program Files (x86)\Line6\HX Edit`                                        |
+| HX Edit  | Official Line 6 **HX Edit 3.82** as a one-time import source, normally in `C:\Program Files (x86)\Line6\HX Edit`            |
 | Helix    | A Helix Floor with the [HX Unbound Floor](https://github.com/Suddl3/hx-unbound-floor) firmware for NAM editing and live USB |
 | Driver   | The Line 6 USB driver installed by HX Edit (needed for live USB)                                                            |
 | Optional | A TONE3000 account and its **Publishable Key** (`t3k_pub_…`)                                                                |
@@ -25,9 +26,11 @@ The code recognises Helix Floor and Helix LT USB product IDs. No hardware is req
 3. An unsigned build may trigger Windows SmartScreen: choose **More info → Run anyway**.
 4. Start **HX Edit Unbound** from the Start menu.
 
-On first launch the app searches the usual HX Edit folders for the `res` directory. If it cannot find it, it asks
-you to select the folder (you may select `HX Edit`, its folder, or `res`). The answer is remembered in the app's
-`desktop.json`.
+On first launch the app explains that it needs the HX Edit 3.82 reference data and asks you to choose HX Edit's `res`
+folder. It validates the folder and copies the allowlisted catalog into the application-owned store below the app's
+per-user data folder. Later startups read only that managed copy, so HX Edit and the source folder can be removed.
+Existing installations with a remembered HX Edit folder are offered **Migrate Now** / **Not Now** once. **Workbench ▸
+Catalog…** shows the active profile and per-capability readiness and can import or repair the catalog later.
 
 ## Use
 
@@ -87,7 +90,7 @@ Developer-only environment variables:
 
 | Variable                     | Effect                                                                                 |
 | ---------------------------- | -------------------------------------------------------------------------------------- |
-| `HX_EDIT_UNBOUND_RESOURCES`  | The HX Edit 3.82 `res` folder; wins over the saved choice                              |
+| `HX_EDIT_UNBOUND_RESOURCES`  | Legacy migration source override; ignored once a managed catalog is active             |
 | `HX_EDIT_UNBOUND_PYTHON`     | Explicit Python interpreter for the NAM sidecar and Floor tools, tried first           |
 | `HX_EDIT_UNBOUND_BACKEND`    | Backend bundle root (`sidecar/nam`, `lib/hx-unbound-floor`, `runtime`)                 |
 | `HX_EDIT_UNBOUND_RENDERER`   | Renderer asset root for pictures/metadata; not a runtime or Python path                |

@@ -104,7 +104,7 @@ export interface FirmwareInfo {
 interface ConnectionState {
   tools?: boolean;
   live?: boolean;
-  hx_edit?: boolean;
+  floor_art?: boolean;
   usb?: boolean;
   can_read?: boolean;
   last?: ConnectionLast | null;

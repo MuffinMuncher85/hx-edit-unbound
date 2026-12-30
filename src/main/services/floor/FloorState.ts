@@ -49,7 +49,7 @@ function headlineFor(
   side: { source: string; packs: Packs | null; record: Packs },
   diff: ReturnType<typeof comparePacks>,
 ): Packs {
-  const tools = options.readiness.tools && options.readiness.hxEditRes && options.readiness.usb;
+  const tools = options.readiness.tools && options.readiness.floorArt && options.readiness.usb;
   const choice = options.store.choice;
   const have =
     choice === "real-named" ? options.installed.named : choice === "real-plain" ? options.installed.plain : null;
@@ -190,9 +190,9 @@ function buildSends(options: FloorStateOptions): Packs {
 function buildConnection(options: FloorStateOptions): Packs {
   const firmware = record(options.seen?.["firmware"]);
   return {
-    tools: options.readiness.tools && options.readiness.hxEditRes && options.readiness.usb,
+    tools: options.readiness.tools && options.readiness.floorArt && options.readiness.usb,
     live: options.readiness.liveJson !== null,
-    hx_edit: options.readiness.hxEditRes,
+    hx_edit: options.readiness.floorArt,
     usb: options.readiness.usb,
     can_read: options.readiness.canRead,
     last: options.seen?.["at"]

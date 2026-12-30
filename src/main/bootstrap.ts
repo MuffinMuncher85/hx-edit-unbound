@@ -1,5 +1,6 @@
 // The main-process composition root: build every concrete Electron adapter once and hand it to the Application.
 
+import fs from "node:fs";
 import path from "node:path";
 import { app, BrowserWindow, Menu, dialog, ipcMain, nativeImage, protocol, shell } from "electron";
 import type { MessageBoxOptions, OpenDialogOptions, SaveDialogOptions } from "electron";
@@ -55,17 +56,27 @@ function imageAdapter(): NativeImageAdapter {
   };
 }
 
-/** Returns the message box options. */
+/** The per-user desktop settings store. */
+function configStoreAt(userData: string, logger: DesktopLogger): ConfigStore {
+  return new ConfigStore({ file: path.join(userData, "desktop.json"), logger });
+}
+
+/** Point Electron's per-user data root at an explicit folder before any path is read (isolated/test runs). */
+function applyUserDataOverride(): void {
+  const override = process.env.HX_UNBOUND_USER_DATA;
+  if (!override) return;
+  const resolved = path.resolve(override);
+  fs.mkdirSync(resolved, { recursive: true });
+  app.setPath("userData", resolved);
+}
 
 /** Creates the application. */
 export function createApplication(): Application {
+  applyUserDataOverride();
   const userData = app.getPath("userData");
   const logFilePath = path.join(userData, "logs", "desktop.log");
   const logger = new DesktopLogger({ file: logFilePath });
-  const configStore = new ConfigStore({
-    file: path.join(userData, "desktop.json"),
-    logger,
-  });
+  const configStore = configStoreAt(userData, logger);
   return new Application({
     app,
     BrowserWindow,
@@ -78,6 +89,7 @@ export function createApplication(): Application {
     shell,
     paths: new PathResolver(),
     configStore,
+    catalogRoot: path.join(userData, "catalog"),
     toneKey: new ToneKeyStore(),
     logger,
     preloadPath: path.join(__dirname, "..", "preload", "preload.js"),

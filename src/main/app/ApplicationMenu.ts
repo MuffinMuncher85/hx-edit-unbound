@@ -12,6 +12,7 @@ import type { MenuActions } from "./MenuBuilder";
 
 export interface ApplicationMenuDeps {
   getLibrary(): ILibraryDialogService | null;
+  showCatalog(): Promise<void> | void;
   sendPageAction(action: MenuAction): Promise<void> | void;
   openKeyWindow(): void;
   sendMessages(messages: ServerMessage[]): ServerMessage[];
@@ -60,6 +61,8 @@ export function applicationMenuActions(deps: ApplicationMenuDeps): MenuActions {
     tuner: () => deps.sendPageAction("tuner"),
     /** Returns the tone key. */
     toneKey: () => deps.openKeyWindow(),
+    /** Shows the managed catalog status and import action. */
+    catalog: () => deps.showCatalog(),
     /** Implements the `revealData` helper in the application menu module. */
     revealData: () => revealDataFolder(deps.paths, deps.shell),
     /** Implements the `nextPreset` helper in the application menu module. */

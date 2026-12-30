@@ -1,17 +1,17 @@
-// Readiness for the pinned Floor tool: its checkout/contract, the firmware developer file, HX Edit's
-// resources and the Python USB packages. Reading the Floor has the narrower tool+USB requirement.
+// Readiness for the pinned Floor tool: its checkout/contract, the firmware developer file, the managed
+// Floor art map and the Python USB packages. Reading the Floor has the narrower tool+USB requirement.
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 
 import type { FloorLookSettings, FloorReadiness } from "../../../domain/backend/live/floor/types";
-import { RESOURCE_MARKERS } from "../paths";
 
 export interface FloorReadinessOptions {
   settings: FloorLookSettings;
   env: Record<string, string | undefined>;
-  resources?: string;
+  /** Whether the managed snapshot reports the application-owned Floor art map as available. */
+  floorArt?: boolean;
   toolRoots?: string[];
   python: boolean;
   usb: boolean;
@@ -82,9 +82,7 @@ export function floorReadiness(options: FloorReadinessOptions): FloorReadiness {
   const contract = root ? contractAt(root) : 0;
   const tools = root !== null && contract >= 2 && options.python;
   const live = liveJson(options.settings, options.env, root);
-  const res = options.resources;
-  const hxEditRes =
-    typeof res === "string" && res.length > 0 && RESOURCE_MARKERS.every((marker) => isFile(join(res, marker)));
+  const floorArt = options.floorArt === true;
   const missing: string[] = [];
   if (!root) {
     missing.push(
@@ -96,7 +94,7 @@ export function floorReadiness(options: FloorReadinessOptions): FloorReadiness {
     );
   }
   if (!live) missing.push(LIVE_MISSING);
-  if (!hxEditRes) missing.push("Line 6 HX Edit 3.82");
+  if (!floorArt) missing.push("the managed Floor art map");
   if (!options.python) missing.push("the app's Python runtime");
   if (!options.usb) missing.push("the USB packages (pyusb and libusb-package)");
   return {
@@ -108,7 +106,7 @@ export function floorReadiness(options: FloorReadinessOptions): FloorReadiness {
     contract,
     python: options.python,
     liveJson: live,
-    hxEditRes,
+    floorArt,
     usb: options.usb,
   };
 }

@@ -29,6 +29,7 @@
     "bundle:backend": "python3 scripts/bundle-backend.py",
     "dist:mac": "bash scripts/build-macos.sh",
     "dist:win": "python scripts/build-windows.py",
+    "dist:linux": "bash scripts/build-linux.sh",
     "knip": "knip",
     "knip:fix": "knip --fix"
   },
@@ -127,6 +128,15 @@
         "nsis"
       ],
       "icon": "resources/icon.ico"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "AudioVideo",
+      "icon": "resources/icon.png",
+      "executableName": "hx-edit-unbound"
     },
     "nsis": {
       "oneClick": false,

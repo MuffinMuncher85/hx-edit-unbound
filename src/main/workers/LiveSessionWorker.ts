@@ -36,6 +36,7 @@ import {
   type LiveWorkerBrowser,
 } from "./LiveWorkerSupport";
 import { LiveNotificationPump } from "./LiveNotificationPump";
+import { requireEditable, requireHlx, requireLibrary, requireSession } from "./LiveWorkerRequirements";
 import { startLiveHardware } from "./LiveWorkerHardware";
 import type { UsbTransferBridge } from "./UsbTransferBridge";
 
@@ -53,6 +54,8 @@ export class LiveSessionWorker {
   private settingsStore: LiveSettingsStore | null = null;
   private settings: Record<string, unknown> | null = null;
   private resources = "";
+  private hlxAvailable = true;
+  private floorArtAvailable = true;
   private folders: Record<string, string> = {};
   private events: ServerMessage[] = [];
   private floorLease = false;
@@ -88,32 +91,35 @@ export class LiveSessionWorker {
       case "poll":
         return this.pollEvents();
       case "preset":
-        return this.requireSession().presetDocument();
+        return requireSession(this.session).presetDocument();
       case "import-document":
-        return this.requireSession().importDocument(request.document);
+        requireHlx(this.hlxAvailable);
+        return requireSession(this.session).importDocument(request.document);
       case "import-native":
-        return this.requireSession().importNativeData(request.data, request.filename);
+        requireHlx(this.hlxAvailable);
+        return requireSession(this.session).importNativeData(request.data, request.filename);
       case "import-nam":
-        this.requireEditable();
-        return this.requireLibrary().importNam(request.data, request.filename);
+        requireEditable(this.session);
+        return requireLibrary(this.library).importNam(request.data, request.filename);
       case "import-capture":
-        this.requireEditable();
-        return this.requireLibrary().importCapture(request.data, request.filename);
+        requireEditable(this.session);
+        return requireLibrary(this.library).importCapture(request.data, request.filename);
       case "import-ir":
-        this.requireEditable();
-        return this.requireLibrary().importIr(request.data, request.filename);
+        requireEditable(this.session);
+        return requireLibrary(this.library).importIr(request.data, request.filename);
       case "import-picture":
-        this.requireEditable();
-        return this.requireLibrary().importPicture(request.value);
+        requireEditable(this.session);
+        return requireLibrary(this.library).importPicture(request.value);
       case "export-native":
-        return this.requireSession().exportNativeData(request.suffix);
+        requireHlx(this.hlxAvailable);
+        return requireSession(this.session).exportNativeData(request.suffix);
       case "export-nam":
-        this.requireEditable();
-        return this.requireLibrary().exportNam(request.identity);
+        requireEditable(this.session);
+        return requireLibrary(this.library).exportNam(request.identity);
       case "library-view":
-        return this.requireLibrary().view();
+        return requireLibrary(this.library).view();
       case "status":
-        return this.requireSession().deviceStatus();
+        return requireSession(this.session).deviceStatus();
       case "close": {
         await this.close();
         return null;
@@ -140,7 +146,7 @@ export class LiveSessionWorker {
 
   /** Returns the page boot messages for the session's current unit state. */
   private liveBootMessages(): ServerMessage[] {
-    const session = this.requireSession();
+    const session = requireSession(this.session);
     try {
       session.reconcileFromUnit();
     } catch {
@@ -154,23 +160,6 @@ export class LiveSessionWorker {
     this.events.push(...messages);
   }
 
-  /** Requires the session. */
-  private requireSession(): LiveSessionService {
-    if (this.session === null) throw new Error("The live session is not open.");
-    return this.session;
-  }
-
-  /** Requires the editable. */
-  private requireEditable(): LiveSessionService {
-    return this.requireSession();
-  }
-
-  /** Requires the library. */
-  private requireLibrary(): LiveLibraryService {
-    if (this.library === null) throw new Error("The live library is not open.");
-    return this.library;
-  }
-
   /** Implements the `open` operation. */
   private async open(options: LiveWorkerOpenOptions): Promise<LiveWorkerOpenResult> {
     await this.close();
@@ -178,11 +167,11 @@ export class LiveSessionWorker {
     this.leaseState = "held";
     this.events = [];
     this.resources = options.resources;
+    this.hlxAvailable = options.hlx !== false;
+    this.floorArtAvailable = options.floorArt !== false;
     const env = toEnv(options.env);
     const dataFolder = path.dirname(liveLibraryFolder(env));
-    this.settingsStore = new LiveSettingsStore(settingsFile(env));
-    const settings = this.settingsStore.load();
-    this.settings = settings;
+    const settings = this.loadSettings(env);
     const loaded = await loadDemoCatalog({
       resources: options.resources,
       rendererRoot: options.rendererRoot,
@@ -207,6 +196,13 @@ export class LiveSessionWorker {
     }
   }
 
+  /** Load the per-user live settings and keep the store used to save them. */
+  private loadSettings(env: ReturnType<typeof toEnv>): Record<string, unknown> {
+    this.settingsStore = new LiveSettingsStore(settingsFile(env));
+    this.settings = this.settingsStore.load();
+    return this.settings;
+  }
+
   /** Creates the floor service. */
   private createFloorService(
     options: LiveWorkerOpenOptions,
@@ -216,11 +212,11 @@ export class LiveSessionWorker {
   ): LiveFloorService {
     const runtime = runtimeOf(options);
     return new LiveFloorService({
-      library: this.requireLibrary(),
+      library: requireLibrary(this.library),
       settings: settings as FloorLookSettings,
       dataFolder,
       rendererRoot: options.rendererRoot,
-      resources: options.resources,
+      floorArt: this.floorArtAvailable,
       env: toEnv(options.env),
       folders: floorFolders(loaded),
       toolRoots: floorToolRoots(options),
@@ -255,6 +251,7 @@ export class LiveSessionWorker {
     const opened = await startLiveHardware({
       loaded,
       resources: this.resources,
+      hlx: this.hlxAvailable,
       library,
       tone,
       floor,

@@ -48,7 +48,7 @@ export function sheetView(s: FloorState): SheetView {
     items: [
       ["Floor tools", c.tools ? "Found." : "Not found. Update the hx-unbound-floor submodule or reinstall this build."],
       ["USB packages", c.usb ? "Found." : "Missing. Run npm run setup."],
-      ["Line 6 HX Edit 3.82", c.hx_edit ? "Found." : "Not found. Install it from Line 6."],
+      ["Floor art map", c.floor_art ? "Ready." : "Not available. Import or repair the managed catalog."],
       [
         "Firmware’s .live.json",
         c.live
