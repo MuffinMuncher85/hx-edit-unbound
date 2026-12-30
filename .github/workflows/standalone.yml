@@ -4,7 +4,8 @@ name: standalone editor
 # HX Edit's files are not here: the tests that need them, or a player's presets, skip themselves, and the package check is the short one
 # (--no-hx-edit: the first page, and every module the program loads). No Floor is there: HXU_NO_USB is set for all of it.
 on:
-  workflow_dispatch:
+  push:
+    branches: [mac-build]
 
 permissions:
   contents: read
@@ -19,13 +20,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: windows-2022
-            made: HX-Unbound-*-win64.zip
-          - os: ubuntu-24.04
-            made: HX-Unbound-*-linux-x64.tar.gz
-            python: x86_64-unknown-linux-gnu
-            sha256: 482ab7e324d42b0701f9ae88a8a86e9591b84a9a89d69e91d760796474609aad
-          - os: macos-15
+          - os: macos-14
+            made: HX-Unbound-*-macos-arm64.zip
+            python: aarch64-apple-darwin
+            sha256: 608715a9847420a9928bdf8d2fb8138b85fdd688880a5f957c25513160597255
+          - os: macos-26
             made: HX-Unbound-*-macos-arm64.zip
             python: aarch64-apple-darwin
             sha256: 608715a9847420a9928bdf8d2fb8138b85fdd688880a5f957c25513160597255
@@ -89,6 +88,6 @@ jobs:
           else node pack/check_package.js "$made" --no-hx-edit --work "$RUNNER_TEMP/check"; fi
       - uses: actions/upload-artifact@v4
         with:
-          name: package-${{ runner.os }}
+          name: package-${{ matrix.os }}
           path: ${{ runner.temp }}/made/${{ matrix.made }}
           if-no-files-found: error
