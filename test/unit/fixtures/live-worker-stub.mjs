@@ -77,6 +77,13 @@ async function answer(request) {
     parentPort.postMessage({ ...common, payload: { rows: [] } });
   } else if (request.method === 'status') {
     parentPort.postMessage({ ...common, payload: { live: true, model: 'Helix Floor', changed: false } });
+  } else if (request.method === 'firmware') {
+    parentPort.postMessage({ ...common, payload: {
+      id: request.request.id,
+      ok: true,
+      result: 'confirmed',
+      value: { status: 'unavailable', reason: 'stub' },
+    } });
   } else {
     parentPort.postMessage({ ...common, payload: null });
   }

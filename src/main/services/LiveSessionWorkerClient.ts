@@ -14,6 +14,7 @@ import {
   type LiveWorkerOpenResult,
 } from "../../domain/backend/live/liveWorkerProtocol";
 import type { ToneBrowserOpener } from "../../domain/backend/tone3000";
+import type { FirmwareWorkerRequest, FirmwareWorkerResponse } from "../../domain/backend/firmware/workerProtocol";
 import type { DemoLibraryView } from "../../domain/backend/session/types";
 import type { ServerMessage } from "../../shared/protocol/messages";
 import type { LocalSessionApi } from "./SessionApi";
@@ -229,6 +230,11 @@ export class LiveSessionWorkerClient implements LocalSessionApi {
   /** Implements the `deviceStatus` helper in the live session worker client module. */
   async deviceStatus(): Promise<unknown> {
     return this.post<unknown>({ method: "status" });
+  }
+
+  /** Sends one serialized firmware operation to the USB worker. */
+  async firmware(request: FirmwareWorkerRequest): Promise<FirmwareWorkerResponse> {
+    return this.post<FirmwareWorkerResponse>({ method: "firmware", request });
   }
 
   /** Implements the `poll` helper in the live session worker client module. */

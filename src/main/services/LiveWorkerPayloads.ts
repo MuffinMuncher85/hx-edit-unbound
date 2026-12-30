@@ -1,6 +1,7 @@
 // Request/response shapes and payload checks for the main-process USB session worker client.
 
 import { type LiveWorkerOpenOptions, type LiveWorkerOpenResult } from "../../domain/backend/live/liveWorkerProtocol";
+import type { FirmwareWorkerRequest } from "../../domain/backend/firmware/workerProtocol";
 import type { ServerMessage } from "../../shared/protocol/messages";
 
 export type LiveWorkerBody =
@@ -19,6 +20,7 @@ export type LiveWorkerBody =
   | { method: "export-nam"; identity: string }
   | { method: "library-view" }
   | { method: "status" }
+  | { method: "firmware"; request: FirmwareWorkerRequest }
   | { method: "close" };
 
 /** Checks whether the value is a record. */

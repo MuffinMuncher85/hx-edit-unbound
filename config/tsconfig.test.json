@@ -8,5 +8,5 @@
     "types": ["node"],
     "noEmit": true
   },
-  "include": ["../test/unit/**/*.ts", "../src/domain/**/*.ts", "../src/shared/**/*.ts"]
+  "include": ["../test/unit/**/*.ts", "../test/fixtures/**/*.ts", "../src/domain/**/*.ts", "../src/shared/**/*.ts"]
 }

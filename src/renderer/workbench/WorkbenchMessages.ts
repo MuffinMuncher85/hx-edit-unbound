@@ -21,6 +21,7 @@ import type { PresetNavigationService } from "./services/PresetNavigationService
 import type { WorkbenchPickState } from "./WorkbenchFacadeTypes";
 import type { WorkbenchStoreApi } from "./store/types";
 import { createServerReader } from "./store/workbenchStore";
+import { firmwareOperationView } from "./services/FirmwareOperationService";
 
 interface FacadeMessage {
   type?: string;
@@ -106,6 +107,7 @@ export function createWorkbenchReceiver(deps: WorkbenchMessageDeps): (input: Ser
   const server = createServerReader(store);
   return (input: ServerMessage) => {
     if (!input || typeof input !== "object") return;
+    firmwareOperationView.receive(input);
     const message = input as unknown as FacadeMessage;
     const priorState = store.getState().server.state;
     store.getState().applyServerMessage(input);

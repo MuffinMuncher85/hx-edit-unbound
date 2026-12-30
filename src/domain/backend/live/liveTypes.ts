@@ -67,6 +67,8 @@ export interface LiveEditor {
   close(): void;
   /** The raw editor channel for the small footswitch assignment opcodes, when the unit exposes it. */
   editor?: LiveEditorChannel;
+  /** The librarian service channel used by capture-store and other non-editor commands. */
+  librarian?: LiveEditorChannel;
   port?: {
     readonly link?: { readonly product?: number };
     startHeartbeat?(interval?: number): void;

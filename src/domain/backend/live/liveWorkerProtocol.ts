@@ -1,6 +1,7 @@
 // The typed request/response boundary between the main-process client and the USB session worker.
 
 import type { ServerMessage } from "../../../shared/protocol/messages";
+import { parseFirmwareWorkerRequest, type FirmwareWorkerRequest } from "../firmware/workerProtocol";
 
 export type LiveWorkerMethod =
   | "open"
@@ -18,6 +19,7 @@ export type LiveWorkerMethod =
   | "export-nam"
   | "library-view"
   | "status"
+  | "firmware"
   | "close";
 
 export interface LiveWorkerOpenOptions {
@@ -72,6 +74,7 @@ export type LiveWorkerRequest =
   | { id: number; method: "export-nam"; identity: string }
   | { id: number; method: "library-view" }
   | { id: number; method: "status" }
+  | { id: number; method: "firmware"; request: FirmwareWorkerRequest }
   | { id: number; method: "close" };
 
 export interface LiveWorkerSuccess {
@@ -188,6 +191,10 @@ export function parseLiveWorkerRequest(value: unknown): LiveWorkerRequest | null
       return { id, method: "library-view" };
     case "status":
       return { id, method: "status" };
+    case "firmware": {
+      const request = parseFirmwareWorkerRequest(value.request);
+      return request === null ? null : { id, method: "firmware", request };
+    }
     case "close":
       return { id, method: "close" };
     default:

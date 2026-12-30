@@ -2,7 +2,15 @@
 
 import { isRecord } from "../catalog/catalogRecord";
 import { MODEL_FILES, type CatalogSources } from "../helix/hlxModels";
-import { NAM_ID, NAM_LITE14_MODEL, NAM_LITE16_MODEL, NAM_PEDAL_MODEL, NAM_SYMBOL } from "../catalog/namCatalog";
+import {
+  NAM_ENGINE_MODEL,
+  NAM_FULL_MODEL,
+  NAM_ID,
+  NAM_LITE14_MODEL,
+  NAM_LITE16_MODEL,
+  NAM_PEDAL_MODEL,
+  NAM_SYMBOL,
+} from "../catalog/namCatalog";
 import type { ParamValue } from "../session/types";
 import type { ModelDefaults, SymbolEntry } from "./liveTypes";
 
@@ -65,6 +73,8 @@ export function symbolTable(entries: readonly SymbolEntry[], identity?: unknown)
     [NAM_PEDAL_MODEL.id, NAM_PEDAL_MODEL.symbol],
     [NAM_LITE16_MODEL.id, NAM_LITE16_MODEL.symbol],
     [NAM_LITE14_MODEL.id, NAM_LITE14_MODEL.symbol],
+    [NAM_FULL_MODEL.id, NAM_FULL_MODEL.symbol],
+    [NAM_ENGINE_MODEL.id, NAM_ENGINE_MODEL.symbol],
   ];
   for (const [modelId, symbol] of specs) {
     if (declared.has(modelId) && modelId < table.length) table[modelId] = { symbol, parameters: [] };

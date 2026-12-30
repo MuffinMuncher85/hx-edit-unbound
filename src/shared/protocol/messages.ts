@@ -7,6 +7,8 @@ import type { LibraryState } from "../types/library";
 import type { FloorLookState } from "../types/floor";
 import type { LevelsState } from "../types/levels";
 import type { ToneTrayState } from "../types/tone3000";
+import type { DeviceOperation } from "../types/firmwareOperation";
+import type { FirmwareCapabilityState } from "../types/floorFirmware";
 
 interface NoticeMessage {
   type: "notice";
@@ -84,6 +86,14 @@ interface LevelsMessage {
   type: "levels";
   levels: LevelsState;
 }
+interface FirmwareCapabilitiesMessage {
+  type: "firmwareCapabilities";
+  state: FirmwareCapabilityState;
+}
+interface FirmwareOperationMessage {
+  type: "firmwareOperation";
+  operation: DeviceOperation;
+}
 
 export type ServerMessage =
   | NoticeMessage
@@ -104,6 +114,8 @@ export type ServerMessage =
   | PrefsMessage
   | DemoToneNavigateMessage
   | ToolClosedMessage
-  | LevelsMessage;
+  | LevelsMessage
+  | FirmwareCapabilitiesMessage
+  | FirmwareOperationMessage;
 
 /** The static boot configuration the app injects as /api/boot.js. */

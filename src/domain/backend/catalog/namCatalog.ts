@@ -2,6 +2,7 @@
 // file reading, resource patching and Pillow image work stay for the host.
 
 import { cloneValue, isRecord, recordText, type UnknownRecord } from "./catalogRecord";
+import type { FirmwareCapabilityState } from "../../../shared/types/floorFirmware";
 
 export interface NamModelSpec {
   readonly symbol: string;
@@ -12,17 +13,31 @@ export interface NamModelSpec {
 
 export const NAM_SYMBOL = "HD2_AmpNAMLite";
 export const NAM_ID = 380;
+export const NAM_LITE_MODEL: NamModelSpec = { symbol: NAM_SYMBOL, id: NAM_ID, name: "NAM A2 Lite", load: 36 };
 export const NAM_LITE16_MODEL: NamModelSpec = { symbol: "HD2_AmpNAMLite16", id: 516, name: "NAM Lite 16", load: 29.5 };
 export const NAM_LITE14_MODEL: NamModelSpec = { symbol: "HD2_AmpNAMLite14", id: 572, name: "NAM Lite 14", load: 27.7 };
 export const NAM_PEDAL_MODEL: NamModelSpec = { symbol: "HD2_AmpNAMPedal", id: 768, name: "NAM Pedal", load: 7.5 };
+export const NAM_FULL_MODEL: NamModelSpec = { symbol: "HD2_AmpNAMA2Full", id: 383, name: "NAM A2 Full", load: 1 };
+export const NAM_ENGINE_MODEL: NamModelSpec = { symbol: "HD2_AmpNAMEngine", id: 517, name: "NAM Engine", load: 0 };
 /** The NAM engines: their cost is the firmware's declared one, never measured (focus_view.NAM_ENGINES). */
 export const NAM_ENGINES: readonly string[] = [
   "HD2_AmpNAMLite",
   "HD2_AmpNAMPedal",
   "HD2_AmpNAMLite16",
   "HD2_AmpNAMLite14",
+  "HD2_AmpNAMA2Full",
+  "HD2_AmpNAMEngine",
 ];
 const SIDEBAR_WIDTHS: readonly [number, number] = [220, 600];
+
+const FIRMWARE_NAM_MODELS: readonly NamModelSpec[] = [
+  NAM_LITE_MODEL,
+  NAM_PEDAL_MODEL,
+  NAM_LITE16_MODEL,
+  NAM_LITE14_MODEL,
+  NAM_FULL_MODEL,
+  NAM_ENGINE_MODEL,
+];
 
 export const NAM_CATEGORY_GROUPS: readonly { name: string; icon: string }[] = [
   { name: "NAM Amp", icon: "FX_HX_Category_NAM_Amp.png" },
@@ -104,6 +119,13 @@ export function namLayers(env: Readonly<Record<string, string | undefined>>, set
   return (
     env.HX_EDIT_NAM_LAYERS === "1" || (isRecord(settings) && settings.namLayers === true) || namPedal(env, settings)
   );
+}
+
+/** Exposes only the NAM block rows declared by the current connection, never a remembered firmware shape. */
+export function supportedNamModels(state: FirmwareCapabilityState): NamModelSpec[] {
+  if (state.status !== "current") return [];
+  const symbols = new Set<string>(state.capabilities.namBlocks.map((block) => block.symbol));
+  return FIRMWARE_NAM_MODELS.filter((model) => symbols.has(model.symbol));
 }
 
 /** Implements the `sidebarWidth` helper in the NAM catalog module. */

@@ -36,6 +36,7 @@ import {
   type LiveWorkerBrowser,
 } from "./LiveWorkerSupport";
 import { LiveNotificationPump } from "./LiveNotificationPump";
+import { firmwareWorkerHost } from "./FirmwareWorkerHost";
 import { requireEditable, requireHlx, requireLibrary, requireSession } from "./LiveWorkerRequirements";
 import { startLiveHardware } from "./LiveWorkerHardware";
 import type { UsbTransferBridge } from "./UsbTransferBridge";
@@ -120,6 +121,8 @@ export class LiveSessionWorker {
         return requireLibrary(this.library).view();
       case "status":
         return requireSession(this.session).deviceStatus();
+      case "firmware":
+        return firmwareWorkerHost.handle(this.session, request.request);
       case "close": {
         await this.close();
         return null;
@@ -171,7 +174,8 @@ export class LiveSessionWorker {
     this.floorArtAvailable = options.floorArt !== false;
     const env = toEnv(options.env);
     const dataFolder = path.dirname(liveLibraryFolder(env));
-    const settings = this.loadSettings(env);
+    this.settingsStore = new LiveSettingsStore(settingsFile(env));
+    const settings = (this.settings = this.settingsStore.load());
     const loaded = await loadDemoCatalog({
       resources: options.resources,
       rendererRoot: options.rendererRoot,
@@ -194,13 +198,6 @@ export class LiveSessionWorker {
       await this.close();
       throw error;
     }
-  }
-
-  /** Load the per-user live settings and keep the store used to save them. */
-  private loadSettings(env: ReturnType<typeof toEnv>): Record<string, unknown> {
-    this.settingsStore = new LiveSettingsStore(settingsFile(env));
-    this.settings = this.settingsStore.load();
-    return this.settings;
   }
 
   /** Creates the floor service. */
