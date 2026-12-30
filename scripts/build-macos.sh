@@ -45,4 +45,5 @@ if [ ! -d node_modules ]; then
   npm install
 fi
 npm run build
-CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --config "$REPO/config/electron-builder.config.cjs" --mac dmg --"$ARCH"
+CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --config "$REPO/config/electron-builder.config.cjs" --mac dmg --"$ARCH" \
+  --config.npmRebuild=false --publish never

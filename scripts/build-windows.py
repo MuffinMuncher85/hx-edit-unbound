@@ -68,7 +68,8 @@ def main(argv: list[str] | None = None) -> int:
     env = dict(os.environ)
     env.setdefault("CSC_IDENTITY_AUTO_DISCOVERY", "false")         # an unsigned test build, as build-macos.sh
     run(shutil.which("node") or "node", str(cli), "--config", str(REPO / "config" / "electron-builder.config.cjs"),
-        "--win", "nsis", "--x64", cwd=str(REPO), env=env)
+        "--win", "nsis", "--x64", "--config.npmRebuild=false", "--publish", "never",
+        cwd=str(REPO), env=env)
     print("Built dist/HX-Edit-Unbound-<version>-win-x64.exe")
     return 0
 
