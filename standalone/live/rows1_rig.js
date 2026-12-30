@@ -112,8 +112,17 @@ async function open({_electron, APP, OUT, command, FAKE, STORE, REAL, STATE}) {
     await run.app.evaluate(({app}, i) => app.menu.getMenuItemById(i).click(), id);
   };
   run.drag = async (page, locator, up) => {             // a knob, turned by dragging it up
-    await locator.scrollIntoViewIfNeeded();
-    const box = await locator.boundingBox(), x = box.x + box.width / 2, y = box.y + box.height / 2;
+    let box = null;                                     // (a page that has just opened draws its knobs again: then the new one)
+    for (let tries = 0; !box; tries++) {
+      try {
+        await locator.scrollIntoViewIfNeeded();
+        box = await locator.boundingBox();
+      } catch (error) {
+        if (tries === 4 || !/not attached/.test(error.message)) throw error;
+      }
+      if (!box && tries === 4) throw new Error('no knob to take hold of');
+    }
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
     await page.mouse.move(x, y);
     await page.mouse.down();
     for (let step = 1; step <= 6; step++) {
