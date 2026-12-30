@@ -24,7 +24,7 @@ describe("the live session worker client", () => {
       expect(opened.folders).toEqual({ models: "/models" });
       expect(opened.boot).toEqual([{ type: "catalog" }]);
       expect(worker.folders).toEqual({ models: "/models" });
-      expect(worker.bootMessages()).toEqual([{ type: "catalog" }]);
+      expect(await worker.bootMessages()).toEqual([{ type: "notice", text: "fresh boot" }]);
       expect(await worker.presetDocument()).toEqual({ format: "live-test" });
       expect(await worker.deviceStatus()).toEqual({ live: true, model: "Helix Floor", changed: false });
       expect(await worker.importDocument({ format: "x" })).toEqual([{ type: "notice", text: "document imported" }]);

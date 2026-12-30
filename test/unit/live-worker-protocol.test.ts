@@ -34,6 +34,7 @@ describe("the live worker protocol", () => {
       request: { name: "tempo", value: 130 },
     });
     expect(parseLiveWorkerRequest({ id: 3, method: "poll" })).toEqual({ id: 3, method: "poll" });
+    expect(parseLiveWorkerRequest({ id: 31, method: "boot" })).toEqual({ id: 31, method: "boot" });
     expect(parseLiveWorkerRequest({ id: 4, method: "preset" })).toEqual({ id: 4, method: "preset" });
     expect(parseLiveWorkerRequest({ id: 5, method: "import-document", document: { format: "x" } })).toEqual({
       id: 5,

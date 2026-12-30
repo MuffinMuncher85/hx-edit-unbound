@@ -25,6 +25,8 @@ async function answer(request) {
       folders: { models: '/models' },
       boot: [{ type: 'catalog' }],
     } });
+  } else if (request.method === 'boot') {
+    parentPort.postMessage({ ...common, payload: [{ type: 'notice', text: 'fresh boot' }] });
   } else if (request.method === 'ask' && request.request?.name === 'fail') {
     parentPort.postMessage({
       id: request.id,

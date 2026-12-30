@@ -5,6 +5,7 @@ import type { ServerMessage } from "../../shared/protocol/messages";
 
 export type LiveWorkerBody =
   | { method: "open"; options: LiveWorkerOpenOptions }
+  | { method: "boot" }
   | { method: "ask"; request: unknown }
   | { method: "poll" }
   | { method: "preset" }

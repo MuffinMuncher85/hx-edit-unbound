@@ -4,6 +4,7 @@ import type { ServerMessage } from "../../../shared/protocol/messages";
 
 export type LiveWorkerMethod =
   | "open"
+  | "boot"
   | "ask"
   | "poll"
   | "preset"
@@ -47,6 +48,7 @@ export interface LiveWorkerOpenUrlReply {
 
 export type LiveWorkerRequest =
   | { id: number; method: "open"; options: LiveWorkerOpenOptions }
+  | { id: number; method: "boot" }
   | { id: number; method: "ask"; request: unknown }
   | { id: number; method: "poll" }
   | { id: number; method: "preset" }
@@ -145,6 +147,8 @@ export function parseLiveWorkerRequest(value: unknown): LiveWorkerRequest | null
     }
     case "ask":
       return { id, method: "ask", request: value.request };
+    case "boot":
+      return { id, method: "boot" };
     case "poll":
       return { id, method: "poll" };
     case "preset":

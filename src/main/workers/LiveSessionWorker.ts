@@ -52,7 +52,6 @@ export class LiveSessionWorker {
   private settings: Record<string, unknown> | null = null;
   private resources = "";
   private folders: Record<string, string> = {};
-  private boot: LiveWorkerOpenResult["boot"] = [];
   private events: ServerMessage[] = [];
   private floorLease = false;
   private leaseState: LeaseState = "held";
@@ -76,6 +75,8 @@ export class LiveSessionWorker {
     switch (request.method) {
       case "open":
         return this.open(request.options);
+      case "boot":
+        return this.liveBootMessages();
       case "ask":
         return this.ask(request.request);
       case "poll":
@@ -129,6 +130,12 @@ export class LiveSessionWorker {
     if (this.events.length > 0) messages.push(...this.events.splice(0, this.events.length));
     if (this.leaseState === "failed" && !this.floorLease && !this.closing) void this.releaseFloor();
     return messages;
+  }
+
+  /** Returns the page boot messages for the session's current unit state. */
+  private liveBootMessages(): ServerMessage[] {
+    const session = this.requireSession();
+    return [...session.bootMessages(), ...(this.floor?.messages(true) ?? [])];
   }
 
   /** Implements the `pushEvents` helper in the live session worker module. */
@@ -249,8 +256,7 @@ export class LiveSessionWorker {
     this.bridge = opened.bridge;
     library.attachSlots(opened.slots);
     this.leaseState = "held";
-    this.boot = [...opened.session.bootMessages(), ...floor.messages(true)];
-    return { folders: this.folders, boot: this.boot };
+    return { folders: this.folders, boot: this.liveBootMessages() };
   }
 
   /** Stops the hardware. */
@@ -261,7 +267,6 @@ export class LiveSessionWorker {
     this.session = null;
     this.slots = null;
     this.bridge = null;
-    this.boot = [];
     if (slots !== null) {
       try {
         await slots.close();
@@ -359,7 +364,6 @@ export class LiveSessionWorker {
     this.settings = null;
     this.resources = "";
     this.folders = {};
-    this.boot = [];
     this.events = [];
     this.floorLease = false;
     this.leaseState = "held";

@@ -44,7 +44,6 @@ export class LiveSessionWorkerClient implements LocalSessionApi {
   private readonly pending = new Map<number, Pending>();
   private nextId = 1;
   private queue: Promise<void> = Promise.resolve();
-  private boot: ServerMessage[] = [];
   private sessionFolders: Record<string, string> = {};
 
   /** Initializes the LiveSessionWorkerClient instance and its dependencies. */
@@ -147,14 +146,13 @@ export class LiveSessionWorkerClient implements LocalSessionApi {
       this.terminateWorker();
       throw error;
     }
-    this.boot = result.boot;
     this.sessionFolders = result.folders;
     return result;
   }
 
-  /** Returns the boot messages. */
-  bootMessages(): ServerMessage[] {
-    return [...this.boot];
+  /** Reads fresh boot messages from the worker so unit-side changes reach the page. */
+  async bootMessages(): Promise<ServerMessage[]> {
+    return messagesOf(await this.post<unknown>({ method: "boot" }));
   }
 
   /** Implements the `handle` operation. */
@@ -242,7 +240,6 @@ export class LiveSessionWorkerClient implements LocalSessionApi {
       // The worker may have gone away with the unit; closing is best effort.
     }
     this.terminateWorker();
-    this.boot = [];
     this.sessionFolders = {};
   }
 }
