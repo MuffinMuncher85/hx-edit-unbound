@@ -1853,7 +1853,7 @@ function presetEntries(index, load) {
 const GRIP_REST = 250;                                          // ms
 let gripTimer = 0;
 function presetGrip(index, name) {
-  if (!state || !state.canDragOut) return [];
+  if (!state || !state.canDragOut || isBlank(name)) return [];
   const grip = el('i', 'grip'), items = [{setlist: shownSetlist(), number: index}];
   const out = how => { clearTimeout(gripTimer); ask('dragOut', {do: how, what: 'preset', name, items}); };
   grip.title = 'Drag to a folder'; grip.draggable = true;
