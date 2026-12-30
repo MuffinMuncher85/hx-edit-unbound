@@ -340,9 +340,11 @@ def test_the_pictures_of_new_captures_are_linked_unasked(page, tools, monkeypatc
     assert [run for run in tools.runs if run == 'look'] == runs and not rig.notices()
 
 
-def with_new_captures(rig, tools, monkeypatch, tmp_path, single, headline, index='ab', ours=True, brought=True, **mine):
+def with_new_captures(rig, tools, monkeypatch, tmp_path, single, headline, index='ab', ours=True, brought=True, same=True, **mine):
     """The Floor's captures have changed, and this is what the page would show of their pictures. single: the tools send only what differs.
-    index: the Floor's own list of its pictures, without which every one is sent again. ours: the Floor's pictures were sent from here."""
+    index: the Floor's own list of its pictures, without which every one is sent again. ours: the Floor's pictures were sent from here.
+    same: they were made of what is here now."""
+    monkeypatch.setattr(FloorLooks, 'artwork_sent', lambda self: same)
     monkeypatch.setattr(floor_send, 'load_seen', lambda folder=None: {'matches_record': ours, 'manifest': {'index': index} if index else {}})
     monkeypatch.setattr(artpacks, 'LINK_REST', 0.05)
     rig.until(lambda: rig.area._art._work is None)
@@ -395,6 +397,12 @@ def test_no_picture_is_sent_and_nothing_asked(page, tools, monkeypatch, tmp_path
 def test_more_than_a_few_pictures_are_asked_about(page, tools, monkeypatch, tmp_path):
     rig = page()
     with_new_captures(rig, tools, monkeypatch, tmp_path, True, MISSING, slots=[str(n) for n in range(1, artpacks.FEW + 2)])
+    assert asked(rig)['title'] == 'Pictures for your captures' and jobs(rig, tools) == []
+
+
+def test_other_artwork_here_than_was_sent_is_asked_about(page, tools, monkeypatch, tmp_path):
+    rig = page()
+    with_new_captures(rig, tools, monkeypatch, tmp_path, True, MISSING, slots=['6'], same=False)
     assert asked(rig)['title'] == 'Pictures for your captures' and jobs(rig, tools) == []
 
 

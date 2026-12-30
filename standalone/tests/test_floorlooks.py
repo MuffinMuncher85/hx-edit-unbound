@@ -418,3 +418,28 @@ def test_the_live_look_asks_the_guard(rig, monkeypatch):
     rig.looks.changed()
     doubles.until(lambda: len(changes) == 2)
     assert not rig.runs
+
+
+def test_a_finished_send_keeps_what_its_pictures_were_made_of(rig, monkeypatch, tmp_path):
+    models, scenes, one = tmp_path / 'models', tmp_path / 'scenes', tmp_path / 'one.png'
+    for folder in (models, scenes):
+        folder.mkdir()
+        (folder / 'a.png').write_bytes(b'first')
+    one.write_bytes(b'capture')
+    store = {'pictures': {'size': 256, 'models_dir': str(models)}, 'nam': {'set': {'one': str(one)}},
+             'backgrounds': {'scenes_dir': str(scenes), 'assign': {'stored': {}}}}
+    monkeypatch.setattr(floor_send, 'write_store', lambda *a, **k: (tmp_path / 's', store))
+    looks = rig.looks
+    assert not looks.artwork_sent()                         # (nothing is known of what is there)
+    rig.last = {'event': 'cancelled'}
+    looks.write('send', lambda event: None)
+    assert not looks.artwork_sent()
+    rig.last = {'event': 'done'}
+    looks.write('send', lambda event: None)
+    assert looks.artwork_sent()
+    for path in (models / 'a.png', scenes / 'a.png', one):
+        before = path.read_bytes()
+        path.write_bytes(b'other')
+        assert not looks.artwork_sent()
+        path.write_bytes(before)
+        assert looks.artwork_sent()

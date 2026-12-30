@@ -142,7 +142,7 @@ class ArtPacks:
             ours = brought and known and seen.get("matches_record") is True and not self._declined
             single = ours and self._sends_single_ones() and not head.get("scenes")
             lacks_set = key in ("set-missing", "no-store") or key == "need-captures" and (row.get("floor") or {}).get("state") == "not-on"
-            if missing and single and len(missing) <= FEW and _only_captures(state, seen):
+            if missing and single and len(missing) <= FEW and _only_captures(state, seen) and self._looks.artwork_sent():
                 self._start("send", quiet=True)
             elif mine.get("links") and not mine.get("needs_send") and known and not module("link_proxy").wanted(settings):
                 self._start("apply", quiet=True)            # (the live look brings them itself)

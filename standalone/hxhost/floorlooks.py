@@ -3,6 +3,8 @@ pipe to our link, one after another. None writes before LooksGuard has found eve
 has said yes to replacing those that are not."""
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 import threading
 from collections.abc import Callable
@@ -39,6 +41,18 @@ LIVE_FAILED = "The live look did not work. The editor's log says more."
 MOST = 200                                              # characters of a notice
 
 
+def artwork(store: dict) -> str:
+    """What the pictures and backgrounds of a send are made of: another one when a file of theirs is. store: floor_send.write_store's."""
+    pictures, drawn = store.get("pictures") or {}, hashlib.sha256()
+    folders = [pictures.get("models_dir"), (store.get("backgrounds") or {}).get("scenes_dir")]
+    files = [path for folder in folders if folder for path in sorted(Path(folder).rglob("*")) if path.is_file()]
+    files += [Path(path) for _, path in sorted(((store.get("nam") or {}).get("set") or {}).items())]
+    drawn.update(json.dumps([pictures.get("size"), store.get("icons")], sort_keys=True).encode())
+    for path in files:
+        drawn.update(path.name.encode() + hashlib.sha256(path.read_bytes()).digest())
+    return drawn.hexdigest()
+
+
 class FloorLooks:
     """pipe: a ToolPipe. say(words) goes to the pages, from any thread."""
 
@@ -69,6 +83,24 @@ class FloorLooks:
     @property
     def record(self) -> Path:
         return Path(module("floor_send").paths(self.library.folder)[1])
+
+    @property
+    def _artwork(self) -> Path:
+        return self.record.with_name("floor-artwork.json")
+
+    def artwork_sent(self) -> bool:
+        """Whether a send now would make its pictures and backgrounds of what the last finished one from here did."""
+        try:
+            kept = json.loads(self._artwork.read_text(encoding="utf-8"))
+            return kept == artwork(module("floor_send").write_store(self.library, self.memory(), self.choices.settings)[1])
+        except (OSError, ValueError):
+            return False
+
+    def _keep_artwork(self, drawn: str) -> None:
+        try:
+            self._artwork.write_text(json.dumps(drawn), encoding="utf-8")
+        except OSError as error:                        # (then the next one is asked about)
+            log.warning("what the pictures were made of was not kept: %s", error)
 
     def changed(self) -> None:
         """A look is another one now (LooksArea's changed). Does not wait."""
@@ -187,10 +219,12 @@ class FloorLooks:
             if self._stop:
                 return {"event": "cancelled"}
             self.guard.writing(store["backgrounds"]["assign"].get("stored") or {})
+            drawn = artwork(store) if kind == "send" else None
             last = send.run_tool("look" if kind == "apply" else "send", path, self.record, on_event=heard, settings=settings,
                                  timeout=LOOK_TIME if kind == "apply" else None, link="pipe")
             if last.get("event") == "done":
                 send.note_send(last, folder)
+                self._keep_artwork(drawn)
             elif kind == "apply":
                 if (missing := send.missing_slots(last, store)) is not None:
                     send.note_missing(store, folder, last)
