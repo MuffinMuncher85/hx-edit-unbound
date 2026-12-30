@@ -18,7 +18,7 @@ export const NAM_LITE16_MODEL: NamModelSpec = { symbol: "HD2_AmpNAMLite16", id: 
 export const NAM_LITE14_MODEL: NamModelSpec = { symbol: "HD2_AmpNAMLite14", id: 572, name: "NAM Lite 14", load: 27.7 };
 export const NAM_PEDAL_MODEL: NamModelSpec = { symbol: "HD2_AmpNAMPedal", id: 768, name: "NAM Pedal", load: 7.5 };
 export const NAM_FULL_MODEL: NamModelSpec = { symbol: "HD2_AmpNAMA2Full", id: 383, name: "NAM A2 Full", load: 1 };
-export const NAM_ENGINE_MODEL: NamModelSpec = { symbol: "HD2_AmpNAMEngine", id: 517, name: "NAM Engine", load: 0 };
+export const NAM_ENGINE_MODEL: NamModelSpec = { symbol: "HD2_AmpNAMEngine", id: 517, name: "NAM Engine", load: 75 };
 /** The NAM engines: their cost is the firmware's declared one, never measured (focus_view.NAM_ENGINES). */
 export const NAM_ENGINES: readonly string[] = [
   "HD2_AmpNAMLite",

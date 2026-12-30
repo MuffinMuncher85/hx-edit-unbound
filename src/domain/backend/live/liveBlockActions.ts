@@ -24,6 +24,7 @@ import { ensureBody, ensureLaneBody, laneBEmpty, laneBReady } from "./liveBlobWr
 import { blockValuesFor, kindOf, newModelValues, parametersOf, symbolOf, variantId, variantOf } from "./liveModels";
 import { paramUnitValue, rememberSnapshotValue } from "./liveParamValue";
 import { LiveError, type LiveHost } from "./liveTypes";
+import { liveNamPlacementBlocker } from "./liveNamBlocks";
 
 /** Checks whether two values refer to the same selection. */
 function sameSelection(host: LiveHost, block: SessionBlock): boolean {
@@ -122,6 +123,8 @@ export function modelBlockAction(host: LiveHost, block: SessionBlock, value: unk
   if (modelId === null || symbolOf(host.models, modelId) === "") {
     return host.notice("The unit has no such model.");
   }
+  const namRule = liveNamPlacementBlocker(host.state.blocks, new Set(Object.keys(models)), symbol, block.dsp, block.id);
+  if (namRule) return host.notice(namRule);
   const entry = entryOf(host.sections, block);
   const index = gridIndexOf(block);
   if (!(entry instanceof Map) || index === null || !String(block.id).startsWith("block")) {
@@ -146,6 +149,9 @@ export function modelBlockAction(host: LiveHost, block: SessionBlock, value: unk
 /** Removes the block action. */
 export function removeBlockAction(host: LiveHost, block: SessionBlock): ServerMessage[] {
   if (!String(block.id).startsWith("block")) return host.notice("Only a block in the chain can be removed.");
+  if (block.model === "HD2_AmpNAMEngine") {
+    return host.notice("The NAM Full engine belongs to its Full block and cannot be removed on its own.");
+  }
   const index = gridIndexOf(block);
   if (index === null) return host.notice("That block is not in the unit’s preset.");
   const entries = grid(host.sections, block.dsp);
@@ -201,6 +207,13 @@ function addAt(host: LiveHost, place: AddPlace): ServerMessage[] {
   const entries = grid(host.sections, place.dsp);
   const index = placeIndex(place.lane, place.place);
   if (isBlock(entries[index])) return host.notice("That place is taken: pick an empty place in the chain.");
+  const namRule = liveNamPlacementBlocker(
+    host.state.blocks,
+    new Set(Object.keys(host.catalog.models ?? {})),
+    place.symbol,
+    place.dsp,
+  );
+  if (namRule) return host.notice(namRule);
   const previous = host.blob;
   if (place.lane === 1) laneBReady(host.sections, place.dsp, place.place);
   entries[index] = newBlock(modelId, kind, values, true);
@@ -210,9 +223,33 @@ function addAt(host: LiveHost, place: AddPlace): ServerMessage[] {
   return host.messages();
 }
 
+/** Checks that a move target is one of the chain's two lanes and in-range places. */
+function validMovePlace(lane: unknown, place: unknown): boolean {
+  return (
+    typeof lane === "number" &&
+    typeof place === "number" &&
+    Number.isInteger(lane) &&
+    Number.isInteger(place) &&
+    (lane === 0 || lane === 1) &&
+    place >= 0 &&
+    place < BLOCKS_PER_LANE
+  );
+}
+
 /** Implements the `placeIndex` helper in the live block actions module. */
 function placeIndex(lane: number, place: number): number {
   return lane === 0 ? 1 + place : 11 + place;
+}
+
+/** Applies the Full rules to a block before it moves to another place. */
+function liveMoveNamRule(host: LiveHost, block: SessionBlock): string | null {
+  return liveNamPlacementBlocker(
+    host.state.blocks,
+    new Set(Object.keys(host.catalog.models ?? {})),
+    block.model,
+    block.dsp,
+    block.id,
+  );
 }
 
 /** Selects the placed block. */
@@ -230,31 +267,27 @@ export function moveBlockAction(host: LiveHost, value: unknown): ServerMessage[]
   const lane = isRecord(value) ? value.lane : undefined;
   const place = isRecord(value) ? value.place : undefined;
   if (!block || !String(block.id).startsWith("block")) return host.notice("The block is not in the unit’s preset.");
-  if (
-    typeof lane !== "number" ||
-    typeof place !== "number" ||
-    !Number.isInteger(lane) ||
-    !Number.isInteger(place) ||
-    (lane !== 0 && lane !== 1) ||
-    place < 0 ||
-    place >= BLOCKS_PER_LANE
-  ) {
+  if (!validMovePlace(lane, place)) {
     return host.notice("There is no such place in the chain.");
   }
-  const source = gridIndexOf(block);
-  const target = placeIndex(lane, place);
+  const moveLane = lane as number;
+  const movePlace = place as number;
+  const source = gridIndexOf(block),
+    target = placeIndex(moveLane, movePlace);
   if (source === null) return host.notice("The block is not in the unit’s preset.");
   if (source === target) return host.messages();
   const entries = grid(host.sections, block.dsp);
   if (isBlock(entries[target])) return host.notice("That place is taken: pick an empty place in the chain.");
+  const namRule = liveMoveNamRule(host, block);
+  if (namRule) return host.notice(namRule);
   const previous = host.blob;
   const wasLaneB = block.path === 1;
-  if (lane === 1) laneBReady(host.sections, block.dsp, place);
+  if (moveLane === 1) laneBReady(host.sections, block.dsp, movePlace);
   entries[target] = entries[source];
   entries[source] = emptySlot();
-  if (wasLaneB && lane === 0) laneBEmpty(host.sections, block.dsp);
+  if (wasLaneB && moveLane === 0) laneBEmpty(host.sections, block.dsp);
   host.state.blocks = host.deviceBlocks();
-  host.state.selected = { dsp: block.dsp, id: `block${lane * BLOCKS_PER_LANE + place}` };
+  host.state.selected = { dsp: block.dsp, id: `block${moveLane * BLOCKS_PER_LANE + movePlace}` };
   host.commitBlob(previous);
   host.refresh();
   return host.messages();

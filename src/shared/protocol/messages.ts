@@ -9,6 +9,7 @@ import type { LevelsState } from "../types/levels";
 import type { ToneTrayState } from "../types/tone3000";
 import type { DeviceOperation } from "../types/firmwareOperation";
 import type { FirmwareCapabilityState } from "../types/floorFirmware";
+import type { CaptureMigrationView } from "../types/floorCaptureIdentity";
 
 interface NoticeMessage {
   type: "notice";
@@ -94,6 +95,10 @@ interface FirmwareOperationMessage {
   type: "firmwareOperation";
   operation: DeviceOperation;
 }
+interface CaptureMigrationMessage {
+  type: "captureMigration";
+  job: CaptureMigrationView;
+}
 
 export type ServerMessage =
   | NoticeMessage
@@ -116,6 +121,7 @@ export type ServerMessage =
   | ToolClosedMessage
   | LevelsMessage
   | FirmwareCapabilitiesMessage
-  | FirmwareOperationMessage;
+  | FirmwareOperationMessage
+  | CaptureMigrationMessage;
 
 /** The static boot configuration the app injects as /api/boot.js. */

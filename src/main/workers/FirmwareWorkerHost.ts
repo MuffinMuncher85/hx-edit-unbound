@@ -3,9 +3,11 @@
 
 import { capabilitiesFromFloorIdentity } from "../../domain/backend/firmware/capabilities";
 import type { FirmwareWorkerRequest, FirmwareWorkerResponse } from "../../domain/backend/firmware/workerProtocol";
+import { parseFirmwareWorkerRequest } from "../../domain/backend/firmware/workerProtocol";
 import type { LiveSessionService } from "../../domain/backend/live";
 import { textKeys } from "../../domain/backend/live/liveResources";
-import type { DeviceOperationKind } from "../../shared/types/firmwareOperation";
+import type { DeviceOperation, DeviceOperationKind } from "../../shared/types/firmwareOperation";
+import type { ServerMessage } from "../../shared/protocol/messages";
 import { CaptureStoreWorkerAdapter } from "../services/floor/CaptureStoreWorkerAdapter";
 import { FirmwareOperationQueue } from "./FirmwareOperationQueue";
 
@@ -49,6 +51,11 @@ export class FirmwareWorkerHost {
       ...(value === undefined ? {} : { value }),
       ...(operation.detail === undefined ? {} : { detail: operation.detail }),
     };
+  }
+
+  /** Answers a Workbench firmware ask with the renderer's typed messages. */
+  async answerAsk(session: LiveSessionService | null, raw: unknown): Promise<ServerMessage[]> {
+    return answerFirmwareAsk(session, raw);
   }
 
   /** Performs the capabilities read; unsupported families are refused until their adapters exist. */
@@ -132,3 +139,37 @@ export class FirmwareWorkerHost {
 
 /** One worker-wide host so its queue serializes every firmware operation for that USB worker. */
 export const firmwareWorkerHost = new FirmwareWorkerHost();
+
+/** Answers a Workbench firmware ask with the same operation/capability messages the other pages consume. */
+export async function answerFirmwareAsk(session: LiveSessionService | null, raw: unknown): Promise<ServerMessage[]> {
+  const request = parseFirmwareWorkerRequest(raw);
+  if (request === null) return [{ type: "notice", text: "The firmware request could not be read." }];
+  const response = await firmwareWorkerHost.handle(session, request);
+  const operation: DeviceOperation = {
+    id: request.id,
+    kind: operationKind(request),
+    target: request.target ?? {},
+    state: response.ok ? response.result : "failed",
+    progress: { done: response.ok && response.result === "confirmed" ? 1 : 0, total: 1 },
+    ...(response.ok
+      ? response.detail === undefined
+        ? {}
+        : { detail: response.detail }
+      : { detail: response.error.message }),
+    ...(response.ok && response.value !== undefined ? { value: response.value } : {}),
+  };
+  const messages: ServerMessage[] = [{ type: "firmwareOperation", operation }];
+  if (request.method === "capabilities" && response.ok && isCapabilityState(response.value)) {
+    messages.push({ type: "firmwareCapabilities", state: response.value });
+  }
+  return messages;
+}
+
+/** Validates the capability-state envelope before sending it to the renderer. */
+function isCapabilityState(
+  value: unknown,
+): value is import("../../shared/types/floorFirmware").FirmwareCapabilityState {
+  if (!value || typeof value !== "object") return false;
+  const status = (value as { status?: unknown }).status;
+  return status === "current" || status === "historical" || status === "unavailable" || status === "malformed";
+}

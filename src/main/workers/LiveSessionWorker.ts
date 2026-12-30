@@ -133,6 +133,8 @@ export class LiveSessionWorker {
   /** Implements the `ask` helper in the live session worker module. */
   private ask(request: unknown): ServerMessage[] | Promise<ServerMessage[]> {
     if (isRecord(request) && request["name"] === "poll") return this.pollEvents();
+    if (isRecord(request) && request["name"] === "firmware")
+      return firmwareWorkerHost.answerAsk(this.session, request["value"]);
     if (this.session === null) {
       return notice("The live session is busy with the Floor. Try again when it finishes.");
     }
@@ -156,11 +158,6 @@ export class LiveSessionWorker {
       // Boot can still present the last known state; the banner reports an unreachable unit.
     }
     return [...session.bootMessages(), ...(this.floor?.messages(true) ?? [])];
-  }
-
-  /** Implements the `pushEvents` helper in the live session worker module. */
-  private pushEvents(messages: ServerMessage[]): void {
-    this.events.push(...messages);
   }
 
   /** Implements the `open` operation. */
@@ -231,7 +228,7 @@ export class LiveSessionWorker {
         release: () => this.releaseFloor(),
       },
       /** Implements the `emit` helper in the live session worker module. */
-      emit: (messages) => this.pushEvents(messages),
+      emit: (messages) => this.events.push(...messages),
       /** Saves the settings. */
       saveSettings: () => this.settingsStore?.save(settings),
       launchedAt: Date.now(),
@@ -352,10 +349,10 @@ export class LiveSessionWorker {
       if (this.closing || (!this.floorLease && this.leaseState !== "failed")) return;
       this.leaseState = "resuming";
       const result = await this.startHardware();
-      this.pushEvents(result.boot);
+      this.events.push(...result.boot);
     } catch (error) {
       this.leaseState = "failed";
-      this.pushEvents(notice(`HX Edit could not reopen the live session: ${errorText(error)}`));
+      this.events.push(...notice(`HX Edit could not reopen the live session: ${errorText(error)}`));
     } finally {
       this.floorLease = false;
     }

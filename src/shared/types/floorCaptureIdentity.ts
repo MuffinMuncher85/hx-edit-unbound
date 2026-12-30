@@ -9,6 +9,7 @@ export type MigrationRowState = "pending" | "copying" | "verified" | "failed" | 
 export interface MigrationRow {
   captureId: string;
   version: CaptureKind;
+  identity?: string;
   fromIrSlot?: number;
   toStoreNumber?: number;
   preflight: MigrationPreflight;
@@ -22,6 +23,7 @@ export interface CaptureMigrationView {
   rows: readonly MigrationRow[];
   running: boolean;
   canResume: boolean;
+  canStop?: boolean;
 }
 
 export type VersionBlocker =

@@ -95,7 +95,22 @@ export function parseKeptSettings(value: unknown): KeptSettings | null {
 
 /** Builds the recovery candidates from the player's own kept values only after a fresh current reading. */
 export function recoveryRestorePlan(kept: KeptSettings, reading: SettingsReading): RestorePlan {
-  const values: Record<string, unknown> = {};
-  for (const identifier of kept.userOwned) if (identifier in kept.values) values[identifier] = kept.values[identifier];
-  return planSettingsRestore({ version: 1, values }, reading);
+  return planSettingsRestore({ version: 1, values: kept.values }, reading);
+}
+
+export type SettingsRecoveryDecision =
+  { status: "first" } | { status: "kept" } | { status: "reset"; plan: RestorePlan };
+
+/** Detects an obvious post-install reset: a kept non-default value now reads at its default on the Floor. */
+export function decideSettingsRecovery(kept: KeptSettings | null, reading: SettingsReading): SettingsRecoveryDecision {
+  if (!kept) return { status: "first" };
+  if (reading.status !== "current") return { status: "kept" };
+  const rows = reading.groups.flatMap((group) => group.rows);
+  const reset = rows.some((row) => {
+    if (row.defaultValue === undefined || row.rawValue !== row.defaultValue) return false;
+    const old = kept.values[row.identifier];
+    return old !== undefined && old !== row.defaultValue;
+  });
+  if (!reset) return { status: "kept" };
+  return { status: "reset", plan: recoveryRestorePlan(kept, reading) };
 }

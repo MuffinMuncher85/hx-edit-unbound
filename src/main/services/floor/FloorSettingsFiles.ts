@@ -13,8 +13,40 @@ import {
 } from "../../../domain/backend/firmware/settingsRecovery";
 import { writeJsonAtomic } from "../AtomicFile";
 
+/** The file dialog capability Main injects; the renderer never receives these paths directly. */
+export interface SettingsFileDialog {
+  showOpenDialog(options: {
+    title: string;
+    properties: string[];
+    filters: { name: string; extensions: string[] }[];
+  }): Promise<{ canceled: boolean; filePaths: string[] }>;
+  showSaveDialog(options: {
+    title: string;
+    filters: { name: string; extensions: string[] }[];
+  }): Promise<{ canceled: boolean; filePath?: string }>;
+}
+
 /** Reads/writes the two settings recovery files only at paths selected by Main. */
 export class FloorSettingsFiles {
+  /** Lets the player choose an existing backup to review; cancelling returns null. */
+  async chooseBackup(dialog: SettingsFileDialog): Promise<string | null> {
+    const picked = await dialog.showOpenDialog({
+      title: "Restore Unbound settings",
+      properties: ["openFile"],
+      filters: [{ name: "Unbound settings", extensions: ["json"] }],
+    });
+    return picked.canceled ? null : (picked.filePaths[0] ?? null);
+  }
+
+  /** Lets the player choose where to write a new settings backup; cancelling returns null. */
+  async chooseBackupPath(dialog: SettingsFileDialog): Promise<string | null> {
+    const picked = await dialog.showSaveDialog({
+      title: "Back up Unbound settings",
+      filters: [{ name: "Unbound settings", extensions: ["json"] }],
+    });
+    return picked.canceled ? null : (picked.filePath ?? null);
+  }
+
   /** Writes a validated backup; a caller must pass the exact object it intends to export. */
   async writeBackup(
     path: string,

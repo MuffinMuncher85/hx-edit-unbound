@@ -35,7 +35,12 @@ export function planCaptureMigration(input: MigrationPlanInput): CaptureMigratio
 
 /** Classifies a single candidate; a null entry list means the Floor has not given a complete read. */
 function migrationRow(input: MigrationPlanInput, candidate: MigrationCandidate): MigrationRow {
-  const base = { captureId: candidate.captureId, version: candidate.version, fromIrSlot: candidate.fromIrSlot };
+  const base = {
+    captureId: candidate.captureId,
+    version: candidate.version,
+    identity: candidate.identity,
+    fromIrSlot: candidate.fromIrSlot,
+  };
   const blocked = blockedMigration(base, input, candidate);
   if (blocked) return blocked;
   return plannedMigration(base, input.entries as readonly StoreEntry[], candidate);

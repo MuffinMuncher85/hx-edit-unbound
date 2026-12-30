@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import {
+  decideSettingsRecovery,
   parseSettingsBackup,
   planSettingsRestore,
   recoveryRestorePlan,
@@ -11,6 +12,7 @@ import {
 import { prepareSettingChange } from "../../src/domain/backend/firmware/settingsChange";
 import { groupSettings } from "../../src/domain/backend/firmware/settingsReading";
 import { FloorSettingsFiles } from "../../src/main/services/floor/FloorSettingsFiles";
+import { FloorSettingsRecoveryService } from "../../src/main/services/floor/FloorSettingsRecoveryService";
 import type { SettingsReading, SettingsRow } from "../../src/shared/types/floorSettings";
 
 function row(identifier: string, overrides: Partial<SettingsRow> = {}): SettingsRow {
@@ -115,6 +117,59 @@ describe("settings backup and restore planning", () => {
       await writeFile(damaged, "{not json");
       expect(await files.readBackup(damaged)).toEqual({ ok: false, reason: "invalid" });
       expect(await readFile(damaged, "utf8")).toBe("{not json");
+    } finally {
+      await rm(folder, { recursive: true, force: true });
+    }
+  });
+
+  it("asks Main's dialog for settings paths and treats cancellation as no path", async () => {
+    const files = new FloorSettingsFiles();
+    const dialog = {
+      showOpenDialog: async () => ({ canceled: false, filePaths: ["/tmp/backup.json"] }),
+      showSaveDialog: async () => ({ canceled: true }),
+    };
+    expect(await files.chooseBackup(dialog)).toBe("/tmp/backup.json");
+    expect(await files.chooseBackupPath(dialog)).toBeNull();
+  });
+
+  it("detects a likely post-install reset and returns only an opt-in restore plan", () => {
+    const kept = {
+      format: 1 as const,
+      capturedAt: "2026-12-30",
+      sourceFirmware: "f",
+      userOwned: [],
+      values: { custom: 3 },
+    };
+    const resetReading: SettingsReading = {
+      ...reading,
+      groups: groupSettings([row("custom", { rawValue: 0, defaultValue: 0, changed: false })]),
+    };
+    expect(decideSettingsRecovery(kept, resetReading)).toMatchObject({
+      status: "reset",
+      plan: { toWrite: [{ identifier: "custom", value: 3 }] },
+    });
+    expect(decideSettingsRecovery(kept, reading).status).toBe("kept");
+  });
+
+  it("reads the kept copy through the startup recovery service without writing", async () => {
+    const folder = await mkdtemp(path.join(tmpdir(), "hx-settings-"));
+    try {
+      const files = new FloorSettingsFiles();
+      const keptPath = path.join(folder, "floor-settings.json");
+      await files.writeKept(keptPath, {
+        format: 1,
+        capturedAt: "2026-12-30",
+        sourceFirmware: "f",
+        userOwned: [],
+        values: { custom: 3 },
+      });
+      const resetReading: SettingsReading = {
+        ...reading,
+        groups: groupSettings([row("custom", { rawValue: 0, defaultValue: 0, changed: false })]),
+      };
+      expect(await new FloorSettingsRecoveryService(files).inspect(keptPath, resetReading)).toMatchObject({
+        status: "reset",
+      });
     } finally {
       await rm(folder, { recursive: true, force: true });
     }

@@ -10,6 +10,7 @@ const CLIENT_COMMAND_NAMES = [
   "endpoint",
   "exit",
   "export",
+  "firmware",
   "floor",
   "ir",
   "layout",

@@ -9,6 +9,8 @@ const NAM_NAMES: Readonly<Record<string, string>> = {
   HD2_AmpNAMPedal: "NAM Pedal",
   HD2_AmpNAMLite16: "NAM Lite 16",
   HD2_AmpNAMLite14: "NAM Lite 14",
+  HD2_AmpNAMA2Full: "NAM A2 Full",
+  HD2_AmpNAMEngine: "NAM Engine",
 };
 
 const NAM_COSTS: Readonly<Record<string, number>> = {
@@ -16,6 +18,8 @@ const NAM_COSTS: Readonly<Record<string, number>> = {
   HD2_AmpNAMPedal: 7.5,
   HD2_AmpNAMLite16: 28.0,
   HD2_AmpNAMLite14: 25.75,
+  HD2_AmpNAMA2Full: 1.0,
+  HD2_AmpNAMEngine: 75.0,
 };
 
 /** Ensures the NAM models. */

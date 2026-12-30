@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LiveSessionService } from "../../src/domain/backend/live";
-import { FirmwareWorkerHost } from "../../src/main/workers/FirmwareWorkerHost";
+import { FirmwareWorkerHost, answerFirmwareAsk } from "../../src/main/workers/FirmwareWorkerHost";
 
 function fakeSession(info: unknown): LiveSessionService {
   return {
@@ -30,5 +30,16 @@ describe("worker firmware host", () => {
       params: { action: "read" },
     });
     expect(response).toMatchObject({ ok: true, result: "refused" });
+  });
+
+  it("turns a typed capability ask into the renderer's operation and capability messages", async () => {
+    const identity = new Map<unknown, unknown>([
+      ["fmt", 1],
+      ["blocks", [[380, 3600]]],
+    ]);
+    const messages = await answerFirmwareAsk(fakeSession(identity), { id: 3, method: "capabilities" });
+    expect(messages.some((message) => message.type === "firmwareOperation")).toBe(true);
+    expect(messages.some((message) => message.type === "firmwareCapabilities")).toBe(true);
+    expect(messages[0]).toMatchObject({ type: "firmwareOperation", operation: { state: "confirmed", id: 3 } });
   });
 });
