@@ -7,7 +7,7 @@ import type { HistoryService } from "./HistoryService";
 import type { ServerSnapshot } from "./ServerSnapshotStore";
 import type { InspectorModel } from "../models";
 
-export interface InspectorPickingAdd {
+interface InspectorPickingAdd {
   name: string;
   pics: string[];
   until: number;

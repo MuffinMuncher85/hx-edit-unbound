@@ -35,7 +35,7 @@ const PICKER_GROUPS: ReadonlyArray<readonly [string, string]> = [
   ["other", "Other gear"],
 ];
 
-export interface IconRule {
+interface IconRule {
   readonly id: string;
   readonly group: string;
   readonly keyword: string;

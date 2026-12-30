@@ -10,7 +10,7 @@ import { choiceView, itemView, ownBlockOf, same, trayEmptyText } from "./Tone300
 import type { ToneChoice, ToneTray } from "./Tone3000ViewModels";
 import type { ToneTrayModel } from "../view-models";
 
-export type { ToneChoice, ToneItem } from "./Tone3000ViewModels";
+export type { ToneChoice } from "./Tone3000ViewModels";
 
 export interface Tone3000Deps {
   server: ServerSnapshot;

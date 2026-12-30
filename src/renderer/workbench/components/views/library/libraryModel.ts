@@ -27,7 +27,7 @@ export const SEARCH =
 export const TICK =
   '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.5l2.6 2.6L10 3.4"/></svg>';
 
-export const VERSION_INFO: Record<string, LibraryVersionInfo> = {
+const VERSION_INFO: Record<string, LibraryVersionInfo> = {
   original: { name: "Original", detail: "The capture as it is. Plays in a NAM A2 Lite block." },
   pedal: { name: "Pedal", detail: "A small model of the capture. Plays in a NAM Pedal block (pedal firmware)." },
   light16: {

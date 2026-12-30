@@ -10,7 +10,7 @@ import { DesktopLogger } from "./services/DesktopLogger";
 import { PathResolver } from "./services/PathResolver";
 import { ToneKeyStore } from "./services/ToneKeyStore";
 import type { DialogAdapter, NativeImageAdapter, NativeImageLike } from "./services/LibraryDialogService";
-import type { DialogLike, MessageDialogOptions } from "./app/DialogLike";
+import type { DialogLike } from "./app/DialogLike";
 
 const APP_NAME = "HX Edit Unbound - Electron";
 const WINDOW_TITLE = "HX Edit Unbound — Workbench";
@@ -56,9 +56,6 @@ function imageAdapter(): NativeImageAdapter {
 }
 
 /** Returns the message box options. */
-function messageBoxOptions(options: MessageDialogOptions): MessageBoxOptions {
-  return options as MessageBoxOptions;
-}
 
 /** Creates the application. */
 export function createApplication(): Application {
@@ -95,5 +92,3 @@ export function createApplication(): Application {
     env: process.env,
   });
 }
-
-export { messageBoxOptions };

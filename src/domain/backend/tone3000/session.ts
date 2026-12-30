@@ -23,7 +23,6 @@ import {
   type SelectedModel,
 } from "./models";
 export type {
-  ToneAddedCapture,
   ToneCaptureDetails,
   ToneConverter,
   ToneLibraryAdapter,
@@ -44,7 +43,7 @@ const MISSING_KEY =
   "and save its Publishable Key (it starts with t3k_pub_).";
 
 /** tone_session.ToneSession._blank: the status before, and after, a selection. */
-export function emptyToneStatus(): ToneStatus {
+function emptyToneStatus(): ToneStatus {
   return {
     running: false,
     done: false,

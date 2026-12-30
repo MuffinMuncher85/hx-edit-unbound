@@ -3,7 +3,7 @@
 
 import { TS_DEMO_ENV } from "../services/DemoHost";
 
-export type SessionMode = "ts-demo" | "live";
+type SessionMode = "ts-demo" | "live";
 
 export interface SessionModeChoice {
   mode: SessionMode;

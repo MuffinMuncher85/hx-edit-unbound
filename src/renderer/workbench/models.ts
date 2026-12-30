@@ -1,11 +1,6 @@
 // Typed view models the Workbench page renders. The facade's services build these shapes; components read them
 // through WorkbenchContext.
 
-import type { BoardModel } from "./board-models";
-import type { LevelsViewModel, LookViewModel, PresetGridModel, ToneTrayModel } from "./view-models";
-import type { LibraryViewModel } from "./components/views/library/libraryTypes";
-import type { InspectorModel } from "./inspector-models";
-
 export * from "./inspector-models";
 
 export interface ConfirmModel {
@@ -25,7 +20,7 @@ export interface ViewFrame {
   sidebar?: boolean;
 }
 
-export interface SnapshotItemModel {
+interface SnapshotItemModel {
   index: number;
   name: string;
   on: boolean;
@@ -106,7 +101,7 @@ export interface PresetListRow {
   title: string;
 }
 
-export interface PresetListSetlist {
+interface PresetListSetlist {
   index: number;
   name: string;
   shown: boolean;
@@ -142,7 +137,7 @@ export interface PicturePickerModel {
   iconChosen?: boolean;
 }
 
-export interface ToolLook {
+interface ToolLook {
   stage: { background: string; pictureUrls: string[]; title: string; sub: string };
   [key: string]: unknown;
 }
@@ -158,7 +153,7 @@ export interface ToolCardModel {
   look?: ToolLook | null;
 }
 
-export interface MiniBlockModel {
+interface MiniBlockModel {
   block: import("../../shared/types/preset").Block;
   name: string;
   pictures: string[];
@@ -209,12 +204,12 @@ export interface DrawerRowModel {
   pictureUrls: string[];
 }
 
-export interface DrawerSectionModel {
+interface DrawerSectionModel {
   group: string;
   rows: DrawerRowModel[];
 }
 
-export interface DrawerChipModel {
+interface DrawerChipModel {
   group: string;
   label: string;
   count: number;
@@ -239,7 +234,7 @@ export interface DrawerModel {
   irIcon: string;
 }
 
-export interface LibraryDragTargetModel {
+interface LibraryDragTargetModel {
   kind: "tile" | "slot";
   dsp: number;
   id?: string;
@@ -270,7 +265,7 @@ export interface PresetDrawerRowModel {
   title: string;
 }
 
-export interface PresetDrawerStripModel {
+interface PresetDrawerStripModel {
   lookedAtName: string;
   loadedName: string;
   loadedSetlistName: string;
@@ -302,39 +297,4 @@ export interface DrawerMenuItem {
   which: "captures" | "irs";
   item: DrawerRowModel["item"];
   name: string;
-}
-
-export interface WorkbenchUiState {
-  toast: string;
-  sticky: string;
-  firmwareDismissed: string;
-  confirm: ConfirmModel | null;
-  drawer: DrawerModel | null;
-  view: ViewFrame | null;
-  rail: RailModel | null;
-  picturePicker: PicturePickerModel | null;
-  snapshots: SnapshotsModel | null;
-  snapshotRename: SnapshotRenameModel | null;
-  viewHeader: ViewHeaderModel | null;
-  presetBar: PresetBarModel | null;
-  presetRename: PresetRenameModel | null;
-  presetList: PresetListModel | null;
-  presetListOpen: boolean;
-  appMenu: AppMenuModel | null;
-  transport: TransportModel | null;
-  presetGrid: PresetGridModel | null;
-  presetDrawer: PresetDrawerModel | null;
-  stage: StageModel | null;
-  tool: ToolCardModel | null;
-  mini: MiniRowModel[] | null;
-  leave: LeaveModel | null;
-  tunerOpen: boolean;
-  toneOpenError: string | null;
-  libraryDrag: LibraryDragModel | null;
-  board: BoardModel | null;
-  inspector: InspectorModel | null;
-  lookView: LookViewModel | null;
-  levelsView: LevelsViewModel | null;
-  libraryView: LibraryViewModel | null;
-  toneView: ToneTrayModel | null;
 }

@@ -12,7 +12,7 @@ import {
   type UsbWorkerResponse,
 } from "../../domain/backend/usb/workerProtocol";
 
-export class UsbHardwareError extends Error {
+class UsbHardwareError extends Error {
   readonly code: string;
 
   /** Initializes the UsbHardwareError instance and its dependencies. */

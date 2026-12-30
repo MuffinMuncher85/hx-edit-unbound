@@ -65,5 +65,3 @@ export function createWorkbenchWriters(store: WorkbenchStoreApi) {
     },
   };
 }
-
-export type WorkbenchWriters = ReturnType<typeof createWorkbenchWriters>;

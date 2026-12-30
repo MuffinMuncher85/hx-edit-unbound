@@ -2,11 +2,9 @@
 
 import type { UsbDeviceInfo } from "./types";
 
-export type UsbWorkerMethod = "devices" | "detect";
-
 export type UsbWorkerRequest = { id: number; method: "devices" } | { id: number; method: "detect" };
 
-export interface UsbWorkerError {
+interface UsbWorkerError {
   code: string;
   message: string;
 }

@@ -39,12 +39,6 @@ export interface LevelGuitarStoreData {
   last: string | null;
 }
 
-export interface LevelScanRequest {
-  presets: number[];
-  snapshots: "all" | number;
-  signal: string | null;
-}
-
 export interface LevelRow {
   preset: number;
   setlist: number;
@@ -86,7 +80,7 @@ export interface LevelUndoView {
   when?: string;
 }
 
-export interface LevelGuitarStoreView {
+interface LevelGuitarStoreView {
   guitars: { id: string; name: string; peak: number; when: string }[];
   lastGuitar: string | null;
 }

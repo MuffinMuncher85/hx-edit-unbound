@@ -106,7 +106,7 @@ export function snapshotIndex(sections: WireMap): number {
 }
 
 /** Sets the snapshot index. */
-export function setSnapshotIndex(sections: WireMap, index: number): void {
+function setSnapshotIndex(sections: WireMap, index: number): void {
   const section = asMap(sections.get(K_SNAPSHOTS));
   if (!section) throw new BlobError("the preset has no snapshot section");
   const count = Math.max(snapshotEntries(sections).length, 1);

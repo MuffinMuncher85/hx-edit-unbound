@@ -1,7 +1,7 @@
 // Pure Levels view-model building: rows, target axis, action labels and progress for LevelsView.
 
 import { workbenchLevelPlan, workbenchLevelTarget } from "../../../domain/workbench";
-import type { LevelChoice, LevelPlanRow as DomainPlanRow } from "../../../domain/workbench/levels/levels";
+import type { LevelChoice } from "../../../domain/workbench/levels/levels";
 import type { LevelPlanRow, LevelRow } from "./LevelsTypes";
 import type { LevelAxis } from "./LevelsViewAxis";
 import { buildLevelAxis } from "./LevelsViewAxis";
@@ -13,8 +13,6 @@ export const LEVELS_WHAT = "Evens out the volume of your presets and snapshots, 
 
 export type { LevelsModelInput } from "./LevelsViewModelTypes";
 export { signed1 } from "./LevelsViewRows";
-export type { DomainPlanRow };
-
 /** Implements the `setlistLabel` helper in the levels view model module. */
 function setlistLabel(input: LevelsModelInput): string {
   return input.stateSetlist !== null && Number.isInteger(input.stateSetlist)

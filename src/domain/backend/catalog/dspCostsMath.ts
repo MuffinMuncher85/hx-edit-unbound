@@ -8,7 +8,7 @@ export const SETTLE = 5.0;
 export const GIVE_UP = 30.0;
 export const LOST_QUIET = 30.0;
 export const AGREE = 1.0;
-export const DEVICE_ERRORS: readonly string[] = ["-8212"];
+const DEVICE_ERRORS: readonly string[] = ["-8212"];
 
 const CHAIN = /^block\d{1,2}$/;
 const KEY = /^[A-Za-z0-9_]{3,64}$/;

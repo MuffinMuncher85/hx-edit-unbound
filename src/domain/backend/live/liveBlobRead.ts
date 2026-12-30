@@ -68,7 +68,7 @@ export function routeOutput(body: WireMap): number {
 }
 
 /** Implements the `placeOf` helper in the live blob read module. */
-export function placeOf(entry: WireMap): number {
+function placeOf(entry: WireMap): number {
   const value = entry.get(13);
   return typeof value === "number" && Number.isInteger(value) ? value : 0;
 }

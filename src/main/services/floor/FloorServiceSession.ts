@@ -18,7 +18,7 @@ import { floorToolEnvironment, type FloorToolAction } from "./FloorToolRunner";
 import type { FloorTransferJob } from "./FloorTransferRunner";
 import type { LiveFloorServiceOptions } from "./LiveFloorService";
 
-export const NO_CAPTURE_ART =
+const NO_CAPTURE_ART =
   "Gear art for captures isn't on this PC, so the send waits: without its full-size pictures the Floor would get the small 128 px icons. Art packs downloads it (36 MB).";
 
 /** Implements the `serviceReadiness` helper in the floor service session module. */

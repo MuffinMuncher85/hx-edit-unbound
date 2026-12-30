@@ -18,7 +18,7 @@ import type {
 
 // All of Focus mode's read-only look helpers in one place. They are rebuilt when the server
 // reading (catalog / state / look) changes, and never touch the DOM or a window global.
-export function createFocusLook(
+function createFocusLook(
   catalog: FocusCatalog | null,
   state: FocusPresetState | null,
   look: FocusLookState | null,

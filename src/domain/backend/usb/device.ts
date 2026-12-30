@@ -4,7 +4,7 @@ import { PRODUCTS } from "./constants";
 import type { UsbDetectedDevice, UsbDeviceInfo } from "./types";
 
 /** Implements the `deviceInfo` helper in the device module. */
-export function deviceInfo(product: number, serial: string): UsbDeviceInfo {
+function deviceInfo(product: number, serial: string): UsbDeviceInfo {
   return {
     product,
     model: PRODUCTS[product] ?? "Line 6 device",
@@ -19,7 +19,7 @@ export function devicesFromDetected(found: readonly UsbDetectedDevice[]): UsbDev
 }
 
 /** Detects the editable device. */
-export function detectEditableDevice(devices: readonly UsbDeviceInfo[]): UsbDeviceInfo | null {
+function detectEditableDevice(devices: readonly UsbDeviceInfo[]): UsbDeviceInfo | null {
   const editable = devices.filter((device) => device.editable);
   return editable.length === 1 ? editable[0]! : null;
 }
@@ -30,9 +30,6 @@ export function detectEditable(found: readonly UsbDetectedDevice[]): UsbDeviceIn
 }
 
 /** Checks whether the value is a editable product. */
-export function isEditableProduct(product: number): boolean {
-  return Object.prototype.hasOwnProperty.call(PRODUCTS, product);
-}
 
 export interface UsbDeviceEnumerator {
   listDevices(): Promise<UsbDetectedDevice[]>;

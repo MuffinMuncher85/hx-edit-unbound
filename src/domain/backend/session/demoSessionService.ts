@@ -43,7 +43,7 @@ import {
 } from "./settings";
 import type { DemoSessionOptions, SessionCatalog } from "./types";
 
-export const EDITABLE_ACTIONS = new Set([
+const EDITABLE_ACTIONS = new Set([
   "select",
   "set",
   "model",

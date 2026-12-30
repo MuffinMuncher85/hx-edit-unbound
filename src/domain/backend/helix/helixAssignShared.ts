@@ -29,21 +29,15 @@ export const PARAMETER_KIND = 4;
 
 export const DSP_COUNT = 2;
 export const GRID_SIZE = 20;
-export const MAX_BLOCK = DSP_COUNT * GRID_SIZE - 1;
-export const MAX_SOURCE = 19;
+const MAX_BLOCK = DSP_COUNT * GRID_SIZE - 1;
+const MAX_SOURCE = 19;
 
-export const EXPRESSION_1 = 1;
-export const EXPRESSION_2 = 2;
-export const EXPRESSION_3 = 3;
-export const VARIAX_VOLUME = 4;
-export const VARIAX_TONE = 5;
-export const FOOTSWITCH_FIRST_SOURCE = 6;
-export const FOOTSWITCH_LAST_SOURCE = 16;
-export const FOOTSWITCH_COUNT = 11;
+const FOOTSWITCH_FIRST_SOURCE = 6;
+const FOOTSWITCH_LAST_SOURCE = 16;
 export const MIDI_CC_SOURCE = 18;
 export const SNAPSHOTS_SOURCE = 19;
-export const FOOTSWITCH_FIRST_INDEX = 1;
-export const FOOTSWITCH_LAST_INDEX = 11;
+const FOOTSWITCH_FIRST_INDEX = 1;
+const FOOTSWITCH_LAST_INDEX = 11;
 
 export const SOURCE_ARRAY_LENGTH = 20;
 export const SWITCH_ON_BLOCK_KIND = 1;

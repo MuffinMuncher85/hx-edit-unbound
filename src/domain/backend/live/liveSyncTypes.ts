@@ -1,8 +1,6 @@
 // Shared strict shapes for live control ordering: targets, queued values, gestures and unit changes.
 
-import type { UsbMap } from "../usb/types";
-
-export type ControlValue = boolean | number;
+type ControlValue = boolean | number;
 
 export interface LiveScheduler {
   /** Runs a callback on a later turn; returns a function that cancels it if it has not run. */
@@ -18,18 +16,12 @@ export interface ControlTarget {
   wireBlock: number;
 }
 
-export interface ControlChange {
-  target: ControlTarget;
-  value: ControlValue;
-  phase: "begin" | "move" | "end" | "single";
-}
-
 export interface QueuedControlValue {
   value: ControlValue;
   seq: number;
 }
 
-export interface SentControlValue extends QueuedControlValue {
+interface SentControlValue extends QueuedControlValue {
   sentAtMs: number;
 }
 
@@ -50,13 +42,6 @@ export interface Gesture {
   changed: boolean;
   saved: boolean;
   startedAtMs: number;
-}
-
-export interface UnitNotice {
-  eventId: number;
-  payload: UsbMap | null;
-  receivedAtMs: number;
-  rawBytes?: Uint8Array | null;
 }
 
 export type UnitChange =

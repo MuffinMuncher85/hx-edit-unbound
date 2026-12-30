@@ -7,7 +7,7 @@ import type { ParamShape } from "../shared/controls/useParamDrag";
 export type InspectorAsk = (name: string, value?: unknown) => void;
 export type InspectorParam = ParamShape;
 
-export interface InspectorCapture {
+interface InspectorCapture {
   slot?: number;
   name?: string;
   icon?: string;
@@ -16,7 +16,7 @@ export interface InspectorCapture {
   [key: string]: unknown;
 }
 
-export interface InspectorModelFacts {
+interface InspectorModelFacts {
   name?: string;
   category?: string;
   pictures?: string[];
@@ -43,7 +43,7 @@ export interface InspectorAssignControl {
   [key: string]: unknown;
 }
 
-export interface InspectorAssignFootswitch {
+interface InspectorAssignFootswitch {
   index?: number;
   color?: number;
   label?: string;
@@ -52,20 +52,20 @@ export interface InspectorAssignFootswitch {
   [key: string]: unknown;
 }
 
-export interface InspectorAssignSnapshot {
+interface InspectorAssignSnapshot {
   on?: unknown;
   values: Record<string, unknown>;
   [key: string]: unknown;
 }
 
-export interface InspectorAssign {
+interface InspectorAssign {
   footswitch?: InspectorAssignFootswitch;
   controls: Record<string, InspectorAssignControl>;
   snapshots: InspectorAssignSnapshot[];
   [key: string]: unknown;
 }
 
-export interface InspectorIr {
+interface InspectorIr {
   slot: number;
   name?: string;
   [key: string]: unknown;
@@ -98,13 +98,13 @@ export interface InspectorTaken {
   urls: string[];
 }
 
-export interface InspectorSplitType {
+interface InspectorSplitType {
   label: string;
   symbol: string;
   on: boolean;
 }
 
-export interface InspectorRoute {
+interface InspectorRoute {
   label: string;
   hint: string;
 }
@@ -142,7 +142,7 @@ export interface InspectorAdding {
   place?: number;
 }
 
-export interface InspectorPickItem {
+interface InspectorPickItem {
   symbol?: string;
   stereo?: boolean;
   capture?: InspectorCapture;
@@ -163,22 +163,22 @@ export interface InspectorPickerChoice {
   selected: boolean;
 }
 
-export interface InspectorPickerCategory {
+interface InspectorPickerCategory {
   name: string;
   tint: string;
   on: boolean;
 }
 
-export interface InspectorPickerTab {
+interface InspectorPickerTab {
   value: string;
   label: string;
   count: number;
   on: boolean;
 }
 
-export type InspectorPickerEntry = { heading: string } | { note: string } | { choice: InspectorPickerChoice };
+type InspectorPickerEntry = { heading: string } | { note: string } | { choice: InspectorPickerChoice };
 
-export interface InspectorPickerSpace {
+interface InspectorPickerSpace {
   left: number;
   budget: number;
 }
@@ -200,7 +200,7 @@ export interface InspectorPickerModel {
   searchPlaceholder: string;
 }
 
-export interface InspectorEndpointChoice {
+interface InspectorEndpointChoice {
   route: number;
   name: string;
   full: string;

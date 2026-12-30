@@ -98,6 +98,3 @@ export function sha256(data: Uint8Array): string {
 }
 
 /** Returns the sha256 text. */
-export function sha256Text(text: string): string {
-  return sha256(new TextEncoder().encode(text));
-}

@@ -45,7 +45,7 @@ export interface ChainNameLists {
   outputs?: unknown[];
 }
 
-export interface ChainEndpoint {
+interface ChainEndpoint {
   block: ChainBlock;
   name: string;
 }

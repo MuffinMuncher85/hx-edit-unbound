@@ -1,7 +1,7 @@
 // Pure, immutable reducer for the Workbench server snapshot. Host ServerMessage events are validated here and
 // produce a new snapshot object only when a recognized message changes a field; prior objects are never mutated.
 
-import type { BootConfig, WorkbenchOptions } from "../../../shared/types/app";
+import type { WorkbenchOptions } from "../../../shared/types/app";
 import type { Catalog } from "../../../shared/types/catalog";
 import type { FloorLookState } from "../../../shared/types/floor";
 import type { LibraryState } from "../../../shared/types/library";
@@ -41,8 +41,6 @@ export interface ServerSnapshot {
   visible: boolean;
   toneTray: ToneTrayState | null;
 }
-
-export type SnapshotListener = (snapshot: ServerSnapshot) => void;
 
 /** Returns a fresh empty snapshot with the given visibility flag. */
 export function emptySnapshot(visible: boolean): ServerSnapshot {
@@ -139,4 +137,3 @@ function optionsRecord(value: unknown): WorkbenchOptions {
 }
 
 /** The app's boot configuration from /api/boot.js. */
-export type AppBootConfig = BootConfig;

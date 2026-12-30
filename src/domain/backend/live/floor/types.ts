@@ -1,7 +1,6 @@
 // Floor look/Art-pack records and status shapes described by the Phase 6 data model and consumed by
 // the existing renderer Art-pack components. The live worker owns the files and child process.
 
-export const FLOOR_STORE_FORMAT = 1;
 export const FLOOR_SEND_FILE = "floor-send.json";
 export const FLOOR_SENT_FILE = "floor-sent.json";
 export const FLOOR_LOOK_FILE = "floor-look.json";
@@ -31,18 +30,6 @@ export interface FloorReadiness {
   liveJson: string | null;
   hxEditRes: boolean;
   usb: boolean;
-}
-
-export interface FloorPack {
-  id: string;
-  kind: string;
-  state?: string;
-  in_use?: boolean;
-  pc?: Record<string, unknown>;
-  floor?: Record<string, unknown>;
-  source?: string;
-  destination?: string;
-  variant?: string;
 }
 
 export interface FloorPackDownload {
@@ -82,7 +69,7 @@ export interface FloorRecord {
   [key: string]: unknown;
 }
 
-export interface FloorPackRow {
+interface FloorPackRow {
   id: string;
   kind?: string;
   in_use?: boolean;

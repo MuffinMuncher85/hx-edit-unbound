@@ -2,13 +2,6 @@
 
 import { isRecord } from "../catalog/catalogRecord";
 
-export const FLOOR_STORE_FORMAT = 1;
-export const NAM_PRESET_IDS = [380] as const;
-export const PICTURE_SIZE = 256;
-export const ICON_SIZE = 36;
-export const ICON_MAX = 44;
-export const FLOOR_STORE_FILE = "floor-store.json";
-
 export const DEFAULT_ASSIGN = {
   default: "studio",
   category: {
@@ -35,7 +28,7 @@ export const DEFAULT_ASSIGN = {
   },
 } as const;
 
-export const CATEGORY_LABELS: Readonly<Record<string, string>> = {
+const CATEGORY_LABELS: Readonly<Record<string, string>> = {
   amp: "Amp",
   preamp: "Preamp",
   distortion: "Distortion",

@@ -74,8 +74,6 @@ export interface LiveEditor {
   };
 }
 
-export type LiveUnit = LiveEditor;
-
 export type LiveLibraryAction = "library" | "levels" | "clear" | "prefs";
 
 /** Deferred persistent-library operations; the session never writes user data itself. */
@@ -116,7 +114,7 @@ export interface LiveFloorPort {
   messages?(fresh?: boolean): ServerMessage[];
 }
 
-export interface LiveSettingsPort {
+interface LiveSettingsPort {
   save(settings: UnknownRecord): void;
 }
 
@@ -166,7 +164,7 @@ export interface LiveLooking {
   names: string[];
 }
 
-export interface LiveSetlistState {
+interface LiveSetlistState {
   names: string[];
   shown: number;
 }

@@ -91,6 +91,3 @@ export function decodeIrList(reply: UsbValue): IrSlot[] {
 }
 
 /** Checks whether two values refer to the same IR name. */
-export function sameIrName(left: string, right: string): boolean {
-  return left.trim() === right.trim();
-}

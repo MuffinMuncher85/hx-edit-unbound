@@ -14,7 +14,6 @@ export * from "./names";
 export * from "./stream";
 export * from "./transport";
 export * from "./types";
-export * from "./usbLink";
 export * from "./validate";
 export * from "./wire";
 export * from "./workerProtocol";

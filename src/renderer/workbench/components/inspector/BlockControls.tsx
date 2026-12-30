@@ -21,7 +21,7 @@ const arc = (from: number, to: number): string => {
 };
 
 /** Implements the `choicesOf` helper in the block controls module. */
-export function choicesOf(
+function choicesOf(
   catalog: InspectorCatalog | null,
   state: InspectorState | null,
   block: Block | null,
@@ -41,7 +41,7 @@ export function choicesOf(
   return (positions(catalog, p) || []).map((name, index): [number, string] => [low + index, name]);
 }
 /** Checks whether the value is a list param. */
-export const isListParam = (catalog: InspectorCatalog | null, block: Block | null, p: InspectorParam): boolean =>
+const isListParam = (catalog: InspectorCatalog | null, block: Block | null, p: InspectorParam): boolean =>
   (p.id === "Index" && block && /^HD2_ImpulseResponse/.test(block.model || "")) ||
   (p.kind !== "switch" && !p.sync && (positions(catalog, p) || []).length > 2);
 
@@ -126,14 +126,7 @@ const Dial = ({ p, block, catalog, state, ask }: ControlProps) => {
 };
 
 /** Implements the `ParamSlider` helper in the block controls module. */
-export function ParamSlider({
-  p,
-  block,
-  catalog,
-  state,
-  ask,
-  snapshot = false,
-}: ControlProps & { snapshot?: boolean }) {
+function ParamSlider({ p, block, catalog, state, ask, snapshot = false }: ControlProps & { snapshot?: boolean }) {
   const drag = useParamDrag({ catalog, state, ask, param: p, block });
   const label = (
     <label>

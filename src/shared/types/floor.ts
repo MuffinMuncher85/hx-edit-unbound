@@ -1,11 +1,11 @@
 // HX Unbound Floor look and Art packs DTOs.
 
-export interface Scene {
+interface Scene {
   name?: string;
   [key: string]: unknown;
 }
 
-export interface ArtPack {
+interface ArtPack {
   id?: string;
   name?: string;
   [key: string]: unknown;

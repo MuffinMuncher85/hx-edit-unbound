@@ -44,7 +44,7 @@ function nodeFetch(fetchImpl: typeof fetch): ToneFetch {
 }
 
 /** Creates the node tone fetch. */
-export function createNodeToneFetch(fetchImpl: typeof fetch = fetch): ToneFetch {
+function createNodeToneFetch(fetchImpl: typeof fetch = fetch): ToneFetch {
   return nodeFetch(fetchImpl);
 }
 

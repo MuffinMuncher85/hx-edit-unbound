@@ -67,13 +67,13 @@ export interface CaptureRow {
   [key: string]: unknown;
 }
 
-export interface IrRow {
+interface IrRow {
   slot: number;
   name?: string;
   [key: string]: unknown;
 }
 
-export interface SessionPresetRef {
+interface SessionPresetRef {
   setlist: number;
   number: number;
   name: string;

@@ -44,7 +44,7 @@ export function liveSlotStatus(slots: LiveSlotService): Record<string, unknown> 
 }
 
 /** Implements the `liveSlotReplaceList` helper in the live slot view module. */
-export function liveSlotReplaceList(slots: LiveSlotService): unknown[] {
+function liveSlotReplaceList(slots: LiveSlotService): unknown[] {
   if (!slots.pending) return [];
   if (slots.pending.kind === "preview" && slots.device.occupied(PREVIEW_SLOT)) {
     return [[PREVIEW_SLOT, slots.device.nameOf(PREVIEW_SLOT) ?? ""]];

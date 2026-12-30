@@ -9,9 +9,7 @@ export const TONE_GEARS: ReadonlySet<string> = new Set(["amp", "amp-cab", "pedal
 export const USER_AGENT = "HX Edit NAM (TONE3000 Select)";
 export const WINDOWS_DEVICE = /^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]|CONIN\$|CONOUT\$)$/i;
 
-export const KEY_ENV = "T3K_PUBLISHABLE_KEY";
 export const KEY_PREFIX = "t3k_pub_";
-export const KEY_FILE = "tone3000-publishable-key";
 
 export const CALLBACK_ERROR = "TONE3000 could not complete sign-in.";
 export const INSECURE_REDIRECT = "TONE3000 returned an insecure redirect.";

@@ -7,9 +7,7 @@ import { modeWord } from "./LayoutViewWords";
 
 export { buildAppMenu } from "./LayoutViewMenu";
 export { buildRailModel } from "./LayoutViewRailModels";
-export type { RailState } from "./LayoutViewRailModels";
 export { buildDrawerModel } from "./LayoutViewDrawerModels";
-export type { DrawerBuildState } from "./LayoutViewDrawerModels";
 export { buildMiniModel, buildToolCard, buildViewHeader } from "./LayoutViewBuilders";
 export { buildGearClass, buildStagePictures, buildStageSizes } from "./LayoutViewStageModels";
 

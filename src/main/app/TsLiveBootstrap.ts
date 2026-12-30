@@ -13,8 +13,6 @@ import type { ToneBrowserOpener } from "../../domain/backend/tone3000";
 import type { DialogLike } from "./DialogLike";
 import { ResourceSetup } from "./ResourceSetup";
 
-export { TS_LIVE_BOOT };
-
 export interface TsLiveBootstrapOptions {
   app: Pick<App, "isPackaged">;
   dialog: DialogLike;

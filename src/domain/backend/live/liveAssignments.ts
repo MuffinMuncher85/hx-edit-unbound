@@ -26,7 +26,7 @@ export function withAssignments(host: LiveHost, ports: LiveDeferredPorts | undef
   return resolved;
 }
 
-export class LiveAssignments implements LiveAssignmentsPort {
+class LiveAssignments implements LiveAssignmentsPort {
   private readonly host: LiveHost;
   private readonly switches = new Map<string, SwitchConfig>();
 

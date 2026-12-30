@@ -5,7 +5,7 @@ import type { SelectionRef } from "../../domain/workbench/chain/selection";
 import type { ServerMessage } from "../../shared/protocol/messages";
 import type { Block } from "../../shared/types/preset";
 import type { LibraryRow } from "./services/LibraryService";
-import type { OptimisticSnapshotRestore, WorkbenchStoreApi } from "./store/types";
+import type { OptimisticSnapshotRestore } from "./store/types";
 
 export type ConfirmFn = (message: string, okLabel?: string, withInput?: boolean | string) => Promise<unknown>;
 
@@ -113,13 +113,6 @@ export interface WorkbenchActions {
 export interface WorkbenchEngineBridge {
   ask(name: string, value?: unknown): void;
   setReceiver(receiver: (message: ServerMessage) => void): () => void;
-}
-
-export interface WorkbenchFacadeOptions {
-  bridge: WorkbenchEngineBridge;
-  confirm: ConfirmFn | null;
-  actions: WorkbenchActions | null;
-  store: WorkbenchStoreApi;
 }
 
 export interface WorkbenchPickState {

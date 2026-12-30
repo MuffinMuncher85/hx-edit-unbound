@@ -2,7 +2,7 @@
 
 import { sha256 } from "../session/sha256";
 
-export const MAX_EXPORT_BYTES = 1024 * 1024;
+const MAX_EXPORT_BYTES = 1024 * 1024;
 const PEDAL_WORDS = 0x3f1cc000;
 
 export interface PayloadIdentity {
@@ -14,7 +14,7 @@ export interface InspectPayloadOptions {
   nativeExport?: boolean;
 }
 
-export class PayloadError extends Error {
+class PayloadError extends Error {
   /** Initializes the PayloadError instance and its dependencies. */
   constructor(message: string) {
     super(message);
@@ -33,7 +33,7 @@ function textAt(raw: Uint8Array, offset: number): string {
 }
 
 /** Checks whether the value is a NAM profile. */
-export function isNamProfile(payload: Uint8Array): boolean {
+function isNamProfile(payload: Uint8Array): boolean {
   if (payload.length !== 8192) return false;
   const view = viewOf(payload);
   const first = view.getUint32(0, true);
@@ -53,7 +53,7 @@ export function isNamProfile(payload: Uint8Array): boolean {
 }
 
 /** Checks whether the value is a pedal profile. */
-export function isPedalProfile(payload: Uint8Array): boolean {
+function isPedalProfile(payload: Uint8Array): boolean {
   return isNamProfile(payload) && viewOf(payload).getUint32(16, true) === PEDAL_WORDS;
 }
 

@@ -1,6 +1,6 @@
 // View models published by the Workbench facade for the large work-area views.
 
-export interface PresetGridTab {
+interface PresetGridTab {
   index: number;
   label: string;
   title?: string;
@@ -8,7 +8,7 @@ export interface PresetGridTab {
   loaded?: boolean;
 }
 
-export interface PresetGridStrip {
+interface PresetGridStrip {
   lookedAtName: string;
   loadedName: string;
   loadedSetlistName: string;
@@ -16,7 +16,7 @@ export interface PresetGridStrip {
   backIndex: number;
 }
 
-export interface PresetGridCard {
+interface PresetGridCard {
   number: number;
   number3: string;
   name: string;
@@ -29,7 +29,7 @@ export interface PresetGridCard {
   pinTitle?: string;
 }
 
-export interface PresetGridBlock {
+interface PresetGridBlock {
   id: string;
   dsp: number;
   off?: boolean;
@@ -40,23 +40,23 @@ export interface PresetGridBlock {
   images: string[];
 }
 
-export interface PresetGridPath {
+interface PresetGridPath {
   dsp: number;
   blocks: PresetGridBlock[];
 }
 
-export interface PresetGridMeter {
+interface PresetGridMeter {
   share: number | null;
   width: number;
 }
 
-export interface PresetGridSnapshot {
+interface PresetGridSnapshot {
   index: number;
   name: string;
   on?: boolean;
 }
 
-export interface PresetGridPreset {
+interface PresetGridPreset {
   setlistName?: string;
   number: string | number;
   name: string;
@@ -113,7 +113,7 @@ export interface ToneGroup {
   items: ToneListItem[];
 }
 
-export interface ToneChoice {
+interface ToneChoice {
   dsp: number;
   id: string;
   on?: boolean;
@@ -169,14 +169,14 @@ export interface LookToken {
   t?: string;
 }
 
-export interface LookAction {
+interface LookAction {
   label: string;
   primary?: boolean;
   title?: string;
   op: LookOp;
 }
 
-export interface LookKindItem {
+interface LookKindItem {
   key: string;
   on?: boolean;
   title?: string;
@@ -184,7 +184,7 @@ export interface LookKindItem {
   changed?: boolean;
 }
 
-export interface LookPartItem {
+interface LookPartItem {
   id: string;
   changed?: boolean;
   background?: string;
@@ -193,7 +193,7 @@ export interface LookPartItem {
   now: string;
 }
 
-export interface LookSceneCell {
+interface LookSceneCell {
   name: string | null;
   current?: boolean;
   title?: string;
@@ -203,7 +203,7 @@ export interface LookSceneCell {
   mark?: string;
 }
 
-export interface LookPictureCell {
+interface LookPictureCell {
   id: string;
   on?: boolean;
   name?: string;
@@ -225,7 +225,7 @@ export interface LookGridPictures {
   empty?: boolean;
 }
 
-export type LookWhat =
+type LookWhat =
   | { type: "kinds"; items: LookKindItem[] }
   | { type: "preset"; whole?: boolean; background?: string; label: string }
   | { type: "parts"; items: LookPartItem[] };
@@ -251,18 +251,18 @@ export interface LevelsOption {
   label: string;
 }
 
-export interface LevelsGuitar {
+interface LevelsGuitar {
   id: string;
   name: string;
 }
 
-export interface LevelsAxisTick {
+interface LevelsAxisTick {
   target?: boolean;
   left: number;
   text: string;
 }
 
-export interface LevelsBar {
+interface LevelsBar {
   left: number;
   width: number;
 }
@@ -287,7 +287,7 @@ export interface LevelsRow {
   changeSmall?: string;
 }
 
-export interface LevelsGroup {
+interface LevelsGroup {
   number: number;
   skipped?: boolean;
   numText: string;

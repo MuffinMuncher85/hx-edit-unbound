@@ -87,6 +87,3 @@ export function roundHalfEven(value: number): number {
 }
 
 /** Implements the `jsonClone` helper in the bytes module. */
-export function jsonClone<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
-}

@@ -6,7 +6,7 @@ import path from "node:path";
 
 import * as pathHelpers from "./paths";
 
-export type PythonRuntimeSource = "explicit" | "bundled" | "checkout-venv";
+type PythonRuntimeSource = "explicit" | "bundled" | "checkout-venv";
 
 export interface PythonRuntime {
   command: string;
@@ -205,6 +205,3 @@ export class PythonRuntimeLocator {
 }
 
 /** Resolves the python runtime. */
-export function resolvePythonRuntime(options: PythonRuntimeLocatorOptions = {}): PythonRuntimeResolution {
-  return new PythonRuntimeLocator(options).resolve();
-}

@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 export const KILL_GRACE_MS = 2000;
 export const LOG_TAIL = 20;
 
-export interface NamSidecarSpawnOptions {
+interface NamSidecarSpawnOptions {
   cwd: string;
   env: NodeJS.ProcessEnv;
   stdio: ["pipe", "pipe", "pipe"];

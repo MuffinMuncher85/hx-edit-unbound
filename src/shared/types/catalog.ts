@@ -7,14 +7,6 @@ export interface CatalogModel {
   [key: string]: unknown;
 }
 
-export interface CatalogParameter {
-  name?: string;
-  label?: string;
-  type?: string;
-  values?: unknown[];
-  [key: string]: unknown;
-}
-
 export interface Catalog {
   models?: Record<string, CatalogModel>;
   nam?: string[];

@@ -32,14 +32,8 @@ export function uint32Le(value: number): Uint8Array {
 }
 
 /** Reads the uint16 le. */
-export function readUint16Le(bytes: Uint8Array, offset: number): number {
-  return view(bytes).getUint16(offset, true);
-}
 
 /** Reads the uint32 le. */
-export function readUint32Le(bytes: Uint8Array, offset: number): number {
-  return view(bytes).getUint32(offset, true);
-}
 
 /** Implements the `nowSeconds` helper in the binary module. */
 export function nowSeconds(): number {

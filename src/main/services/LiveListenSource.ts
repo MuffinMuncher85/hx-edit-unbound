@@ -11,12 +11,12 @@ import { LevelGuitarStore } from "./LevelGuitarStore";
 import type { LevelSource } from "../../domain/backend/live/levels/types";
 import { namInput, wavHead } from "./ListenWav";
 
-export const LISTEN_REVISION = 1;
-export const NAM_START = 64;
-export const NAM_SECONDS = 6;
-export const DEFAULT_PEAK = -14;
+const LISTEN_REVISION = 1;
+const NAM_START = 64;
+const NAM_SECONDS = 6;
+const DEFAULT_PEAK = -14;
 export const LISTEN_SIDES = ["original", "pedal"] as const;
-export const LISTEN_KEEP = 24;
+const LISTEN_KEEP = 24;
 
 const HASHED = 8 << 20;
 
@@ -97,7 +97,7 @@ export function pickListenSource(options: ListenSourceOptions = {}): ListenSourc
 }
 
 /** Implements the `listenFingerprint` helper in the live listen source module. */
-export function listenFingerprint(path: string): string {
+function listenFingerprint(path: string): string {
   const absolute = resolve(path);
   const stats = statSync(absolute, { bigint: true });
   if (stats.size <= BigInt(HASHED)) {

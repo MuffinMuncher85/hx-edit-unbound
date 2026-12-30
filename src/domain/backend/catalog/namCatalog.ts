@@ -12,15 +12,9 @@ export interface NamModelSpec {
 
 export const NAM_SYMBOL = "HD2_AmpNAMLite";
 export const NAM_ID = 380;
-export const NAM_LAYERS_LOAD = 36.5;
-export const NAM_LITE20_MODEL: NamModelSpec = { symbol: "HD2_AmpNAMLite20", id: 382, name: "NAM Lite 20", load: 33.0 };
 export const NAM_LITE16_MODEL: NamModelSpec = { symbol: "HD2_AmpNAMLite16", id: 516, name: "NAM Lite 16", load: 29.5 };
 export const NAM_LITE14_MODEL: NamModelSpec = { symbol: "HD2_AmpNAMLite14", id: 572, name: "NAM Lite 14", load: 27.7 };
-export const NAM_LAYER_MODELS: readonly NamModelSpec[] = [NAM_LITE20_MODEL, NAM_LITE16_MODEL, NAM_LITE14_MODEL];
 export const NAM_PEDAL_MODEL: NamModelSpec = { symbol: "HD2_AmpNAMPedal", id: 768, name: "NAM Pedal", load: 7.5 };
-export const HX_NAM_ID = 555;
-export const HX_NAM_SYMBOL = "HD2_DistNAMLite";
-export const DEVICE_IDS: readonly number[] = [0x00210004, 0x00210001];
 /** The NAM engines: their cost is the firmware's declared one, never measured (focus_view.NAM_ENGINES). */
 export const NAM_ENGINES: readonly string[] = [
   "HD2_AmpNAMLite",
@@ -28,11 +22,7 @@ export const NAM_ENGINES: readonly string[] = [
   "HD2_AmpNAMLite16",
   "HD2_AmpNAMLite14",
 ];
-export const HX_NAM_DEVICES: Readonly<Record<string, readonly [number, number]>> = {
-  stomp: [0x4246, 0x00210006],
-  effects: [0x4245, 0x00210005],
-};
-export const SIDEBAR_WIDTHS: readonly [number, number] = [220, 600];
+const SIDEBAR_WIDTHS: readonly [number, number] = [220, 600];
 
 export const NAM_CATEGORY_GROUPS: readonly { name: string; icon: string }[] = [
   { name: "NAM Amp", icon: "FX_HX_Category_NAM_Amp.png" },
@@ -41,20 +31,12 @@ export const NAM_CATEGORY_GROUPS: readonly { name: string; icon: string }[] = [
   { name: "NAM Pedal", icon: "FX_HX_Category_NAM_Pedal.png" },
   { name: "NAM Other", icon: "FX_HX_Category_NAM_Other.png" },
 ];
-export const NAM_CATEGORY_COLOR = "0xB070E0";
-export const PICKER_SIDES: readonly { name: string; id: number }[] = [
-  { name: "All", id: 99 },
-  { name: "Guitar", id: 1 },
-  { name: "Bass", id: 2 },
-];
-export const SIDED_STOCK_CATEGORIES: readonly string[] = ["Amp", "Preamp"];
-export const NAM_SECTION_AFTER = "Looper";
 
-export const REAL_NAMES_KEY = "realNames";
-export const REAL_GEAR_ART_KEY = "realGearArt";
-export const REAL_GEAR_ART_ENV = "HX_EDIT_REAL_GEAR_ART";
-export const REAL_GEAR_VARIANTS: readonly ("named" | "plain")[] = ["named", "plain"];
-export const GEAR_CHOICE_KEY = "showGearAs";
+const REAL_NAMES_KEY = "realNames";
+const REAL_GEAR_ART_KEY = "realGearArt";
+const REAL_GEAR_ART_ENV = "HX_EDIT_REAL_GEAR_ART";
+const REAL_GEAR_VARIANTS: readonly ("named" | "plain")[] = ["named", "plain"];
+const GEAR_CHOICE_KEY = "showGearAs";
 export const GEAR_CHOICES: readonly string[] = ["helix-3d", "real-3d", "real-named", "real-plain"];
 
 export interface GearArtSelection {

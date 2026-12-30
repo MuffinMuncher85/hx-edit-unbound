@@ -4,7 +4,7 @@
 // `window.catalog` or `window.slotLabel`: callers pass the catalog, the parameter, its value and
 // (when the page knows it) the IR slot label.
 
-export interface FormatRange {
+interface FormatRange {
   lowerBound: number;
   upperBound: number;
   format?: string;
@@ -13,7 +13,7 @@ export interface FormatRange {
   [key: string]: unknown;
 }
 
-export interface FormatRule {
+interface FormatRule {
   isDiscrete?: boolean;
   format?: string | string[] | FormatRange[];
   formatUnits?: string;

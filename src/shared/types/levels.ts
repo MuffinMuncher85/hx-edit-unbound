@@ -1,6 +1,6 @@
 // Levels workflow DTOs.
 
-export interface LevelPresetRow {
+interface LevelPresetRow {
   key: string;
   name?: string;
   offset?: number;

@@ -9,7 +9,7 @@ import type { ModelDefaults, SymbolEntry } from "./liveTypes";
 const decoder = new TextDecoder();
 
 /** The HX Edit resource files the .hlx converter reads from a `res` folder. */
-export const LIVE_HLX_RESOURCE_FILES = [...MODEL_FILES, "HX_ModelCatalog.json", "Helix.sym"] as const;
+const LIVE_HLX_RESOURCE_FILES = [...MODEL_FILES, "HX_ModelCatalog.json", "Helix.sym"] as const;
 
 /** Collect the .hlx catalog sources through a caller-provided resource reader. */
 export function liveHlxSources(readText: (name: string) => string | undefined): CatalogSources {

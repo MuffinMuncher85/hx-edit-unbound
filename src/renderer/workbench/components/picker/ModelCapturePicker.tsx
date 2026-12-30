@@ -19,8 +19,6 @@ const POWER =
   '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v6"/><path d="M4.5 4.2a5 5 0 1 0 7 0"/></svg>';
 const TRASH =
   '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.7 9h6.6l.7-9M6.7 7v4.5M9.3 7v4.5"/></svg>';
-const X =
-  '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
 
 export interface BlockPictureView {
   isEnd?: boolean;
@@ -42,7 +40,7 @@ export function BlockPicture({ view, className = "pic" }: { view: BlockPictureVi
   return <FallbackImage className={className} urls={view.pictures} alt="" />;
 }
 
-export interface SwapChoice {
+interface SwapChoice {
   pics?: string[];
   name: string;
   full: boolean;
@@ -52,7 +50,7 @@ export interface SwapChoice {
 }
 
 /** Implements the `SwapBox` helper in the model capture picker module. */
-export function SwapBox({
+function SwapBox({
   choice,
   onReplace,
   shape = "card",
@@ -225,7 +223,7 @@ function ChoiceCard({ choice, actions }: { choice: InspectorPickerChoice; action
 }
 
 /** Implements the `PickerCards` helper in the model capture picker module. */
-export function PickerCards({ picker, actions }: PickerProps) {
+function PickerCards({ picker, actions }: PickerProps) {
   if (!picker) return null;
   return (
     <div className="cards">
@@ -328,4 +326,4 @@ export default function ModelCapturePicker({ picker, actions }: PickerProps) {
   );
 }
 
-export { SEARCH, JACK, SPLIT, MIX, SWAP, POWER, TRASH, X };
+export { JACK, SWAP, POWER, TRASH };

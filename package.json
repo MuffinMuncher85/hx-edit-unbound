@@ -28,7 +28,9 @@
     "audit:shape": "node scripts/audit-shape.mjs",
     "bundle:backend": "python3 scripts/bundle-backend.py",
     "dist:mac": "bash scripts/build-macos.sh",
-    "dist:win": "python scripts/build-windows.py"
+    "dist:win": "python scripts/build-windows.py",
+    "knip": "knip",
+    "knip:fix": "knip --fix"
   },
   "prettier": {
     "printWidth": 120,
@@ -55,6 +57,7 @@
     "electron-builder": "^26.18.0",
     "eslint": "^10.17.0",
     "happy-dom": "^21.0.4",
+    "knip": "^6.59.0",
     "prettier": "3.10.3",
     "typescript": "^6.0.3",
     "vite": "8.4.6",

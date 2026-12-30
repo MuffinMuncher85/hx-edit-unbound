@@ -5,7 +5,7 @@ import { DOWNLOAD_LIMIT, INSECURE_REDIRECT, MAX_MODEL_BYTES } from "./constants"
 import { ToneError } from "./errors";
 import { downloadHeaders, httpErrorForStatus, networkErrorMessage, redirectIsSecure } from "./urls";
 
-export interface ToneFetchHeaders {
+interface ToneFetchHeaders {
   get(name: string): string | null;
 }
 
@@ -25,7 +25,7 @@ export interface ToneFetchInit {
 
 export type ToneFetch = (url: string, init?: ToneFetchInit) => Promise<ToneFetchResponse>;
 
-export type ToneForm = URLSearchParams | Record<string, string>;
+type ToneForm = URLSearchParams | Record<string, string>;
 
 export interface ReadToneUrlOptions {
   token?: string | null;

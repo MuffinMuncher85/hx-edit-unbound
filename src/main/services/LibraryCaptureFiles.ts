@@ -15,7 +15,7 @@ export function realPath(target: string): string {
 }
 
 /** Checks whether the value is a symlink. */
-export function isSymlink(path: string): boolean {
+function isSymlink(path: string): boolean {
   try {
     return lstatSync(path).isSymbolicLink();
   } catch {

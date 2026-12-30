@@ -40,7 +40,7 @@ function unwrapModule(loaded: unknown): unknown {
 }
 
 /** Loads the USB node module. */
-export async function loadUsbNodeModule(): Promise<NodeUsbApi | null> {
+async function loadUsbNodeModule(): Promise<NodeUsbApi | null> {
   const packageName = "usb";
   try {
     const loaded: unknown = await import(packageName);
@@ -87,7 +87,7 @@ async function describeDevice(device: NodeUsbDevice): Promise<DetectedDevice | n
 }
 
 /** Lists the USB node devices. */
-export async function listUsbNodeDevices(api: NodeUsbApi): Promise<DetectedDevice[]> {
+async function listUsbNodeDevices(api: NodeUsbApi): Promise<DetectedDevice[]> {
   const found = await Promise.all(api.getDeviceList().map(describeDevice));
   return found.filter((device): device is DetectedDevice => device !== null);
 }

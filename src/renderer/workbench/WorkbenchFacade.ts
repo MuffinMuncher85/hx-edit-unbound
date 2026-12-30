@@ -30,30 +30,9 @@ import type { WorkbenchRenderDeps } from "./WorkbenchFacadeRender";
 import { createWorkbenchReceiver } from "./WorkbenchMessages";
 import { liftLibrary as liftLibraryHelper } from "./WorkbenchLibraryDrag";
 import { createNoticeSenders } from "./WorkbenchNotices";
-import type {
-  ConfirmFn,
-  DrawerLiftEvent,
-  WorkbenchActions,
-  WorkbenchEngineBridge,
-  WorkbenchFacadeOptions,
-} from "./WorkbenchFacadeTypes";
+import type { ConfirmFn, DrawerLiftEvent, WorkbenchActions, WorkbenchEngineBridge } from "./WorkbenchFacadeTypes";
 
-export type {
-  DrawerLiftEvent,
-  WorkbenchActions,
-  WorkbenchEngineBridge,
-  WorkbenchFacadeOptions,
-} from "./WorkbenchFacadeTypes";
-
-export class WorkbenchFacade {
-  /** Initializes the WorkbenchFacade instance and its dependencies. */
-  constructor(private readonly options: WorkbenchFacadeOptions) {}
-
-  /** Implements the `start` operation. */
-  start(): void {
-    startWorkbenchEngine(this.options.bridge, this.options.confirm, this.options.actions, this.options.store);
-  }
-}
+export type { WorkbenchActions, WorkbenchEngineBridge } from "./WorkbenchFacadeTypes";
 
 /** Starts the workbench engine. */
 export function startWorkbenchEngine(

@@ -5,7 +5,6 @@ import { GEARS, INSTRUMENTS } from "./constants";
 import type { LibraryViewState } from "./types";
 
 export const KEPT_VIEW_KEYS = ["filter", "instrument", "layout", "sortKey", "sortDirection"] as const;
-export type KeptViewKey = (typeof KEPT_VIEW_KEYS)[number];
 
 const UPDATE_KEYS: ReadonlySet<string> = new Set([
   "selected",

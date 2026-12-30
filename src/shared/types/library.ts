@@ -1,6 +1,6 @@
 // NAM capture and User IR library DTOs.
 
-export interface CaptureItem {
+interface CaptureItem {
   id?: string;
   name?: string;
   slot?: number;
@@ -8,7 +8,7 @@ export interface CaptureItem {
   [key: string]: unknown;
 }
 
-export interface IrSlot {
+interface IrSlot {
   slot: number;
   name?: string;
   id?: string;

@@ -5,13 +5,13 @@ import type { Dispatch, SetStateAction } from "react";
 import { findPitch, rmsOf } from "../tuner-audio";
 import type { Pitch } from "../tuner-audio";
 
-export interface TunerReading {
+interface TunerReading {
   note: string;
   detail: string;
   cents: number | null;
 }
 
-export interface TunerInput {
+interface TunerInput {
   id: string;
   label: string;
 }

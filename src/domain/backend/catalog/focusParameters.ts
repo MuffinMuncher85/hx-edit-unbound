@@ -107,7 +107,7 @@ export function focusAssignment(settings: unknown): FocusAssignment {
 const HIDDEN = ["@enabled", "@stereo", "@bypassvolume", "@type", "@model", "@position", "@path"] as const;
 const RULE_KEYS = ["format", "formatUnits", "dspToDisplayScale", "minimumValue", "maximumValue", "isDiscrete"] as const;
 
-export interface ParameterSync {
+interface ParameterSync {
   switch: string;
   note: string;
   min: unknown;

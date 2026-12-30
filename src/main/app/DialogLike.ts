@@ -1,6 +1,6 @@
 // The narrow Electron dialog shape the app's bootstraps ask for; no Electron import, so tests can provide it.
 
-export interface MessageDialogOptions {
+interface MessageDialogOptions {
   type: "info" | "error";
   title: string;
   message: string;

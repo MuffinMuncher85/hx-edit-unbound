@@ -25,12 +25,7 @@ function sameTarget(a: LibraryDragTarget | null, b: LibraryDragTarget | null): b
 }
 
 /** Implements the `libraryDropTarget` helper in the workbench library drag module. */
-export function libraryDropTarget(
-  kind: { tile: string },
-  x: number,
-  y: number,
-  allowed: number[],
-): LibraryDragTarget | null {
+function libraryDropTarget(kind: { tile: string }, x: number, y: number, allowed: number[]): LibraryDragTarget | null {
   const board = document.getElementById("board");
   if (!board) return null;
   const under = document.elementFromPoint(x, y) as HTMLElement | null;

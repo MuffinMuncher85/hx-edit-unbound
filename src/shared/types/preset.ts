@@ -1,6 +1,6 @@
 // Preset, signal-chain and edit-buffer value objects shared by the renderer and the domain layer.
 
-export interface BlockRef {
+interface BlockRef {
   dsp: number;
   id: string;
 }
@@ -18,21 +18,9 @@ export interface Block extends BlockRef {
   [key: string]: unknown;
 }
 
-export interface Snapshot {
+interface Snapshot {
   index?: number;
   name?: string;
-  [key: string]: unknown;
-}
-
-export interface DspPath {
-  dsp?: number;
-  [key: string]: unknown;
-}
-
-export interface Endpoint {
-  dsp?: number;
-  id?: string;
-  model?: string;
   [key: string]: unknown;
 }
 

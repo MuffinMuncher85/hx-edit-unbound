@@ -8,10 +8,6 @@ import { usbMap } from "../usb/types";
 import type { LiveHost } from "./liveTypes";
 import { gridIndexOf } from "./liveBlobRead";
 
-export const ASSIGN_OP = 37;
-export const ASSIGN_MIN_OP = 65;
-export const ASSIGN_MAX_OP = 66;
-export const ASSIGN_CC_OP = 64;
 export const FOOTSWITCH_OP = 33;
 export const SWITCH_TYPE_OP = 58;
 export const SWITCH_LABEL_OP = 59;

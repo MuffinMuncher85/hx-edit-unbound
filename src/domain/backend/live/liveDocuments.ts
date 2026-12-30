@@ -8,7 +8,7 @@ import type { SessionBlock, SnapshotValueRecord } from "../session/types";
 import { symbolOf } from "./liveModels";
 import type { LiveHost } from "./liveTypes";
 
-export const PRESET_FORMAT = "hx-edit-unbound-demo";
+const PRESET_FORMAT = "hx-edit-unbound-demo";
 
 export interface LivePresetDocument {
   format: string;

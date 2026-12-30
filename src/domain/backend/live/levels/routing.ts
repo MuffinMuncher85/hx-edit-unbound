@@ -12,10 +12,10 @@ import type { SessionBlock, SessionModelParam } from "../../session/types";
 import { scanPreflight } from "./analysis";
 import { LevelError } from "./types";
 
-export const USB_78 = 16;
-export const USB_12 = 10;
-export const OUTPUT_GAIN_MIN = -120;
-export const OUTPUT_GAIN_MAX = 20;
+const USB_78 = 16;
+const USB_12 = 10;
+const OUTPUT_GAIN_MIN = -120;
+const OUTPUT_GAIN_MAX = 20;
 
 const OUTPUT_GRID = 9;
 const OUTPUT_GAIN_PARAM = 1;

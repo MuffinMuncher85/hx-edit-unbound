@@ -44,12 +44,12 @@ export interface LibraryCaptureRow {
   [key: string]: unknown;
 }
 
-export interface LibraryCatalogModel {
+interface LibraryCatalogModel {
   pictures?: string[];
   [key: string]: unknown;
 }
 
-export interface LibraryCatalogScene {
+interface LibraryCatalogScene {
   small?: { picture?: string } | null;
   [key: string]: unknown;
 }
@@ -61,7 +61,7 @@ export interface LibraryCatalog {
   [key: string]: unknown;
 }
 
-export interface LibraryProblem {
+interface LibraryProblem {
   text?: string;
   folder?: string;
   [key: string]: unknown;
@@ -96,7 +96,7 @@ export interface LibraryStateView {
   [key: string]: unknown;
 }
 
-export interface LibraryFilter {
+interface LibraryFilter {
   where: string;
   gear: string | null;
   instrument: string;
@@ -119,7 +119,7 @@ export interface LibraryPreview {
   [key: string]: unknown;
 }
 
-export interface LibraryToolsStatus {
+interface LibraryToolsStatus {
   ready?: boolean;
   running?: boolean;
   removable?: boolean;
@@ -130,7 +130,7 @@ export interface LibraryToolsStatus {
   [key: string]: unknown;
 }
 
-export interface LibraryOptimizeStatus {
+interface LibraryOptimizeStatus {
   id?: string;
   key?: string;
   running?: boolean;
@@ -200,13 +200,13 @@ export interface LibraryFloorStatus {
   [key: string]: unknown;
 }
 
-export interface LibraryWords {
+interface LibraryWords {
   trouble: string;
   empty: string;
   none: string;
 }
 
-export interface LibraryTab {
+interface LibraryTab {
   key: string;
   label: string;
   [key: string]: unknown;

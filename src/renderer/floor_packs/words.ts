@@ -27,7 +27,7 @@ export const GROUPS: Record<string, string> = {
   captures: "For your NAM captures",
   backgrounds: "Backgrounds",
 };
-export const MONTHS: string[] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS: string[] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 // (a send's time, from what it writes: floor_send.send_minutes, rounded up to 5)
 export function sendTime(min: number | null | undefined): string {
   return (min ? "About " + min + " min · " : "") + "HX Edit closes meanwhile";

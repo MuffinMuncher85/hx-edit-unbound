@@ -2,12 +2,12 @@
 
 import type { LevelRow as DomainLevelRow } from "../../../domain/workbench";
 
-export interface LevelGuitar {
+interface LevelGuitar {
   id: string;
   name: string;
 }
 
-export interface LevelCurrent {
+interface LevelCurrent {
   preset?: { preset: number; setlist?: number; name?: string };
 }
 

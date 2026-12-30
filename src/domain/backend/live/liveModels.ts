@@ -6,13 +6,12 @@ import { K_BODY, K_BODY_VALUES, K_VALUES } from "../helix/helixBlob";
 import type { ParamValue, SessionCatalog, SessionModelParam } from "../session/types";
 import type { LiveModelContext, ModelDefaults, SymbolEntry } from "./liveTypes";
 
-export const KIND_EFFECT = 1;
-export const KIND_DELAY = 8;
-export const KIND_AMP = 17;
+const KIND_DELAY = 8;
+const KIND_AMP = 17;
 
 export const GRAMMAR_SWITCHES = ["@trails"] as const;
 
-export const PLACEABLE_KEYS: Readonly<Record<string, number>> = {
+const PLACEABLE_KEYS: Readonly<Record<string, number>> = {
   amp: KIND_AMP,
   preamp: KIND_AMP,
   delay: KIND_DELAY,
@@ -43,7 +42,6 @@ export const SPLIT_NODE = 15;
 export const JOIN_OUTPUT = 16;
 export const JOIN_NODE = 17;
 export const ROUTE_BRANCH = 18;
-export const GRID_INDEX = 22;
 
 /** Builds the model context. */
 export function buildModelContext(
@@ -155,7 +153,7 @@ export function newModelValues(ctx: LiveModelContext, modelId: number, symbol: s
 }
 
 /** Checks the `hasBlockValues` condition. */
-export function hasBlockValues(entry: unknown): boolean {
+function hasBlockValues(entry: unknown): boolean {
   if (!(entry instanceof Map)) return false;
   const body = asMap(entry.get(K_BODY));
   const values = asMap(body?.get(K_BODY_VALUES));
@@ -163,7 +161,7 @@ export function hasBlockValues(entry: unknown): boolean {
 }
 
 /** Implements the `catalogParamIds` helper in the live models module. */
-export function catalogParamIds(ctx: LiveModelContext, symbol: string): Set<string> {
+function catalogParamIds(ctx: LiveModelContext, symbol: string): Set<string> {
   const known = new Set<string>();
   for (const param of ctx.catalog.models?.[symbol]?.params ?? []) {
     if (param.id) known.add(param.id);
@@ -188,7 +186,7 @@ export function blockValuesFor(ctx: LiveModelContext, modelId: number, entry: Wi
 }
 
 /** Implements the `rawBlockValues` helper in the live models module. */
-export function rawBlockValues(entry: WireMap): unknown[] {
+function rawBlockValues(entry: WireMap): unknown[] {
   const body = asMap(entry.get(K_BODY));
   const values = asMap(body?.get(K_BODY_VALUES))?.get(K_VALUES);
   return Array.isArray(values) ? values : [];

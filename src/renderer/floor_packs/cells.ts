@@ -14,7 +14,7 @@ import type {
 } from "./types";
 
 /** Implements the `variantOf` helper in the cells module. */
-export function variantOf(r: PackRow): string {
+function variantOf(r: PackRow): string {
   return r.id === "capture-set" ? "captures" : r.id.slice(5); // (artGet: "named", "plain" or "captures")
 }
 /** Implements the `pcCell` helper in the cells module. */
@@ -63,7 +63,7 @@ export function pcCell(r: PackRow): ViewStatus {
 // (amber, on a line of its own, with its button). A capture whose picture the Floor holds is not left: its link goes
 // with the look at close (or the next start), so it is a quiet line with "or now", never amber. {small, warn, note,
 // link, action} or null.
-export function mineWords(m: MineState | undefined, o: FloorCellOptions): MineWords | null {
+function mineWords(m: MineState | undefined, o: FloorCellOptions): MineWords | null {
   const n = (m && m.count) || 0;
   if (!m || !n || !m.state || m.state === "partial") return null;
   if (m.state === "unknown") return m.why === "no-art" ? { small: " · can’t compare your captures here" } : null;

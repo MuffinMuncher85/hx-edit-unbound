@@ -13,7 +13,7 @@ import {
 } from "./constants";
 import { ToneError } from "./errors";
 
-export interface UrlParts {
+interface UrlParts {
   scheme: string;
   netloc: string;
   path: string;
@@ -22,7 +22,7 @@ export interface UrlParts {
 }
 
 /** A url split close to Python's urlsplit: authority, path, query and fragment kept verbatim. */
-export function splitUrl(raw: string): UrlParts {
+function splitUrl(raw: string): UrlParts {
   let rest = String(raw ?? "");
   let fragment = "";
   const hash = rest.indexOf("#");
@@ -58,7 +58,7 @@ export function splitUrl(raw: string): UrlParts {
 }
 
 /** Parse a query string like urllib.parse.parse_qs(..., keep_blank_values=True). */
-export function parseQuery(query: string): Map<string, string[]> {
+function parseQuery(query: string): Map<string, string[]> {
   const parsed = new Map<string, string[]>();
   for (const [key, value] of new URLSearchParams(query)) {
     const values = parsed.get(key);
@@ -227,7 +227,6 @@ export function callbackTonePage(toneId: number): string {
 }
 
 /** The tone-links record type: model ID string -> tone page URL. */
-export type ToneLinks = UnknownRecord;
 
 /** Implements the `linksRecord` helper in the urls module. */
 export function linksRecord(value: unknown): UnknownRecord {

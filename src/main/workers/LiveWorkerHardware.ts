@@ -95,7 +95,7 @@ function createSlots(
 }
 
 /** Builds the live hardware. */
-export async function buildLiveHardware(
+async function buildLiveHardware(
   options: LiveHardwareBuildOptions,
 ): Promise<{ session: LiveSessionService; slots: LiveSlotService }> {
   const session = await createEditorSession(options);

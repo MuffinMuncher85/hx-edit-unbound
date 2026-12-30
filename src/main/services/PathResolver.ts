@@ -3,7 +3,7 @@
 
 import * as paths from "./paths";
 
-export type PathOptions = paths.PathOptions;
+type PathOptions = paths.PathOptions;
 
 export interface IPathResolver {
   repoRoot(): string;

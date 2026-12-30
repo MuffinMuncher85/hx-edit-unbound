@@ -36,6 +36,3 @@ export function asciiField(name: string, width = 16): Uint8Array {
 }
 
 /** Checks whether the value is a byte array. */
-export function isByteArray(value: unknown): value is Uint8Array {
-  return value instanceof Uint8Array;
-}

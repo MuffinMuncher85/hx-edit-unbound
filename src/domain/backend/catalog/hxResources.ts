@@ -1,8 +1,6 @@
 // Locate HX Edit 3.82's local res folder. The domain builds the same candidate list as hx_resources.py;
 // the host supplies the filesystem checks and path normalisation.
 
-export const RESOURCE_MARKERS = ["HelixModelDefs.bin", "HX_ModelCatalog.bin", "HelixControls.json"] as const;
-
 export interface ResourceCandidateOptions {
   /** An explicit folder to try first (HX_EDIT_RES or a caller's argument). */
   value?: string;

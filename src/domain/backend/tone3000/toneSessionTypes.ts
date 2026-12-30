@@ -23,7 +23,7 @@ export interface ToneCaptureDetails {
   source: string;
 }
 
-export interface ToneAddedCapture {
+interface ToneAddedCapture {
   identity: string;
   isNew: boolean;
 }

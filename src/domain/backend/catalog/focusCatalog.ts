@@ -19,7 +19,6 @@ import {
   type ModelParameter,
 } from "./focusParameters";
 import { addCaptureGallery, capturePicturesOf, type FocusPicture } from "./focusPictures";
-export type { FocusPicture } from "./focusPictures";
 import { modelRenderEntries } from "./namModelDefinitions";
 import { NAM_ENGINES, realGearPictureName } from "./namCatalog";
 
@@ -42,7 +41,7 @@ export interface FocusCatalogInput {
   captureIcons?: readonly string[];
 }
 
-export interface FocusModel {
+interface FocusModel {
   name: string;
   category: string;
   key: string;
@@ -55,12 +54,12 @@ export interface FocusModel {
   stereo: boolean;
 }
 
-export interface FocusListShelf {
+interface FocusListShelf {
   name: string;
   models: string[];
 }
 
-export interface FocusList {
+interface FocusList {
   name: string;
   tint: number[];
   folders: FocusListShelf[];

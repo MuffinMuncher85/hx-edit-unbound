@@ -5,7 +5,6 @@ export const PRODUCTS: Readonly<Record<number, string>> = {
   0x4248: "Helix Floor",
   0x424a: "Helix LT",
 };
-export const LIBUSB_NAME = "libusb-1.0.0.dylib";
 
 export interface ServiceAddress {
   readonly local: number;

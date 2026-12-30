@@ -40,7 +40,7 @@ export interface FloorPack {
   new?: number;
 }
 
-export interface SetShort {
+interface SetShort {
   floor: number | null;
   of: number;
   older?: boolean;
@@ -67,7 +67,7 @@ export interface PackRow {
   mine?: MineState;
 }
 
-export interface ArtState {
+interface ArtState {
   running?: boolean;
   variant?: string;
   phase?: string;
@@ -76,7 +76,7 @@ export interface ArtState {
   error?: string | null;
 }
 
-export interface OverlayState {
+interface OverlayState {
   id?: string;
   variant?: string;
   count?: number | null;
@@ -89,7 +89,7 @@ export interface SendsState {
   minutes?: number;
 }
 
-export interface ConnectionLast {
+interface ConnectionLast {
   at?: number | string | null;
   why?: string | null;
   via?: string;
@@ -101,7 +101,7 @@ export interface FirmwareInfo {
   names?: string;
 }
 
-export interface ConnectionState {
+interface ConnectionState {
   tools?: boolean;
   live?: boolean;
   hx_edit?: boolean;
@@ -129,7 +129,7 @@ export interface HeadlineState {
   fresh?: boolean | null;
 }
 
-export interface ChipState {
+interface ChipState {
   key?: string;
   tone?: string;
   first?: boolean;
@@ -167,7 +167,7 @@ export interface ActionModel {
   variant?: string;
 }
 
-export interface RestartNote {
+interface RestartNote {
   text: string;
   link: ActionModel;
 }
@@ -184,7 +184,7 @@ export interface CardModel {
   confirm?: boolean;
 }
 
-export interface ChoiceOption {
+interface ChoiceOption {
   id: string;
   label: string;
   on: boolean;

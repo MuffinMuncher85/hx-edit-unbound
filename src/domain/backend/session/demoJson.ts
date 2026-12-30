@@ -10,7 +10,7 @@ import { validateAssignments, validateImportBlocks, importedSnapshotValues } fro
 import { lookView } from "./look";
 import type { DemoAssignment, DemoContext, SessionBlock, SnapshotValueRecord } from "./types";
 
-export const PRESET_FORMAT = "hx-edit-unbound-demo";
+const PRESET_FORMAT = "hx-edit-unbound-demo";
 
 export interface DemoPresetDocument {
   format: string;

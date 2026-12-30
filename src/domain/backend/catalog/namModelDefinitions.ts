@@ -3,9 +3,9 @@
 
 import { isRecord, recordNumber, recordText, recordValue, type UnknownRecord } from "./catalogRecord";
 
-export const BLOCK_TYPES: Readonly<Record<number, number>> = { 1: 1, 13: 1, 2: 2, 19: 2, 16: 5, 15: 6 };
+const BLOCK_TYPES: Readonly<Record<number, number>> = { 1: 1, 13: 1, 2: 2, 19: 2, 16: 5, 15: 6 };
 
-export interface ModelLoadFigures {
+interface ModelLoadFigures {
   load: number | null;
   loadStereo: number | null;
 }
@@ -22,7 +22,7 @@ function figure(value: unknown): number | null {
 }
 
 /** {symbol: (mono load, stereo load)} from decoded definitions. */
-export function modelLoadFigures(definitions: unknown): Record<string, ModelLoadFigures> {
+function modelLoadFigures(definitions: unknown): Record<string, ModelLoadFigures> {
   const loads: Record<string, ModelLoadFigures> = {};
   if (!Array.isArray(definitions)) return loads;
   for (const model of definitions) {

@@ -1,6 +1,6 @@
 // The Workbench page's asks: every command a renderer may send over the host bridge.
 
-export const CLIENT_COMMAND_NAMES = [
+const CLIENT_COMMAND_NAMES = [
   "add",
   "assign",
   "capture",
@@ -50,7 +50,7 @@ export const CLIENT_COMMAND_NAMES = [
   "undo",
 ] as const;
 
-export type ClientCommandName = (typeof CLIENT_COMMAND_NAMES)[number];
+type ClientCommandName = (typeof CLIENT_COMMAND_NAMES)[number];
 
 /** A renderer ask; the value's shape depends on the named command. */
 export type ClientCommand = {

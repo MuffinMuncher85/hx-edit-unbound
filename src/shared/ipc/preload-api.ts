@@ -29,8 +29,6 @@ export interface ToneKeyApi {
   close(): Promise<boolean>;
 }
 
-export type HostBridgeApi = WorkbenchApi;
-
 declare global {
   interface Window {
     hxApi?: WorkbenchApi;

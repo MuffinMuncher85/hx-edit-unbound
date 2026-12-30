@@ -1,7 +1,7 @@
 // Factory for the isolated Focus Mode Zustand store.
 
 import { createStore } from "zustand/vanilla";
-import type { StateCreator, StoreApi } from "zustand";
+import type { StoreApi } from "zustand";
 import { createFocusServerSlice } from "./focusServerSlice";
 import type { FocusServerSlice } from "./focusServerSlice";
 import { createFocusUiSlice } from "./focusUiSlice";
@@ -13,7 +13,6 @@ export interface FocusStoreOptions {
 
 export type FocusStore = FocusServerSlice & FocusUiSlice;
 export type FocusStoreApi = StoreApi<FocusStore>;
-export type FocusSliceCreator<T> = StateCreator<FocusStore, [], [], T>;
 
 /** Returns whether a standalone renderer without a host bridge should show Focus Mode. */
 function defaultVisible(): boolean {

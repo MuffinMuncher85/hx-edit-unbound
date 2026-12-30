@@ -21,7 +21,7 @@ export class SlotError extends Error {
   }
 }
 
-export interface SlotCaptureRow {
+interface SlotCaptureRow {
   slot: number;
   id: string;
   name: string;
@@ -29,7 +29,7 @@ export interface SlotCaptureRow {
   icon: string;
 }
 
-export interface SlotIrRow {
+interface SlotIrRow {
   slot: number;
   name: string;
 }

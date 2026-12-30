@@ -1,0 +1,24 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "src/main/main.ts",
+    "src/preload/preload.ts",
+    "src/preload/key-preload.ts",
+    "src/preload/bridge.ts",
+    "src/main/workers/usb-hardware.worker.ts",
+    "src/main/workers/usb-transfer.worker.ts",
+    "src/main/app/MenuBuilder.ts",
+    "src/main/ipc/index.ts",
+    "src/main/services/AppProtocolService.ts",
+    "src/main/services/DesktopLogger.ts",
+    "src/main/services/LibraryDialogService.ts",
+    "src/main/services/libraryFiles.ts",
+    "src/main/services/paths.ts",
+    "src/main/services/ToneKeyStore.ts",
+    "src/shared/ipc/index.ts",
+    "src/shared/ipc/channels.ts",
+    "config/electron-builder.config.cjs"
+  ],
+  "project": ["src/**/*.{ts,tsx}", "config/**/*.cjs", "scripts/**/*.{js,mjs}"],
+  "ignoreDependencies": ["electron-builder"]
+}

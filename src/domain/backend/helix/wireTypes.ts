@@ -2,7 +2,6 @@
 // distinguishable from integers after decoding.
 
 export type WireMap = Map<unknown, unknown>;
-export type WireValue = null | boolean | number | string | Uint8Array | WireValue[] | WireMap;
 
 const FLOAT_MARK = Symbol("helixWireFloats");
 
@@ -21,9 +20,6 @@ export function asMap(value: unknown): WireMap | null {
 }
 
 /** Implements the `asArray` helper in the wire types module. */
-export function asArray(value: unknown): unknown[] | null {
-  return Array.isArray(value) ? value : null;
-}
 
 /** Checks whether the value is a record. */
 export function isRecord(value: unknown): value is Record<string, unknown> {

@@ -60,6 +60,16 @@ npm run build              # tsc (main + preload) + Vite (renderer)
 - **Line endings**: `.gitattributes` pins LF for `*.sh`/`*.yml` and CRLF for `*.bat`/`*.cmd`/`*.ps1`/`*.iss`.
 - **Comments**: Every TSX/Typescript file a detailed purpose comment section at the top of the file to explain what it does. Each function/method needs a 1-2 line comment to briefly state it's purpose and functionality.
 
+## Code Hygiene & Dead-Code Prevention
+
+- **Minimalism First:** Write only the bare minimum code needed to satisfy the current requirement. Do not add speculative helpers, unused props, wrapper abstractions, or fallback logic unless explicitly requested.
+- **Mandatory Cleanup Pass:** After completing any feature, refactor, or file deletion, run `npm run knip` (replace with `pnpm`/`bun` if applicable).
+- **Resolve All Findings:**
+  1. Delete any unused files, unused exports, and unused types flagged by Knip.
+  2. Remove unused packages from `package.json` using the package manager's uninstall command.
+  3. If an export is intentionally kept for dynamic loading or external entry points, verify it before ignoring—never silence Knip warnings just to make the check pass.
+- **Verify Before Finishing:** Re-run `npm run knip` and your typechecker/build to confirm zero dead code and zero broken imports before concluding your task.
+
 ## Project Structure
 
 - `src/main/` — Electron main process: composition root (`bootstrap.ts`), lifecycle (`app/`), sender-checked IPC
@@ -88,6 +98,7 @@ npm run build              # tsc (main + preload) + Vite (renderer)
 ## Code Minimalism & Anti-Bloat Rules (Mandatory)
 
 ### 1. General TypeScript & Control Flow
+
 - **Minimum Viable Code:** Write the least amount of code required to satisfy the task. Do not add unrequested config flags, logging, comments explaining obvious code, or speculative extensibility.
 - **Rule of Three:** Inline any helper function, custom hook, or wrapper used fewer than 3 times. Do not create `utils/` files for single-use functions.
 - **Flat Control Flow:** Prefer early returns over nested `if/else` blocks. Avoid deep object/array chaining when a direct loop or simple lookup is shorter.
@@ -95,16 +106,17 @@ npm run build              # tsc (main + preload) + Vite (renderer)
 - **Strict Type Inference:** Let TypeScript infer return types and local variables. Only declare explicit `interface`/`type` definitions for shared IPC payloads, Zustand store state, and component props.
 
 ### 2. Electron (Main / Preload / Renderer)
+
 - **Thin Preload:** Keep `preload` strictly limited to `contextBridge.exposeInMainWorld` forwarding typed `ipcRenderer.invoke` / `on` calls. Zero business logic in preload.
 - **Direct IPC:** Do not create abstract event-bus wrappers or generic dispatcher factories over `ipcMain` / `ipcRenderer`. Use explicit, strongly-typed channel names defined in `shared/`.
 - **Process Boundaries:** Never import Node/Electron main modules in `renderer`, and never duplicate state between Main and Zustand unless persistence or hardware sync requires it.
 
 ### 3. React & Zustand
+
 - **No Premature Components:** Keep UI markup inline in its parent component until a sub-component is reused in 2+ places or exceeds ~120 lines.
 - **Derived State Over `useEffect`:** Compute derived values directly during render or inside Zustand selectors. Never use `useEffect` + `useState` to sync state.
 - **Flat Zustand Stores:** Keep store actions concise and co-located inside `create(...)`. Do not split stores into separate action/reducer/slice files unless the store exceeds ~200 lines.
 - **Atomic Selectors:** Subscribe to specific state slices (`useStore((s) => s.field)`) rather than destructuring the entire store.
-
 
 ### Avoid
 

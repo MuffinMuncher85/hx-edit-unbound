@@ -31,7 +31,7 @@ import {
 import { NamSidecarProcess } from "./NamSidecarProcess";
 
 export { NamSidecarError } from "./NamSidecarProtocol";
-export type { NamPingResult, NamSidecarOptions, NamSidecarSpawn, NamSidecarSpawnOptions } from "./NamSidecarProtocol";
+export type { NamPingResult, NamSidecarOptions } from "./NamSidecarProtocol";
 
 interface PendingRequest {
   resolve: (value: Record<string, unknown>) => void;

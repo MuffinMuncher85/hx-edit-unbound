@@ -56,7 +56,7 @@ export function routingBodies(sections: WireMap, dsp: number): RoutingBodies {
 }
 
 /** Implements the `laneBHasBlock` helper in the live blob write module. */
-export function laneBHasBlock(entries: readonly unknown[]): boolean {
+function laneBHasBlock(entries: readonly unknown[]): boolean {
   return entries.slice(11, 19).some((entry) => isBlock(entry));
 }
 

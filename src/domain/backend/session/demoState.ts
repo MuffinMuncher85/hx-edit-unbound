@@ -15,7 +15,7 @@ export function defaultValues(
 }
 
 /** Implements the `modelFor` helper in the demo state module. */
-export function modelFor(catalog: SessionCatalog, preferred: string, kind: string): string | null {
+function modelFor(catalog: SessionCatalog, preferred: string, kind: string): string | null {
   const models = catalog.models ?? {};
   if (preferred in models) return preferred;
   const found = Object.entries(models).find(([, model]) => model.key === kind);
@@ -95,8 +95,3 @@ export function demoState(catalog: SessionCatalog, presetNumber = 0): DemoPreset
 }
 
 /** Implements the `modelDefaults` helper in the demo state module. */
-function modelDefaults(catalog: SessionCatalog, symbol: string): Record<string, ParamValue> {
-  return defaultValues(catalog.models?.[symbol]);
-}
-
-export { modelDefaults };

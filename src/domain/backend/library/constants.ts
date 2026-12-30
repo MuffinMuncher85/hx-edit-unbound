@@ -31,8 +31,7 @@ export const INSTRUMENTS = {
 
 export type InstrumentName = keyof typeof INSTRUMENTS;
 
-export const VERSION_KEYS = ["pedal", "light16", "light14"] as const;
-export type VersionKey = (typeof VERSION_KEYS)[number];
+export type VersionKey = "pedal" | "light16" | "light14";
 
 export interface VersionInfo {
   readonly label: string;

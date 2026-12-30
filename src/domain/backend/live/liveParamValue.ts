@@ -35,7 +35,7 @@ export function paramUnitValue(host: LiveHost, block: SessionBlock, key: string,
 }
 
 /** Returns the numeric param value. */
-export function numericParamValue(param: { min?: number; max?: number; whole?: boolean }, value: unknown): number {
+function numericParamValue(param: { min?: number; max?: number; whole?: boolean }, value: unknown): number {
   if (typeof value !== "number" || !Number.isFinite(value)) throw new LiveError("Invalid parameter value.");
   let typed = value;
   if (typeof param.min === "number" && typeof param.max === "number") {

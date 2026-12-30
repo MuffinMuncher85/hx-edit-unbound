@@ -3,7 +3,7 @@
 import type { LevelRow, LevelUndoOutput, LevelUndoPreset, LevelUndoRecord, LevelUndoView } from "./types";
 import { clampTrim } from "./routing";
 
-export const MAX_TRIM = 12;
+const MAX_TRIM = 12;
 
 /** Implements the `validPresetNumbers` helper in the plan module. */
 export function validPresetNumbers(value: unknown): number[] {
@@ -69,7 +69,7 @@ export function undoView(record: LevelUndoRecord | null): LevelUndoView | null {
   };
 }
 
-export interface RawUndoPreset {
+interface RawUndoPreset {
   preset?: { setlist?: number; preset?: number; name?: string };
   outputs?: Record<string, { place?: number; added?: boolean; old?: number[]; current?: number }> | unknown[];
   saved?: boolean;
@@ -130,7 +130,7 @@ function normalizeOutput(value: unknown, dsp: number | null): LevelUndoOutput[] 
 }
 
 /** Implements the `round` helper in the plan module. */
-export function round(value: number, places: number): number {
+function round(value: number, places: number): number {
   const scale = 10 ** places;
   return Math.round(value * scale) / scale + 0;
 }

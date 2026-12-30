@@ -3,8 +3,3 @@
 export interface ToneTrayState {
   [key: string]: unknown;
 }
-
-export interface ToneKeyStatus {
-  file: string;
-  saved: boolean;
-}

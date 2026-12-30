@@ -85,7 +85,7 @@ export interface FocusPresetState {
   [key: string]: unknown;
 }
 
-export interface FocusLookBlock {
+interface FocusLookBlock {
   scene?: string;
   picture?: string;
 }

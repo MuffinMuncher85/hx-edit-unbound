@@ -12,7 +12,7 @@ export interface PictureInfo {
   group?: string;
 }
 
-export interface LookBlockState {
+interface LookBlockState {
   scene?: string;
   picture?: string;
 }

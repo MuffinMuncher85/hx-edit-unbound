@@ -18,7 +18,6 @@ export const K_BODY = 20;
 export const K_MODEL_REF = 24;
 export const K_MODEL = 25;
 export const K_PAIRED_MODEL = 26;
-export const K_TYPE_TAG = 9;
 export const K_ENABLED = 10;
 export const K_VALUES = 11;
 export const K_PAIRED_VALUES = 12;
@@ -37,10 +36,10 @@ export const K_SNAPSHOT_TEMPO = 5;
 export const K_SNAPSHOT_NAMED = 14;
 export const K_SETTINGS = 5;
 export const K_TEMPO = 16;
-export const K_VALUES_ARRAY = 4;
+const K_VALUES_ARRAY = 4;
 export const ENTRY_VALUES = 7;
 
-export interface HlxPlanParam {
+interface HlxPlanParam {
   index: number;
   value: number;
   kind: ParamKind | null;

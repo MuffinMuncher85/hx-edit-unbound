@@ -31,13 +31,6 @@ function isFile(file: string): boolean {
 }
 
 /** Checks whether the value is a folder. */
-function isFolder(folder: string): boolean {
-  try {
-    return statSync(folder).isDirectory();
-  } catch {
-    return false;
-  }
-}
 
 /** Implements the `contractAt` helper in the floor readiness module. */
 function contractAt(root: string): number {
@@ -124,5 +117,3 @@ export function floorReadiness(options: FloorReadinessOptions): FloorReadiness {
 export function floorToolScript(readiness: FloorReadiness): string | null {
   return readiness.toolRoot ? join(readiness.toolRoot, "helix-floor", "floor", "auto", "floor_look.py") : null;
 }
-
-export { isFolder };

@@ -202,7 +202,7 @@ function midiBypassOf(entries: unknown[], flat: number): WireMap | null {
 }
 
 /** Sets the MIDI bypass. */
-export function setMidiBypass(sections: WireMap, flat: number, cc: number): boolean {
+function setMidiBypass(sections: WireMap, flat: number, cc: number): boolean {
   let bySource = sections.get(ASSIGNMENTS_SECTION);
   if (bySource === null || bySource === undefined) {
     bySource = [];

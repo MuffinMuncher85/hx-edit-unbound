@@ -4,17 +4,17 @@ import { CATEGORY_LABELS, DEFAULT_ASSIGN, focusAssignment, type FocusAssignment 
 import { isRecord, type UnknownRecord } from "../catalog/catalogRecord";
 import { clone } from "./bytes";
 
-export const LOOKS_KEY = "presetLooks";
-export const PRESET_KEY = /^(\d{1,2}):(\d{1,3})$/;
-export const SCENE_ID = /^[a-z0-9_]{1,40}$/;
-export const SLOT_KEY = /^slot:(\d{1,3})$/;
-export const MODEL_KEY = /^[A-Za-z0-9_]{1,64}$/;
-export const PICTURE_ID = /^(?:model|capture):[A-Za-z0-9_. -]{1,80}$/;
-export const FLOOR_ASKS = ["refresh", "send", "apply", "check", "use", "artGet", "artStop", "restarted"] as const;
-export const ART_VARIANTS = ["named", "plain", "captures"] as const;
-export const GEAR_CHOICES = ["helix-3d", "real-3d", "real-named", "real-plain"] as const;
+const LOOKS_KEY = "presetLooks";
+const PRESET_KEY = /^(\d{1,2}):(\d{1,3})$/;
+const SCENE_ID = /^[a-z0-9_]{1,40}$/;
+const SLOT_KEY = /^slot:(\d{1,3})$/;
+const MODEL_KEY = /^[A-Za-z0-9_]{1,64}$/;
+const PICTURE_ID = /^(?:model|capture):[A-Za-z0-9_. -]{1,80}$/;
+const FLOOR_ASKS = ["refresh", "send", "apply", "check", "use", "artGet", "artStop", "restarted"] as const;
+const ART_VARIANTS = ["named", "plain", "captures"] as const;
+const GEAR_CHOICES = ["helix-3d", "real-3d", "real-named", "real-plain"] as const;
 
-export interface LookChoice {
+interface LookChoice {
   scene?: string;
   picture?: string;
 }

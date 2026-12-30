@@ -301,15 +301,6 @@ export function acknowledgeUnitControl(
 }
 
 /** Removes older pending values after a unit-originated change wins; no local write is sent. */
-export function clearUnitControl(host: LiveHost, change: UnitChange): void {
-  const location = unitControlLocation(host, change);
-  if (location === null) return;
-  const target = controlTargetOf(host, location.block, location.key);
-  if (target === null) return;
-  const sync = hostSync.get(host);
-  if (sync === undefined) return;
-  sync.pending.delete(targetKey(target));
-}
 
 /** Clears outstanding confirmation timeouts once and asks the caller to reconcile with unit truth. */
 export function expireControlWrites(host: LiveHost): boolean {

@@ -9,7 +9,7 @@ import type { IIpcController, IpcRouter } from "./IpcRouter";
 
 const LOCAL_ORIGIN = "http://hxapp.local/";
 
-export interface SessionRequestApi {
+interface SessionRequestApi {
   handle(request: Request): Promise<Response> | Response;
 }
 

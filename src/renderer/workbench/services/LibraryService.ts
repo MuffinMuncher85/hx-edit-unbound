@@ -16,7 +16,7 @@ import type { LibraryViewModel } from "../components/views/library/libraryTypes"
 import type { PicturePickerModel } from "../models";
 import type { LibraryDragModel } from "../models";
 
-export type { LibraryDragTarget, LibraryKind, LibraryRow, LibrarySlotFact } from "./LibraryTypes";
+export type { LibraryDragTarget, LibraryKind, LibraryRow } from "./LibraryTypes";
 
 export interface LibraryServiceDeps {
   server: ServerSnapshot;

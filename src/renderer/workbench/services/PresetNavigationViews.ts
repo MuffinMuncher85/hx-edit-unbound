@@ -4,12 +4,8 @@ import type { ServerSnapshot } from "./ServerSnapshotStore";
 
 export { isBlank, number3 } from "./PresetNavigationViewShared";
 export { buildPresetList } from "./PresetNavigationListView";
-export type { PresetListInput } from "./PresetNavigationListView";
 export { buildPresetDrawer } from "./PresetNavigationDrawerView";
-export type { PresetDrawerInput } from "./PresetNavigationDrawerView";
 export { buildPresetGrid } from "./PresetNavigationGridView";
-export type { PresetGridInput } from "./PresetNavigationGridView";
-
 type State = NonNullable<ServerSnapshot["state"]>;
 
 export interface PresetBarInput {

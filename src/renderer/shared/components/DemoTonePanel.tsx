@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useOptionalHostBridge } from "../host/useHostBridge";
 
-export const DEMO_TONE_SAMPLES = [
+const DEMO_TONE_SAMPLES = [
   { slot: 1, name: "Brit Gold Demo", detail: "Amp · crunchy British combo" },
   { slot: 2, name: "US Deluxe Demo", detail: "Amp · clean American vintage" },
   { slot: 3, name: "Warm Bass Demo", detail: "Amp · round studio bass" },

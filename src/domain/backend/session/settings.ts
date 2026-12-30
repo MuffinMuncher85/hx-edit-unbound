@@ -1,43 +1,24 @@
 // Pure workbench.py helpers: pins, prefs, layout choices, library edits and Floor actions.
 
 import { isRecord, type UnknownRecord } from "../catalog/catalogRecord";
-import { GEARS, INSTRUMENTS, UPLOADED_PATTERN, isGearName, isInstrumentName } from "../library/constants";
+import { UPLOADED_PATTERN, isGearName, isInstrumentName } from "../library/constants";
 
-export const SETTING = "workbench";
+const SETTING = "workbench";
 export const PINS = "presetPins";
-export const SETLISTS = 8;
-export const PRESETS = 128;
+const SETLISTS = 8;
+const PRESETS = 128;
 export const PREFS = "workbenchPrefs";
 export const LAYOUT = "workbenchLayout";
-export const LAYOUTS = ["workbench", "classicplus", "stage"] as const;
+const LAYOUTS = ["workbench", "classicplus", "stage"] as const;
 export const SCENE_PIN = "workbenchScenePin";
 
-export const CAPTURE_TABS: Readonly<Record<string, readonly string[]>> = {
-  Amp: ["NAM Amp", "NAM Amp + cab"],
-  Preamp: ["NAM Amp"],
-  Cab: ["NAM Cab"],
-  Distortion: ["NAM Pedal"],
-  Dynamics: ["NAM Pedal"],
-};
-export const TOOLS = ["level", "look", "library"] as const;
-export const SESSION_PAGES = ["level", "library"] as const;
-export const LEVEL_COMMANDS = [
-  "levelOpen",
-  "levelScan",
-  "levelApply",
-  "levelUndo",
-  "levelGuitar",
-  "levelGuitarRemove",
-  "levelCancel",
-] as const;
-export const VERSION_KEYS = ["original", "pedal", "light16", "light14"] as const;
-export const LIGHT_LAYERS = ["23", "20", "16", "14"] as const;
-export const LIGHT_QUALITIES = ["quick", "standard", "deep"] as const;
-export const CAPTURE_ID = /^[0-9a-f]{64}$/;
-export const LEVEL_KEY = /^[^:]{0,4}:\d{1,3}:[^\n]{0,40}:\d{1,2}$/;
-export const LIBRARY_EDITS = ["gear", "instrument", "icon", "iconDelete", "remove", "openSource"] as const;
-export const CHOOSE = ["nam", "namFolder", "picture", "export"] as const;
-export const TONE3000_HOSTS = ["www.tone3000.com", "tone3000.com"] as const;
+const VERSION_KEYS = ["original", "pedal", "light16", "light14"] as const;
+const LIGHT_LAYERS = ["23", "20", "16", "14"] as const;
+const LIGHT_QUALITIES = ["quick", "standard", "deep"] as const;
+const CAPTURE_ID = /^[0-9a-f]{64}$/;
+const LEVEL_KEY = /^[^:]{0,4}:\d{1,3}:[^\n]{0,40}:\d{1,2}$/;
+const LIBRARY_EDITS = ["gear", "instrument", "icon", "iconDelete", "remove", "openSource"] as const;
+const TONE3000_HOSTS = ["www.tone3000.com", "tone3000.com"] as const;
 
 /** Checks whether the value is a whole. */
 function isWhole(value: unknown): value is number {
@@ -266,5 +247,3 @@ export function checkedFloor(value: unknown, entries: Record<string, unknown>): 
   }
   return null;
 }
-
-export { GEARS, INSTRUMENTS };

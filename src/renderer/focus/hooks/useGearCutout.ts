@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { MutableRefObject } from "react";
 
-export interface GearCutout {
+interface GearCutout {
   canvas: HTMLCanvasElement;
   w: number;
   h: number;
@@ -43,7 +43,7 @@ function outlineBox(pen: CanvasRenderingContext2D, w: number, h: number): [numbe
 }
 
 /** Implements the `picture` helper in the use gear cutout module. */
-export function picture(url: string): Promise<GearCutout | null> {
+function picture(url: string): Promise<GearCutout | null> {
   let found = cuts.get(url);
   if (!found) {
     found = new Promise<GearCutout | null>((resolve) => {
@@ -78,7 +78,7 @@ export function picture(url: string): Promise<GearCutout | null> {
 }
 
 /** Implements the `firstPicture` helper in the use gear cutout module. */
-export async function firstPicture(urls: string[] | null | undefined): Promise<GearCutout | null> {
+async function firstPicture(urls: string[] | null | undefined): Promise<GearCutout | null> {
   for (const url of urls || []) {
     const found = await picture(url);
     if (found) return found;
@@ -87,7 +87,7 @@ export async function firstPicture(urls: string[] | null | undefined): Promise<G
 }
 
 /** Implements the `paint` helper in the use gear cutout module. */
-export function paint(target: HTMLCanvasElement | null | undefined, source: GearCutout | null): void {
+function paint(target: HTMLCanvasElement | null | undefined, source: GearCutout | null): void {
   if (!target) return;
   target.width = source ? source.w : 1;
   target.height = source ? source.h : 1;

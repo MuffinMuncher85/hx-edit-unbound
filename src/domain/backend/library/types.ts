@@ -71,8 +71,8 @@ export interface SlotInventory {
   remembered: Set<number>;
 }
 
-export type ViewLayout = "list" | "grid";
-export type ViewSortKey = "name" | "gear" | "instrument" | "irSlots" | "added";
+type ViewLayout = "list" | "grid";
+type ViewSortKey = "name" | "gear" | "instrument" | "irSlots" | "added";
 
 export interface LibraryViewState {
   selected: string | null;
@@ -83,12 +83,6 @@ export interface LibraryViewState {
   sortKey: ViewSortKey;
   sortDirection: number;
   revision: number;
-}
-
-export interface LibraryRuntime {
-  slotInventory: SlotInventory;
-  payloadIndex: Map<string, Set<string>>;
-  pendingSlots: Map<number, string>;
 }
 
 export interface EntryDecoration {

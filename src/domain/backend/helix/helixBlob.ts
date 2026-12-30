@@ -6,36 +6,33 @@ import { asMap, decodeMessagePackAt, encodeMessagePack, markFloatKeys, type Wire
 export type { WireMap } from "./wireMsgpack";
 
 export const MAGIC = "l6-helix\0";
-export const TABLE_BYTES = 48;
-export const SECTION_ORDER = [0, 1, 3, 4, 2, 5, 6, 7, 10] as const;
+const TABLE_BYTES = 48;
+const SECTION_ORDER = [0, 1, 3, 4, 2, 5, 6, 7, 10] as const;
 export const SECTION_DSP = [0, 1] as const;
 
-export const K_GRID = 22;
+const K_GRID = 22;
 export const K_TYPE = 19;
 export const K_BODY = 20;
-export const TYPE_INPUT = 0;
-export const TYPE_OUTPUT = 1;
 export const TYPE_SPLIT = 2;
 export const TYPE_JOIN = 3;
 export const TYPE_BLOCK = 6;
-export const TYPE_EMPTY = 8;
+const TYPE_EMPTY = 8;
 export const GRID_SIZE = 20;
-export const LANES = { 0: [1, 2, 3, 4, 5, 6, 7, 8], 1: [11, 12, 13, 14, 15, 16, 17, 18] } as const;
-export const ENDS = { input: 0, output: 9, split: 10, join: 19 } as const;
+const LANES = { 0: [1, 2, 3, 4, 5, 6, 7, 8], 1: [11, 12, 13, 14, 15, 16, 17, 18] } as const;
 export const BLOCKS_PER_LANE = 8;
 
 export const K_BODY_MODEL = 24;
-export const K_BODY_KIND = 9;
-export const K_BODY_ENABLED = 10;
+const K_BODY_KIND = 9;
+const K_BODY_ENABLED = 10;
 export const K_BODY_VALUES = 11;
-export const K_BODY_CAB_VALUES = 12;
+const K_BODY_CAB_VALUES = 12;
 export const K_MODEL_LINKED = 23;
 export const K_MODEL_ID = 25;
 export const K_MODEL_CAB = 26;
 export const K_COUNT = 2;
 export const K_COUNT_SHORT = 3;
 export const K_VALUES = 4;
-export const SHORT_COUNT_KINDS: ReadonlySet<number> = new Set([8, 9, 15, 16]);
+const SHORT_COUNT_KINDS: ReadonlySet<number> = new Set([8, 9, 15, 16]);
 
 export const K_SNAPSHOTS = 10;
 export const K_SNAPSHOT_CURRENT = 6;
@@ -44,8 +41,6 @@ export const SNAPSHOT_ENABLED = 3;
 export const SNAPSHOT_NAME = 4;
 export const SNAPSHOT_TEMPO = 5;
 export const SNAPSHOT_ROW_EMPTY = 64;
-export const SNAPSHOT_ENABLED_ROWS = 40;
-export const SNAPSHOT_PARAM_SLOTS = 20;
 export const SECTION_SNAPSHOT_PARAMS = 4;
 export const K_SNAPSHOT_PARAM_DSP = 28;
 export const K_SNAPSHOT_PARAM_INDEX = 29;
@@ -64,12 +59,10 @@ export interface DecodedBlob {
   sections: WireMap;
 }
 
-export interface RawSection {
+interface RawSection {
   value: unknown;
   bytes: Uint8Array;
 }
-
-export type Place = ["input"] | ["output"] | ["split"] | ["join"] | ["block", 0 | 1, number];
 
 /** Returns the error text. */
 function errorText(error: unknown): string {
@@ -101,7 +94,7 @@ export function decode(blob: Uint8Array): DecodedBlob {
 }
 
 /** Implements the `rawSections` helper in the helix blob module. */
-export function rawSections(blob: Uint8Array): Map<unknown, RawSection> {
+function rawSections(blob: Uint8Array): Map<unknown, RawSection> {
   const magic = decodeMessagePackAt(blob, 0);
   const table = decodeMessagePackAt(blob, magic.end);
   let at = table.end;
@@ -215,17 +208,6 @@ export function entryIndex(lane: number, position: number): number {
 }
 
 /** Implements the `place` helper in the helix blob module. */
-export function place(index: number): Place {
-  for (const [name, at] of Object.entries(ENDS)) {
-    if (index === at) return [name as "input" | "output" | "split" | "join"];
-  }
-  for (const lane of [0, 1] as const) {
-    const indexes: readonly number[] = LANES[lane];
-    const position = indexes.indexOf(index);
-    if (position >= 0) return ["block", lane, position];
-  }
-  throw new BlobError(`no grid place at ${index}`);
-}
 
 /** Implements the `emptySlot` helper in the helix blob module. */
 export function emptySlot(): WireMap {
@@ -330,6 +312,3 @@ export function newBlock(modelId: number, kind: number, values: unknown[], enabl
 }
 
 /** Implements the `dspUsed` helper in the helix blob module. */
-export function dspUsed(sections: WireMap, dsp: number): boolean {
-  return grid(sections, dsp).some((entry) => isBlock(entry));
-}

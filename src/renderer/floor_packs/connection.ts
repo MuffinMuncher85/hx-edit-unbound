@@ -3,9 +3,9 @@
 import { when } from "./words";
 import type { FirmwareInfo, FloorState, SheetView } from "./types";
 
-export const VIA: Record<string, string> = { identify: " its identify query", emmc: " through its memory" };
+const VIA: Record<string, string> = { identify: " its identify query", emmc: " through its memory" };
 /** Implements the `firmwareWords` helper in the connection module. */
-export function firmwareWords(fw: FirmwareInfo | null | undefined): string {
+function firmwareWords(fw: FirmwareInfo | null | undefined): string {
   // what the last reading said of the firmware (artPacks null: the Floor tools here are too old to say)
   if (!fw) return "Not read yet.";
   if (fw.artPacks === false)

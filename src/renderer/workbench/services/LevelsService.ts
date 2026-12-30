@@ -275,5 +275,3 @@ export class LevelsService {
     this.deps.setLevelsView(buildLevelsModel(this.modelInput(full)) as unknown as LevelsViewModel);
   }
 }
-
-export type { LevelGuitar } from "./LevelsTypes";

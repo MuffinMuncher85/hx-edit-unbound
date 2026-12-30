@@ -1,6 +1,6 @@
 // Opt-in timing trace for live control edits; disabled traces do no work and never affect ordering.
 
-export type LiveTraceStage = "input" | "write" | "notification" | "push" | "applied";
+type LiveTraceStage = "input" | "write" | "notification" | "push" | "applied";
 
 export interface LiveSyncTrace {
   readonly enabled: boolean;

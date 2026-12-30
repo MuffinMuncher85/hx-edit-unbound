@@ -6,7 +6,7 @@ import type { MutableRefObject } from "react";
 import { clamp, ownValueAt as ownValueAtPure, positions, shown, turn } from "./format";
 import type { FormatCatalog, FormatParameter } from "./format";
 
-export interface ParamSync {
+interface ParamSync {
   switch: string;
   note: string;
   min: number;
@@ -30,7 +30,7 @@ export interface BlockRefLike {
   id: string;
 }
 
-export interface HeldValue {
+interface HeldValue {
   value: unknown;
   until: number;
 }

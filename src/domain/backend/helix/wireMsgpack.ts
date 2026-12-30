@@ -3,8 +3,8 @@
 
 import { markFloatKeys, type WireMap } from "./wireTypes";
 
-export { asArray, asMap, isRecord, markFloatKeys } from "./wireTypes";
-export type { WireMap, WireValue } from "./wireTypes";
+export { asMap, isRecord, markFloatKeys } from "./wireTypes";
+export type { WireMap } from "./wireTypes";
 export { encodeMessagePack } from "./wireEncode";
 
 const textDecoder = new TextDecoder();
@@ -173,6 +173,3 @@ export function decodeMessagePackAt(bytes: Uint8Array, offset: number): { value:
 }
 
 /** Decodes the message pack. */
-export function decodeMessagePack(bytes: Uint8Array): unknown {
-  return decodeMessagePackAt(bytes, 0).value;
-}
