@@ -96,10 +96,6 @@ class Work:
         if not self._none.wait(LONGEST):
             log.error("cut off at the end: %s", " ".join(job.text for job in self._jobs))
 
-    @property
-    def busy(self) -> bool:
-        return bool(self._jobs)
-
     def check(self) -> None:
         """Between two parts of a job that has no other stop: JobBusy once the window has closed."""
         if self.closing:

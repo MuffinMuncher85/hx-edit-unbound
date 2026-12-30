@@ -23,12 +23,18 @@ CLOSING = {"send": ("Pictures are being sent to your Floor.", "Stopped now, Upda
            "apply": ("The look is being put on your Floor.", "It takes a moment and is finished first.")}      # what the app asks at a close
 NEEDS = {"send": "Sending pictures and looks to your Floor", "apply": "Putting the look on your Floor", "check": "Reading the pictures on your Floor"}
 STOPPING = "Stopping after this piece."
+NEW_PICTURES = "Sending the pictures of your new captures. Keep your Floor on."
+NEW_DONE = "The pictures of your new captures are on your Floor. Turn it off and on once to see them."
 LINK_REST = 3.0                                         # s after the last change of the Floor's captures, until their pictures are linked
 THEIRS = ("missing", "error", "headline.message", "art.error", "live_state.text")       # what floor_send and the tools say in the state
 # (title, text, detail, button) of what is asked before a job goes on
 OTHER_PICTURES = ("Update your Floor", "The pictures on your Floor were last sent by another program or another PC.",
                   "This editor sends its own first, and the look with them. Only what differs is sent: from a few minutes to about half an hour. "
                   "Keep the Floor on until it is done.", "Update your Floor")
+CAPTURE_PICTURES = ("Pictures for your captures", "Your Floor does not have the pictures for your NAM captures yet.",
+                    "Sending them takes from a few minutes to about half an hour{first}. It is needed once: after that a new capture brings its "
+                    "picture by itself. Keep the Floor on until it is done.", "Send the pictures")
+FIRST_THE_PACK = ", after a download of 36 MB"
 DEVELOPER_FILE = ("Developer file", "The editor needs the small .live.json file that was made together with your firmware.",
                   "You get it where you got the firmware: the firmware builder calls it \"Developer file (.live.json)\". Without it no pictures "
                   "can be sent. One in your Downloads folder is found by itself; new firmware comes with a new one.", "Choose the file")
@@ -67,6 +73,8 @@ class ArtPacks:
         looks.ask = self._ask_replace
         self._stopping = False
         self._linking: Optional[threading.Timer] = None
+        self._offered = False                           # the pictures of the captures: asked once in a run of the program
+        self._after_pack = False                        # a send waits for the captures' pictures to be downloaded
         self._lock, self._showing = threading.Lock(), threading.Lock()
 
     def ask(self, do: str, choice: Optional[str]) -> None:
@@ -98,8 +106,9 @@ class ArtPacks:
             self._looks.waiting()
 
     def captures_changed(self) -> None:
-        """The Floor holds other captures now. Pictures it has already are linked to them a moment later, unasked; does not wait.
-        What a look would replace unasked, or needs a send, stays for the page to offer."""
+        """The Floor holds other captures now. Their pictures follow a moment later; does not wait. Those the Floor has are linked,
+        single ones it lacks are sent, both unasked. A Floor without the captures' pictures is asked about once. What a look would
+        replace unasked stays for the page to offer."""
         with self._lock:
             if self._linking:
                 self._linking.cancel()
@@ -115,14 +124,33 @@ class ArtPacks:
             return
         try:
             send, settings = module("floor_send"), self._looks.choices.settings
-            if module("link_proxy").wanted(settings) or not self._looks.record.is_file() or not send.readiness(settings)[0]:
-                return                                      # (the live look brings them itself)
-            rows = self._actions().state(True).get("rows") or ()
-            mine = next((row["mine"] for row in rows if row.get("mine")), {})
-            if mine.get("links") and not mine.get("needs_send"):
-                self._start("apply", quiet=True)
+            if not send.readiness(settings)[0]:
+                return
+            state = self._actions().state(True)
+            mine = next((row["mine"] for row in state.get("rows") or () if row.get("mine")), {})
+            head, known = state.get("headline") or {}, self._looks.record.is_file()
+            lacks = mine.get("slots") or mine.get("needs_send")
+            if lacks and known and head.get("key") in ("pictures-behind", "needs-send") and not head.get("scenes") and self._sends_single_ones():
+                self._start("send", quiet=True)
+            elif mine.get("links") and not mine.get("needs_send") and known and not module("link_proxy").wanted(settings):
+                self._start("apply", quiet=True)            # (the live look brings them itself)
+            elif mine.get("count") and head.get("key") in ("set-missing", "no-store", "need-captures") and not self._offered:
+                self._offered = True
+                title, text, detail, button = CAPTURE_PICTURES
+                pack = send.capture_art(settings) is None
+                self._question(title, text, detail.format(first=FIRST_THE_PACK if pack else ""), button, self._with_pack if pack else lambda: self._go("send", frozenset()))
         except Exception:
             log.exception("the pictures of new captures")
+
+    def _sends_single_ones(self) -> bool:
+        """Whether the Floor tools here send only what differs: older ones send every picture again."""
+        root = module("floor_send").tools_root(self._looks.choices.settings)
+        return root is not None and (Path(root) / "helix-floor" / "floor" / "auto" / "floor_index.py").is_file()
+
+    def _with_pack(self) -> None:
+        """The user said yes: the captures' pictures are downloaded, then sent."""
+        self._after_pack = True
+        self.ask("artGet", "captures")
 
     def show(self, fresh: bool = True) -> None:
         choices, send = self._looks.choices, module("floor_send")
@@ -163,6 +191,10 @@ class ArtPacks:
         if art.get("count") and variant in module("floor_send").ART_FILES:
             self._keep_pack(variant)
         self.show(fresh=not art.get("running"))
+        if not art.get("running") and self._after_pack and variant == "captures":
+            self._after_pack = False
+            if art.get("count"):
+                self._go("send", frozenset())
 
     def _keep_pack(self, variant: str) -> None:
         """Our choices name the folder of the download; Show gear as stays what it is."""
@@ -259,7 +291,7 @@ class ArtPacks:
             if self._stopping:
                 words = _said({"event": "cancelled"})
                 return
-            self._status(WORDS[kind], True)
+            self._status(NEW_PICTURES if quiet and kind == "send" else WORDS[kind], True)
             self.show()
             with self._care.doing(*CLOSING[kind], self._stop if kind == "send" else None):
                 last = self._looks.write(kind, lambda event: self._progress(kind, event), agreed)
@@ -271,6 +303,8 @@ class ArtPacks:
                 question = (title, text.format(name=used.name), detail, button, lambda: self._need_file(kind, agreed))
                 return
             words = _said(last)
+            if quiet and kind == "send" and last.get("event") == "done":
+                quiet, words = False, NEW_DONE
         except (send.SendError, OSError, ValueError) as error:
             words = said(f"Floor: {in_words(error)}.")
         except JobBusy as error:
