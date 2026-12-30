@@ -75,7 +75,7 @@
       if (phase !== 'single' && phase !== 'end') return;   // (the Floor gets a drag's end only)
       const v = api.view, want = now();
       if (!v || panelView(v).locked || typeof want.beats !== 'number') return;
-      for (const [name, at] of [[BEATS, want.beats], [ACCENT, want.accent]]) held.set(name, {value: at, until: Date.now() + HOLD_MS});
+      for (const [name, at] of [[BEATS, want.beats], [ACCENT, want.accent]]) hold(name, at, HOLD_MS);
       const to = code(want.beats, want.accent === true);
       // (a drag back to where it began: nothing to send. Turning a global value to itself is no change either)
       if (!v.busy && v.now && to === code(v.now.beats, v.now.accent)) { letGo(); return; }

@@ -7,6 +7,21 @@
 
 > **A test build.** Windows only. It has run on one Helix Floor with HX Unbound Floor firmware. Not tested: stock Floor firmware, the NAM Pedal firmware, other Helix units. [What has run on a Floor](docs/FLOOR-WORKFLOW.md#status-november-26).
 
+## Which one should I use?
+
+There are two editors here, with the same Workbench, Focus Mode and NAM library. Both can be on one PC; only one can be open at a time, because the Floor takes one connection.
+
+| | HX Edit Unbound | The standalone editor (new, a test) |
+|---|---|---|
+| What it is | Built over Line 6's HX Edit, which runs with it | A program of its own; HX Edit does not run |
+| Systems | Windows | Windows and Linux; macOS is built but not tried with a Floor |
+| To start | HX Edit, Python, Git, `setup.ps1` | unpack and open; once, HX Edit's installer to read from |
+| Take this one | for the one in use the longest, a Variax, or the Classic layout | for a simple start, Linux, or one undo list for the editor and the Floor |
+
+Presets are on the Floor, so both show the same ones. The standalone editor keeps a NAM library of its own.
+
+**The standalone editor:** [how to start](standalone/README.md). The rest of this page is about HX Edit Unbound.
+
 ## Get started
 
 You need: Windows 10 or 11 (64-bit), the official **HX Edit 3.82** installed in its usual folder, **Python 3.10 or newer** (64-bit) and **Git**. A Helix Floor with [HX Unbound Floor](https://github.com/Suddl3/hx-unbound-floor) firmware for the NAM features.

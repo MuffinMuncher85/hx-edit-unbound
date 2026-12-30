@@ -501,7 +501,7 @@ class FloorSlotTests(unittest.TestCase):
         # Clear asks first: the question's button is the only way to "clear" (and a preview of ours in 128 needs none)
         # (the third: Clear unused versions' own question, askClearUnused, test_version_slots)
         self.assertEqual(source.count("ask('clear', {slots: "), 3)
-        self.assertIn("if (go) { ask('clear', {slots: rows.map(r => r.slot)});", source)
+        self.assertIn("if (go) { ask('clear', {slots: rows.map(r => r.slot), ...usageSeen()});", source)
         self.assertIn("clear.onclick = () => { if (ours && !ours.onBlock) ask('clear', {slots: [128]}); else askClear([row]); };", source)
         # a slot the loaded preset uses cannot be cleared (HX Edit's own protection), and says why
         self.assertIn('clear.disabled = row.here || clearing.size > 0;', source)
@@ -690,7 +690,7 @@ class SaveDuringPreviewTests(unittest.TestCase):
           const setInterval = () => 0, setTimeout = (f, ms) => timers.push(f);
           let state = {preset: {setlist: 3, number: 32, name: 'x'}, undoAt: 1, previewing: true, previewEnded: null};
           let floorStatus = {trial: 4, text: ''}, toneTray = null, savedMark = {key: '', at: null}, renameAsked = null, saveAsked = null; const SAVE_CONFIRM_MS = 8000;
-          const presetWord = () => state.preset.setlist + ':' + state.preset.number, pendingHere = () => null;
+          const presetWord = () => state.preset.setlist + ':' + state.preset.number, pendingHere = () => null, hostKeepsName = () => false;
           const SAVE_WAIT_MS = 2000; let followed = 0;
         '''
         return run_js_source(layout + stubs + self.piece() + steps, '{asked, notes, toasts, savedMark, followed}')
