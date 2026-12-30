@@ -72,7 +72,7 @@ differs, `pack/notices_unix.py` the parts of others). For `--with-tools`, `pytho
 
 - **State:** Linux is tested on Ubuntu 24.04 (WSL): the package with the made-up Floor, and the host's own link with a real Floor (reading,
   snapshots, undo; the system's sound driver stays in place). Not tried: the window with a real Floor there, a Linux desktop, sound.
-  Nothing for a Mac has been run.
+  The Mac's app is built and tested on GitHub's Macs with the made-up Floor. Nobody has used it with a real one.
 - **Libraries of the system on Linux:** Electron's usual ones, among them `libnss3` and `libasound2` (`libasound2t64` on newer Ubuntu), which most desktops have.
   `hx-unbound` asks `ldd` before the start and names what is missing, in a message box too; without `ldd` it just starts.
 - **Certificates for https:** the system's own (`certificates` in `hxhost/platforms.py`), or `SSL_CERT_FILE`.

@@ -2,6 +2,16 @@
 
 An editor for the Helix Floor that talks to it directly over USB. Line 6's HX Edit does not run with it. **A test build:** keep a backup of your Floor (**Create Backup...** in the program's menu makes one).
 
+## Download
+
+| Your computer | File |
+|---|---|
+| Windows 10 or 11, 64-bit | `HX-Unbound-...-win64.zip` |
+| Linux, 64-bit (x64) | `HX-Unbound-...-linux-x64.tar.gz` |
+| Mac with an Apple chip, macOS 14 or newer | `HX-Unbound-...-macos-arm64.zip` |
+
+They are in the [test releases](https://github.com/MuffinMuncher85/hx-edit-unbound/releases). Nothing has to be installed first: no Python, no Git. To build it yourself: [PACK.md](PACK.md).
+
 ## Start on Windows
 
 1. Unpack the zip into a folder of your own and open `HX Unbound.exe`. Nobody has signed it, so Windows warns the first time: **More info**, then **Run anyway**.
@@ -12,15 +22,23 @@ A PC that never had a Line 6 editor also needs Line 6's USB driver. The first pa
 
 ## Start on Linux
 
-1. Unpack the `.tar.gz` and run `hx-unbound` in it.
+1. Unpack the `.tar.gz` (`tar xf HX-Unbound-*-linux-x64.tar.gz`) and run `hx-unbound` in it. If a library of the system is missing, it names it.
 2. The first page leads you to HX Edit's installer **for Windows**: only files in it are read.
 3. The system has to let you use the Floor: the window shows the one command for it (**Help > Access to the Floor**). Then pull the USB cable and plug it in again.
+4. Close any other editor, connect the Floor and switch it on.
 
-It was tried on Ubuntu 24.04. Measuring in Levels works on Windows only for now.
+It was tried with a Floor on Ubuntu 24.04 inside Windows (WSL), not yet on a PC that runs only Linux. Measuring in Levels works on Windows only for now.
 
 ## Start on a Mac
 
-Built for Apple's own chips, and **not tried with a Floor**. Nobody has signed it: open it with a right click, then **Open**, or allow it in System Settings > Privacy & Security.
+1. Unpack the zip and move `HX Unbound.app` into your Applications folder. It is for Macs with an Apple chip (M1 or newer), not for Intel ones.
+2. Open it. Nobody has signed it, so macOS stops it the first time: go to **System Settings > Privacy & Security**, choose **Open Anyway** beside HX Unbound, and open it again.
+3. The first page leads you to HX Edit's installer **for Windows**, also on a Mac: only files in it are read, nothing is installed. The one for the Mac does not work here.
+4. Close HX Edit and any other editor, connect the Floor and switch it on.
+
+Command takes the place of Ctrl, and Option that of Alt. Measuring in Levels works on Windows only for now.
+
+**Nobody has tried it on a Mac with a Floor yet.** Its automatic tests pass on a Mac, with a made-up Floor. If you try it, please say how it went.
 
 ## What else it may ask for
 
