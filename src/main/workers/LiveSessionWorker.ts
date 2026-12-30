@@ -141,6 +141,11 @@ export class LiveSessionWorker {
   /** Returns the page boot messages for the session's current unit state. */
   private liveBootMessages(): ServerMessage[] {
     const session = this.requireSession();
+    try {
+      session.reconcileFromUnit();
+    } catch {
+      // Boot can still present the last known state; the banner reports an unreachable unit.
+    }
     return [...session.bootMessages(), ...(this.floor?.messages(true) ?? [])];
   }
 
@@ -285,7 +290,10 @@ export class LiveSessionWorker {
       /** Reads notifications and their resulting messages from the session. */
       poll: () => this.pollSession(session),
       /** Posts the messages to the main-process client. */
-      emit: (messages) => this.emitEvent?.({ method: "live-event", messages }),
+      emit: (messages) => {
+        session.syncTrace?.mark("push", `messages=${messages.length}`);
+        this.emitEvent?.({ method: "live-event", messages });
+      },
     });
     this.pump.start();
   }

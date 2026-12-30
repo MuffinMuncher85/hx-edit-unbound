@@ -33,6 +33,9 @@ unit confirm the writes without adding undo steps or writing back, and a structu
 controls before it sends its full buffer. Returning to a hidden editor window refreshes the page from the unit
 instead of replaying stale pending values.
 
+Set `HX_UNBOUND_LIVE_TRACE=1` before launching to print timestamped input, write, notification, push and
+renderer-applied stage lines to the log. It is off by default and changes no behaviour.
+
 ## What the live session supports
 
 | Action                                | Current behaviour                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |

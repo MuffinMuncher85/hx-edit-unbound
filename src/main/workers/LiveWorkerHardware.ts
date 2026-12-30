@@ -13,6 +13,7 @@ import {
 } from "../../domain/backend/live";
 import { Editor } from "../../domain/backend/usb/editor";
 import type { LiveScheduler } from "../../domain/backend/live/liveSyncTypes";
+import { createLiveSyncTrace } from "../../domain/backend/live/liveSyncTrace";
 import type { LiveFloorService } from "../services/floor/LiveFloorService";
 import type { LiveNamConverter } from "../services/LiveLibraryConverter";
 import type { LiveLibraryService } from "../services/LiveLibraryService";
@@ -45,6 +46,7 @@ const WORKER_SCHEDULER: LiveScheduler = {
 async function createEditorSession(options: LiveHardwareBuildOptions): Promise<LiveSessionService> {
   /** Implements the `trace` helper in the live worker hardware module. */
   const trace = (line: string): void => console.error(line);
+  const syncTrace = createLiveSyncTrace(process.env.HX_UNBOUND_LIVE_TRACE === "1", trace);
   const editor = new Editor({ link: options.bridge, trace });
   const symbols = symbolEntries(JSON.parse(await fs.readFile(path.join(options.resources, "Helix.sym"), "utf8")));
   const definitions = loadMessagePack(await fs.readFile(path.join(options.resources, "HelixModelDefs.bin")), {
@@ -60,6 +62,7 @@ async function createEditorSession(options: LiveHardwareBuildOptions): Promise<L
     defaults: modelDefaults(definitions),
     trace,
     scheduler: WORKER_SCHEDULER,
+    syncTrace,
     ports: {
       library: options.library,
       native,

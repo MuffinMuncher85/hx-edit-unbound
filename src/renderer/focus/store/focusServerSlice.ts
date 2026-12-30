@@ -1,6 +1,7 @@
 // Focus Mode server slice: the immutable mirror of the host's Focus-relevant messages.
 
 import type { StateCreator } from "zustand";
+import { traceAppliedState } from "../../../domain/backend/live/liveSyncTrace";
 import type { FocusCatalog, FocusDspItem, FocusLookState, FocusPresetState } from "../models";
 import type { FocusStore } from "./focusStore";
 
@@ -51,7 +52,11 @@ function applyFocusMessage(set: FocusServerSet, message: unknown): void {
       set({ catalog: input.catalog || null });
       return;
     case "state":
-      set((slice) => (isOlderFocusState(input.state, slice.state) ? {} : { state: input.state || null }));
+      set((slice) => {
+        if (isOlderFocusState(input.state, slice.state)) return {};
+        traceAppliedState(input.state);
+        return { state: input.state || null };
+      });
       return;
     case "dsp":
       set({ dsp: input.dsp || null });

@@ -162,6 +162,7 @@ export function createParamTools({
     }
     if (!dial) return;
     let from: { y: number; x: number; moved: boolean } | null = null;
+    let blurWindow: Window | null = null;
     let last: unknown = null;
     let waiting = false;
     let nudging: ReturnType<typeof setTimeout> | null = null;
@@ -179,6 +180,8 @@ export function createParamTools({
       } catch {
         /* a pointer that is already gone */
       }
+      blurWindow = el.ownerDocument.defaultView;
+      blurWindow?.addEventListener("blur", release);
       from = { y: e.clientY, x: position(p), moved: false };
       last = valueAt(p, from.x);
       el.classList.add("live");
@@ -204,6 +207,8 @@ export function createParamTools({
     };
     /** Implements the `release` helper in the use param drag module. */
     const release = (): void => {
+      blurWindow?.removeEventListener("blur", release);
+      blurWindow = null;
       if (!from) return;
       const moved = from.moved;
       from = null;
@@ -212,6 +217,7 @@ export function createParamTools({
     };
     dial.onpointerup = release;
     dial.onpointercancel = release;
+    dial.onlostpointercapture = release;
     // The wheel and the arrow keys: a run of small steps is one drag for HX Edit's undo.
     const nudge = (direction: number, fine: boolean): void => {
       const t = turning(p);

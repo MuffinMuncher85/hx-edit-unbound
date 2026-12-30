@@ -33,6 +33,7 @@ import type { SessionBlock } from "../../src/domain/backend/session/types";
 import type { ServerMessage } from "../../src/shared/protocol/messages";
 import { usbMap } from "../../src/domain/backend/usb/types";
 import { bypassNotice, parameterNotice, presetLoadedNotice, unknownNotice } from "./fixtures/helixNotifications";
+import { createLiveSyncTrace } from "../../src/domain/backend/live/liveSyncTrace";
 import {
   FakeLiveEditor,
   liveCatalog,
@@ -851,6 +852,82 @@ describe("LiveSessionService latest-wins control queue", () => {
     expect(tempo(sections)).toBe(130);
     expect(blockValues(grid(sections, 0)[1] as never)[0]).toBeCloseTo(0.8);
   });
+
+  it("closes an open gesture before starting another begin on the same control", () => {
+    const editor = new FakeLiveEditor();
+    const scheduler = new FakeScheduler();
+    const session = makeSession(editor, { scheduler });
+    ask(session, { name: "set", value: { dsp: 0, id: "block0", key: "Drive", value: 0.4, phase: "begin" } });
+    ask(session, { name: "set", value: { dsp: 0, id: "block0", key: "Drive", value: 0.5, phase: "begin" } });
+    ask(session, { name: "set", value: { dsp: 0, id: "block0", key: "Drive", value: 0.6, phase: "end" } });
+    expect(session.undoBlobs).toHaveLength(2);
+    scheduler.flush();
+    expect(editor.controlWrites).toEqual(["param:1:0:0.6"]);
+  });
+
+  it("drops a queued value and gesture when undo runs before the scheduler wake", () => {
+    const editor = new FakeLiveEditor();
+    const scheduler = new FakeScheduler();
+    const session = makeSession(editor, { scheduler });
+    ask(session, { name: "set", value: { dsp: 0, id: "block0", key: "Drive", value: 0.8 } });
+    expect(scheduler.pendingCount).toBe(1);
+
+    ask(session, { name: "undo" });
+
+    expect(scheduler.pendingCount).toBe(0);
+    scheduler.flush();
+    expect(editor.controlWrites).toEqual([]);
+    expect(session.state.values.Drive).toBeCloseTo(0.35);
+  });
+
+  it("does not add an undo step for a dangling end after the gesture state was cleared", () => {
+    const editor = new FakeLiveEditor();
+    const scheduler = new FakeScheduler();
+    const session = makeSession(editor, { scheduler });
+    ask(session, { name: "set", value: { dsp: 0, id: "block0", key: "Drive", value: 0.4, phase: "begin" } });
+    session.reload();
+    expect(session.undoBlobs).toHaveLength(0);
+    ask(session, { name: "set", value: { dsp: 0, id: "block0", key: "Drive", value: 0.5, phase: "end" } });
+    scheduler.flush();
+    expect(session.undoBlobs).toHaveLength(0);
+  });
+
+  it("reconciles from unit truth and drops pending work on a visibility catch-up", () => {
+    const editor = new FakeLiveEditor();
+    const scheduler = new FakeScheduler();
+    const session = makeSession(editor, { scheduler, clock: new FakeClock() });
+    session.notificationsActive = true;
+    ask(session, { name: "set", value: { dsp: 0, id: "block0", key: "Drive", value: 0.8 } });
+    const { sections } = decode(editor.blob);
+    blockValues(grid(sections, 0)[1] as never)[1] = 0.66;
+    editor.blob = encode("l6-helix\0", sections, editor.blob);
+
+    const messages = session.reconcileFromUnit();
+
+    expect(messages[0]?.type).toBe("state");
+    expect(session.state.values.Drive).toBeCloseTo(0.35);
+    expect(session.state.values.Bass).toBeCloseTo(0.66);
+    expect(scheduler.pendingCount).toBe(0);
+    expect(session.controlSyncState().reconcile.needed).toBe(false);
+    expect(session.controlSyncState().health).toBe("events");
+  });
+
+  it("marks the live state and traces input, write and notification only when the trace is enabled", () => {
+    const lines: string[] = [];
+    const trace = createLiveSyncTrace(true, (line) => lines.push(line));
+    const editor = new FakeLiveEditor();
+    const scheduler = new FakeScheduler();
+    const session = makeSession(editor, { scheduler, syncTrace: trace });
+    ask(session, { name: "set", value: { dsp: 0, id: "block0", key: "Drive", value: 0.8 } });
+    scheduler.flush();
+    editor.notifications.push(parameterNotice(1, 0, 0.8));
+    session.pollUnitNotifications();
+
+    expect(lines.some((line) => line.includes(" input "))).toBe(true);
+    expect(lines.some((line) => line.includes(" write "))).toBe(true);
+    expect(lines.some((line) => line.includes(" notification "))).toBe(true);
+    expect(session.state.liveTrace).toBe(true);
+  });
 });
 
 describe("LiveSessionService echo FIFO", () => {
@@ -929,6 +1006,8 @@ describe("LiveSessionService echo FIFO", () => {
     session.editor.notifications.push(unknownNotice());
     session.pollUnitNotifications();
     expect(Number(session.state.values.Drive)).toBeCloseTo(Number(known));
+    expect(session.controlSyncState().unsupportedEvents.has(0x7f)).toBe(true);
+    expect(session.controlSyncState().reconcile.needed).toBe(false);
   });
 
   it("reports a refused control once and reconciles to unit truth without retrying", () => {
@@ -941,10 +1020,13 @@ describe("LiveSessionService echo FIFO", () => {
 
     expect(editor.controlWrites).toEqual([]);
     expect(scheduler.pendingCount).toBe(0);
+    expect(session.controlSyncState().health).toBe("degraded");
+    expect(session.controlSyncState().reconcile.needed).toBe(true);
     const notices = session.pollMessages();
     expect(notices.some((message) => message.type === "notice" && message.text.includes("refused"))).toBe(true);
     expect(session.pollUnitNotifications()[0]?.type).toBe("state");
     expect(session.state.values.Drive).toBeCloseTo(0.35);
+    expect(session.controlSyncState().reconcile.needed).toBe(false);
   });
 
   it("times out a missing echo once and reconciles instead of retrying the value", () => {

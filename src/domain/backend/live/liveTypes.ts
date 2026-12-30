@@ -16,6 +16,7 @@ import type {
 import type { CurrentPreset } from "../usb/editor";
 import type { UsbMap, UsbValue } from "../usb/types";
 import type { LiveScheduler } from "./liveSyncTypes";
+import type { LiveSyncTrace } from "./liveSyncTrace";
 
 export interface SymbolEntry {
   symbol: string;
@@ -184,6 +185,7 @@ export interface LiveSessionOptions extends DemoSessionOptions {
   ports?: LiveDeferredPorts;
   clock?: LiveClock;
   scheduler?: LiveScheduler;
+  syncTrace?: LiveSyncTrace;
   trace?: (message: string) => void;
 }
 
@@ -213,6 +215,9 @@ export interface LiveHost {
   readonly editor: LiveEditor;
   readonly clock: LiveClock;
   readonly scheduler?: LiveScheduler;
+  readonly syncTrace?: LiveSyncTrace;
+  readonly syncEpoch?: string;
+  readonly syncRevision?: number;
   readonly ports: LiveDeferredPorts;
   readonly tonePort?: TonePort;
   readonly settings: UnknownRecord;

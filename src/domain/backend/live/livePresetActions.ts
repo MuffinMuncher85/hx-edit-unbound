@@ -3,7 +3,7 @@
 import type { ServerMessage } from "../../../shared/protocol/messages";
 import { isRecord } from "../catalog/catalogRecord";
 import { clone } from "../session/bytes";
-import { flushControlWrites } from "./liveControlSync";
+import { flushControlWrites, forgetControlSync } from "./liveControlSync";
 import type { LiveHost, LiveLooking } from "./liveTypes";
 
 /** Returns the error text. */
@@ -121,6 +121,7 @@ export function historyStep(host: LiveHost, undo: boolean): ServerMessage[] {
   const source = undo ? host.undoBlobs : host.redoBlobs;
   const target = undo ? host.redoBlobs : host.undoBlobs;
   if (source.length === 0) return host.notice(undo ? "There is nothing to undo." : "There is nothing to redo.");
+  forgetControlSync(host);
   target.push(host.blob);
   const blob = source.pop();
   if (blob === undefined) return host.messages();

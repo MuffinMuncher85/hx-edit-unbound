@@ -166,4 +166,23 @@ describe("LiveSessionWorker Floor lease", () => {
     expect(slots.close).not.toHaveBeenCalled();
     expect(start).not.toHaveBeenCalled();
   });
+
+  it("reconciles unit truth before the boot snapshot used for a visibility catch-up", () => {
+    const worker = new LiveSessionWorker();
+    const calls: string[] = [];
+    const session = {
+      reconcileFromUnit: vi.fn(() => {
+        calls.push("reconcile");
+        return [];
+      }),
+      bootMessages: vi.fn(() => {
+        calls.push("boot");
+        return [{ type: "notice", text: "unit state" }];
+      }),
+    };
+    Object.assign(worker as object, { session, floor: null });
+    const messages = (worker as unknown as { liveBootMessages(): unknown[] }).liveBootMessages();
+    expect(calls).toEqual(["reconcile", "boot"]);
+    expect(messages).toEqual([{ type: "notice", text: "unit state" }]);
+  });
 });

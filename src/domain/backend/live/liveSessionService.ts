@@ -12,7 +12,6 @@ import type { DemoLibraryView, SessionBlock, SessionCatalog, SnapshotValueRecord
 import { sleepSeconds as waitSeconds } from "../usb/binary";
 import { PRODUCTS } from "../usb/constants";
 import type { CurrentPreset } from "../usb/editor";
-import type { UsbValue } from "../usb/types";
 import { liveAction } from "./liveActionDispatch";
 import { withAssignments } from "./liveAssignments";
 import { deviceBlocks as readDeviceBlocks, deviceSnapshots as readDeviceSnapshots, topologyWord } from "./liveBlobRead";
@@ -21,10 +20,11 @@ import { attachSlotState } from "./livePortActions";
 import { deviceStatus as readDeviceStatus } from "./liveDeviceStatus";
 import { liveNativeHost } from "./liveNativeWiring";
 import { buildModelContext } from "./liveModels";
-import { applyUnitControl, parseUnitNotice } from "./liveDeviceEvents";
-import { acknowledgeUnitControl, expireControlWrites, forgetControlSync } from "./liveControlSync";
+import { controlSyncStateOf, expireControlWrites, forgetControlSync } from "./liveControlSync";
 import { symbolTable, textKeys } from "./liveResources";
-import type { LiveScheduler, UnitChange } from "./liveSyncTypes";
+import type { ControlSyncState, LiveScheduler } from "./liveSyncTypes";
+import type { LiveSyncTrace } from "./liveSyncTrace";
+import { consumeUnitNotifications, reconcileUnitWithDevice } from "./liveUnitNotifications";
 import type {
   LiveClock,
   LiveDeferredPorts,
@@ -82,6 +82,7 @@ export class LiveSessionService extends SessionBase implements LiveHost {
   unitReconcilePending = false;
   readonly trace: (message: string) => void;
   readonly scheduler: LiveScheduler | undefined;
+  readonly syncTrace: LiveSyncTrace | undefined;
   private readonly modelName: string;
 
   /** Initializes the LiveSessionService instance and its dependencies. */
@@ -90,6 +91,7 @@ export class LiveSessionService extends SessionBase implements LiveHost {
     this.editor = options.editor;
     this.clock = options.clock ?? DEFAULT_CLOCK;
     this.scheduler = options.scheduler;
+    this.syncTrace = options.syncTrace;
     this.trace = options.trace ?? (() => undefined);
     this.ports = withAssignments(this, options.ports);
     this.editor.port?.startHeartbeat?.();
@@ -264,6 +266,7 @@ export class LiveSessionService extends SessionBase implements LiveHost {
     this.syncRevision += 1;
     this.state.epoch = this.syncEpoch;
     this.state.revision = this.syncRevision;
+    if (this.syncTrace?.enabled) this.state.liveTrace = true;
   }
 
   /** Returns the library view. */
@@ -325,68 +328,23 @@ export class LiveSessionService extends SessionBase implements LiveHost {
     return this.ports.native.exportNative(suffix, this.nativeHost());
   }
 
-  /** Applies value notifications and falls back to a full reconcile for anything unverified. */
-  private consumeNotifications(notices: UsbValue[]): ServerMessage[] {
-    let changed = false;
-    let reconcile = false;
-    for (const raw of notices) {
-      const result = this.consumeNotification(raw);
-      if (result === "changed") changed = true;
-      if (result === "reconcile") reconcile = true;
-    }
-    if (reconcile) return this.reconcileUnit();
-    return changed ? this.messages() : [];
+  /** Reads unit truth and reconciles pending control state, for a visibility catch-up. */
+  reconcileFromUnit(): ServerMessage[] {
+    return reconcileUnitWithDevice(this);
   }
 
-  /** Classifies and applies one raw unit notification. */
-  private consumeNotification(raw: UsbValue): "changed" | "confirmed" | "reconcile" {
-    const change = parseUnitNotice(raw);
-    if (change.kind === "value" || change.kind === "bypass") return this.applyValueNotification(change);
-    return change.kind === "completion" ? "confirmed" : "reconcile";
-  }
-
-  /** Applies one value notification and reports its effect on the visible state. */
-  private applyValueNotification(change: UnitChange): "changed" | "confirmed" | "reconcile" {
-    const outcome = acknowledgeUnitControl(this, change);
-    if (outcome === "none") return "reconcile";
-    if (outcome === "confirmed") return "confirmed";
-    const before = this.blob;
-    if (!applyUnitControl(this, change)) return "reconcile";
-    return bytesEqual(before, this.blob) ? "confirmed" : "changed";
-  }
-
-  /** Reconciles the session with unit truth after a preset, unknown or expired notification. */
-  private reconcileUnit(): ServerMessage[] {
-    forgetControlSync(this);
-    this.unitReconcilePending = false;
-    const current = this.editor.current();
-    const samePreset =
-      current.setlist === this.currentPreset.setlist &&
-      current.preset === this.currentPreset.preset &&
-      current.name === this.currentPreset.name;
-    if (!samePreset) {
-      forgetControlSync(this);
-      this.undoBlobs.length = 0;
-      this.redoBlobs.length = 0;
-      this.looking = null;
-      this.currentPreset = current;
-      this.adopt(this.editor.editBuffer());
-      return this.messages();
-    }
-    const blob = this.editor.editBuffer();
-    if (bytesEqual(blob, this.blob) && Boolean(current.modified) === Boolean(this.currentPreset.modified)) return [];
-    this.currentPreset = current;
-    this.adopt(blob);
-    this.currentPreset.modified = Boolean(current.modified);
-    return this.messages();
+  /** Returns the current queue, gesture and notification health diagnostics. */
+  controlSyncState(): ControlSyncState {
+    return controlSyncStateOf(this);
   }
 
   /** Adopts the unit's state after a notification has arrived. */
   pollUnitNotifications(): ServerMessage[] {
     const expired = expireControlWrites(this);
     const notices = this.editor.pollNotifications?.() ?? [];
-    if (notices.length > 0) return this.consumeNotifications(notices);
-    if (expired || this.unitReconcilePending) return this.reconcileUnit();
+    if (notices.length > 0) this.syncTrace?.mark("notification", `count=${notices.length}`);
+    if (notices.length > 0) return consumeUnitNotifications(this, notices);
+    if (expired || this.unitReconcilePending) return reconcileUnitWithDevice(this);
     return [];
   }
 

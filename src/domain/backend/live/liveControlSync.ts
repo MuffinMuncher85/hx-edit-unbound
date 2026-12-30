@@ -1,39 +1,31 @@
 // Live control writes: coalesce per-control values, send them as the gesture happens and keep one undo
 // snapshot per gesture without encoding the whole preset.
 
-import { blockModel, encode } from "../helix/helixBlob";
+import { encode } from "../helix/helixBlob";
 import type { SessionBlock } from "../session/types";
-import { entryOf, gridIndexOf } from "./liveBlobRead";
-import { GRAMMAR_SWITCHES, parametersOf } from "./liveModels";
-import { paramUnitValue } from "./liveParamValue";
 import type {
+  ControlSyncState,
   ControlTarget,
+  Gesture,
   LiveScheduler,
   PendingControlWrite,
   QueuedControlValue,
   UnitChange,
 } from "./liveSyncTypes";
 import type { LiveHost } from "./liveTypes";
-
-interface ResolvedControl {
-  target: ControlTarget;
-  value: boolean | number;
-  float: boolean;
-}
-
-interface GestureRecord {
-  before: Uint8Array;
-  saved: boolean;
-}
+import { controlTargetOf, resolveControl, unitControlLocation, type ResolvedControl } from "./liveUnitTargets";
 
 interface HostSync {
-  gestures: Map<string, GestureRecord>;
+  gestures: Map<string, Gesture>;
   pending: Map<string, PendingControlWrite>;
   scheduler: LiveScheduler;
   sequence: number;
   cancel: (() => void) | null;
   scheduled: boolean;
   lastFailure: string | null;
+  health: ControlSyncState["health"];
+  reconcile: ControlSyncState["reconcile"];
+  unsupportedEvents: Set<number>;
 }
 
 const IMMEDIATE: LiveScheduler = {
@@ -58,6 +50,9 @@ function syncOf(host: LiveHost): HostSync {
       cancel: null,
       scheduled: false,
       lastFailure: null,
+      health: host.notificationsActive === false ? "poll" : "events",
+      reconcile: { needed: false, lastAtMs: null, reason: null },
+      unsupportedEvents: new Set(),
     };
     hostSync.set(host, sync);
   }
@@ -72,49 +67,6 @@ function targetKey(target: ControlTarget): string {
 /** Reports whether two byte arrays contain the same bytes. */
 function sameBytes(left: Uint8Array, right: Uint8Array): boolean {
   return left.length === right.length && left.every((byte, at) => byte === right[at]);
-}
-
-/** Returns the unit slot for a block. */
-function blockSlot(block: SessionBlock): number | null {
-  const place = gridIndexOf(block);
-  if (place === null) return null;
-  return block.dsp * 20 + place;
-}
-
-/** Resolves one editable control to its unit write shape, or null for a full-buffer action. */
-function resolveControl(host: LiveHost, block: SessionBlock, key: string, value: unknown): ResolvedControl | null {
-  if (key === "@stereo") return null;
-  if (key === "@enabled") {
-    if (typeof value !== "boolean") return null;
-    const model = host.catalog.models?.[block.model] ?? {};
-    if (!model.bypass || String(block.id).startsWith("input") || String(block.id).startsWith("output")) return null;
-    const slot = blockSlot(block);
-    if (slot === null) return null;
-    return {
-      target: { dsp: block.dsp, id: String(block.id), key, kind: "bypass", wireBlock: slot },
-      value,
-      float: false,
-    };
-  }
-  try {
-    const typed = paramUnitValue(host, block, key, value);
-    const slot = blockSlot(block);
-    if (slot === null) return null;
-    const param = host.catalog.models?.[block.model]?.params?.find((item) => item.id === key);
-    return {
-      target: { dsp: block.dsp, id: String(block.id), key, kind: "param", paramIndex: typed.index, wireBlock: slot },
-      value: typed.value,
-      float: typeof typed.value === "number" && param?.whole !== true,
-    };
-  } catch {
-    return null;
-  }
-}
-
-/** Resolves the current target for a block and parameter key. */
-export function controlTargetOf(host: LiveHost, block: SessionBlock, key: string): ControlTarget | null {
-  const value = key === "@enabled" ? (block.enabled ?? true) : (block.values?.[key] ?? 0);
-  return resolveControl(host, block, key, value)?.target ?? null;
 }
 
 /** Writes one control to the unit; the local baseline was already updated optimistically. */
@@ -140,7 +92,7 @@ function recordUndo(host: LiveHost, before: Uint8Array): void {
 function closeGesture(host: LiveHost, sync: HostSync, key: string): void {
   const gesture = sync.gestures.get(key);
   if (gesture === undefined || gesture.saved) return;
-  recordUndo(host, gesture.before);
+  if (gesture.beforeBlob !== null) recordUndo(host, gesture.beforeBlob);
   gesture.saved = true;
   sync.gestures.delete(key);
 }
@@ -225,6 +177,7 @@ function sendDesired(
     clearDesired(record, desired);
     return;
   }
+  host.syncTrace?.mark("write", `${targetKey(record.target)} seq=${desired.seq}`);
   record.inFlight = { ...desired, sentAtMs: host.clock.nowSeconds() };
   try {
     writeControl(host, control);
@@ -275,6 +228,8 @@ function markRefused(
 function announceFailure(host: LiveHost, sync: HostSync, text: string): void {
   if (sync.lastFailure === text) return;
   sync.lastFailure = text;
+  sync.health = "degraded";
+  sync.reconcile = { needed: true, lastAtMs: sync.reconcile.lastAtMs, reason: text };
   host.push(...host.notice(`The Helix refused a control change (${text}). Reloading its state.`));
   host.unitReconcilePending = true;
 }
@@ -293,12 +248,22 @@ export function acceptControlChange(
   const normalized = phase === "begin" || phase === "move" || phase === "end" ? phase : "single";
   const sync = syncOf(host);
   const id = targetKey(control.target);
+  host.syncTrace?.mark("input", `${id} value=${String(control.value)} phase=${normalized}`);
   if (normalized === "begin") {
     closeGesture(host, sync, id);
-    sync.gestures.set(id, { before: previous.slice(), saved: false });
+    sync.gestures.set(id, {
+      gestureId: `gesture-${sync.sequence + 1}`,
+      target: control.target,
+      beforeBlob: previous.slice(),
+      changed: false,
+      saved: false,
+      startedAtMs: host.clock.nowSeconds() * 1000,
+    });
   }
   const nextBlob = encode(host.magic, host.sections, host.blob);
   if (!sameBytes(previous, nextBlob)) queueValue(host, sync, control);
+  const gesture = sync.gestures.get(id);
+  if (gesture !== undefined && !sameBytes(previous, nextBlob)) gesture.changed = true;
   host.blob = nextBlob;
   if (normalized === "end") closeGesture(host, sync, id);
   if (normalized === "single") recordUndo(host, previous);
@@ -335,28 +300,6 @@ export function acknowledgeUnitControl(
   return "adopted";
 }
 
-/** Resolves a unit change to its block and parameter key. */
-function unitControlLocation(host: LiveHost, change: UnitChange): { block: SessionBlock; key: string } | null {
-  if (change.kind !== "value" && change.kind !== "bypass") return null;
-  const block = host.state.blocks.find((item) => blockSlot(item) === change.slot);
-  if (block === undefined) return null;
-  if (change.kind === "bypass") {
-    const id = String(block.id);
-    return id.startsWith("input") || id.startsWith("output") ? null : { block, key: "@enabled" };
-  }
-  const key = unitParameterKey(host, block, change.index);
-  return key === null ? null : { block, key };
-}
-
-/** Returns the editor key for a unit parameter index. */
-function unitParameterKey(host: LiveHost, block: SessionBlock, index: number): string | null {
-  const entry = entryOf(host.sections, block);
-  if (!(entry instanceof Map)) return null;
-  const names = parametersOf(host.models, blockModel(entry as never));
-  if (index < names.length) return names[index] ?? null;
-  return GRAMMAR_SWITCHES[index - names.length] ?? null;
-}
-
 /** Removes older pending values after a unit-originated change wins; no local write is sent. */
 export function clearUnitControl(host: LiveHost, change: UnitChange): void {
   const location = unitControlLocation(host, change);
@@ -387,6 +330,46 @@ export function expireControlWrites(host: LiveHost): boolean {
   return expired;
 }
 
+/** Updates the unit-change reconcile diagnostics before a caller performs a full reconcile. */
+export function noteReconcileNeeded(host: LiveHost, reason: string): void {
+  const sync = syncOf(host);
+  sync.reconcile = { needed: true, lastAtMs: sync.reconcile.lastAtMs, reason };
+}
+
+/** Records an unsupported notification family as a degraded, reconciling event. */
+export function noteUnsupportedUnitEvent(host: LiveHost, eventId: number): void {
+  const sync = syncOf(host);
+  if (sync.unsupportedEvents.size >= 16) {
+    const oldest = sync.unsupportedEvents.values().next().value;
+    if (oldest !== undefined) sync.unsupportedEvents.delete(oldest);
+  }
+  sync.unsupportedEvents.add(eventId);
+  sync.health = "degraded";
+  noteReconcileNeeded(host, `unsupported event ${eventId}`);
+}
+
+/** Marks a reconcile complete and returns the health state to the active notification path. */
+export function markReconciled(host: LiveHost): void {
+  const sync = syncOf(host);
+  sync.reconcile = { ...sync.reconcile, needed: false, lastAtMs: host.clock.nowSeconds() };
+  sync.health = host.notificationsActive === false ? "poll" : "events";
+  sync.lastFailure = null;
+}
+
+/** Returns the session's current control ordering, confirmation and health state. */
+export function controlSyncStateOf(host: LiveHost): ControlSyncState {
+  const sync = syncOf(host);
+  return {
+    epoch: host.syncEpoch ?? "",
+    revision: host.syncRevision ?? 0,
+    pending: sync.pending,
+    gestures: sync.gestures,
+    health: sync.health,
+    reconcile: sync.reconcile,
+    unsupportedEvents: sync.unsupportedEvents,
+  };
+}
+
 /** Sends every not-yet-sent desired value before an action that cannot include it in its own blob. */
 export function flushControlWrites(host: LiveHost): void {
   const sync = hostSync.get(host);
@@ -411,5 +394,5 @@ export function forgetControlSync(host: LiveHost): void {
   sync.scheduled = false;
   sync.gestures.clear();
   sync.pending.clear();
-  hostSync.delete(host);
+  sync.lastFailure = null;
 }

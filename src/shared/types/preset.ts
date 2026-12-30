@@ -54,5 +54,6 @@ export interface PresetState {
   looking?: Record<string, unknown> | null;
   epoch?: string;
   revision?: number;
+  liveTrace?: boolean;
   [key: string]: unknown;
 }

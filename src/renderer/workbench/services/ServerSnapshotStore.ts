@@ -7,6 +7,7 @@ import type { FloorLookState } from "../../../shared/types/floor";
 import type { LibraryState } from "../../../shared/types/library";
 import type { PresetState } from "../../../shared/types/preset";
 import type { ToneTrayState } from "../../../shared/types/tone3000";
+import { traceAppliedState } from "../../../domain/backend/live/liveSyncTrace";
 
 export const SERVER_FIELDS = [
   "catalog",
@@ -91,6 +92,7 @@ function applyStateSnapshot(snapshot: ServerSnapshot, input: Record<string, unkn
   const incoming = (input.state as PresetState | null) ?? null;
   const previous = snapshot.state;
   if (incoming && previous && isOlderState(incoming, previous)) return snapshot;
+  traceAppliedState(incoming);
   return { ...snapshot, state: incoming };
 }
 
