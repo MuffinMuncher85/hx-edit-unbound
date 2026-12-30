@@ -31,10 +31,11 @@ THEIRS = ("missing", "error", "headline.message", "art.error", "live_state.text"
 OTHER_PICTURES = ("Update your Floor", "The pictures on your Floor were last sent by another program or another PC.",
                   "This editor sends its own first, and the look with them. Only what differs is sent: from a few minutes to about half an hour. "
                   "Keep the Floor on until it is done.", "Update your Floor")
-CAPTURE_PICTURES = ("Pictures for your captures", "Your Floor does not have the pictures for your NAM captures yet.",
+CAPTURE_PICTURES = ("Pictures for your captures", "Your Floor does not have all the pictures for your NAM captures yet.",
                     "Sending them takes from a few minutes to about half an hour{first}. It is needed once: after that a new capture brings its "
                     "picture by itself. Keep the Floor on until it is done.", "Send the pictures")
 FIRST_THE_PACK = ", after a download of 36 MB"
+OTHER_DOWNLOAD = "Another download is still running. Press Update your Floor once the capture pictures are here too."
 DEVELOPER_FILE = ("Developer file", "The editor needs the small .live.json file that was made together with your firmware.",
                   "You get it where you got the firmware: the firmware builder calls it \"Developer file (.live.json)\". Without it no pictures "
                   "can be sent. One in your Downloads folder is found by itself; new firmware comes with a new one.", "Choose the file")
@@ -129,12 +130,15 @@ class ArtPacks:
             state = self._actions().state(True)
             mine = next((row["mine"] for row in state.get("rows") or () if row.get("mine")), {})
             head, known = state.get("headline") or {}, self._looks.record.is_file()
-            lacks = mine.get("slots") or mine.get("needs_send")
-            if lacks and known and head.get("key") in ("pictures-behind", "needs-send") and not head.get("scenes") and self._sends_single_ones():
+            key, only_these = head.get("key"), self._sends_single_ones() and not head.get("scenes")
+            lacks = only_these and (mine.get("slots") or mine.get("needs_send")) and key in ("pictures-behind", "needs-send")
+            indexed = bool(((send.load_seen(self._looks.library.folder) or {}).get("manifest") or {}).get("index"))
+            if lacks and known and indexed:
                 self._start("send", quiet=True)
             elif mine.get("links") and not mine.get("needs_send") and known and not module("link_proxy").wanted(settings):
                 self._start("apply", quiet=True)            # (the live look brings them itself)
-            elif mine.get("count") and head.get("key") in ("set-missing", "no-store", "need-captures") and not self._offered:
+            elif mine.get("count") and (lacks or key in ("set-missing", "no-store", "need-captures")) and not self._offered:
+                # (a Floor whose pictures are not indexed takes all of them once more: never unasked)
                 self._offered = True
                 title, text, detail, button = CAPTURE_PICTURES
                 pack = send.capture_art(settings) is None
@@ -151,6 +155,9 @@ class ArtPacks:
         """The user said yes: the captures' pictures are downloaded, then sent."""
         self._after_pack = True
         self.ask("artGet", "captures")
+        if (self._actions().art or {}).get("variant") != "captures":
+            self._after_pack = False
+            self._say(OTHER_DOWNLOAD)
 
     def show(self, fresh: bool = True) -> None:
         choices, send = self._looks.choices, module("floor_send")

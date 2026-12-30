@@ -340,8 +340,10 @@ def test_the_pictures_of_new_captures_are_linked_unasked(page, tools, monkeypatc
     assert [run for run in tools.runs if run == 'look'] == runs and not rig.notices()
 
 
-def with_new_captures(rig, tools, monkeypatch, tmp_path, single, headline, **mine):
-    """The Floor's captures have changed, and this is what the page would show of their pictures. single: the tools send only what differs."""
+def with_new_captures(rig, tools, monkeypatch, tmp_path, single, headline, index='ab', **mine):
+    """The Floor's captures have changed, and this is what the page would show of their pictures. single: the tools send only what differs.
+    index: the Floor's own list of its pictures, without which every one is sent again."""
+    monkeypatch.setattr(floor_send, 'load_seen', lambda folder=None: {'manifest': {'index': index} if index else {}})
     monkeypatch.setattr(artpacks, 'LINK_REST', 0.05)
     rig.until(lambda: rig.area._art._work is None)
     if single:
@@ -384,10 +386,11 @@ def test_a_single_picture_that_did_not_go_is_left_to_the_page(page, tools, monke
     assert jobs(rig, tools) == ['send'] and rig.notices() == []
 
 
-@pytest.mark.parametrize('key', ['set-missing', 'no-store'])
-def test_a_floor_without_the_captures_pictures_is_asked_about_once(page, tools, monkeypatch, tmp_path, key):
+@pytest.mark.parametrize('key, single, index', [('set-missing', False, 'ab'), ('no-store', False, None), ('pictures-behind', True, None)],
+                         ids=['none of them', 'no pictures at all', 'its pictures are not indexed'])
+def test_a_long_send_for_the_captures_pictures_is_asked_about_once(page, tools, monkeypatch, tmp_path, key, single, index):
     rig = page()
-    with_new_captures(rig, tools, monkeypatch, tmp_path, False, {'key': key}, slots=['6'])
+    with_new_captures(rig, tools, monkeypatch, tmp_path, single, {'key': key}, index, slots=['6'])
     question = asked(rig)
     assert question['title'] == 'Pictures for your captures' and '36 MB' not in question['detail'] and jobs(rig, tools) == []
     rig.area._art.captures_changed()
@@ -416,6 +419,17 @@ def test_the_captures_pictures_are_downloaded_before_they_are_sent(page, tools, 
         rig.until(lambda: 'send' in tools.runs)
     else:
         assert jobs(rig, tools) == [] and rig.area._art._after_pack is False
+
+
+def test_a_yes_during_another_download_says_so_and_starts_nothing_later(page, tools, monkeypatch, tmp_path):
+    monkeypatch.setattr(floor_send, 'capture_art', lambda settings=None: None)
+    rig = page()
+    with_new_captures(rig, tools, monkeypatch, tmp_path, False, {'key': 'need-captures'})
+    question = asked(rig)
+    rig.area._art._actions().art = {'variant': 'named', 'running': True}
+    rig.ask('chosen', {'kind': 'answer', 'id': question['id'], 'button': 0})
+    rig.until(lambda: artpacks.OTHER_DOWNLOAD in rig.notices())
+    assert rig.area._art._after_pack is False
 
 
 def test_a_look_not_known_here_is_not_replaced_unasked(page, tools, monkeypatch):
