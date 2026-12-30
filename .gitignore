@@ -44,3 +44,4 @@ specs/
 # Misc
 .dsh
 /coverage/
+.python-version

@@ -172,6 +172,7 @@ describe("LiveFloorService", () => {
         await new Promise((resolve) => setTimeout(resolve, 20));
       expect(existsSync(fx.records.sent)).toBe(true);
       expect(existsSync(fx.records.seen)).toBe(true);
+      await waitFor(() => existsSync(fx.records.restart));
       expect(existsSync(fx.records.restart)).toBe(true);
       expect(fx.counts()).toEqual({ acquired: 1, released: 1, leased: false });
       await waitFor(() => floorState(fx.service).transfer?.state === "done");

@@ -1,5 +1,6 @@
-// Main-process client for the USB worker. It owns request correlation and worker lifetime; nothing in
-// bootstrap imports it yet, so the default session/back-end startup is unchanged.
+// Main-process client for the USB detection worker. It owns request correlation and worker lifetime; session startup
+// keeps the worker alive until the live session has opened so Electron does not unload the native `usb` addon before
+// the transfer worker can require it.
 
 import { join } from "node:path";
 import { Worker } from "node:worker_threads";

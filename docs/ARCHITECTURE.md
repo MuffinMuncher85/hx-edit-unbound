@@ -100,6 +100,9 @@ Core principles:
   `libusb` transfers to `usb-transfer.worker.ts` over a `SharedArrayBuffer` + `Atomics` handshake (`transferBuffer.ts`).
 - **Rationale**: Keeps the Helix MessagePort protocol (`0x14`–`0x4f` editor/librarian opcodes) clean, sequential, and
   deterministic without blocking Electron's Main process event loop.
+- **Worker lifetime**: The detection worker is kept alive until the live session has opened. Terminating the last worker
+  that loaded the native `usb` addon makes Electron unload it while the process module cache still lists it, so the
+  live session's transfer worker can no longer require it.
 
 ### ADR-003: Hardware Lease for Pinned Floor Tools
 

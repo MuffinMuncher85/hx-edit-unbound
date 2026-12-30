@@ -66,30 +66,33 @@ async function startTsLive(options: SessionInput): Promise<StartedSession> {
   return { localApi: started.api, liveClient: started.client, bootConfig: started.boot };
 }
 
-/** Detects the USB helix. */
-async function detectUsbHelix(): Promise<unknown | null> {
-  const service = new UsbHardwareService();
-  try {
-    return await service.detect();
-  } finally {
-    await service.dispose();
-  }
-}
-
 /** Starts the application session. */
 export async function startApplicationSession(options: SessionInput, liveFixture = false): Promise<StartedSession> {
   if (liveFixture || liveFixtureRequested(options.app.isPackaged, options.env)) {
     options.logger.log("live fixture: enabled in this unpackaged run");
     return startTsDemo(options, undefined, true);
   }
-  const choice = await chooseSessionMode(options.env, detectUsbHelix);
-  options.logger.log(`session mode: ${choice.mode} (${choice.reason})`);
-  if (choice.mode === "ts-demo") return startTsDemo(options);
+  const detectors: UsbHardwareService[] = [];
+  /** Detects the USB helix. */
+  const detectUsbHelix = async (): Promise<unknown | null> => {
+    const service = new UsbHardwareService();
+    detectors.push(service);
+    return service.detect();
+  };
   try {
-    return await startTsLive(options);
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
-    options.logger.log(`ts live unavailable: ${detail}`);
-    return startTsDemo(options, detail);
+    const choice = await chooseSessionMode(options.env, detectUsbHelix);
+    options.logger.log(`session mode: ${choice.mode} (${choice.reason})`);
+    if (choice.mode === "ts-demo") return await startTsDemo(options);
+    try {
+      return await startTsLive(options);
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      options.logger.log(`ts live unavailable: ${detail}`);
+      return await startTsDemo(options, detail);
+    }
+  } finally {
+    // Terminating the detection worker unloads the native `usb` addon while Electron's module cache still lists it
+    // as loaded, so the live session's transfer worker can no longer require it. Keep the detector until startup ends.
+    await Promise.all(detectors.map((service) => service.dispose()));
   }
 }
