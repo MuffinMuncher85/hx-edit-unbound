@@ -52,5 +52,7 @@ export interface PresetState {
   undoAt?: number;
   undoSize?: number;
   looking?: Record<string, unknown> | null;
+  epoch?: string;
+  revision?: number;
   [key: string]: unknown;
 }

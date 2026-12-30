@@ -106,3 +106,18 @@ describe("the live session worker client", () => {
     }
   });
 });
+
+describe("the live session worker client event push", () => {
+  it("forwards an unsolicited live event to the message sink", async () => {
+    const worker = client();
+    const received: { type: string; text?: string }[] = [];
+    worker.setMessageSink((messages) => received.push(...(messages as { type: string; text?: string }[])));
+    try {
+      await worker.open({ resources: "/res", rendererRoot: "/renderer" });
+      await worker.handle({ name: "emitEvent" });
+      expect(received).toContainEqual({ type: "notice", text: "unit changed" });
+    } finally {
+      await worker.close();
+    }
+  });
+});

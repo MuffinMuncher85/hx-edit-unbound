@@ -7,6 +7,7 @@ import { Worker } from "node:worker_threads";
 import {
   isLiveWorkerResponse,
   liveWorkerOpenUrlReply,
+  parseLiveWorkerEvent,
   parseLiveWorkerOpenUrlRequest,
   type LiveWorkerOpenUrlRequest,
   type LiveWorkerOpenOptions,
@@ -45,12 +46,18 @@ export class LiveSessionWorkerClient implements LocalSessionApi {
   private nextId = 1;
   private queue: Promise<void> = Promise.resolve();
   private sessionFolders: Record<string, string> = {};
+  private messageSink: ((messages: ServerMessage[]) => void) | null = null;
 
   /** Initializes the LiveSessionWorkerClient instance and its dependencies. */
   constructor(
     private readonly workerPath = defaultWorkerPath(),
     private readonly openBrowser: ToneBrowserOpener = () => false,
   ) {}
+
+  /** Sets the receiver for unsolicited live messages (unit notifications and their state). */
+  setMessageSink(sink: ((messages: ServerMessage[]) => void) | null): void {
+    this.messageSink = sink;
+  }
 
   /** Returns the folders value. */
   get folders(): Record<string, string> {
@@ -76,6 +83,11 @@ export class LiveSessionWorkerClient implements LocalSessionApi {
     const openUrl = parseLiveWorkerOpenUrlRequest(raw);
     if (openUrl !== null) {
       void this.answerOpenUrl(openUrl);
+      return;
+    }
+    const event = parseLiveWorkerEvent(raw);
+    if (event !== null) {
+      this.messageSink?.(event.messages);
       return;
     }
     if (!isLiveWorkerResponse(raw)) return;

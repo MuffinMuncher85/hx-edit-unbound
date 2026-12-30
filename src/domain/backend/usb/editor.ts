@@ -44,7 +44,17 @@ import { asciiField, decodeName } from "./names";
 import { Port } from "./stream";
 import { IrOperations, type UploadIrOptions } from "./irOps";
 import type { UsbLinkLike } from "./transport";
-import { isUsbMap, mapBool, mapGet, mapNumber, usbMap, type UsbMap, type UsbTrace, type UsbValue } from "./types";
+import {
+  UsbF32,
+  isUsbMap,
+  mapBool,
+  mapGet,
+  mapNumber,
+  usbMap,
+  type UsbMap,
+  type UsbTrace,
+  type UsbValue,
+} from "./types";
 import { assertBlock, assertModelNumber, assertParamIndex, assertParamValue } from "./validate";
 
 export interface EditorOptions {
@@ -158,6 +168,12 @@ export class Editor {
     }
   }
 
+  /** Reads and returns any complete notification messages without waiting for more. */
+  pollNotifications(): UsbValue[] {
+    this.port.poll(1);
+    return this.notify?.takeAvailable() ?? [];
+  }
+
   /** Implements the `editBuffer` helper in the editor module. */
   editBuffer(): Uint8Array {
     const reply = requireValue(
@@ -224,7 +240,8 @@ export class Editor {
     const slot = assertBlock(block);
     const param = assertParamIndex(index);
     const typed = assertParamValue(value);
-    const singleFloat = options.float ?? (typeof typed === "number" && !Number.isInteger(typed));
+    const forceFloat = options.float ?? (typeof typed === "number" && !Number.isInteger(typed));
+    const wireValue = forceFloat && typeof typed === "number" ? new UsbF32(typed) : typed;
     this.editor.request(
       CMD_SET_PARAM,
       usbMap([
@@ -232,9 +249,8 @@ export class Editor {
         [K_COMMIT, true],
         [K_PATH, 0],
         [K_PARAM_INDEX, param],
-        [K_VALUE, typed],
+        [K_VALUE, wireValue],
       ]),
-      { singleFloat },
     );
   }
 

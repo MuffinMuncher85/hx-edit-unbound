@@ -31,6 +31,8 @@ import {
 import type { LiveSessionOptions } from "../../src/domain/backend/live";
 import type { SessionBlock } from "../../src/domain/backend/session/types";
 import type { ServerMessage } from "../../src/shared/protocol/messages";
+import { usbMap } from "../../src/domain/backend/usb/types";
+import { bypassNotice, parameterNotice } from "./fixtures/helixNotifications";
 import {
   FakeLiveEditor,
   liveCatalog,
@@ -686,5 +688,86 @@ describe("LiveSessionService presets, status and documents", () => {
     expect(tempo(sections)).toBeGreaterThan(0);
     expect(snapshotEnabled(sections, 0, 0, 0)).not.toBeUndefined();
     expect(snapshotValues(sections, 0).size).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe("LiveSessionService per-control live edits", () => {
+  it("writes one control for each drag phase without committing the whole preset", () => {
+    const editor = new FakeLiveEditor();
+    const session = makeSession(editor);
+    ask(session, { name: "select", value: { dsp: 0, id: "block0" } });
+    for (const [value, phase] of [
+      [0.4, "begin"],
+      [0.5, "move"],
+      [0.6, "move"],
+      [0.7, "end"],
+    ] as const) {
+      ask(session, { name: "set", value: { dsp: 0, id: "block0", key: "Drive", value, phase } });
+    }
+    expect(editor.controlWrites.map((entry) => entry.split(":").at(-1))).toEqual(["0.4", "0.5", "0.6", "0.7"]);
+    expect(editor.writes).toHaveLength(editor.controlWrites.length);
+    expect(session.state.values.Drive).toBeCloseTo(0.7);
+    expect(session.undoBlobs).toHaveLength(1);
+    ask(session, { name: "undo" });
+    expect(session.state.values.Drive).toBeCloseTo(0.35);
+  });
+
+  it("uses the bypass command and keeps a single change as one undo step", () => {
+    const editor = new FakeLiveEditor();
+    const session = makeSession(editor);
+    const before = editor.writes.length;
+    ask(session, { name: "set", value: { dsp: 0, id: "block0", key: "@enabled", value: false, phase: "single" } });
+    expect(editor.controlWrites.at(-1)).toContain("enabled:1:false");
+    expect(editor.writes).toHaveLength(before + 1);
+    expect(liveBlock(session, 0, "block0").enabled).toBe(false);
+    expect(session.undoBlobs).toHaveLength(1);
+  });
+
+  it("adopts a unit notification without writing back or adding history", () => {
+    const editor = new FakeLiveEditor();
+    const session = makeSession(editor);
+    const writes = editor.writes.length;
+    const { sections } = decode(editor.blob);
+    blockValues(grid(sections, 0)[1] as never)[1] = 0.77;
+    editor.blob = encode("l6-helix\0", sections, editor.blob);
+    editor.notifications.push(usbMap());
+    const messages = session.pollUnitNotifications();
+    expect(messages[0]?.type).toBe("state");
+    expect(session.state.values.Bass).toBeCloseTo(0.77);
+    expect(session.undoBlobs).toHaveLength(0);
+    expect(editor.writes).toHaveLength(writes);
+  });
+
+  it("does not read the whole buffer from the banner poll while notifications are active", () => {
+    const session = makeSession();
+    const editor = session.editor;
+    session.notificationsActive = true;
+    const { sections } = decode(editor.blob);
+    blockValues(grid(sections, 0)[1] as never)[1] = 0.77;
+    editor.blob = encode("l6-helix\0", sections, editor.blob);
+    expect(session.deviceStatus().changed).toBe(false);
+    editor.notifications.push(usbMap());
+    session.pollUnitNotifications();
+    expect(session.state.values.Bass).toBeCloseTo(0.77);
+  });
+});
+
+describe("LiveSessionService decoded unit notifications", () => {
+  it("applies a verified parameter notification directly without a full read or write-back", () => {
+    const editor = new FakeLiveEditor();
+    const session = makeSession(editor);
+    const writes = editor.writes.length;
+    editor.notifications.push(parameterNotice(1, 0, 0.74));
+    const messages = session.pollUnitNotifications();
+    expect(messages[0]?.type).toBe("state");
+    expect(session.state.values.Drive).toBeCloseTo(0.74);
+    expect(editor.writes).toHaveLength(writes);
+  });
+
+  it("applies a verified bypass notification directly", () => {
+    const session = makeSession();
+    session.editor.notifications.push(bypassNotice(1, false));
+    session.pollUnitNotifications();
+    expect(liveBlock(session, 0, "block0").enabled).toBe(false);
   });
 });

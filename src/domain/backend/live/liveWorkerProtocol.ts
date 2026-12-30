@@ -46,6 +46,12 @@ export interface LiveWorkerOpenUrlReply {
   payload: boolean;
 }
 
+/** Messages the worker raises without a request: unit notifications and their resulting state. */
+export interface LiveWorkerEvent {
+  method: "live-event";
+  messages: ServerMessage[];
+}
+
 export type LiveWorkerRequest =
   | { id: number; method: "open"; options: LiveWorkerOpenOptions }
   | { id: number; method: "boot" }
@@ -179,6 +185,13 @@ export function parseLiveWorkerRequest(value: unknown): LiveWorkerRequest | null
     default:
       return null;
   }
+}
+
+/** Parses an unsolicited worker event; malformed events are ignored. */
+export function parseLiveWorkerEvent(value: unknown): LiveWorkerEvent | null {
+  if (!isRecord(value) || "id" in value || value.method !== "live-event" || !Array.isArray(value.messages)) return null;
+  if (!value.messages.every((message) => isRecord(message) && typeof message.type === "string")) return null;
+  return { method: "live-event", messages: value.messages as ServerMessage[] };
 }
 
 /** Parses the live worker open URL request. */

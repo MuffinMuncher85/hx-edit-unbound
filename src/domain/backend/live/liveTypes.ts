@@ -52,8 +52,9 @@ export interface LiveEditor {
   renamePreset(setlist: number, preset: number, name: string, settle?: number): void;
   clearBlock(block: number): void;
   setBlockModel(block: number, model: number, paired?: number | null): void;
-  setBlockParam(block: number, index: number, value: boolean | number): void;
+  setBlockParam(block: number, index: number, value: boolean | number, options?: { float?: boolean }): void;
   setBlockEnabled(block: number, enabled: boolean): void;
+  pollNotifications?(): UsbValue[];
   irSlots(): [number, string][];
   irDescriptor(slot: number): [string, number | null] | null;
   irSamples(slot: number): number[] | null;
@@ -212,6 +213,9 @@ export interface LiveHost {
   readonly ports: LiveDeferredPorts;
   readonly tonePort?: TonePort;
   readonly settings: UnknownRecord;
+  notificationsActive?: boolean;
+  controlEchoUntil?: number;
+  unitReconcilePending?: boolean;
   magic: string;
   sections: WireMap;
   blob: Uint8Array;

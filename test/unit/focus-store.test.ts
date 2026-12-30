@@ -146,3 +146,16 @@ describe("createFocusStore", () => {
     expect(second.getState().toast).toBe("");
   });
 });
+
+describe("focus state revision ordering", () => {
+  it("ignores an older revision in the same epoch", () => {
+    const store = createFocusStore({ visible: true });
+    const newest: FocusPresetState = { ...state, epoch: "live-1", revision: 5 };
+    store.getState().applyFocusMessage({ type: "state", state: newest });
+    const stale: FocusPresetState = { ...state, epoch: "live-1", revision: 4 };
+    store.getState().applyFocusMessage({ type: "state", state: stale });
+    expect(store.getState().state?.revision).toBe(5);
+    store.getState().applyFocusMessage({ type: "state", state: { ...state, epoch: "live-2", revision: 1 } });
+    expect(store.getState().state?.epoch).toBe("live-2");
+  });
+});

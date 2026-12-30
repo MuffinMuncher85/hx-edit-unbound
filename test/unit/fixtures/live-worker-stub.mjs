@@ -27,6 +27,9 @@ async function answer(request) {
     } });
   } else if (request.method === 'boot') {
     parentPort.postMessage({ ...common, payload: [{ type: 'notice', text: 'fresh boot' }] });
+  } else if (request.method === 'ask' && request.request?.name === 'emitEvent') {
+    parentPort.postMessage({ method: 'live-event', messages: [{ type: 'notice', text: 'unit changed' }] });
+    parentPort.postMessage({ ...common, payload: [] });
   } else if (request.method === 'ask' && request.request?.name === 'fail') {
     parentPort.postMessage({
       id: request.id,

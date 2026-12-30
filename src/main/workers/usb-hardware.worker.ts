@@ -60,7 +60,7 @@ const browser = new OpenUrlBridge({
   /** Forwards a browser-open request to the main thread. */
   post: (request) => port.postMessage(request),
 });
-const live = new LiveSessionWorker(browser);
+const live = new LiveSessionWorker(browser, (event) => port.postMessage(event));
 
 /** Implements the `dispatch` helper in the USB hardware.worker module. */
 async function dispatch(raw: unknown): Promise<unknown> {

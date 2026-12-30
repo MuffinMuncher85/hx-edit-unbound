@@ -53,3 +53,27 @@ describe("reduceServerSnapshot", () => {
     expect(emptySnapshot(false).visible).toBe(false);
   });
 });
+
+describe("state revision ordering", () => {
+  it("ignores an older revision in the same epoch and accepts a newer epoch or state", () => {
+    let snapshot = emptySnapshot(true);
+    snapshot = reduceServerSnapshot(snapshot, {
+      type: "state",
+      state: { blocks: [], epoch: "live-1", revision: 3 },
+    });
+    const stale = { type: "state", state: { blocks: [], epoch: "live-1", revision: 2 } };
+    expect(reduceServerSnapshot(snapshot, stale)).toBe(snapshot);
+    snapshot = reduceServerSnapshot(snapshot, {
+      type: "state",
+      state: { blocks: [], epoch: "live-1", revision: 4 },
+    });
+    expect(snapshot.state?.revision).toBe(4);
+    snapshot = reduceServerSnapshot(snapshot, {
+      type: "state",
+      state: { blocks: [], epoch: "live-2", revision: 1 },
+    });
+    expect(snapshot.state?.epoch).toBe("live-2");
+    const demo = reduceServerSnapshot(snapshot, { type: "state", state: { blocks: [{ id: "plain" }] } });
+    expect(demo.state?.blocks).toHaveLength(1);
+  });
+});

@@ -149,6 +149,28 @@ export class Channel {
     return new FloorUsbError(commandHex(command) + " refused: status " + String(status) + ", error " + String(error));
   }
 
+  /** Takes every complete message already buffered on this stream without waiting for more. */
+  takeAvailable(): UsbValue[] {
+    const got: UsbValue[] = [];
+    while (this.completeMessage()) {
+      const reply = this.readMessage(this.timeout);
+      try {
+        got.push(decodeUsbMessagePack(reply.body));
+      } catch {
+        got.push(reply.body);
+      }
+    }
+    return got;
+  }
+
+  /** Checks whether the receive buffer holds one complete message. */
+  private completeMessage(): boolean {
+    const rx = this.stream.rx;
+    if (rx.length < 8) return false;
+    const view = new DataView(rx.buffer, rx.byteOffset, 8);
+    return rx.length >= 8 + view.getUint32(4, true);
+  }
+
   /** Implements the `drain` helper in the channel module. */
   drain(seconds: number): UsbValue[] {
     const got: UsbValue[] = [];

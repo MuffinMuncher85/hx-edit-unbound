@@ -135,6 +135,7 @@ export class Application {
     this.localApi = started.localApi;
     this.liveClient = started.liveClient;
     this.bootConfig = started.bootConfig;
+    this.liveClient?.setMessageSink((messages) => this.windowManager.sendMessages(messages));
   }
 
   /** Handles the protocol. */

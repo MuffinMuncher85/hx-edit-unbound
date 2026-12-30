@@ -76,6 +76,14 @@ export const IR_MAX_SAMPLES = 2048;
 export const IR_POLL_SECONDS = 0.4;
 export const IR_WAIT_SECONDS = 30.0;
 
+export const K_NOTIFY_EVENT = 0x69;
+export const K_NOTIFY_PAYLOAD = 0x6a;
+export const K_NOTIFY_DSP = 0x1d;
+export const NOTIFY_EVENT_PARAM = 0x1e;
+export const NOTIFY_EVENT_BYPASS = 0x31;
+export const NOTIFY_EVENT_PRESET_LOADED = 4;
+export const NOTIFY_EVENT_COMPLETION = 20;
+
 export const F_SYN = 0x01;
 export const F_FIN = 0x02;
 export const F_DATA = 0x04;

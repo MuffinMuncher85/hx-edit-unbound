@@ -5,6 +5,7 @@ import {
   liveWorkerFailure,
   liveWorkerOpenUrlReply,
   liveWorkerSuccess,
+  parseLiveWorkerEvent,
   parseLiveWorkerOpenUrlReply,
   parseLiveWorkerOpenUrlRequest,
   parseLiveWorkerRequest,
@@ -130,5 +131,21 @@ describe("the live worker protocol", () => {
     });
     expect(parseLiveWorkerOpenUrlReply({ id: 21, ok: true, method: "open-url", payload: "yes" })).toBeNull();
     expect(parseLiveWorkerOpenUrlReply({ id: 21, ok: false, method: "open-url", payload: true })).toBeNull();
+  });
+});
+
+describe("live worker events", () => {
+  it("parses a live event and rejects malformed ones", () => {
+    expect(parseLiveWorkerEvent({ method: "live-event", messages: [{ type: "notice", text: "changed" }] })).toEqual({
+      method: "live-event",
+      messages: [{ type: "notice", text: "changed" }],
+    });
+    expect(parseLiveWorkerEvent({ method: "live-event", messages: [] })).toEqual({
+      method: "live-event",
+      messages: [],
+    });
+    expect(parseLiveWorkerEvent({ method: "live-event", messages: "no" })).toBeNull();
+    expect(parseLiveWorkerEvent({ method: "live-event", messages: [{ no: "type" }] })).toBeNull();
+    expect(parseLiveWorkerEvent({ id: 3, method: "live-event", messages: [] })).toBeNull();
   });
 });

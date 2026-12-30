@@ -12,6 +12,7 @@ import type { DemoLibraryView, SessionBlock, SessionCatalog, SnapshotValueRecord
 import { sleepSeconds as waitSeconds } from "../usb/binary";
 import { PRODUCTS } from "../usb/constants";
 import type { CurrentPreset } from "../usb/editor";
+import type { UsbValue } from "../usb/types";
 import { liveAction } from "./liveActionDispatch";
 import { withAssignments } from "./liveAssignments";
 import { deviceBlocks as readDeviceBlocks, deviceSnapshots as readDeviceSnapshots, topologyWord } from "./liveBlobRead";
@@ -20,6 +21,8 @@ import { attachSlotState } from "./livePortActions";
 import { deviceStatus as readDeviceStatus } from "./liveDeviceStatus";
 import { liveNativeHost } from "./liveNativeWiring";
 import { buildModelContext } from "./liveModels";
+import { applyUnitControl, parseUnitNotice } from "./liveDeviceEvents";
+import { forgetControlSync } from "./liveControlSync";
 import { symbolTable, textKeys } from "./liveResources";
 import type {
   LiveClock,
@@ -34,6 +37,8 @@ import type {
   LivePresetState,
   LiveSessionOptions,
 } from "./liveTypes";
+
+let nextEpoch = 0;
 
 const DEFAULT_CLOCK: LiveClock = {
   /** Implements the `nowSeconds` helper in the live session service module. */
@@ -70,6 +75,11 @@ export class LiveSessionService extends SessionBase implements LiveHost {
   undoBlobs: Uint8Array[] = [];
   redoBlobs: Uint8Array[] = [];
   nativeExportError: string | null = null;
+  notificationsActive = false;
+  readonly syncEpoch = `live-${++nextEpoch}-${Date.now()}`;
+  syncRevision = 0;
+  controlEchoUntil = 0;
+  unitReconcilePending = false;
   readonly trace: (message: string) => void;
   private readonly modelName: string;
 
@@ -99,6 +109,7 @@ export class LiveSessionService extends SessionBase implements LiveHost {
 
   /** Implements the `reload` helper in the live session service module. */
   reload(): ServerMessage[] {
+    forgetControlSync(this);
     this.looking = null;
     this.currentPreset = this.editor.current();
     this.adopt(this.editor.editBuffer());
@@ -167,6 +178,7 @@ export class LiveSessionService extends SessionBase implements LiveHost {
 
   /** Applies the blob. */
   applyBlob(blob: Uint8Array): ServerMessage[] {
+    forgetControlSync(this);
     this.editor.setEditBuffer(blob, 0.4);
     this.undoBlobs.length = 0;
     this.redoBlobs.length = 0;
@@ -227,6 +239,7 @@ export class LiveSessionService extends SessionBase implements LiveHost {
 
   /** Returns the boot messages. */
   override bootMessages(): ServerMessage[] {
+    this.markRevision();
     const messages = super
       .bootMessages()
       .map((message) =>
@@ -237,8 +250,16 @@ export class LiveSessionService extends SessionBase implements LiveHost {
 
   /** Implements the `messages` helper in the live session service module. */
   override messages(): ServerMessage[] {
+    this.markRevision();
     this.state.topology = [topologyWord(this.sections, 0), topologyWord(this.sections, 1)];
     return [stateMessage(clone(this.state)), dspMessage(this.dspState())];
+  }
+
+  /** Marks this state snapshot with the session epoch and the next revision. */
+  private markRevision(): void {
+    this.syncRevision += 1;
+    this.state.epoch = this.syncEpoch;
+    this.state.revision = this.syncRevision;
   }
 
   /** Returns the library view. */
@@ -298,6 +319,45 @@ export class LiveSessionService extends SessionBase implements LiveHost {
   async exportNativeData(suffix = ".hls"): Promise<[string, Uint8Array] | null> {
     if (!this.ports.native) return null;
     return this.ports.native.exportNative(suffix, this.nativeHost());
+  }
+
+  /** Applies directly decodable value notifications; null keeps the caller on its reconcile path. */
+  private directNotificationMessages(notices: UsbValue[]): ServerMessage[] | null {
+    if (notices.length === 0) return null;
+    const changes = notices.map(parseUnitNotice);
+    if (!changes.every((change) => change.kind === "value" || change.kind === "bypass")) return null;
+    if (this.clock.nowSeconds() < this.controlEchoUntil) return null;
+    return changes.every((change) => applyUnitControl(this, change)) ? this.messages() : null;
+  }
+
+  /** Adopts the unit's state after a notification has arrived. */
+  pollUnitNotifications(): ServerMessage[] {
+    const notices = this.editor.pollNotifications?.() ?? [];
+    const direct = this.directNotificationMessages(notices);
+    if (direct !== null) return direct;
+    if (notices.length > 0) this.unitReconcilePending = true;
+    if (!this.unitReconcilePending || this.clock.nowSeconds() < this.controlEchoUntil) return [];
+    this.unitReconcilePending = false;
+    const current = this.editor.current();
+    const samePreset =
+      current.setlist === this.currentPreset.setlist &&
+      current.preset === this.currentPreset.preset &&
+      current.name === this.currentPreset.name;
+    if (!samePreset) {
+      forgetControlSync(this);
+      this.undoBlobs.length = 0;
+      this.redoBlobs.length = 0;
+      this.looking = null;
+      this.currentPreset = current;
+      this.adopt(this.editor.editBuffer());
+      return this.messages();
+    }
+    const blob = this.editor.editBuffer();
+    if (bytesEqual(blob, this.blob) && Boolean(current.modified) === Boolean(this.currentPreset.modified)) return [];
+    this.currentPreset = current;
+    this.adopt(blob);
+    this.currentPreset.modified = Boolean(current.modified);
+    return this.messages();
   }
 
   /** Implements the `deviceStatus` helper in the live session service module. */

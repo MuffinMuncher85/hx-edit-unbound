@@ -6,6 +6,7 @@ import path from "node:path";
 import type { LiveSessionService } from "../../domain/backend/live";
 import type { FloorLookSettings } from "../../domain/backend/live/floor/types";
 import type {
+  LiveWorkerEvent,
   LiveWorkerOpenOptions,
   LiveWorkerOpenResult,
   LiveWorkerRequest,
@@ -34,6 +35,7 @@ import {
   toEnv,
   type LiveWorkerBrowser,
 } from "./LiveWorkerSupport";
+import { LiveNotificationPump } from "./LiveNotificationPump";
 import { startLiveHardware } from "./LiveWorkerHardware";
 import type { UsbTransferBridge } from "./UsbTransferBridge";
 
@@ -56,9 +58,13 @@ export class LiveSessionWorker {
   private floorLease = false;
   private leaseState: LeaseState = "held";
   private closing = false;
+  private pump: LiveNotificationPump | null = null;
 
   /** Initializes the LiveSessionWorker instance and its dependencies. */
-  constructor(private readonly browser?: LiveWorkerBrowser) {}
+  constructor(
+    private readonly browser?: LiveWorkerBrowser,
+    private readonly emitEvent?: (event: LiveWorkerEvent) => void,
+  ) {}
 
   /** Implements the `answer` helper in the live session worker module. */
   async answer(request: LiveWorkerRequest): Promise<LiveWorkerResponse> {
@@ -254,13 +260,40 @@ export class LiveSessionWorker {
     this.session = opened.session;
     this.slots = opened.slots;
     this.bridge = opened.bridge;
+    opened.session.notificationsActive = true;
     library.attachSlots(opened.slots);
+    this.startPump(opened.session);
     this.leaseState = "held";
     return { folders: this.folders, boot: this.liveBootMessages() };
   }
 
+  /** Polls the session, falling back to the status poll if the notification path fails. */
+  private pollSession(session: LiveSessionService): ServerMessage[] {
+    try {
+      return session.pollUnitNotifications();
+    } catch (error) {
+      session.notificationsActive = false;
+      throw error;
+    }
+  }
+
+  /** Starts the notification pump for a freshly opened hardware session. */
+  private startPump(session: LiveSessionService): void {
+    if (this.emitEvent === undefined) return;
+    this.pump?.stop();
+    this.pump = new LiveNotificationPump({
+      /** Reads notifications and their resulting messages from the session. */
+      poll: () => this.pollSession(session),
+      /** Posts the messages to the main-process client. */
+      emit: (messages) => this.emitEvent?.({ method: "live-event", messages }),
+    });
+    this.pump.start();
+  }
+
   /** Stops the hardware. */
   private async stopHardware(): Promise<void> {
+    this.pump?.stop();
+    this.pump = null;
     const session = this.session;
     const slots = this.slots;
     const bridge = this.bridge;

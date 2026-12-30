@@ -1,7 +1,7 @@
 // MessagePack writer for the USB link. It mirrors Python's msgpack.packb(..., use_bin_type=False,
 // use_single_float=single_float): bytes go out as raw strings and floats are f32 only when asked.
 
-import type { UsbValue } from "./types";
+import { UsbF32, type UsbValue } from "./types";
 
 export interface EncodeOptions {
   singleFloat?: boolean;
@@ -203,6 +203,10 @@ function writeMap(writer: Writer, value: ReadonlyMap<unknown, UsbValue>, singleF
 function writeValue(writer: Writer, value: UsbValue | undefined, singleFloat: boolean): void {
   if (value === null || value === undefined) return writer.writeByte(0xc0);
   if (typeof value === "boolean") return writer.writeByte(value ? 0xc3 : 0xc2);
+  if (value instanceof UsbF32) {
+    writer.writeByte(0xca);
+    return writer.writeF32(value.value);
+  }
   if (typeof value === "number") return writeNumber(writer, value, singleFloat);
   if (typeof value === "string") return writeRawString(writer, textEncoder.encode(value));
   if (value instanceof Uint8Array) return writeRawString(writer, value);

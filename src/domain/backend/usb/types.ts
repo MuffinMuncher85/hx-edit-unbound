@@ -3,7 +3,13 @@
 
 export type UsbMap = Map<unknown, UsbValue>;
 
-export type UsbValue = null | boolean | number | string | Uint8Array | UsbValue[] | UsbMap;
+export type UsbValue = null | boolean | number | string | Uint8Array | UsbValue[] | UsbMap | UsbF32;
+
+/** A number that must be sent as float32 even when it is a whole value. */
+export class UsbF32 {
+  /** Keeps the numeric value to encode. */
+  constructor(readonly value: number) {}
+}
 
 export interface TransportMessage {
   type: number;

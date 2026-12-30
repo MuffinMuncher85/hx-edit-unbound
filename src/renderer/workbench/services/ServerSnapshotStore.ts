@@ -70,7 +70,7 @@ type SnapshotUpdater = (snapshot: ServerSnapshot, input: Record<string, unknown>
 
 const SNAPSHOT_UPDATERS: Record<string, SnapshotUpdater> = {
   catalog: (snapshot, input) => ({ ...snapshot, catalog: (input.catalog as Catalog | null) ?? null }),
-  state: (snapshot, input) => ({ ...snapshot, state: (input.state as PresetState | null) ?? null }),
+  state: (snapshot, input) => applyStateSnapshot(snapshot, input),
   dsp: (snapshot, input) => ({ ...snapshot, dsp: (input.dsp as Record<string, unknown> | null) ?? null }),
   dspCosts: (snapshot, input) => ({ ...snapshot, dspCosts: numberRecord(input.costs) }),
   look: (snapshot, input) => ({ ...snapshot, look: (input.look as Record<string, unknown> | null) ?? null }),
@@ -85,6 +85,21 @@ const SNAPSHOT_UPDATERS: Record<string, SnapshotUpdater> = {
   shown: (snapshot, input) => ({ ...snapshot, visible: input.shown === true }),
   session: (snapshot, input) => reduceSession(snapshot, input),
 };
+
+/** Applies a state snapshot unless its epoch/revision metadata is older than the one already shown. */
+function applyStateSnapshot(snapshot: ServerSnapshot, input: Record<string, unknown>): ServerSnapshot {
+  const incoming = (input.state as PresetState | null) ?? null;
+  const previous = snapshot.state;
+  if (incoming && previous && isOlderState(incoming, previous)) return snapshot;
+  return { ...snapshot, state: incoming };
+}
+
+/** Checks whether an incoming state is older than the shown state in the same live-session epoch. */
+function isOlderState(incoming: PresetState, previous: PresetState): boolean {
+  if (typeof incoming.epoch !== "string" || typeof incoming.revision !== "number") return false;
+  if (previous.epoch !== incoming.epoch || typeof previous.revision !== "number") return false;
+  return incoming.revision < previous.revision;
+}
 
 /** Applies a recognized message; malformed or unknown messages return the same snapshot reference. */
 export function reduceServerSnapshot(snapshot: ServerSnapshot, message: unknown): ServerSnapshot {

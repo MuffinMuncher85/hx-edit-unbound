@@ -51,7 +51,7 @@ function applyFocusMessage(set: FocusServerSet, message: unknown): void {
       set({ catalog: input.catalog || null });
       return;
     case "state":
-      set({ state: input.state || null });
+      set((slice) => (isOlderFocusState(input.state, slice.state) ? {} : { state: input.state || null }));
       return;
     case "dsp":
       set({ dsp: input.dsp || null });
@@ -80,4 +80,13 @@ function setFocusShown(set: FocusServerSet, input: FocusMessage): void {
     return;
   }
   set((state) => ({ visible: false, picking: null, lookOpen: false, toast: "", toastId: state.toastId + 1 }));
+}
+
+/** Checks whether an incoming Focus state is older than the shown state in the same live-session epoch. */
+function isOlderFocusState(incoming: FocusPresetState | undefined, previous: FocusPresetState | null): boolean {
+  if (!incoming || !previous || typeof incoming.epoch !== "string" || typeof incoming.revision !== "number") {
+    return false;
+  }
+  if (previous.epoch !== incoming.epoch || typeof previous.revision !== "number") return false;
+  return incoming.revision < previous.revision;
 }

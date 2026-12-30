@@ -21,10 +21,12 @@ the [English manual](guide/manual-en.html) and [French manual](guide/manual-fr.h
 The banner names the unit and the loaded preset. If it instead names the demo, the banner's reason is the place to
 start: no unit found, HX Edit holding the interface, or a missing USB library.
 
-A status check runs every five seconds. When the preset, edit buffer or modified flag differs from what the app
-showed, the app adopts the unit's state and asks the page to load it. This covers a preset switch, a knob turned on
-the Floor, or the unit's normalised reading after an app edit. Pressing **File → Reload From Helix Floor** discards
-the app's unsaved changes and undo history and reads the edit buffer again.
+Parameter and bypass edits are sent to the Floor as the gesture happens, one control at a time, rather than as a
+whole-preset write when the mouse is released. The app reads the unit's notification stream continuously, so a knob
+turned or a preset switched on the Floor is shown without waiting for a manual reload. The five-second status check
+remains as a connection banner and as the fallback when notifications are unavailable; it no longer reads the whole
+edit buffer on the normal path. Pressing **File → Reload From Helix Floor** discards the app's unsaved changes and
+undo history and reads the edit buffer again.
 
 ## What the live session supports
 

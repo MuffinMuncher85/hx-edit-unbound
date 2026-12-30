@@ -17,12 +17,18 @@ import {
   newBlock,
   setBlockEnabled,
 } from '../../../src/domain/backend/helix/helixBlob';
+import {
+  setSnapshotEnabled,
+  setSnapshotValue,
+  snapshotIndex,
+  snapshotRecord,
+} from '../../../src/domain/backend/helix/helixSnapshots';
 import type { WireMap } from '../../../src/domain/backend/helix/wireTypes';
 import { modelDefaults, type ModelDefaults, type SymbolEntry } from '../../../src/domain/backend/live';
 import type { LiveEditor } from '../../../src/domain/backend/live/liveTypes';
 import type { SessionCatalog, SessionModelParam } from '../../../src/domain/backend';
 import type { CurrentPreset } from '../../../src/domain/backend/usb/editor';
-import type { UsbMap } from '../../../src/domain/backend/usb/types';
+import type { UsbMap, UsbValue } from '../../../src/domain/backend/usb/types';
 import { usbMap } from '../../../src/domain/backend/usb/types';
 import { sessionCatalog } from './sessionCatalog';
 
@@ -177,6 +183,8 @@ export class FakeLiveEditor implements LiveEditor {
   otherPresets: string[];
   product: number;
   writes: Uint8Array[] = [];
+  controlWrites: string[] = [];
+  notifications: UsbValue[] = [];
   loads: [number, number][] = [];
   saves: [number, number, string][] = [];
   renames: [number, number, string][] = [];
@@ -215,6 +223,11 @@ export class FakeLiveEditor implements LiveEditor {
     return this.blob;
   }
 
+  /** Returns the queued unit notifications. */
+  pollNotifications(): UsbValue[] {
+    return this.notifications.splice(0);
+  }
+
   setEditBuffer(blob: Uint8Array, settle = 0): void {
     void settle;
     this.writes.push(blob);
@@ -250,13 +263,24 @@ export class FakeLiveEditor implements LiveEditor {
   setBlockParam(block: number, index: number, value: boolean | number): void {
     const dsp = Math.floor(block / 20);
     const at = block % 20;
-    this.direct(sections => { blockValues(grid(sections, dsp)[at] as WireMap)[index] = value; });
+    this.controlWrites.push(`param:${block}:${index}:${String(value)}`);
+    this.direct(sections => {
+      blockValues(grid(sections, dsp)[at] as WireMap)[index] = value;
+      const record = snapshotRecord(sections, dsp, at, index);
+      if (record) setSnapshotValue(sections, snapshotIndex(sections), record.row, value);
+    });
+    this.writes.push(this.blob);
   }
 
   setBlockEnabled(block: number, enabled: boolean): void {
     const dsp = Math.floor(block / 20);
     const at = block % 20;
-    this.direct(sections => { setBlockEnabled(grid(sections, dsp)[at] as WireMap, enabled); });
+    this.controlWrites.push(`enabled:${block}:${String(enabled)}`);
+    this.direct(sections => {
+      setBlockEnabled(grid(sections, dsp)[at] as WireMap, enabled);
+      setSnapshotEnabled(sections, snapshotIndex(sections), dsp, at, enabled);
+    });
+    this.writes.push(this.blob);
   }
 
   savePreset(setlist: number, preset: number, name: string, settle = 0): void {

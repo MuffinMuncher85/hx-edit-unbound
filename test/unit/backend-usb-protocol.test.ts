@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { UsbF32 } from "../../src/domain/backend/usb/types";
+
 import {
   F_DATA,
   F_SYN,
@@ -153,6 +155,14 @@ describe("USB MessagePack parity with Python", () => {
       { singleFloat: true },
     );
     expect(hex(floatParam)).toBe("836605641e658562041dc31a001c0277ca3f000000");
+    const zeroKnob = encodeUsbMessagePack(
+      usbMap([
+        [K_SEQ, 6],
+        [K_CMD, CMD_SET_PARAM],
+        [K_PARAMS, usbMap([[K_VALUE, new UsbF32(0)]])],
+      ]),
+    );
+    expect(hex(zeroKnob)).toBe("836606641e658177ca00000000");
   });
 
   it("decodes Python reply fixtures with raw strings and binary names", () => {

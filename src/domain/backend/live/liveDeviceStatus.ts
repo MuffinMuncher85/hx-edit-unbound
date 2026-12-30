@@ -17,7 +17,7 @@ function bytesEqual(left: Uint8Array, right: Uint8Array): boolean {
 /** Implements the `deviceStatus` helper in the live device status module. */
 export function deviceStatus(host: LiveHost, modelName: string): LiveDeviceStatus {
   try {
-    const changed = pollUnit(host);
+    const changed = host.notificationsActive ? false : pollUnit(host);
     return {
       live: true,
       model: modelName,

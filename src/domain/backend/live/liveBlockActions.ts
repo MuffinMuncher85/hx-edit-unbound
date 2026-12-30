@@ -19,6 +19,7 @@ import { clone } from "../session/bytes";
 import { stateMessage } from "../session/messages";
 import type { SessionBlock } from "../session/types";
 import { entryOf, gridIndexOf } from "./liveBlobRead";
+import { acceptControlChange } from "./liveControlSync";
 import { ensureBody, ensureLaneBody, laneBEmpty, laneBReady } from "./liveBlobWrite";
 import { blockValuesFor, kindOf, newModelValues, parametersOf, symbolOf, variantId, variantOf } from "./liveModels";
 import { paramUnitValue, rememberSnapshotValue } from "./liveParamValue";
@@ -46,6 +47,10 @@ export function setBlockValueAction(host: LiveHost, block: SessionBlock, request
     if (!(error instanceof LiveError)) throw error;
     return host.notice(error.message);
   }
+  if (acceptControlChange(host, block, key, value, typeof phase === "string" ? phase : null, previous)) {
+    host.refresh();
+    return host.messages();
+  }
   if (phase === null || phase === undefined || phase === "single" || phase === "end") {
     host.commitBlob(phase === "end" ? undefined : previous);
     host.refresh();
@@ -56,7 +61,7 @@ export function setBlockValueAction(host: LiveHost, block: SessionBlock, request
 }
 
 /** Applies the value key. */
-function applyValueKey(
+export function applyValueKey(
   host: LiveHost,
   block: SessionBlock,
   entry: Map<unknown, unknown>,
