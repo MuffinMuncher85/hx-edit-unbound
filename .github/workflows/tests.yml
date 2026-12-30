@@ -37,8 +37,9 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb libgtk-3-0 libnss3 libgbm1
+          sudo apt-get install -y xvfb libgtk-3-0 libnss3 libgbm1 libportaudio2 libsndfile1 pulseaudio
           sudo apt-get install -y libasound2t64 || sudo apt-get install -y libasound2
+          pulseaudio --daemonize=yes --exit-idle-time=-1 || true
 
       - name: Type-check the TypeScript sources
         run: npm run typecheck
@@ -50,10 +51,17 @@ jobs:
         shell: bash
         run: |
           if [ "$RUNNER_OS" = "Linux" ]; then
-            xvfb-run --auto-servernum npm test
+            COMMAND="xvfb-run --auto-servernum npm test"
           else
-            npm test
+            COMMAND="npm test"
           fi
+          $COMMAND > node-test.log 2>&1 || {
+            status=$?
+            fails=$(grep -E '^not ok' node-test.log | sed -E 's/^not ok [0-9]+ - //' | paste -sd ' | ' - | cut -c1-900)
+            echo "::error::Node tests failed (exit $status): $fails"
+            grep -A 18 -m 1 '^not ok' node-test.log | head -n 20 | while IFS= read -r line; do echo "::error::detail ${line:0:500}"; done
+            exit $status
+          }
 
       - name: Run the TypeScript unit tests
         run: npm run test:unit
@@ -65,10 +73,16 @@ jobs:
         shell: bash
         run: |
           if [ -f .venv/bin/python ]; then
-            .venv/bin/python -m pytest -q
+            PYTHON=.venv/bin/python
           else
-            .venv/Scripts/python.exe -m pytest -q
+            PYTHON=.venv/Scripts/python.exe
           fi
+          $PYTHON -m pytest -q > pytest.log 2>&1 || {
+            status=$?
+            summary=$(grep -E '^(FAILED|ERROR)' pytest.log | head -n 20; tail -n 15 pytest.log)
+            echo "::error::pytest failed (exit $status): $(printf '%s' "$summary" | paste -sd ' ' - | cut -c1-1800)"
+            exit $status
+          }
 
   linux-package:
     # Linux is a required platform outcome: build the desktop package and run its synthetic catalog smoke under a
@@ -97,13 +111,24 @@ jobs:
       - name: Install Linux packaging and display dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb fakeroot dpkg libgtk-3-0 libnss3 libgbm1
+          sudo apt-get install -y xvfb fakeroot dpkg libgtk-3-0 libnss3 libgbm1 build-essential libudev-dev libusb-1.0-0-dev
           sudo apt-get install -y libasound2t64 || sudo apt-get install -y libasound2
+          python -m pip install uv
 
       - name: Build the Linux desktop package
-        run: npm run dist:linux
+        run: |
+          npm run dist:linux > dist-linux.log 2>&1 || {
+            status=$?
+            summary=$(tail -n 10 dist-linux.log | cut -c1-400)
+            echo "::error::dist:linux failed (exit $status): $(printf '%s' "$summary" | paste -sd ' ' - | cut -c1-1800)"
+            exit $status
+          }
 
       - name: Run the packaged Linux catalog smoke
         run: |
           xvfb-run --auto-servernum env HX_UNBOUND_PACKAGED_EXE="$PWD/dist/linux-unpacked/hx-edit-unbound" \
-            node --test --test-timeout=180000 test/catalog-linux-packaged.test.js
+            node --test --test-timeout=180000 test/catalog-linux-packaged.test.js > smoke.log 2>&1 || {
+            status=$?
+            echo "::error::packaged Linux smoke failed (exit $status): $(tail -n 40 smoke.log | paste -sd ' ' - | cut -c1-1800)"
+            exit $status
+          }

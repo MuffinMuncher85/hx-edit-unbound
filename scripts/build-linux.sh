@@ -24,7 +24,8 @@ case "$ARCH" in
 esac
 
 if [ "${HX_UNBOUND_SKIP_BACKEND:-0}" != "1" ]; then
-  python3 "$HERE/bundle-backend.py" --arch "$ARCH" "$@"
+  # Linux has no bundled Python runtime: bundle the worker and Floor tools and use HX_EDIT_NAM_PYTHON or .venv.
+  python3 "$HERE/bundle-backend.py" --arch "$ARCH" --skip-runtime "$@"
 fi
 
 cd "$REPO"
@@ -32,4 +33,5 @@ if [ ! -d node_modules ]; then
   npm install
 fi
 npm run build
-npx electron-builder --config "$REPO/config/electron-builder.config.cjs" --linux AppImage deb --"$ARCH"
+# The usb package ships a Linux N-API prebuild; do not rebuild it with node-gyp on this platform.
+npx electron-builder --config "$REPO/config/electron-builder.config.cjs" --linux AppImage deb --"$ARCH" --config.npmRebuild=false --publish never

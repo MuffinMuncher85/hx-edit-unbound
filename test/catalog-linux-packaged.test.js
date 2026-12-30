@@ -65,15 +65,29 @@ async function stop(child) {
 
 async function launchPackagedWorkbench(env) {
   const port = await freePort();
+  let diagnostics = "";
   const child = spawn(PACKAGED, [`--remote-debugging-port=${port}`, "--no-sandbox"], {
     cwd: ROOT,
     env,
-    stdio: "ignore",
+    stdio: ["ignore", "pipe", "pipe"],
   });
-  const target = await waitFor(async () => {
-    const list = await fetch(`http://127.0.0.1:${port}/json/list`).then((response) => response.json());
-    return list.find((page) => page.type === "page" && page.url.startsWith("hxapp://app"));
+  child.stdout?.on("data", (chunk) => {
+    diagnostics += String(chunk);
   });
+  child.stderr?.on("data", (chunk) => {
+    diagnostics += String(chunk);
+  });
+  let target;
+  try {
+    target = await waitFor(async () => {
+      const list = await fetch(`http://127.0.0.1:${port}/json/list`).then((response) => response.json());
+      return list.find((page) => page.type === "page" && page.url.startsWith("hxapp://app"));
+    });
+  } catch (error) {
+    throw new Error(
+      `${error instanceof Error ? error.message : String(error)} | exit=${child.exitCode} signal=${child.signalCode} | ${diagnostics.slice(-2500)}`,
+    );
+  }
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => {
     ws.addEventListener("open", resolve, { once: true });

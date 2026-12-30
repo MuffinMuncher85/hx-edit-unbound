@@ -134,8 +134,8 @@ test("a symlinked directory entry (junction-shaped) is rejected as unsafe", asyn
 });
 
 test("an unreadable source member is reported and nothing is activated", async (t) => {
-  if (typeof process.getuid === "function" && process.getuid() === 0) {
-    t.skip("running as root bypasses file permission checks");
+  if (process.platform === "win32" || (typeof process.getuid === "function" && process.getuid() === 0)) {
+    t.skip("this chmod-based permission check cannot run on Windows or as root");
     return;
   }
   const { fixture, store, importer } = setup();
@@ -153,8 +153,8 @@ test("an unreadable source member is reported and nothing is activated", async (
 });
 
 test("a destination permission failure leaves the previous catalog active", async (t) => {
-  if (typeof process.getuid === "function" && process.getuid() === 0) {
-    t.skip("running as root bypasses file permission checks");
+  if (process.platform === "win32" || (typeof process.getuid === "function" && process.getuid() === 0)) {
+    t.skip("this chmod-based permission check cannot run on Windows or as root");
     return;
   }
   const { root, fixture, store, importer } = setup();

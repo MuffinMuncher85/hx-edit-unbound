@@ -1,0 +1,2 @@
+# Byte-exact .hlx parity fixtures must keep LF on every checkout.
+*.hlx -text

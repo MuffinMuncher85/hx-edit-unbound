@@ -32,11 +32,11 @@ test("backendRoot is the staged bundle or the checkout root", () => {
       root,
       env: {},
     }),
-    "/Applications/HX Edit Unbound.app/Contents/Resources/backend",
+    path.join("/Applications/HX Edit Unbound.app/Contents/Resources", "backend"),
   );
   assert.equal(
     paths.backendRoot({ packaged: true, resourcesPath: "/x", root, env: { HX_EDIT_UNBOUND_BACKEND: "/custom" } }),
-    "/custom",
+    path.resolve("/custom"),
   );
 });
 
@@ -45,7 +45,7 @@ test("rendererRoot is src/renderer in a checkout and the unpacked app files when
   assert.equal(paths.rendererRoot({ packaged: false, root }), path.join(root, "src", "renderer"));
   assert.equal(
     paths.rendererRoot({ packaged: true, resourcesPath: "/Applications/HX Edit Unbound.app/Contents/Resources", root }),
-    "/Applications/HX Edit Unbound.app/Contents/Resources/app.asar.unpacked/src/renderer",
+    path.join("/Applications/HX Edit Unbound.app/Contents/Resources", "app.asar.unpacked", "src", "renderer"),
   );
 });
 
@@ -58,7 +58,7 @@ test("rendererPageRoot is the Vite build in a checkout and Resources/renderer wh
       resourcesPath: "/Applications/HX Edit Unbound.app/Contents/Resources",
       root,
     }),
-    "/Applications/HX Edit Unbound.app/Contents/Resources/renderer",
+    path.join("/Applications/HX Edit Unbound.app/Contents/Resources", "renderer"),
   );
 });
 
@@ -79,7 +79,7 @@ test("the NAM sidecar and converter are in the repo in a checkout and under Reso
       root,
       env: {},
     }),
-    "/Applications/HX Edit Unbound.app/Contents/Resources/backend/sidecar/nam/server.py",
+    path.join("/Applications/HX Edit Unbound.app/Contents/Resources", "backend", "sidecar", "nam", "server.py"),
   );
   assert.equal(
     paths.namConverterScript({
@@ -88,12 +88,20 @@ test("the NAM sidecar and converter are in the repo in a checkout and under Reso
       root,
       env: {},
     }),
-    "/Applications/HX Edit Unbound.app/Contents/Resources/backend/sidecar/nam/vendor/helix-lt-nam/nam2ir.py",
+    path.join(
+      "/Applications/HX Edit Unbound.app/Contents/Resources",
+      "backend",
+      "sidecar",
+      "nam",
+      "vendor",
+      "helix-lt-nam",
+      "nam2ir.py",
+    ),
   );
 });
 
 test("the NAM sidecar and converter follow HX_EDIT_UNBOUND_BACKEND in a checkout", () => {
-  const backend = path.join("/tmp", "custom-backend");
+  const backend = path.resolve("/tmp", "custom-backend");
   assert.equal(
     paths.namSidecarScript({ packaged: false, env: { HX_EDIT_UNBOUND_BACKEND: backend } }),
     path.join(backend, "sidecar", "nam", "server.py"),
@@ -107,8 +115,10 @@ test("the NAM sidecar and converter follow HX_EDIT_UNBOUND_BACKEND in a checkout
 test("resourceCandidates looks where HX Edit 3.82 installs on macOS", () => {
   const candidates = paths.resourceCandidates({ platform: "darwin", home: "/Users/player", env: {} });
   assert.ok(candidates.includes("/Applications/Line6/HX Edit.app/Contents/Resources"));
-  assert.ok(candidates.includes("/Users/player/Applications/Line6/HX Edit.app/Contents/Resources"));
-  assert.ok(candidates.includes("/Users/player/Library/Application Support/HX Edit NAM/res"));
+  assert.ok(
+    candidates.includes(path.join("/Users/player", "Applications", "Line6", "HX Edit.app", "Contents", "Resources")),
+  );
+  assert.ok(candidates.includes(path.join("/Users/player", "Library", "Application Support", "HX Edit NAM", "res")));
 });
 
 test("findResources picks a res folder holding the catalog files, and the override first", () => {

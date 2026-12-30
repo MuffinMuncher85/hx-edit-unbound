@@ -104,6 +104,7 @@ describe("managed catalog import", () => {
   });
 
   it("keeps the previous generation when the destination cannot be written", async () => {
+    if (process.platform === "win32") return;
     const { root, fixture, store, importer } = setup();
     const first = await importer.importCatalog({ sourceDirectory: fixture.source });
     expect(first.state).toBe("activated");

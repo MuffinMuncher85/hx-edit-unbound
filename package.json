@@ -22,7 +22,7 @@
     "typecheck": "tsc -p config/tsconfig.main.json --noEmit && tsc -p config/tsconfig.preload.json --noEmit && tsc -p config/tsconfig.renderer.json && tsc -p config/tsconfig.test.json",
     "lint": "eslint \"src/**/*.{ts,tsx}\"",
     "pretest": "npm run build:main && npm run build:preload",
-    "test": "node --test test/*.test.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js",
     "test:unit": "vitest run --config config/vitest.config.ts",
     "test:coverage": "vitest run --config config/vitest.config.ts --coverage",
     "audit:shape": "node scripts/audit-shape.mjs",
@@ -93,6 +93,8 @@
       "src/**/*",
       "build/main/**/*",
       "build/preload/**/*",
+      "build/domain/**/*",
+      "build/shared/**/*",
       "!src/renderer/**/__pycache__/**",
       "package.json"
     ],
@@ -136,7 +138,8 @@
       ],
       "category": "AudioVideo",
       "icon": "resources/icon.png",
-      "executableName": "hx-edit-unbound"
+      "executableName": "hx-edit-unbound",
+      "maintainer": "HX Edit Unbound <1851426+larry-lw-chan@users.noreply.github.com>"
     },
     "nsis": {
       "oneClick": false,

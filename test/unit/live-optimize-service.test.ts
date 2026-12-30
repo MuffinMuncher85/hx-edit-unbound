@@ -477,6 +477,8 @@ describe("the live optimizer and training-tool jobs", () => {
     const venv = join(home, "HX Edit NAM", "train-venv");
     mkdirSync(join(venv, "bin"), { recursive: true });
     writeFileSync(join(venv, "bin", "python"), "");
+    mkdirSync(join(venv, "Scripts"), { recursive: true });
+    writeFileSync(join(venv, "Scripts", "python.exe"), "");
     const requirements = readFileSync(h.tools.requirements);
     const hash = createHash("sha256").update(requirements).digest("hex").slice(0, 16);
     writeFileSync(join(venv, "hx-edit-unbound-tools.json"), JSON.stringify({ requirements: hash }));
