@@ -21,7 +21,7 @@ function toWindow(value, scale) {
   return rect && {x: Math.round(rect.x / scale), y: Math.round(rect.y / scale), width: Math.max(0, Math.round(rect.w / scale)), height: Math.max(0, Math.round(rect.h / scale))};
 }
 
-// tools: {WebContentsView, session, add(view), remove(view), scale(), closed(left): it ended, left: with Escape; log(text),
+// tools: {WebContentsView, session, add(view), remove(view), scale(), closed(left, crashed): it ended, left: with Escape; log(text),
 //         popped(on): it went into a window of its own, or came back; window({close, resize}): such a window, as
 //         {add(view), remove(view), size(), focus(), destroy()}}
 function toneSite(tools) {
@@ -52,7 +52,7 @@ function toneSite(tools) {
     contents.on('before-input-event', (event, input) => {
       if (input.type === 'keyDown' && input.key === 'Escape') { event.preventDefault(); if (out) dock(); else tools.closed(true); }
     });
-    contents.on('render-process-gone', () => tools.closed());
+    contents.on('render-process-gone', () => tools.closed(false, true));
     tools.add(view);
     draw();
   }

@@ -89,9 +89,18 @@ const tone = toneSite({WebContentsView, session, log: text => log('app', text),
                        window: toneWindow, popped: on => post('workbench', {type: 'session', kind: 'presentation', data: {mode: on ? 'floating' : 'embedded'}}),
                        closed: siteClosed});
 app.tone = tone;                                          // (the tests look at it)
-function siteClosed(left) {
+let siteCrashes = [];
+function siteClosed(left, crashed) {
   if (!tone.view) return;
   tone.close();
+  if (crashed) {
+    siteCrashes = lately(siteCrashes);
+    log('app', "TONE3000's page: gone");
+    if (siteCrashes.length > CRASHES) {                     // (it stays closed until the player opens it)
+      left = true; siteCrashes = [];
+      post('workbench', {type: 'notice', text: SITE_CRASHED});
+    }
+  }
   // (told of a site that ended within 2.5 s of asking for it, the page asks for it again: one who has just come and left would be on it again)
   if (left) views.get('workbench').view.webContents.executeJavaScript('toolAskedAt = 0; toolClosed()').catch(() => {});
   else post('workbench', {type: 'toolClosed'});
@@ -355,9 +364,10 @@ function open(page) {
 
 // A page that crashed is loaded again (it then gets all it shows anew), but not for ever.
 const CRASHES = 3, CRASH_TIME = 60000, CRASHED = 'A part of this window stopped working. Close the editor and open it again.';
+const SITE_CRASHED = "TONE3000's page keeps stopping. Open it again in a while.";
+const lately = crashes => { const now = Date.now(); return crashes.filter(when => now - when < CRASH_TIME).concat(now); };      // (with this one)
 function again(page, at) {
-  const now = Date.now();
-  at.crashes = (at.crashes || []).filter(when => now - when < CRASH_TIME).concat(now);
+  at.crashes = lately(at.crashes || []);
   if (closing || at.view.webContents.isDestroyed()) return;
   if (at.crashes.length <= CRASHES) { at.view.webContents.loadURL(address(page)).catch(() => {}); return; }
   told = CRASHED;
@@ -630,7 +640,12 @@ function start() {
                      say: (page, text) => { post(page, {type: 'notice', text}); sheet.tell({what: 'said', text}); }});
   dragged.clear();                                          // (what an earlier run left)
   const {command, env} = hostCommand();
-  status = panel(WebContentsView);
+  let crashes = [];
+  status = panel(WebContentsView, reason => {
+    log('app', 'the status line: ' + reason);
+    crashes = lately(crashes);
+    return !closing && crashes.length <= CRASHES;
+  });
   fetching = makeFetching(WebContentsView, () => toHost('preferences', {what: 'tools', do: 'stop'}));
   status.say(STARTING);
   host = supervise({
