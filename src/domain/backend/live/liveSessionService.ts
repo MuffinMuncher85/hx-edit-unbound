@@ -108,16 +108,24 @@ export class LiveSessionService extends SessionBase implements LiveHost {
   /** Implements the `adopt` helper in the live session service module. */
   adopt(blob: Uint8Array): void {
     this.ports.assignments?.forget?.();
+    const previous = this.state;
     const decoded = decode(blob);
     this.magic = decoded.magic;
     this.sections = decoded.sections;
     this.blob = blob;
     this.state = this.deviceState();
     this.snapshotValues = this.deviceSnapshots(this.state.blocks);
-    const selected = this.findBlock(this.state.selected);
+    const selected = this.keptSelection(previous) ?? this.findBlock(this.state.selected);
     const first = selected ?? this.state.blocks.find((block) => String(block.id).startsWith("block")) ?? null;
     this.state.selected = first ? { dsp: first.dsp, id: first.id } : null;
     this.syncSelected();
+  }
+
+  /** Returns the previous selection when the adopted buffer is for the same preset. */
+  private keptSelection(previous: LivePresetState | undefined): SessionBlock | null {
+    if (!previous || previous.preset.setlist !== this.state.preset.setlist) return null;
+    if (previous.preset.number !== this.state.preset.number) return null;
+    return this.findBlock(previous.selected, false);
   }
 
   /** Synchronizes the selected. */

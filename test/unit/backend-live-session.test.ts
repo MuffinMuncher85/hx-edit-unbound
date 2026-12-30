@@ -559,6 +559,33 @@ describe("LiveSessionService presets, status and documents", () => {
     expect(edited.deviceStatus().changed).toBe(false);
   });
 
+  it("keeps the picked block selected when adopting a parameter change", () => {
+    const session = makeSession();
+    ask(session, { name: "select", value: { dsp: 0, id: "block1" } });
+    const { sections } = decode(session.editor.blob);
+    blockValues(grid(sections, 0)[2] as never)[3] = 0.77;
+    session.editor.blob = encode("l6-helix\0", sections, session.editor.blob);
+    expect(session.deviceStatus().changed).toBe(true);
+    expect(session.state.selected).toEqual({ dsp: 0, id: "block1" });
+    expect(session.state.values.Mix).toBeCloseTo(0.77);
+  });
+
+  it("keeps the picked block selected across an edit-buffer adoption", () => {
+    const session = makeSession();
+    ask(session, { name: "select", value: { dsp: 0, id: "block1" } });
+    session.adopt(session.editor.editBuffer());
+    expect(session.state.selected).toEqual({ dsp: 0, id: "block1" });
+  });
+
+  it("selects the first block after the unit loads another preset", () => {
+    const session = makeSession();
+    ask(session, { name: "select", value: { dsp: 0, id: "block1" } });
+    session.editor.number = 1;
+    session.editor.name = "Second Preset";
+    expect(session.deviceStatus().changed).toBe(true);
+    expect(session.state.selected).toEqual({ dsp: 0, id: "block0" });
+  });
+
   it("does not treat an app edit as a unit change and reports an unreachable unit", () => {
     const session = makeSession();
     ask(session, { name: "set", value: { dsp: 0, id: "block0", key: "Drive", value: 0.62 } });
