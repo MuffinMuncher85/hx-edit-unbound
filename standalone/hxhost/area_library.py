@@ -80,6 +80,12 @@ QUIET = 10.0                                            # s that another program
 CLOSING = 1.5                                           # s for a send under way when the program ends
 
 
+def _brings(before: Any, now: tuple) -> bool:
+    """Whether a capture is where there was none, or another one: more than removed or named anew. (each: FloorLooks.captures)"""
+    held = {number: row.get("contentId") for number, row in (before[0] if before else {}).items()}
+    return any(held.get(number) != row.get("contentId") for number, row in now[0].items())
+
+
 class LibraryArea(Area):
     """library: a nam_library.Library of our own (shelf.py). catalog: catalog.Catalog. data: our folder. reads: each Floor that comes is
     asked what pictures it holds. tools: a ToolDesk."""
@@ -321,10 +327,10 @@ class LibraryArea(Area):
             for hook in self.drawn:
                 hook()
         if (captures := self._looks.captures()) != self._captures:
-            self._captures = captures
+            before, self._captures = self._captures, captures
             if self._settled:
                 self._looks.waiting()
-                self._art.captures_changed()
+                self._art.captures_changed(_brings(before, captures))
 
     def _list_is_held(self) -> bool:
         """Whether the pages keep the library they have, as its list cannot be read for the moment. It is drawn again until it can."""

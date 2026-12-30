@@ -84,6 +84,10 @@ class FloorLooks:
         store = module("floor_store")
         return store.capture_slots(self.library, self._memory, store.has_store(self.choices.settings))
 
+    @property
+    def connected(self) -> bool:
+        return self._there()
+
     def gone(self) -> None:
         """The Floor went, or came."""
         self.guard.forget()

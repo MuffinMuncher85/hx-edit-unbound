@@ -171,11 +171,12 @@ test('a preset is dragged out of the lists of the main window, and is not loaded
     await handle.click();
   };
   await workbench.locator('#presetButton').click();
-  await takes(workbench.locator('#presetList button:has(.num) .grip').nth(6), 6);
+  await takes(workbench.locator('#presetList button:has(.num)').nth(1).locator('.grip'), 1);
+  assert.equal(await workbench.locator('#presetList button:has(.num)').last().locator('.grip').count(), 0);     // (an empty place has no file)
   assert.equal(await workbench.locator('#presetList').isVisible(), true);
   await workbench.locator('#presetButton').click();
   await workbench.evaluate(() => setView('open', 'presets'));
-  await takes(workbench.locator('.prows .prow .grip').nth(8), 8);
+  await takes(workbench.locator('.prows .prow').nth(0).locator('.grip'), 0);
   assert.equal(loads(), before);
 });
 
