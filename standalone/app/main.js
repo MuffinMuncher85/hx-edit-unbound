@@ -379,7 +379,7 @@ function fromPage(event, text) {
     else if (value === 'setlist') pick(page, 'exportSetlist', null, names.setlist);
     return;
   }
-  if (message.name === 'dragOut') { if (page === 'command') dragged.take(page, event.sender, value); return; }
+  if (message.name === 'dragOut') { if (page !== 'focus') dragged.take(page, event.sender, value); return; }
   if (message.name === 'menuEntry') { if (menus.shared(value)) chosen(value, true); return; }
   if (page === 'command' && message.name === 'learning') { learning = message.value === true; return; }
   if (page === 'workbench' && message.name === 'toolPop') {

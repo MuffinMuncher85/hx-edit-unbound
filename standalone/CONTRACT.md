@@ -67,14 +67,14 @@ before as `editor.old.log`; Help > Open Log Folder shows them.
 | `chosen` `{kind: "irs", paths}`, `{kind: "irExport", slots, paths: [folder]}` | the command page's list of IRs | WAV files or folders into the lowest free IR slots, never 128, where captures are tried: a file that is no IR is left out and named, and so is an IR that is on the Floor already, by its hash (a second one is made with `irsInto` or `irCopy`); slots written as WAV files. A file made by an export, of an IR kept here or out of a backup goes in with the very bytes and the name it had; under another file name it takes that name |
 | `shown` | sent to the page at each show and hide | sent by Electron |
 
-**Dragging out into a folder.** A row of the preset list, a favourite and an IR of the command page have a grip. A drag needs its
+**Dragging out into a folder.** A row of the preset list, a row of the Workbench's own lists of presets, a favourite and an IR of the command page have a grip. A drag needs its
 file when it starts and only the host can make one, so the file is asked for when the pointer rests on the grip (or presses it), and Electron's `startDrag` gets it when the grip is dragged (`app/lib/dragout.js`); dragged too early, the player is told to
 drag again. The app sends `chosen` `{kind: "dragPreset", id, paths: [target], places}`, `{kind: "dragIr", id, paths, slots}` or
 `{kind: "dragFav", id, paths, picked: [[number, name]]}`; the host writes what the export writes (`.hlx`, `.wav`, `.fav`) and
 answers `{"type":"dragMade","id":I}`, whether or not it could make all. `target` is a file for one preset or favourite, under the
 name its save dialog offers, else a folder. The files are in `drag-out` of the app's own data folder; they are removed by the next
 ones, at the next start and at the end. A file of that folder dropped on the window is not imported. A page names no path: the
-command page asks with `dragOut` `{do: "make" or "go", what: "ir" or "fav", items, name}`, the preset list with `drag`.
+command page and the Workbench ask with `dragOut` `{do: "make" or "go", what: "ir", "fav" or "preset", items, name}`, the preset list with `drag`.
 
 `choose` kinds: `nam` (files), `namFolder`, `picture` (made a PNG of at most 256 px in the temp folder), `export` (a folder),
 `settingsSave`, `settingsOpen` (.json), `liveJson` (the firmware's .live.json; the host asks for it); and HX Edit's files, which no page asks for (the app's menu does):
@@ -301,6 +301,7 @@ Each true, or absent (as from HX Edit Unbound): the pages then offer nothing of 
 - `canInsert`: a block added between two
 - `canDragBetween`: a block dropped between two or on one, and copied with Ctrl (`move`)
 - `canPickSeveral`: several blocks chosen at once
+- `canDragOut`: a preset dragged from the Workbench's lists into a folder (`dragOut`)
 - `canReset`: "Reset block values"
 - `canPedalBypass`: a block turned on and off by EXP 1 to 3 or the toe switch
 - `canAssignHere`: what moves a control, and what turns a block on and off, from a right-click; Alt + click or S for the snapshots

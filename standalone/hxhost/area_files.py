@@ -29,6 +29,7 @@ from .preset import PresetError
 from .presetstore import LONGEST_NAME, WAIT, Held, PresetStore, Spot, damaged, ranges, spoken, where
 from .protocol import PRESETS_PER_SETLIST
 from .userdefaults import UserDefaults
+from .view import SessionView
 from .whole import write_new
 
 log = logging.getLogger(__name__)
@@ -68,6 +69,9 @@ class FilesArea(Area):
                              **dict.fromkeys(("exportStored", "exportSeveral"), self._with_paths(self._export_stored, "places"))})
         self.chooses["answer"] = self._hear
         self.chooses["dragPreset"] = self._drag
+
+    def state(self, view: SessionView) -> dict:
+        return {"canDragOut": True}                     # (the Workbench's lists of presets have a grip)
 
     def attached(self) -> None:
         self._tell_menu()

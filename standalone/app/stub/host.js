@@ -24,7 +24,7 @@ function state() {
     captures: [], irs: [], otherCaptures: [], versionCaptures: [], slot128: null, clearing: null, clearNote: null,
     preset: {setlist: 0, number, name: preset.name}, presets: Array.from({length: 128}, (_, n) => presets[n] ? presets[n].name : 'New Preset'),
     setlists: {names: ['Made up', ...Array.from({length: 7}, (_, n) => 'Empty ' + (n + 2))], shown: 0}, looking: null,
-    canInsert: true, canDragBetween: true, canMenu: true, canPickSeveral: true, canPopOut: true, canSetTempo: tempoSelect !== 2, tempoSelect, endSettings: endSettings(), canReset: true,
+    canInsert: true, canDragBetween: true, canMenu: true, canPickSeveral: true, canDragOut: true, canPopOut: true, canSetTempo: tempoSelect !== 2, tempoSelect, endSettings: endSettings(), canReset: true,
     snapshots: preset.snapshots, snapshotColors: preset.snapshots.map(() => 0), snapshot: preset.snapshot, tempo: preset.tempo, topology: preset.topology,
     presetRenameReady: false, presetRename: null, gridEdit: null, snapJob: null, undo: done.length > 0, redo: undone.length > 0, undoAt, undoSize: null,
     saved: null, numbering, changed: done.length > 0, unsaved: done.length > 0, presetUnsaved: done.length > 0, loads, metronomeUnsaved: false, pendingName: pending, lookRedo: false, lookMarks: null, previewing: false, previewEnded: null,
