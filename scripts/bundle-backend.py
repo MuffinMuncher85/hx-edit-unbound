@@ -197,7 +197,7 @@ def _install_windows_runtime(output: Path, cache: Path) -> Path:
     for package in WINDOWS_RUNTIME_PACKAGES:
         try:
             run(python, "-m", "pip", "install", "--disable-pip-version-check", "--only-binary=:all:", "--retries", "0",
-                "--no-compile", package)
+                "--no-compile", "--break-system-packages", package)
         except subprocess.CalledProcessError:
             if package.startswith(("msgpack", "pillow")):
                 raise
