@@ -8,6 +8,7 @@ import json
 import logging
 import threading
 from collections.abc import Callable
+from contextlib import AbstractContextManager, nullcontext
 from pathlib import Path
 from typing import Any, Optional
 
@@ -61,6 +62,7 @@ class FloorLooks:
         self.say: Callable[[str], None] = lambda words: None
         self.ask: Callable[[frozenset], None] = lambda found: self.say(self.question(found)[1])  # before a look is replaced
         self.setlist_names: Callable[[], tuple] = lambda: ()
+        self.first: Callable[[], AbstractContextManager] = nullcontext      # round a write: what is read in the background waits
         self._asked: Optional[frozenset] = None         # what the live look asked about, once
         self._live_said: set = set()                    # why the live look stopped, each said once
         self._transport, self._pipe = transport, pipe
@@ -236,7 +238,8 @@ class FloorLooks:
                 send.note_draft(folder, None)
                 self.guard.in_step()
             return last
-        return self._alone(run)
+        with self.first():
+            return self._alone(run)
 
     def still(self, do: Callable[[], None]) -> None:
         """do() while none of the tools' programs runs."""

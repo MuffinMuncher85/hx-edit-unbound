@@ -344,10 +344,10 @@ def test_the_time_named_before_a_send_is_that_of_the_tools_here(tmp_path, monkey
     monkeypatch.setattr(send, "BRIDGE_PACE", send.BRIDGE_PACE)
     files = Files(Path(os.environ["HX_EDIT_DIR"]), tmp_path)
     make_areas(jobs, FloorFacts(None, jobs.tools, jobs.lock), files, tmp_path)
-    for name, minutes in (("reads back", 40), ("checks", 15)):
+    for name, minutes in (("reads back", 40), ("checks", 15), ("packs", 5)):
         auto = tmp_path / name / "helix-floor" / "floor" / "auto"
         auto.mkdir(parents=True)
-        for file in ("floor_look.py",) + ("floor_check.py",) * (name == "checks"):
+        for file in ("floor_look.py",) + ("floor_check.py",) * (name != "reads back") + ("floor_unpack.py",) * (name == "packs"):
             (auto / file).write_text("")
         folders.ToolsFolder()({"floorTools": str(tmp_path / name)})
         assert send.send_minutes(73.0e6) == send.send_minutes(73.0e6, send.BRIDGE_PACE) == minutes

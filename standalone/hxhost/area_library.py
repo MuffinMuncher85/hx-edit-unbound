@@ -118,6 +118,7 @@ class LibraryArea(Area):
         self._looks = looks or FloorLooks(jobs.transport, ToolPipe(jobs.transport), library, choices, LooksGuard(self._data))
         self._looks.say = lambda text: self.say(text)
         self._looks.setlist_names = lambda: self.session.view.setlists
+        self._looks.first = jobs.asked
         self._slots = IrSlots(self._data / "ir-slots.json", library, jobs, self._looks.slots_hold)
         self._choices = choices
         self._art = ArtPacks(self._looks, self._post_floor, lambda text: self.say(text), self._followed,

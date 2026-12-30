@@ -13,6 +13,7 @@ from editor_doubles import no_local_captures, no_real_links, no_user_settings  #
 from hxhost.artpacks import ArtPacks
 from hxhost.bringlooks import bring_choices, bring_looks
 from hxhost.choices import Choices
+from hxhost.floorjobs import FloorJobs
 from hxhost.floorlooks import FloorLooks
 from hxhost.looksguard import NOT_READ, LooksGuard
 from hxhost.shelf import open_library
@@ -203,6 +204,26 @@ def test_apply(rig):
     doubles.until(lambda: rig.words)
     rig.idle()
     assert rig.runs == ['scenes', 'look', 'applied'] and rig.words == ['The look is on your Floor.'] and not rig.pipe.up
+
+
+def test_what_is_read_in_the_background_waits_for_a_write(rig, monkeypatch):
+    jobs = FloorJobs(None)
+    rig.looks.first = jobs.asked
+    real, waited = floor_send.run_tool, []
+
+    def run_tool(action, *given, **more):
+        if action == 'look':
+            over = threading.Event()
+            threading.Timer(0.2, over.set).start()
+            jobs.give_way(over)                         # (until the event alone ends it)
+            waited.append(over.is_set())
+        return real(action, *given, **more)
+    monkeypatch.setattr(floor_send, 'run_tool', run_tool)
+    rig.art.ask('apply', None)
+    doubles.until(lambda: rig.words)
+    rig.idle()
+    assert waited == [True]
+    jobs.give_way(SimpleNamespace(is_set=lambda: False, wait=lambda seconds: pytest.fail('it still waits')))
 
 
 def asked(rig, count=1):
