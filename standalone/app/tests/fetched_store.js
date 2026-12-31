@@ -33,7 +33,7 @@ const [OUT, out, shots] = process.argv.slice(2);
   };
   const onTheFloor = (name, version) => run.until(name + ' in the store', run.w, ([n, v]) => {
     const row = lib.rows.find(r => r.name === n), amp = row && lib.amps?.rows[row.id];
-    return amp && amp.versions[v]?.state === 'floor';
+    return amp && ['floor', 'old'].includes(amp.versions[v]?.state);      // (old: at file n, as a Full is)
   }, [name, version], 40000);
   try {
     await run.launch();

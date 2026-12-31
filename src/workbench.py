@@ -320,17 +320,17 @@ def library_view(library, problem=None, store=None, migration=None, shown=False,
         except Exception:
             slots_view['oldInStore'], slots_view['oldNotOffered'] = [], []
     if isinstance(amps, dict):
+        import floor_amps
         amps = amps_with_store(amps, slots_view, kept, entries)
         # (one amp, one number: where an amp is, said as its number on every row's "On the Floor")
         for row in rows:
             amp = (amps.get('rows') or {}).get(row.get('id')) or {}
             number = amp.get('num')
-            # (floorNumbers: {version: number} of what is on the Floor, read before floorModels, a v0.10.0 copy to be sent again
-            # with it; a number alone, as a send that waits has, is not on the Floor yet)
-            there = [v for v, held in (amp.get('versions') or {}).items() if held.get('state') in ('floor', 'old', 'damaged', 'damagedx')]
-            row['floorNumbers'] = {**(row.get('floorModels') or {}), **({v: number for v in there} if number else {})}
-            row['onFloor'] = bool(row.get('irSlots')) or bool(row['floorNumbers'])
-            held = ', '.join(str(n) for n in sorted(set(row['floorNumbers'].values())))
+            # (which of its versions are there: the v0.10.0 records alone miss those in their places, so their rows
+            # said "Only on this PC" beside "On the Floor"; a number alone, as a send that waits has, is not on the Floor yet)
+            row['floorModels'] = floor_amps.shown_models(entries.get(row.get('id')), number)
+            row['onFloor'] = bool(row.get('irSlots')) or bool(row['floorModels'])
+            held = ', '.join(str(n) for n in sorted(set(row['floorModels'].values())))
             row['floorWhere'] = (f'Number {held}' if held else f'Goes to number {number}'
                                  if number and (amp.get('todo') or {}).get('send') else 'Not on the Floor yet')
     uploaded = nam_library.uploaded_pictures(pictures) if pictures else []

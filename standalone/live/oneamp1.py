@@ -1,11 +1,12 @@
 """One amp on one number of the real Floor: its A2 Lite and its Full, each played by its block, moved, and off again.
 
-    python oneamp1.py --nam FILE --blank SETLIST NUMBER [--tone FILE] [--hx-edit FOLDER] [--off NUMBER]
+    python oneamp1.py --nam FILE --blank SETLIST NUMBER [--tone FILE] [--hx-edit FOLDER] [--old] [--off NUMBER]
 
-Close HX Edit first. FILE: an A2 capture of a driven pedal or amp with a Full in it, whose Full is at file n of no number. STORAGE is written: two free numbers
-that no stored preset plays; both are free again at the end. The preset at SETLIST NUMBER (from 0) must be a blank one, nothing unsaved
+Close HX Edit first. FILE: an A2 capture of a driven pedal or amp with a Full in it, whose Full is at file n of no number. STORAGE is written: three free numbers
+that no stored preset plays; all are free again at the end. The preset at SETLIST NUMBER (from 0) must be a blank one, nothing unsaved
 on the Floor; blocks are put in the edit buffer only. --tone: a Python file whose run(channels, level) plays 1 kHz into the Floor over
-USB and gives back what came out; without it nothing is listened to. No names are printed. About three minutes: all presets are read.
+USB and gives back what came out; without it nothing is listened to. --old: then a Full at a number of its own too, as from before the
+versions: Change number leaves it there, and a send brings it to its amp's number. No names are printed. About three minutes: all presets are read.
 Stopped halfway, it leaves the capture on its number: --off NUMBER takes it off again.
 """
 import argparse
@@ -84,6 +85,32 @@ def play(pages, sound, given, symbol, number):
     return levels
 
 
+def old_place(pages, area, shelf, identity, first, second, third):
+    """The amp's Full at a number of its own (the library's record says so; the Floor holds just that): what a move and a send do."""
+    if not pages.amp("the Full alone sent", "ampSend", identity, {"num": second, "variants": ["full"], "replace": False}):
+        return
+    rig._list(pages)
+    shelf.change_amp(identity, lambda _: {"num": first, "versions": {}, "todo": {}})
+    try:
+        if not pages.amp("the A2 Lite sent to the amp's own number", "ampSend", identity, {"num": first, "variants": ["original"], "replace": False}):
+            return
+        rig._list(pages)
+        pages.check("the Full is at its old number, the Lite at the amp's", lambda: second in held(area)[0] and first not in held(area)[0]
+                    and held(area)[1].get(first) == 2, 0.01)
+        pages.amp("the amp moved to a third number", "ampMove", identity, {"num": third, "replace": False})
+        rig._list(pages)
+        pages.check("its Full stayed, the Lite moved", lambda: second in held(area)[0] and third not in held(area)[0]
+                    and held(area)[1].get(third) == 2 and first not in held(area)[1], 0.01)
+        pages.amp("the Full sent to the amp's number", "ampSend", identity, {"num": third, "variants": ["full"], "replace": False})
+        rig._list(pages)
+        pages.check("it is there, and nothing at its old number", lambda: held(area)[0].get(third, (0,))[0] == 1 and second not in held(area)[0]
+                    and held(area)[1].get(third) == 2, 0.01)
+    finally:
+        if second in held(area)[0]:                         # (left at the old number: the amp has that number again, for the end's removal)
+            pages.amp("the Lite taken off", "ampOff", identity)
+            shelf.change_amp(identity, lambda _: {"num": second, "versions": {}, "todo": {}})
+
+
 def checks(pages, area, shelf, given):
     from hxhost.editor import module
     number_of = module("floor_amps").number_of
@@ -118,10 +145,10 @@ def checks(pages, area, shelf, given):
         return
     area._players.read(session.client, threading.Event())
     taken = set(before[0]) | set(area._store.live.summary or {})
-    free = [n for n in range(20, 121) if n not in taken and rig._unplayed(area, n)][:2]
-    if not pages.check(f"two free numbers that no preset plays: {free}", lambda: len(free) == 2, 0.01):
+    free = [n for n in range(20, 121) if n not in taken and rig._unplayed(area, n)][:3]
+    if not pages.check(f"three free numbers that no preset plays: {free}", lambda: len(free) == 3, 0.01):
         return
-    first, second = free
+    first, second, third = free
     try:
         if not pages.amp("the A2 Lite and the Full sent", "ampSend", identity,
                          {"num": first, "variants": ["original", "full"], "replace": False}):
@@ -145,6 +172,8 @@ def checks(pages, area, shelf, given):
             files, region = held(area)
             pages.check("both are there, and nothing at the first", lambda: files.get(second, (0,))[0] == 1 and region.get(second) == 2
                         and first not in files and first not in region, 0.01)
+        if given.old and pages.amp("taken off", "ampOff", identity):
+            old_place(pages, area, shelf, identity, first, second, third)
     finally:
         if any(set(now) - set(was) for now, was in zip(held(area), before)):
             time.sleep(REST)
@@ -158,6 +187,7 @@ def main():
     parser.add_argument("--nam", type=Path, required=True)
     parser.add_argument("--blank", type=int, nargs=2, required=True)
     parser.add_argument("--tone", type=Path)
+    parser.add_argument("--old", action="store_true", help="a Full at a number of its own too")
     parser.add_argument("--off", type=int, help="only take FILE off this number: after a run that was stopped")
     parser.add_argument("--hx-edit", type=Path, default=rig.HX_EDIT)
     given = parser.parse_args()

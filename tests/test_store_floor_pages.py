@@ -110,7 +110,7 @@ class StoreRowWordsTests(unittest.TestCase):
                    '.concat([workbenchStoreKindWords("NAM Amp", {slot: 12})])')
         self.assertEqual(found, ['NAM Amp \u00b7 Full', 'NAM Amp \u00b7 A2 Lite', 'NAM Amp \u00b7 Lite 16', 'NAM Amp \u00b7 Lite 14',
                                  'NAM Amp \u00b7 Pedal', 'NAM Amp'])
-        self.assertIn("words: c => [c.name || (c.variant ? 'Model ' : 'IR slot ') + c.slot, workbenchStoreKindWords(namKind(c), c)],", page())
+        self.assertIn("words: c => [c.name || ('variant' in c ? 'Model ' : 'IR slot ') + c.slot, workbenchStoreKindWords(namKind(c), c)],", page())
 
     def choices(self, items):
         piece = between(page(), 'function choiceFacts(block, space, item) {', '\nconst choiceKey')
@@ -241,7 +241,7 @@ class EngineBadgeTests(unittest.TestCase):
             self.assertIn(call, between(text, start, end), start)
         self.assertEqual(text.count("badged('b', '', row.name, libCardBadges(row))"), 1)          # the library's list (a card's badges have a line of their own)
         self.assertIn("...(versions.length ? [strip] : []), name,", text)                          # the library's cards: badges, then the name
-        self.assertIn('function storeBadges(row) { return liteSlotPage() ? engineBadgeKeys(row && (row.floorNumbers || row.floorModels)).map(key => engineBadgeNode(key, el)) : []; }', text)
+        self.assertIn('function storeBadges(row) { return liteSlotPage() ? engineBadgeKeys(row && row.floorModels).map(key => engineBadgeNode(key, el)) : []; }', text)
         card = (ROOT / 'library_card.html').read_text(encoding='utf-8')
         self.assertIn('\n$engineBadge\n', card)
         self.assertIn("tile.append(picture, ...(versions.length ? [badges] : []), label, meta);", card)   # tiles
