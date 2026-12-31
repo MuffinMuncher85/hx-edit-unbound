@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "files": [
+        "valid-capture.nam"
+      ],
+      "drawer": "captures",
+      "expected": "confirmed-or-refused-with-reason"
+    },
+    {
+      "files": [
+        "duplicate-capture.nam",
+        "valid-capture.nam"
+      ],
+      "drawer": "captures",
+      "expected": "duplicate-without-rewrite"
+    },
+    {
+      "files": [
+        "malformed-capture.nam",
+        "wrong-extension.txt"
+      ],
+      "drawer": "captures",
+      "expected": "separate-refusals"
+    },
+    {
+      "files": [
+        "valid-ir.wav",
+        "malformed-ir.wav"
+      ],
+      "drawer": "irs",
+      "expected": "one-confirmed-one-refused"
+    },
+    {
+      "files": [],
+      "drawer": "captures",
+      "expected": "visible-unresolved-refusal"
+    }
+  ]
+}

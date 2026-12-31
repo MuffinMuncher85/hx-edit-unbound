@@ -30,6 +30,12 @@ export interface DeviceOperationTarget {
   number?: number;
   presetId?: string;
   settingId?: string;
+  connectionId?: string;
+  contentIdentity?: string;
+  ampId?: string;
+  storage?: "store" | "ir-slot";
+  targetBlock?: { dsp: number; id: string };
+  auditionId?: string;
 }
 
 /** A serialized operation as shown to the user. */

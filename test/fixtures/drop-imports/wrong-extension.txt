@@ -1,0 +1,1 @@
+{"version":"0.5.4","architecture":"WaveNet","config":{"layers":1},"weights":[1],"metadata":{"gear_type":"amp","name":"Fixture Amp"}}
