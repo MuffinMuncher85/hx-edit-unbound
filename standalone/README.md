@@ -27,7 +27,7 @@ A PC that never had a Line 6 editor also needs Line 6's USB driver. The first pa
 3. The system has to let you use the Floor: the window shows the one command for it (**Help > Access to the Floor**). Then pull the USB cable and plug it in again.
 4. Close any other editor, connect the Floor and switch it on.
 
-It was tried with a Floor on Ubuntu 24.04 inside Windows (WSL), not yet on a PC that runs only Linux. Measuring in Levels works on Windows only for now.
+It was tried with a Floor on Ubuntu 24.04 inside Windows (WSL), not yet on a PC that runs only Linux. Levels, which measures how loud your presets are, needs the system's library PortAudio (Ubuntu and Debian: `sudo apt install libportaudio2`); the page says so where it is missing. Measuring has not been tried with a Floor on Linux yet.
 
 ## Start on a Mac
 
@@ -36,7 +36,7 @@ It was tried with a Floor on Ubuntu 24.04 inside Windows (WSL), not yet on a PC 
 3. The first page leads you to HX Edit's installer **for Windows**, also on a Mac: only files in it are read, nothing is installed. The one for the Mac does not work here.
 4. Close HX Edit and any other editor, connect the Floor and switch it on.
 
-Command takes the place of Ctrl, and Option that of Alt. Measuring in Levels works on Windows only for now.
+Command takes the place of Ctrl, and Option that of Alt. The first time Levels measures, macOS asks whether HX Unbound may use the microphone: that is the sound the Floor sends over USB. Allow it, then scan again. Measuring has not been tried with a Floor on a Mac yet.
 
 **Nobody has tried it on a Mac with a Floor yet.** Its automatic tests pass on a Mac, with a made-up Floor. If you try it, please say how it went.
 

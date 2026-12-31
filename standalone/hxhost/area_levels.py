@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import logging
 import shutil
-import sys
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -25,8 +24,7 @@ from .work import Work
 log = logging.getLogger(__name__)
 NOT_HERE = "Not in this editor: put a capture on the Floor from its own row, and clear an IR slot on the page Floor slots."
 SCAN_FIRST = "Choose a standard, then Scan."              # (LevelFlow's word at the opening)
-NO_MEASURING = ("Measuring levels and recording your guitar work only on Windows for now. You can set the Level of an output yourself, on its "
-                "block. To hear the versions of a capture, put NAM's v3 input file in Downloads.")
+YOURSELF = " Until then you can set the Level of an output yourself, on its block."       # (after what the system lacks)
 MOVED_ON = "A different preset is loaded now; nothing was changed."
 REST = "The presets it has not come to stay as they are."
 RUNNING = {"levelScan": ("Presets are being measured.", "The sound of the Floor is put back first."),       # (asked about at a close)
@@ -39,21 +37,21 @@ CLOSING = 1.0                                           # s for a scan to put th
 class LevelsArea(Area):
     """library: a nam_library.Library. firmware(): what the Floor said of itself, or None. flow: further arguments of LevelFlow, and
     versions: of Versions (our settings; stand-ins for sound and processes, in tests). put: a captureput.CapturePut.
-    damaged(setlist, number): whether what is stored there is no whole preset. system: src/nam_level_measure.py knows only Windows' sound."""
+    damaged(setlist, number): whether what is stored there is no whole preset. lacking(): nam_level_measure's, what this system has to be given
+    before anything can be measured, or ""."""
 
     def __init__(self, library: Any, firmware: Callable[[], Any], flow: Optional[dict] = None, versions: Optional[dict] = None,
                  work: Optional[Work] = None, put: Any = None, damaged: Callable[[int, int], bool] = lambda setlist, number: False,
-                 system: str = sys.platform):
+                 lacking: Callable[[], str] = lambda: module("nam_level_measure").lacking()):
         super().__init__()
         self.own = {"levels": lambda page, value: self._later(self._asked, value)}
         self._library, self._text, self._page, self._work = library, "", "", work or Work()
         self._damaged = damaged
-        self._measures = system == "win32"
+        self._lacking, self._lacks = lacking, ""         # (asked anew each time the page opens)
         self._useful = False                            # where nothing can be measured: the page has something to undo or to delete
         self._line = ThreadPoolExecutor(1, "levels")
         self._show = Newest(self._draw)                 # (the session, a preview and a scan each tell from a thread of their own)
-        self._versions = Versions(library, firmware, self._say, self._later, **{"work": self._work, "show": self._show, "records": self._measures,
-                                                                                   **(versions or {})})
+        self._versions = Versions(library, firmware, self._say, self._later, **{"work": self._work, "show": self._show, **(versions or {})})
         self._put, self._can_put = put, {}
         if put:
             put.say = self._say
@@ -154,12 +152,17 @@ class LevelsArea(Area):
             self._put.leave()
         self._page = page
         if page == "level":
+            self._look_for_sound()
             self._flow = self._flow or self._new_flow()
             self._text = ""
             self._names = self.session.view.names
             self._flow.open([[n, name] for n, name in enumerate(self._names or ())])
             self._tell_cut()
         self._show()
+
+    def _look_for_sound(self) -> None:
+        lacks = self._lacking()
+        self._lacks = lacks and lacks + YOURSELF
 
     def _new_flow(self) -> Any:
         return module("nam_level_flow").LevelFlow(self._desk, self._changed, di=None, **self._flow_with)
@@ -185,8 +188,10 @@ class LevelsArea(Area):
         flow = self._flow
         if flow is None:
             return
-        if do in ("levelScan", "levelGuitar") and not self._measures:
-            raise LevelRefused(NO_MEASURING)
+        if do in ("levelScan", "levelGuitar"):
+            self._look_for_sound()
+            if self._lacks:
+                raise LevelRefused(self._lacks)
         if do == "levelScan":
             asked = json.loads(argument)
             signal = asked.get("signal")
@@ -307,13 +312,13 @@ class LevelsArea(Area):
         if level:
             level.update({key: renumbered(level[key]) for key in ("progress", "message", "error") if level[key]})
             level["stops"] = True                       # (the page's Cancel is there for an Apply and an Undo too)
-        if level and not self._measures:                # (without a level the page is only the text)
-            level["message"] = level["message"].replace(SCAN_FIRST, NO_MEASURING)
+        if level and self._lacks:                       # (without a level the page is only the text)
+            level["message"] = level["message"].replace(SCAN_FIRST, self._lacks)
             self._useful = self._useful or bool(level["undo"] or level["guitars"])
         text = self._text or (level["message"] if level and not level["running"] and self._page == "level" else "")
         busy = self._versions.busy or bool(level and level["running"]) or self._can_put.get("busy", False)
         self.post({"type": "session", "kind": "status", "data": {
-            "text": text, "level": level if self._measures or self._useful else None, "can_level": True,
+            "text": text, "level": level if not self._lacks or self._useful else None, "can_level": True,
             "levelPage": self._page == "level", "navigation": True, "can_install": False, "can_audition": False, "trial": None,
             "free_slots": [], "replace": [], "installed": None, **self._can_put, "busy": busy,
             "block_model": self._block[0], "block_slot": self._block[1], **self._versions.view()}}, "workbench")

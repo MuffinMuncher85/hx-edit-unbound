@@ -1198,9 +1198,9 @@ class SplitMoveTests(unittest.TestCase):
         body = page[page.index('const DRAWERS = {'):page.index('// ---- everything together')]
         # onto an empty place: a block with it (checked_add with a slot; an IR with the IR block's model); onto a
         # block of the drawer's kind: its capture or its IR
-        self.assertIn("add: (place, c) => { if (fullEntry(c)) { putFull(place, c); return; } const v = captureVersion(c); if (v.slot !== null) chainAsk('add', {...place, slot: v.slot, engine: v.engine}); },", body)   # (the capture's default version since 2026-12-04: test_leftovers_capture_version)
+        self.assertIn("add: (place, c) => { c = fullOrAmp(c, place, true); if (fullEntry(c)) { putFull(place, c); return; } const v = captureVersion(c); if (v.slot !== null) chainAsk('add', {...place, slot: v.slot, engine: v.engine}); },", body)   # (the capture's default version since 2026-12-04: test_leftovers_capture_version)
         self.assertIn("add: (place, i) => chainAsk('add', {...place, symbol: IR_BLOCK, slot: i.slot}),", body)
-        self.assertIn("swap: (block, c) => { if (fullEntry(c)) { putFull(block, c); return; } const v = captureVersion(c, block.model); if (v.slot !== null) ask('capture', {dsp: block.dsp, id: block.id, slot: v.slot, engine: v.engine}); },", body)
+        self.assertIn("swap: (block, c) => { c = fullOrAmp(c, block); if (fullEntry(c)) { putFull(block, c); return; } const v = captureVersion(c, block.model); if (v.slot !== null) ask('capture', {dsp: block.dsp, id: block.id, slot: v.slot, engine: v.engine}); },", body)
         self.assertIn("swap: (block, i) => ask('ir', {dsp: block.dsp, id: block.id, slot: i.slot}),", body)
         self.assertIn("under.closest('.tile.' + look.tile)", body)                 # only blocks of its kind take a swap (a Full row: test_store_full_drag)
         self.assertIn('fitsOn(engine, Number(target.dataset.dsp))', body)          # a path without room is greyed

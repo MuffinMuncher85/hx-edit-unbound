@@ -58,6 +58,12 @@ class FloorFacts:
             known[setting] = value
             self._tell(self.changed)
 
+    def wrote(self, setting: int, value: object) -> None:
+        """This editor wrote a setting past `changes`: the page shows it, and it is the player's own (floor_settings_keep)."""
+        self.heard(setting, value)
+        if self.changes is not None and self.changes.on_done is not None:
+            self.changes.on_done(setting, "changed")
+
     @staticmethod
     def trace(line: dict) -> None:
         """The editor's own trace lines: never a value or a name in them."""

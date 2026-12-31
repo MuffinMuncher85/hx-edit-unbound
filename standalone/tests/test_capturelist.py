@@ -97,11 +97,20 @@ def test_a_damaged_list_is_told_without_a_path_and_read_again_when_it_is_put_rig
     rig.until(lambda: rig.last('library')['rows'] and not rig.last('library')['problem'])
 
 
-def test_a_send_cut_off_by_a_damaged_list_does_not_wait_for_ever(rig):
+def test_a_send_cut_off_by_a_damaged_list_does_not_wait_for_ever(rig, monkeypatch):
     """The list that is put right says still that the capture is to go."""
     began, on = threading.Event(), threading.Event()
-    put = rig.area._read_presets
-    rig.area._read_presets = lambda *given, **more: (began.set(), on.wait(8), put(*given, **more))
+    transport = rig.area._jobs.transport
+    settled = transport.between_loads
+
+    @contextmanager
+    def between_loads(*given):                              # (what a send to a free number waits for first)
+        if threading.current_thread() is not threading.main_thread() and not on.is_set() and rig.library.amp_records().get(rig.one, {}).get('todo'):
+            began.set()
+            on.wait(8)
+        with settled(*given):
+            yield
+    monkeypatch.setattr(transport, 'between_loads', between_loads)
     rig.ask('library', {'do': 'ampSend', 'id': rig.one, 'value': SEND})
     assert began.wait(5)
     assert rig.library.amp_records()[rig.one]['todo']

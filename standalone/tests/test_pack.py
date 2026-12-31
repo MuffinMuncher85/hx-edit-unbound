@@ -211,6 +211,7 @@ def test_the_app_on_a_mac(tmp_path: Path):
     assert sorted(file.name for file in resources.iterdir()) == ["en.lproj", "hx-unbound.icns", "licenses"]
     about = plistlib.loads((inside / "Info.plist").read_bytes())
     assert about["CFBundleExecutable"] == about["CFBundleName"] == "HX Unbound" and about["CFBundleShortVersionString"] == "1.2.3"
+    assert "Levels" in about["NSMicrophoneUsageDescription"]            # (without it macOS lets nothing be recorded)
     assert about["NSPrincipalClass"] == "AtomApplication" and "ElectronAsarIntegrity" not in about
     icns = (resources / "hx-unbound.icns").read_bytes()
     assert icns[:4] == b"icns" and struct.unpack(">I", icns[4:8])[0] == len(icns)

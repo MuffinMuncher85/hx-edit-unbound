@@ -87,7 +87,7 @@ command page and the Workbench ask with `dragOut` `{do: "make" or "go", what: "i
 | `extractBackup` | open .hxb, then a folder | all of it as files in a new folder there, the favourites as .fav |
 | `importPresets` | open .hlx, several | also those of an HX Stomp, HX Stomp XL and HX Effects (`hxhost/otherdevices.py`), with a sentence of what was changed or left out; a .pgp is refused in words. asks: from the loaded place on, or the setlist's first empty places. With `to: {setlist, number}` (the preset list: its button, or files dropped on a place) from that place on |
 | `importSetlist`, `importBundle` | open .hls, .hlb | asks: over the loaded setlist, over all. Empty places of the file change nothing: a place cannot be made empty. Where the file's names of the setlists are others, a button of the question takes them too |
-| `restoreBackup` | open .hxb | asks which part (all, presets with the names of their setlists, IRs, settings with the Global EQ, favourites), makes a backup of now in `backups` of the data folder, asks again with every place named |
+| `restoreBackup` | open .hxb | asks which part (all, presets with the names of their setlists, IRs, settings with the Global EQ, favourites), makes a backup of now in `backups` of the data folder, asks again with every place and setting named, for a level, a pedal or the tempo also what becomes of it, and what is only set on the Floor |
 
 The actions `restoreContinue` (after a stop; the note is `restore.json` in the data folder) and `filesStop` (value null) have no dialog
 of their own: the File menu asks for them, and no page can. A job stops between two files, places or IR slots, never within one, and says what is done and what

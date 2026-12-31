@@ -8,8 +8,10 @@ GLOB settings, I000... an IR by its slot (three hex digits) as a WAV, F000... a 
 setlists. All nine backups looked at are written again byte for byte. This editor's own user defaults stand in the "meta" of the
 first setlist's part under a name of our own.
 
-GLOB names the settings. Their numbers come from the order of the names in HX Edit, the Floor's menu, and one backup beside the
-Floor's own answers of the same day; NOT_SURE are those that this does not settle.
+GLOB names the settings. Their numbers come from HX Edit's own table of names, as HX Unbound Floor's docs/GLOBAL_SETTINGS.md lists it; what
+backups of the stock firmware hold agrees with them (a kind and a default of its own at 98, 99, 130 and 131). NOT_SURE are those that
+this does not settle. HX Edit has one name for the tuner's offsets of strings 4 and 5, and String5 for the 6th: our own backups say all three by their
+numbers, in the "meta" of the first setlist's part.
 """
 from __future__ import annotations
 
@@ -18,7 +20,7 @@ import time
 import zlib
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Optional
 
 from . import irfile
 from .hxfiles import FLOOR, PRESETS, SETLIST, SETLISTS, VERSION, FileProblem, FileSetlist, head, json_of, text_of
@@ -31,6 +33,8 @@ PLAIN = ('HXDI', 'DESC', 'SLNM')                                    # parts that
 LARGEST = 64 << 20                                          # bytes of one part, unpacked
 IR_SLOTS = 128
 DEFAULTS = 'hxu_defaults'
+NUMBERS = 'hxu_settings'
+OFFSETS = (91, 92, 93)                                      # strings 4 to 6
 FAVOURITE = 'L6ModelFavorite'
 
 # {part of GLOB: {name: (the Floor's settings group, number)}}
@@ -46,13 +50,14 @@ _SYSTEM = {name: number for first, names in (
         'Pedal3Min Pedal3Max Pedal1PWM'),
     (65, 'TempoTapPitch FSPedal1Position SnapshotMode Pedal1Polarity Pedal2Polarity Pedal3Polarity FSPedal2Position FSPedal3Position '
          'SnapshotEdits LastHomeView Exp2Mode MIDIClockTxDest MIDIPCSend ShurikenStatus MIDIDuplicatePCSend QtrInputLine BypassType '
-         'Exp1Jack Exp2Jack SnapshotLock TunerOutput TunerRefFreq TunerOffsets TunerString1 TunerString2 TunerString3 TunerString4 TunerString5'),
-    (94, 'P33OutputLevel P33ExpFsTip P33ExpFsRing P33FS3Function P33FS4Function P33FS5Function TunerInput TunerDisplayType '
+         'Exp1Jack Exp2Jack SnapshotLock TunerOutput TunerRefFreq TunerOffsets TunerString1 TunerString2 TunerString3 TunerString4'),
+    (93, 'TunerString5'),
+    (94, 'P33OutputLevel P33ExpFsTip P33ExpFsRing P33FS3Function P33FS4Function P33FS5Function TunerDisplayType TunerInput '
          'PedalPositionDisplay SnapshotReselect JoystickEncoder VariaxGlobalStringLevel1 VariaxGlobalStringLevel2 VariaxGlobalStringLevel3 '
          'VariaxGlobalStringLevel4 VariaxGlobalStringLevel5 VariaxGlobalStringLevel6 VariaxPresetStringLevel1 VariaxPresetStringLevel2 '
          'VariaxPresetStringLevel3 VariaxPresetStringLevel4 VariaxPresetStringLevel5 VariaxPresetStringLevel6 FSSwapUpDown'),
-    (123, 'FS7Function FS8Function TapFunction TempoBPMDisplay AutoImpedence Path2Spillover P36LastHomeView'),
-    (133, 'TunerTrails PresetPad SnapshotCCSend LinkDualCabs')) for number, name in enumerate(names.split(), first)}
+    (126, 'TempoBPMDisplay AutoImpedence Path2Spillover TapFunction FS7Function FS8Function P36LastHomeView '
+          'TunerTrails PresetPad SnapshotCCSend LinkDualCabs')) for number, name in enumerate(names.split(), first)}
 _DSP = {'MicLowCut': 150, 'AuxSense': 151, 'GuitarSense': 152, 'UsbIn12Trim': 153, 'MasterVolSelect': 156, 'MasterVolState': 157,
         'HeadphoneMonitor': 158, 'USBOutSelect': 159, 'USB6ReampSelect': 160, 'USB7ReampSelect': 161, 'XLRJackSelect': 162,
         'QtrInchJackSelect': 163, 'DigitalOutLevel': 164}
@@ -66,14 +71,16 @@ _LINK = {'PowercabRemote': 250, '@PowercabSelect': 251, '@PowercabMode': 288, '@
              'channel topology poweramp tubeconfig reverb revmix 12ax7boost feedbackcap bplusvoltage'.split())}}
 SETTINGS = {part: {name: (group, number) for name, number in names.items()} for part, group, names in (
     ('DSP', 0, _DSP), ('EQ', 1, _EQ), ('System', 2, _SYSTEM), ('Tuner', 3, _TUNER), ('L6Link', 4, _LINK))}
-NOT_SURE = frozenset({'TunerOutput', 'TunerInput', 'TunerDisplayType', 'FS7Function', 'FS8Function', 'TapFunction', 'P36LastHomeView',
-                      '@PowercabMode', '@PowercabVoicing', 'XLRJackSelect', 'QtrInchJackSelect', 'AuxSense', 'GuitarSense'})
+NOT_SURE = frozenset({'TunerString4', '@PowercabMode', '@PowercabVoicing', 'XLRJackSelect', 'QtrInchJackSelect', 'AuxSense', 'GuitarSense'})
+# Names under which our backups without NUMBERS hold another setting's value.
+MIXED_UP = frozenset({'TunerInput', 'TunerDisplayType', 'TunerString5', 'FS7Function', 'FS8Function', 'TapFunction', 'P36LastHomeView'})
 
 
 @dataclass(frozen=True)
 class Backup:
     """setlists: FileSetlist, eight of a Floor. irs: {slot from 0: (name, samples)}. settings: GLOB. favourites: L6ModelFavorite's data.
-    defaults: the user defaults of this editor (userdefaults.py). others: how many of the Floor's own HX Edit put into it."""
+    defaults: the user defaults of this editor (userdefaults.py). others: how many of the Floor's own HX Edit put into it.
+    numbers: {number: value} of OFFSETS; {} in a file of HX Edit, None in one of ours that does not say them."""
     setlists: tuple
     irs: dict = field(default_factory=dict)
     settings: dict = field(default_factory=dict)
@@ -81,6 +88,7 @@ class Backup:
     made: float = 0.0
     defaults: dict = field(default_factory=dict)
     others: int = 0
+    numbers: Optional[dict] = field(default_factory=dict)
 
 
 # ------------------------------------------------------------------------------------------------- the container
@@ -133,19 +141,27 @@ def write(backup: Backup) -> bytes:
     parts += [(f'I{slot:03X}', irfile.wav_from_ir(samples, name)) for slot, (name, samples) in sorted(backup.irs.items())]
     parts += [(f'F{n:03X}', text_of({'data': data, 'schema': FAVOURITE, 'version': 1})) for n, data in enumerate(backup.favourites)]
     parts.append(('SLNM', names))
-    parts += [(f'SL{n:02d}', text_of({'data': setlist.entry(damaged=True), 'meta': {**head(setlist.name, made), **_defaults(backup, n)}, 'schema': SETLIST, 'version': 2}))
+    parts += [(f'SL{n:02d}', text_of({'data': setlist.entry(damaged=True), 'meta': {**head(setlist.name, made), **_ours(backup, n)}, 'schema': SETLIST, 'version': 2}))
               for n, setlist in enumerate(backup.setlists)]
     return pack(parts, made)
 
 
-def _defaults(backup: Backup, setlist: int) -> dict:
-    return {DEFAULTS: backup.defaults} if backup.defaults and setlist == 0 else {}
+def _ours(backup: Backup, setlist: int) -> dict:
+    if setlist:
+        return {}
+    numbers = {} if backup.numbers is None else {NUMBERS: {str(number): value for number, value in backup.numbers.items()}}
+    return {**({DEFAULTS: backup.defaults} if backup.defaults else {}), **numbers}
+
+
+def _numbers(meta: dict) -> Optional[dict]:
+    held = meta.get(NUMBERS)
+    return {n: held[str(n)] for n in OFFSETS if str(n) in held} if isinstance(held, dict) else None
 
 
 def read(data: bytes) -> Backup:
     parts, made = unpack(data)
     found = dict(parts)
-    setlists, defaults = [], {}
+    setlists, defaults, numbers = [], {}, {} if 'UMDS' in found else None      # (HX Edit writes UMDS into each)
     there = [n for n in range(SETLISTS) if f'SL{n:02d}' in found]
     if missing := set(range(len(there))) - set(there):
         raise FileProblem(f'The backup is damaged: setlist {min(missing) + 1} is missing.')
@@ -155,6 +171,7 @@ def read(data: bytes) -> Backup:
         content = whole.get('data')
         if n == 0 and isinstance(whole.get('meta'), dict):
             defaults = checked(whole['meta'].get(DEFAULTS))
+            numbers = numbers if 'UMDS' in found else _numbers(whole['meta'])
         setlists.append(FileSetlist.read(content) if content else FileSetlist('', (None,) * PRESETS))
     irs, favourites = {}, []
     for tag, held in parts:
@@ -165,7 +182,7 @@ def read(data: bytes) -> Backup:
         elif tag[0] == 'F':
             favourites.append(json_of(held).get('data') or {})
     return Backup(tuple(setlists), irs, json_of(found['GLOB']) if 'GLOB' in found else {}, tuple(favourites), made, defaults,
-                  _others(found['UMDS']) if 'UMDS' in found else 0)
+                  _others(found['UMDS']) if 'UMDS' in found else 0, numbers)
 
 
 def _others(part: bytes) -> int:
@@ -194,7 +211,9 @@ def settings_file(value: Callable[[int, int], Any]) -> dict:
     return out
 
 
-def settings_numbers(settings: dict) -> dict[tuple[int, int], Any]:
-    """{(group, number): value} of GLOB's settings, only those whose number is sure."""
-    return {place: (settings.get(part) or {})[name] for part, names in SETTINGS.items() for name, place in names.items()
-            if name in (settings.get(part) or {}) and name not in NOT_SURE}
+def settings_numbers(backup: Backup) -> dict[tuple[int, int], Any]:
+    """{(group, number): value} of the backup's settings, only those whose number is sure."""
+    unsure = NOT_SURE if backup.numbers is not None else NOT_SURE | MIXED_UP
+    named = {place: (backup.settings.get(part) or {})[name] for part, names in SETTINGS.items() for name, place in names.items()
+             if name in (backup.settings.get(part) or {}) and name not in unsure}
+    return {**named, **{(2, number): value for number, value in (backup.numbers or {}).items()}}

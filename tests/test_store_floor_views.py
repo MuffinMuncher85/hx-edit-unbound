@@ -193,7 +193,7 @@ class PickerStoreTests(unittest.TestCase):
         self.assertIn('nam.title = s.found.title;', text)
         self.assertNotIn("nam.title = 'The NAM captures on the Floor';", text)
         # (a choice on a store floor is a store number: "Model 3", never "IR slot 3")
-        self.assertIn("(typeof c.variant === 'string' ? ', Model ' : ', IR slot ') + c.slot", text)
+        self.assertIn("(store ? ', Model ' : ', IR slot ') + c.slot", text)
 
 
 @unittest.skipUnless(NODE, 'node is not installed')

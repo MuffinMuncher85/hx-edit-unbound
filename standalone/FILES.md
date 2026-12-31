@@ -11,7 +11,7 @@
   HXU_TEST_TOOLS (folder with checkouts of helix-lt-nam and hx-unbound-floor that have the commits `hxhost/toolfetch.py` names).
 
 ## Linux and Mac
-`hxhost/platforms.py` (folders, a venv's Python, opening a file), `knowninstaller.py`, `toolpipe.py` (`_Socket`), `app/lib/system.js`, `usbaccess.js`, `pack/unix.py`, `pack/linux/`. Tests with a made-up
+`hxhost/platforms.py` (folders, a venv's Python, opening a file), `knowninstaller.py`, `toolpipe.py` (`_Socket`), `src/nam_level_measure.py` (`find_floor`: which sound device is the Floor; `lacking`), `app/lib/system.js`, `usbaccess.js`, `pack/unix.py`, `pack/linux/`. Tests with a made-up
 system: `tests/test_platforms.py`, `tests/test_pack.py`, `app/tests/systems.test.js`, `mac_keys.test.js` (`HXU_SYSTEM`).
 
 ## After a run on a real Floor
@@ -36,6 +36,18 @@ Continuing compares with the Floor again, against the first own backup; a backup
 Not proven on a Floor: 0x08 with a preset made from a file, what the Floor changes in it when storing (`DERIVED` in `presetstore.py`
 is left out of the comparison: labels, lamp colours, the selected block), clearing and rewriting an IR slot in one restore, the time it takes.
 
+Settings (`globalsettings.py`): `RESTORED` has each one that is written, with its kind and range: a value of another kind, or where the Floor
+holds another kind, is not sent, as the Floor would store it unchecked. The menu's come from `src/floor_settings_list.json` (a test compares
+them), the tuner's and those that are on no menu from HX Unbound Floor's `docs/settings_list.json`, the names in a backup from HX Edit's own table there.
+- Named and set by hand: phantom power, sample rate, MIDI and USB routing (`ON_THE_FLOOR`; they could cut off the editor or other gear), and
+  those whose range is not known: Mic In Low Cut, USB In 1/2 Trim, Volume Knob Controls, Headphones Monitor, Digital Out Level.
+- Named and left: Powercab and DT settings, the Variax model, what belongs to other Helix models. HX Unbound's own have their own backup.
+- Not named: the loaded preset's own values, the Floor's bookkeeping, what it measures (`NOT_THE_PLAYERS`).
+- HX Edit has one name for the tuner's offsets of strings 4 and 5, so from its backups they are only named. Ours say the offsets of strings 4 to 6 by their
+  numbers in the first setlist's `meta`, under `hxu_settings`. One of ours without that key has other settings under the names in `MIXED_UP`: they are not restored.
+- Written on the real Floor and read back: Tempo Select, one value of the Global EQ, and by a restore there and back (`live/settings3.py`) the 30 settings
+  listed there. The others (levels, polarity, Global BPM, spillover, the inputs, Variax) were tried on a FakeFloor only.
+
 Favourites (`favfile.py`): in a .fav and in a backup each has HX Edit's form, `slot0`: a block as in a preset's file, without its place;
 `slot1`: its cab, known by its name only; `bypass`: its footswitch, left out here, because what the Floor holds of one was never seen.
 In `meta`, under `hxu_floor`, ours has all of it as the Floor gave it, and that is taken where it is there. HX Edit writes a NAM block under
@@ -51,6 +63,6 @@ Edit passes over the extra key is not tried. The Floor's own are in HX Edit's pa
 (`primaryModel`, `composite`, `fxType`; that `composite` means with a cab, and `fxType` 33 an amp with its newer one, is inferred). No backup at hand has one with
 values, so that part is never written, and of one with values (`slot0`) a restore only says how many there are.
 
-Not restored: empty places (no command empties one), the Floor's own user defaults (`UMDS`: no command for them is known), IR slot 128, settings the settings page may not
-change, settings of `NOT_SURE` and `UNBOUND`, presets whose NAM blocks HX Edit wrote without their values.
+Not restored: empty places (no command empties one), the Floor's own user defaults (`UMDS`: no command for them is known), IR slot 128, the settings named
+below, presets whose NAM blocks HX Edit wrote without their values.
 An IR that does not go in gives the old one back. Not covered by a test: the link lost during a restore.

@@ -64,6 +64,7 @@ class Hooks:
     stored: list = field(default_factory=list)          # (setlist, number): just before and just after a stored preset is written here, on any thread
     moved: list = field(default_factory=list)           # ([(before, after)]): the Places of stored presets that moved, or have a new name
     notice: list = field(default_factory=list)          # (notice): each one, before it is worked in here
+    wrote: list = field(default_factory=list)           # (setting, value): write_setting's, as the Floor has it afterwards
     unsaved: list = field(default_factory=list)         # (): whether an area has a change of the loaded preset that view.changed does not tell
     asks_load: list = field(default_factory=list)       # (setlist, number): True: that preset is not loaded now, the player is asked first
     no_save: list = field(default_factory=list)         # (): why the edit buffer must not be stored or copied now, for the player; "": it may
@@ -529,7 +530,9 @@ class Session:
     def write_setting(self, setting: int, value: Any) -> object:
         """WRITES STORAGE. What the Floor has afterwards."""
         self._client.write_setting(setting, value)
-        return self._client.setting(setting)
+        took = self._client.setting(setting)
+        self._tell(self.hooks.wrote, setting, took)
+        return took
 
     # -- undo and redo
     def _go(self, step: Optional[Step], back: bool) -> None:

@@ -68,13 +68,14 @@ differs, `pack/notices_unix.py` the parts of others). For `--with-tools`, `pytho
 | HX Edit's files | from its installer for Windows, or from an HX Edit 3.82 in Wine's usual folder | from its installer for Windows |
 | Shortcuts | File > Create Shortcuts...: a desktop entry | the Dock's own |
 | Keys | as on Windows | Command for Ctrl, Option for Alt |
-| Sound on the PC | only for hearing the versions of a capture, with `paplay`, `pw-play` or `aplay`; Levels does not measure and records no guitar | the same, with the system's `afplay`; Levels does not measure here either |
+| Sound on the PC | the versions of a capture: `paplay`, `pw-play` or `aplay`. Levels: sounddevice with the system's PortAudio (`libportaudio2`), on the ALSA card with the Floor's USB ID | the versions: `afplay`. Levels: sounddevice with its own PortAudio, on the Core Audio device called Helix while the Floor is the only Line 6 device on USB; `NSMicrophoneUsageDescription` in `Info.plist` lets it ask for the right to record |
 
 - **State:** Linux is tested on Ubuntu 24.04 (WSL): the package with the made-up Floor, and the host's own link with a real Floor (reading,
-  snapshots, undo; the system's sound driver stays in place). Not tried: the window with a real Floor there, a Linux desktop, sound.
+  snapshots, undo; the system's sound driver stays in place). Not tried: the window with a real Floor there, a Linux desktop, sound (Levels is tested with made-up sound devices only, for the Mac too).
   The Mac's app is built and tested on GitHub's Macs with the made-up Floor. Nobody has used it with a real one.
 - **Libraries of the system on Linux:** Electron's usual ones, among them `libnss3` and `libasound2` (`libasound2t64` on newer Ubuntu), which most desktops have.
   `hx-unbound` asks `ldd` before the start and names what is missing, in a message box too; without `ldd` it just starts.
+  Levels also needs PortAudio (`libportaudio2`), which few have: its page names the command that installs it, and the rest works without.
 - **Certificates for https:** the system's own (`certificates` in `hxhost/platforms.py`), or `SSL_CERT_FILE`.
 - **The mark of an app** is written between the two times it is signed: signing changes its programs, and the app's own signature covers the mark.
 - **The Floor on Linux:** a rule of the system (`pack/linux/70-hx-unbound.rules`, for systemd's `uaccess`) must let the user open it. The program shows the

@@ -85,12 +85,13 @@ class Stored:
 
 class Players:
     """view() and firmware() give what is known now; catalog has the models. presets(client, stop): every stored preset
-    (iruse.IrUse.every), or None."""
+    (iruse.IrUse.every), or None. changes(): another number once a stored preset may be another one (iruse.IrUse.changes)."""
 
-    def __init__(self, view: Callable[[], SessionView], firmware: Callable[[], Any], catalog: Any, presets: Callable[[FloorClient, threading.Event], Optional[list]]):
-        self._view, self._firmware, self._catalog, self._presets = view, firmware, catalog, presets
+    def __init__(self, view: Callable[[], SessionView], firmware: Callable[[], Any], catalog: Any, presets: Callable[[FloorClient, threading.Event], Optional[list]],
+                 changes: Callable[[], int]):
+        self._view, self._firmware, self._catalog, self._presets, self._changes = view, firmware, catalog, presets, changes
         self._stored: Optional[tuple] = None            # Stored; None: not read since the Floor came
-        self._read_at = 0.0
+        self._read_at, self._read_of = 0.0, 0           # (when, and what changes() said then)
         self._known: tuple = ((), {})                   # (the blocks looked for, {a preset's bytes: what it plays}): a thousand take seconds
         self._reading = threading.Lock()                # (a send and a question of the page may both want them)
 
@@ -98,12 +99,13 @@ class Players:
         self._stored = None
 
     def read(self, client: FloorClient, stop: threading.Event, fresh: float = 0.0) -> None:
-        """Reads the presets, unless that was done in the last `fresh` seconds."""
+        """Reads the presets, unless that was done in the last `fresh` seconds and none was written since."""
         with self._reading:
             self._read(client, stop, fresh)
 
     def _read(self, client: FloorClient, stop: threading.Event, fresh: float) -> None:
-        if self._stored is not None and time.monotonic() - self._read_at < fresh:
+        changes = self._changes()
+        if self._stored is not None and changes == self._read_of and time.monotonic() - self._read_at < fresh:
             return
         presets = self._presets(client, stop)
         if presets is None:
@@ -118,7 +120,7 @@ class Players:
                 self._known[1][preset.blob] = played
             if played is None or any(played.values()):
                 found.append(Stored(preset.setlist, preset.number, preset.name, played))
-        self._stored, self._read_at = tuple(found), time.monotonic()
+        self._stored, self._read_at, self._read_of = tuple(found), time.monotonic(), changes
 
     def _played(self, preset: Any, models: tuple) -> Optional[dict]:
         time.sleep(0.001)                               # (a click's own work gets its turn between two of a thousand)

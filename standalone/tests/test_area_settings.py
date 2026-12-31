@@ -2,9 +2,10 @@
 import json
 
 import pytest
+from fakefloor.floor import _nested
 from editor_doubles import metronome_tests, no_local_captures, no_real_links, no_user_settings  # noqa: F401  (guards)
 import floor_unbound  # (src/, on the path since editor_doubles)
-from hxhost.protocol import Ed, K
+from hxhost.protocol import Ed, K, N
 from hxhost.toollink import IDENTIFY
 from made_up import floor
 from settings_rig import Unbound
@@ -218,6 +219,68 @@ def test_a_cable_pulled_while_settings_are_put_back(tmp_path):
     answer(host, 'putBack')
     host.until(lambda: put_back(host)['state'] == 'done')
     assert {sid: host.settings.values[sid] for sid in mine} == mine and len(host.writes()) == 4
+    host.end()
+
+
+def test_a_row_that_is_asked_goes_back_only_when_it_is_ticked(tmp_path):
+    host = Unbound(tmp_path, values={14: 2, 32: 5, 7: 2})        # (Tempo Select, Mic In Gain, Sample Rate, set on the Floor's menu before)
+    host.end()
+    host = Unbound(tmp_path, build=NEXT)
+    back = host.until(lambda: put_back(host))
+    assert back['groups']['ticked'] == [] and {line['id'] for line in back['groups']['asked']} == {14, 32}
+    assert [line['id'] for line in back['groups']['floor']] == [7]
+    host.ask('floorSettingsBack', {'do': 'putBack', 'at': back['copyAt'], 'ids': [32, 7]})           # (never one that is set on the Floor)
+    host.ask('floorSettingsBack', {'do': 'putBack', 'at': back['copyAt'], 'ids': [32]})
+    host.until(lambda: put_back(host)['state'] == 'done')
+    assert host.writes() == [(32, 5)] and host.settings.values[7] == 1
+    host.end()
+
+
+def select_tempo(host, to):
+    host.until(lambda: host.state().get('tempoSelect') not in (None, to))
+    host.ask('tempoSelect', to)
+    host.ask('chosen', {'kind': 'answer', 'id': f'tempoSelect:{to}', 'button': 0})
+    host.until(lambda: host.state().get('tempoSelect') == to)
+
+
+def kept_value(folder, setting):
+    return json.loads((folder / 'floor-settings.json').read_text(encoding='utf-8'))['values'][str(setting)]
+
+
+def test_a_setting_that_another_page_put_at_its_default_is_no_install(tmp_path):
+    host = Unbound(tmp_path, values={14: 2})
+    select_tempo(host, 1)
+    host.until(lambda: kept_value(tmp_path, 14) == 1)
+    host.end()
+    host = Unbound(tmp_path, values={14: 1})
+    assert put_back(host) is None
+    host.end()
+
+
+def told(host, setting, value):
+    """Changed on the Floor's own menu."""
+    host.settings.values[setting] = value
+    host.fake._tell(N.SETTING, _nested(0, 9, 25, {K.SETTING: setting, K.VALUE: value}))
+
+
+def test_what_is_changed_on_the_floor_meanwhile_is_put_back_too(tmp_path):
+    host = Unbound(tmp_path, values={17: 3})
+    told(host, 32, 7)
+    host.until(lambda: kept_value(tmp_path, 32) == 7)
+    host.end()
+    host = Unbound(tmp_path, build=NEXT)
+    assert [line['id'] for line in host.until(lambda: put_back(host))['groups']['asked']] == [32]
+    host.end()
+
+
+def test_a_reset_on_the_floor_itself_is_noticed_at_the_next_connection(tmp_path):
+    host = Unbound(tmp_path, values={17: 3, 18: 4, 20: 2})
+    for setting, default in ((17, 1), (18, 0), (20, 0)):
+        told(host, setting, default)
+    host.until(lambda: host.rows()[20]['at'] == 0)
+    host.fake.lose_link()
+    assert {line['id'] for line in host.until(lambda: put_back(host))['groups']['ticked']} == {17, 18, 20}
+    assert host.writes() == []
     host.end()
 
 

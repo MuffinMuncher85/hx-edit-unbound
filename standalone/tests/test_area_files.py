@@ -4,12 +4,13 @@ import os
 import shutil
 import sys
 import threading
+from dataclasses import replace
 
 import pytest
 from editor_doubles import no_local_captures, no_real_links, no_user_settings  # noqa: F401  (guards)
 from fakefloor import FakeFloor, PresetBlobs
 from fakefloor.floor import StoredPreset
-from hxhost import edits, favfile, hxbackup, hxfiles, irfile, restore, wire
+from hxhost import edits, favfile, globalsettings, hxbackup, hxfiles, irfile, restore, wire
 from hxhost.area_files import FilesArea
 from hxhost.area_places import KEPT
 from hxhost.errors import LinkLost
@@ -19,6 +20,9 @@ from hxhost.kept import Kept
 from hxhost.preset import Preset, leaf
 from hxhost.protocol import Ed, K, Lib, Service
 from hxhost.userdefaults import UserDefaults
+import real_data
+import floor_settings
+import floor_unbound
 import preset_samples as S
 from settings_rig import Unbound
 import tone_models
@@ -385,22 +389,124 @@ def test_a_restore_sets_the_global_eq(rig):
     with_eq(path, LowFreq=100, LowQ=0.707, LowGain=-3.5, Apply=1, Bypass=True, MidGain=99.0, MidFreq=2000)
     said = rig.pick('restoreBackup', path, buttons=[3, 0])[-1]
     detail = rig.dialogs[-1]['detail']
-    assert '5 settings' in rig.dialogs[-1]['text'] and 'Global EQ LowGain' in detail and '1 setting can only be set on the Floor: MidGain' in detail
+    assert '5 settings' in rig.dialogs[-1]['text'] and 'Global EQ LowGain' in detail and '1 setting can only be set on the Floor: Global EQ MidGain' in detail
     assert said.startswith('Restored: 5 of 5.') and [round(values[n], 5) for n in (190, 191, 192, 193, 195, 202, 203)] == [100.0, 0.707, -3.5, 2000.0, 0.0, 1, True]
 
 
+def with_system(path, numbers=None, **system):
+    """The backup with other settings, under HX Edit's names; numbers: the tuner offsets it says by their numbers."""
+    held = hxbackup.read(path.read_bytes())
+    settings = {**held.settings, 'System': {**held.settings['System'], **system}}
+    path.write_bytes(hxbackup.write(replace(held, settings=settings, numbers=held.numbers if numbers is None else numbers)))
+
+
 def test_a_restore_sets_the_tuner_and_leaves_what_it_does_not_know(rig):
-    was = {86: 440.0, 87: False, 88: 0, 89: 0, 90: 0, 91: 0, 133: 0}
+    was = {86: 440.0, 87: False, 88: 0, 89: 0, 90: 0, 91: 0, 92: 0, 93: 0, 100: 0, 101: 0, 133: 0}
     values = rig.settings.values
     values.update(was)
     path = rig.folder / 'f.hxb'
     rig.pick('backup', path)
-    held = hxbackup.read(path.read_bytes())
-    system = {**held.settings['System'], 'TunerRefFreq': 442.0, 'TunerOffsets': True, 'TunerString1': -3, 'TunerString2': 26, 'TunerString4': 2, 'TunerTrails': 1}
-    path.write_bytes(hxbackup.write(hxbackup.Backup(held.setlists, held.irs, {**held.settings, 'System': system}, (), held.made)))
+    with_system(path, {91: 2, 92: -4, 93: 26}, TunerRefFreq=442, TunerOffsets=True, TunerString1=-3, TunerString2=26, TunerTrails=1, TunerDisplayType=2, TunerInput=6)
     said = rig.pick('restoreBackup', path, buttons=[3, 0])[-1]
-    assert '2 settings can only be set on the Floor: TunerString2, TunerString4' in rig.dialogs[-1]['detail'] and said.startswith('Restored: 4 of 4.')
-    assert [values[n] for n in was] == [442.0, True, -3, 0, 0, 0, 1]
+    detail = rig.dialogs[-1]['detail']
+    assert '2 settings can only be set on the Floor: TunerString2, TunerString6' in detail and 'TunerString4, TunerString5' in detail, detail
+    assert said.startswith('Restored: 8 of 8.') and [values[n] for n in was] == [442.0, True, -3, 0, 0, 2, -4, 0, 2, 6, 1]
+
+
+def test_the_tuner_offsets_of_hx_edits_own_backup(rig):
+    """One name for the strings 4 and 5, and String5 for the 6th."""
+    values = rig.settings.values
+    values.update({91: 0, 92: 0, 93: 0})
+    path = rig.folder / 'f.hxb'
+    rig.pick('backup', path)
+    with_system(path, {}, TunerString4=7, TunerString5=9)
+    said = rig.pick('restoreBackup', path, buttons=[3, 0])[-1]
+    assert 'TunerString4 (more than one string has this name)' in rig.dialogs[-1]['detail'] and said.startswith('Restored: 1 of 1.')
+    assert [values[n] for n in (91, 92, 93)] == [0, 0, 9]
+
+
+def test_a_restore_sets_the_levels_the_pedals_and_the_tempo_and_says_what_that_does(rig):
+    was = {0: True, 32: 0, 68: 0, 14: 1, 15: 120.0, 22: 50, 30: 0}
+    values = rig.settings.values
+    values.update(was)
+    path = rig.folder / 'f.hxb'
+    rig.pick('backup', path)
+    with_system(path, QtrInstLine=False, MicPreGain=18, Pedal1Polarity=1, TempoSelect=2, TempoGlobal=90, DisplayMainBrightness=100, GuitarInZ=9)
+    said = rig.pick('restoreBackup', path, buttons=[3, 0])[-1]
+    detail = rig.dialogs[-1]['detail']
+    assert '6 settings' in rig.dialogs[-1]['text'] and '1/4" Outputs (Line becomes Instrument: changes how loud the outputs are)' in detail
+    assert 'EXP 1 Polarity (Normal becomes Inverted: ' in detail and 'Tempo Select (Per Preset becomes Global: ' in detail
+    assert 'left as the Floor has them: GuitarInZ.' in detail                 # (out of its range)
+    assert said.startswith('Restored: 6 of 6.') and [values[n] for n in was] == [False, 18, 1, 2, 90.0, 100, 0]
+    assert value_now(rig, 14) == 2 and json.loads((rig.folder / 'data' / 'floor-settings.json').read_text(encoding='utf-8'))['values']['32'] == 18
+
+
+def test_what_could_cut_the_link_or_other_gear_off_is_only_named(rig):
+    path, values = rig.folder / 'f.hxb', rig.settings.values
+    values.update({11: 1, 12: 3, 9: 0, 7: 1, 8: 0})
+    rig.pick('backup', path)
+    with_system(path, MIDIOverUSB=0, MIDIPCSendReceive=0, MIDIBaseChannel=4, SampleRate=3, Phantom=1)
+    said = rig.pick('restoreBackup', path, buttons=[3])[-1]
+    assert 'has all of this already' in said and '5 settings can only be set on the Floor' in said and [rig.settings.values[n] for n in (11, 12, 9, 7, 8)] == [1, 3, 0, 1, 0]
+    assert all(name in said for name in ('Sample Rate', 'Mic In 48V Phantom', 'MIDI Base Channel', 'MIDI Over USB', 'MIDI PC Receive'))
+
+
+def test_what_is_no_setting_of_the_players_is_not_named(rig):
+    path = rig.folder / 'f.hxb'
+    rig.pick('backup', path)
+    with_system(path, TempoPreset=77.0, VariaxPresetModel=20, FSViewMode=0, LastActivePreset=9)
+    assert rig.pick('restoreBackup', path, buttons=[3])[-1] == 'The Floor has all of this already.'
+    with_system(path, Pedal1Max=0x50000001, P33FS4Function=3)
+    said = rig.pick('restoreBackup', path, buttons=[3])[-1]
+    assert "HX Unbound's own settings differ too" in said and 'P33FS4Function' in said and 'Pedal1Max' not in said
+
+
+def test_an_older_backup_of_ours_has_other_settings_under_some_names(rig):
+    values = rig.settings.values
+    values.update({93: 0, 100: 0, 101: 0})
+    path = rig.folder / 'f.hxb'
+    rig.pick('backup', path)
+    held = hxbackup.read(path.read_bytes())
+    system = {**held.settings['System'], 'TunerInput': 2, 'TunerDisplayType': 0, 'TunerString5': 0, 'FS7Function': 0x50000009}
+    path.write_bytes(hxbackup.write(replace(held, settings={**held.settings, 'System': system}, numbers=None)))
+    said = rig.pick('restoreBackup', path, buttons=[3])[-1]
+    assert 'TunerInput (not sure' in said and 'FS7' not in said and 'Unbound' not in said and 'TunerDisplayType' not in said
+    assert [values[n] for n in (93, 100, 101)] == [0, 0, 0]
+
+
+def test_the_settings_on_no_menu_agree_with_the_firmwares_list():
+    """HX_UNBOUND_FLOOR: a copy of HX Unbound Floor."""
+    listed = {row['id']: row for row in json.loads((real_data.path_of('HX_UNBOUND_FLOOR') / 'helix-floor/docs/settings_list.json').read_text(encoding='utf-8'))['settings']}
+    for number, setting in {**globalsettings.MENU, **globalsettings.TUNER, **globalsettings.OTHERS}.items():
+        row = listed[number]
+        assert row['type'] == ('bool' if setting.switch else 'int' if setting.whole else 'float'), number
+        assert (min(row['min'], row['default']), row['max']) == (setting.lo, setting.hi), number
+    named = {number: name for names in hxbackup.SETTINGS.values() for name, (group, number) in names.items() if group in (0, 2)}
+    assert {n: name for n, name in named.items() if listed[n].get('hx_edit') != name} == {}
+
+
+@pytest.mark.parametrize('there, wanted', [(1, True), (False, 1), (0.0, 1)])
+def test_a_setting_is_only_written_in_the_kind_that_the_floor_has(rig, there, wanted):
+    """The Floor would store the other kind too."""
+    path = rig.folder / 'f.hxb'
+    rig.settings.values[31] = there
+    rig.pick('backup', path)
+    with_system(path, GuitarPad=wanted)
+    assert 'can only be set on the Floor: Guitar In Pad' in rig.pick('restoreBackup', path, buttons=[3])[-1] and rig.settings.values[31] is there
+
+
+def test_the_table_of_settings_agrees_with_the_floors_list():
+    listed = {row['id']: row for row in floor_settings.load_list()['settings'] if not row.get('ours')}
+    kinds = {'bool': 'switch', 'int': 'whole'}
+    for number, setting in globalsettings.MENU.items():
+        row = listed[number]
+        assert (setting.switch, setting.whole) == tuple(kinds.get(row['type']) == kind for kind in ('switch', 'whole')), row['name']
+        ends = row.get('range') or ([min(word[0] for word in row['words']), max(word[0] for word in row['words'])] if row.get('words') else [setting.lo, setting.hi])
+        assert [setting.lo, setting.hi] == ends, row['name']
+        assert (number in globalsettings.MINDED) == (row['pc'] == 'ask'), row['name']
+    assert set(listed) == set(globalsettings.MENU) | globalsettings.ON_THE_FLOOR
+    apart = [set(globalsettings.RESTORED), globalsettings.ON_THE_FLOOR, globalsettings.NOT_THE_PLAYERS, globalsettings.UNBOUND]
+    assert sum(map(len, apart)) == len(set().union(*apart)) and set(floor_unbound.WORDS) == globalsettings.OWN <= globalsettings.UNBOUND
 
 
 def test_a_global_eq_value_that_was_turned_behind_the_question_is_left(rig):
@@ -588,7 +694,7 @@ def test_every_real_preset_through_a_backup_and_back(tmp_path, shard):
         for spot in changed:
             fake.presets[spot] = StoredPreset('Changed', had[changed[0]].blob)
         now = floorbackup.FloorReader(lambda: client, jobs, real, store).everything().backup
-        plan = restore.plan(wanted, now, restore.Parts(tuple(range(8))), real, store, lambda number, value: False)
+        plan = restore.plan(wanted, now, restore.Parts(tuple(range(8))), real, store)
         assert sorted(plan.presets) == changed and not plan.refused
         result = restore.Result()
         restore.Restorer(lambda: client, jobs, real, store, None, None).run(plan, now, result)

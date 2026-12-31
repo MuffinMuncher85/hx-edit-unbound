@@ -103,10 +103,27 @@ def test_a_backup(one):
 
 
 def test_settings_by_name_and_number():
-    held = {(2, 7): 1, (0, 150): 19.899999618530273, (2, 85): 1}
+    held = {(2, 7): 1, (0, 150): 19.899999618530273, (2, 91): 1, (2, 100): 2, (2, 101): 5, (2, 130): 8}
     named = B.settings_file(lambda group, number: held.get((group, number)))
-    assert named == {'DSP': {'MicLowCut': 19.9}, 'System': {'SampleRate': 1, 'TunerOutput': 1}}
-    assert B.settings_numbers(named) == {(0, 150): 19.9, (2, 7): 1}         # (whose number is not sure is left out)
+    assert named == {'DSP': {'MicLowCut': 19.9}, 'System': {'SampleRate': 1, 'TunerString4': 1, 'TunerDisplayType': 2, 'TunerInput': 5, 'FS7Function': 8}}
+    sure = {(0, 150): 19.9, (2, 7): 1}
+    more = {(2, 100): 2, (2, 101): 5, (2, 130): 8}
+    assert B.settings_numbers(B.Backup((), settings=named)) == {**sure, **more}         # (whose number is not sure is left out)
+    assert B.settings_numbers(B.Backup((), settings=named, numbers={91: 1, 92: 3})) == {**sure, **more, (2, 91): 1, (2, 92): 3}
+    assert B.settings_numbers(B.Backup((), settings=named, numbers=None)) == sure       # (one of ours that has other names for some)
+
+
+def test_who_wrote_a_backup_is_known_by_its_parts(one):
+    lists = (setlist('FIRST', one), setlist('SECOND'))
+    ours = B.write(B.Backup(lists, numbers={91: -2, 92: 0, 93: 4}, made=NOW))
+    assert B.read(ours).numbers == {91: -2, 92: 0, 93: 4}
+    older = B.write(B.Backup(lists, numbers=None, made=NOW))
+    assert b'hxu_settings' not in dict(B.unpack(older)[0])['SL00'] and B.read(older).numbers is None
+    parts, made = B.unpack(older)
+    assert B.read(B.pack([*parts, ('UMDS', F.text_of({'data': {'umds': []}}))], made)).numbers == {}
+
+
+def test_no_setting_has_two_numbers():
     places = [place for part in B.SETTINGS.values() for place in part.values()]
     assert len(places) == len(set(places)) == 228
 

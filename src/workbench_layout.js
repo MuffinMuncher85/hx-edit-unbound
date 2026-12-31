@@ -1057,6 +1057,17 @@ function workbenchFullWhy(item, target, blocks, models) {
   if (beside) return beside;
   return 'Path 2 must be empty: the Full\u2019s engine there takes all of DSP 2';
 }
+// The store's list names a number by its file n, so an amp whose Full is there is a Full row, whatever else its number
+// holds. That row as the amp picked by name (the shape of a number without a file n, workbench.amps_with_store), for a
+// target that takes no Full: when the number holds what the target plays (amps: lib.amps; model: the block's; a new place
+// or another block takes the A2 Lite, amp_rule.js ampRulePick). null when it does not, or on a Floor without versions.
+const WORKBENCH_AMP_BLOCKS = {HD2_AmpNAMLite: 'original', HD2_AmpNAMLite16: 'light16', HD2_AmpNAMLite14: 'light14', HD2_AmpNAMPedal: 'pedal'};
+function workbenchFullAsAmp(item, amps, model) {
+  if (!item || typeof item !== 'object' || item.variant !== 'full' || workbenchStoreRowRefusal(item) || !amps || !amps.held || !amps.rows) return null;
+  const row = Object.hasOwn(amps.rows, item.id) ? amps.rows[item.id] : null, held = amps.held[String(item.slot)];
+  const version = Object.hasOwn(WORKBENCH_AMP_BLOCKS, model) ? WORKBENCH_AMP_BLOCKS[model] : 'original';
+  return row && row.num === item.slot && Array.isArray(held) && held.includes(version) ? {...item, variant: null, kindName: 'Amp versions'} : null;
+}
 // The Lite kind beside a NAM A2 Full on path 1 (the Floor's own rules, helix-floor/floor/fullnam_cost.py PRE_DOC_FN6A, FN6b
 // with PRE_LAYERS_BESIDE_FULL; the Floor page's NAM Full text): ONE NAM A2 Lite, Lite 16 or Lite 14 may sit beside the Full
 // there; a NAM Pedal may not (rule X); and a block becomes a Full there only while path 1 holds no NAM Pedal (that block
@@ -1172,7 +1183,7 @@ function workbenchOrphanEngine(blocks, models) {
   if (!models || typeof models !== 'object' || !models[WORKBENCH_FULL] || workbenchFullLock(all, models)) return null;
   return all.find(b => b && b.dsp === 1 && /^block\d{1,2}$/.test(String(b.id)) && b.model === WORKBENCH_FULL_ENGINE) || null;
 }
-if (typeof module !== 'undefined' && module.exports) Object.assign(module.exports, {WORKBENCH_FULL, WORKBENCH_FULL_ENGINE, workbenchFullEntry, workbenchFullDrop,
+if (typeof module !== 'undefined' && module.exports) Object.assign(module.exports, {WORKBENCH_FULL, WORKBENCH_FULL_ENGINE, workbenchFullEntry, workbenchFullDrop, workbenchFullAsAmp,
   workbenchFullWhy, WORKBENCH_NAM_LOADS, workbenchNamLoad, workbenchNamShare, workbenchFullOnBlock, workbenchStoreBlockCapture, workbenchFullBlockDsp, workbenchFullCaptures,
   WORKBENCH_FULL_LOCK_WORDS, workbenchFullLock, workbenchFullEngineShown, workbenchOrphanEngine});
 

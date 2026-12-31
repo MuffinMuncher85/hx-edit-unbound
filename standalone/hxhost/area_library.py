@@ -104,7 +104,8 @@ class LibraryArea(Area):
         self.library = self._shelf = library
         self._jobs, self._catalog, self._data = jobs, catalog, Path(data)
         self._store = CaptureStore(jobs, library, choices.settings)
-        self._players = Players(lambda: self.session.view, lambda: self._store.firmware, catalog, lambda client, stop: self._use.every(client, stop))
+        self._players = Players(lambda: self.session.view, lambda: self._store.firmware, catalog, lambda client, stop: self._use.every(client, stop),
+                                lambda: self._use.changes)
         jobs.users = self._players.users
         self._use = IrUse(jobs, catalog, self._plays_slot, lambda: self.session.view.irs, self._send_use)
         self._questions: dict[str, Callable[[], None]] = {}             # the open ones: {id: what is done after a yes}
@@ -691,7 +692,7 @@ class LibraryArea(Area):
 
             def users() -> None:
                 self._read_presets(fresh=FRESH)
-                self._session("ampUsers", {"num": request["num"], **sender.users(request["num"], firmware)})
+                self._session("ampUsers", {"num": request["num"], "all": True, **sender.users(request["num"], firmware)})
             self._start(self._bench, users)
             return
         asked = {**request, "do": {"ampSend": "send", "ampOff": "off", "ampMove": "move"}[do]}
@@ -775,10 +776,15 @@ class LibraryArea(Area):
             self._amp_over = self._sends.keys()[0]
             self._amp_ends(identity, asked, LOST)
             return
-        self._read_presets(amps.step_id(identity, "live"))
         said: list[dict] = []
         try:
-            module("floor_store_live").AmpSender(live).click(self._shelf, identity, asked, self._store.firmware, self._told, outcome=said.append).join()
+            code, own = module("floor_store_live"), amps.number_of(self._shelf.entries().get(identity) or {})
+            if code.moves(asked["do"], own, asked.get("num")):      # (only what leaves a number asks who plays it)
+                self._read_presets(amps.step_id(identity, "live"))
+            else:
+                with self._jobs.transport.between_loads():  # (a preset just loaded is settled first)
+                    pass
+            code.AmpSender(live).click(self._shelf, identity, asked, self._store.firmware, self._told, outcome=said.append).join()
             self._amp_over = self._sends.keys()[0]
             self._let_go(identity)
         except (OSError, ValueError, KeyError) as error:            # (the send window waits for an answer all the same)

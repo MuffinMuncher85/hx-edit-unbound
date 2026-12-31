@@ -93,6 +93,7 @@ class IrUse:
         self._stirred = self._told_at = 0.0
         self._last: Any = None
         self._version = 0
+        self.changes = 0                                # places marked to be read again, so far
 
     # -- the connection
     def arrive(self, client: FloorClient, gone: threading.Event) -> None:
@@ -178,6 +179,7 @@ class IrUse:
 
     def _mark(self, spot: tuple) -> None:
         if self._total:
+            self.changes += 1
             self._due.add(spot)
             self._blobs.pop(spot, None)
             self._names_due.add(spot[0])

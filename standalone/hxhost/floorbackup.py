@@ -84,7 +84,8 @@ class FloorReader:
             settings, favourites = self._client().all_settings(), self._client().favourites()
             favourites = [self._favourite(entry) for entry in favourites]
         named = hxbackup.settings_file(lambda group, number: settings.get(group, {}).get(number))
-        return Taken(hxbackup.Backup(tuple(setlists), irs, named, tuple(favourites), int(time.time())),
+        offsets = {number: settings[2][number] for number in hxbackup.OFFSETS if settings.get(2, {}).get(number) is not None}
+        return Taken(hxbackup.Backup(tuple(setlists), irs, named, tuple(favourites), int(time.time()), numbers=offsets),
                      left_out, bad, len(favourites), odd)
 
     def irs(self, bad: list) -> dict:

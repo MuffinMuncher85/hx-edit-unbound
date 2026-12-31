@@ -215,9 +215,9 @@ def from_backup(backup: hxbackup.Backup, now: dict, catalog: Any) -> tuple[list[
                   {slot + 1: row for slot, *row in now["irs"]})
     values = {(group, number): value for group, number, value in now["settings"]}
     held = hxbackup.settings_file(lambda group, number: values.get((group, number)))
-    old, new = ({place: (settings.get(part) or {})[name] for part, names in hxbackup.SETTINGS.items() for name, place in names.items()
-                 if name in (settings.get(part) or {}) and name not in hxbackup.NOT_SURE and place not in LAST | OF_PRESET}
-                for settings in (backup.settings, held))
+    offsets = {number: values[2, number] for number in hxbackup.OFFSETS if (2, number) in values}
+    old, new = ({place: value for place, value in hxbackup.settings_numbers(one).items() if place not in LAST | OF_PRESET}
+                for one in (backup, hxbackup.Backup((), settings=held, numbers=offsets)))
     notes.append(f"settings: the {len(values.keys() - old.keys())} the backup does not hold, or not for sure")
     return out + _settings(old, {place: value for place, value in new.items() if place in old}), notes
 

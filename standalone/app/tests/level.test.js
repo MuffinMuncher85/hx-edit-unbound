@@ -79,7 +79,7 @@ test('Closing Levels in a job says what becomes of the presets', async () => {
 });
 
 test('Where nothing can be measured the page is the host\'s word on it, with nothing to press', async () => {
-  const text = 'Measuring levels and recording your guitar work only on Windows for now.';
+  const text = 'PortAudio, a library of the system, is missing.';
   await page.evaluate(() => { setView('close', 'level'); setView('open', 'level'); });
   await give({type: 'session', kind: 'status', data: {text, levelPage: true, busy: false, level: null}});
   await page.locator('.lvl', {hasText: text}).waitFor();
