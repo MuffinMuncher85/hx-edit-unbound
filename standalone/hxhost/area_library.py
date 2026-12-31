@@ -743,7 +743,7 @@ class LibraryArea(Area):
             return
         asked = {**request, "do": {"ampSend": "send", "ampOff": "off", "ampMove": "move"}[do]}
         number = request.get("num")
-        if do == "ampSend" and not self.needs(identity, request["variants"], SENDING, lambda: self._amp(do, identity, request), lambda: self._amp_done(
+        if do == "ampSend" and not self.needs(identity, self._goes_with(identity, request), SENDING, lambda: self._amp(do, identity, request), lambda: self._amp_done(
                 identity, {"ok": False, "words": NOT_FETCHED, "queued": False, "touched": False})):
             return
         if other := next((other for other, there, _ in self._amp_sends() if other != identity and there == number), None):
@@ -764,7 +764,19 @@ class LibraryArea(Area):
     def _amp_queues(self, identity: str, asked: dict) -> bool:
         """Whether the record can say already what is to be sent: nothing comes off a number for it."""
         own = module("floor_amps").number_of(self._shelf.entries().get(identity) or {})
-        return asked["do"] == "send" and not asked.get("replace") and own in (None, asked["num"])
+        return asked["do"] == "send" and not asked.get("replace") and own in (None, asked["num"]) and not self._full_moves(identity, asked)
+
+    def _full_moves(self, identity: str, asked: dict) -> bool:
+        """Whether the Full asked for takes something from a number, unless a preset plays it (AmpSender._full_stays): itself from
+        another one, or its amp's older Lite 16 or Lite 14 from where it goes."""
+        amps, entry = module("floor_amps"), self._shelf.entries().get(identity) or {}
+        return asked["do"] == "send" and "full" in asked["variants"] and \
+            (amps.full_elsewhere(entry, asked["num"]) is not None or bool(amps.full_silences(entry, asked["num"])))
+
+    def _goes_with(self, identity: str, request: dict) -> list[str]:
+        """The versions a send converts: an older copy that is where the Full goes gets a place of its own first."""
+        there = module("floor_amps").in_the_way(self._shelf.entries().get(identity) or {}, request["num"]) if "full" in request["variants"] else None
+        return [*request["variants"], *([there] if there and there not in request["variants"] else [])]
 
     def _amp_turns(self, identity: str) -> tuple[int, int]:
         """(in hand and not over, waiting) of this amp."""
@@ -825,7 +837,7 @@ class LibraryArea(Area):
         said: list[dict] = []
         try:
             code, own = module("floor_store_live"), amps.number_of(self._shelf.entries().get(identity) or {})
-            if code.moves(asked["do"], own, asked.get("num")):      # (only what leaves a number asks who plays it)
+            if code.moves(asked["do"], own, asked.get("num")) or self._full_moves(identity, asked):     # (only what leaves a number asks who plays it)
                 self._read_presets(amps.step_id(identity, "live"))
             else:
                 with self._jobs.transport.between_loads():  # (a preset just loaded is settled first)

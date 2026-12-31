@@ -96,6 +96,18 @@ test('a job that is about to end is waited for, and not asked about', async () =
   });
 });
 
+test('a file job that has just begun is asked about, though its words come a moment later', async () => {
+  await rig([0], async ({say, close, asked, state, gone}) => {
+    await say(await state({changed: false, unsaved: false}), {type: 'files', running: true, stopped: false});
+    await close();
+    assert.equal(await gone(200), 'still there');
+    await say(SENDS);
+    const [first] = await until('asked', async () => { const all = await asked(); return all.length && all; });
+    assert.equal(first.message, SENDS.text);
+    assert.equal(await gone(400), 'still there');
+  });
+});
+
 test('a job with no stop of its own is finished first', async () => {
   await rig([1, 0], async ({say, close, asked, state, gone}) => {
     await say(await state({changed: true, unsaved: true, presetUnsaved: false, lookUnsaved: 'only'}), {...SENDS, stops: false});

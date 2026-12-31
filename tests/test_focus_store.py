@@ -187,6 +187,28 @@ class StoreNamesTests(unittest.TestCase):
             return asked;""")
         self.assertEqual(result, [['capture', {'dsp': 0, 'id': 'block3', 'slot': 7, 'engine': 'HD2_AmpNAMLite16'}]])
 
+    def test_an_amp_with_a_full_is_offered_as_the_version_the_block_plays(self):
+        """One amp, one number: the store's list has such a number as a Full row alone, and one without a Full as a row
+        without a version; the block keeps its type, any other block gets the A2 Lite."""
+        amps = """
+            store.storeSlots.slots = [{idx: 9, id: 'c-blue', name: 'Blue', variant: 'full', state: 'ok'}, {idx: 12, id: 'c-red', name: 'Red', variant: null, state: 'ok'}];
+            store.amps = {rows: {'c-blue': {num: 9}, 'c-red': {num: 12}}, held: {9: %s, 12: ['original', 'pedal']}};
+            block = {dsp: 1, id: 'block4', model: '%s', slot: 3};
+            openPicker('model'); pickedKind = 'NAM'; fillPicker();
+            const list = shown().items.filter(i => i.name).map(i => i.name + ': ' + i.note);
+            for (const row of $('pickerRows').children.filter(c => c.onclick)) row.onclick();
+            return {list, engines: asked.map(a => [a[0], a[1].slot, a[1].engine]), toasts};"""
+        run = lambda held, model: run_page(CATALOG + IR_STATE + STORE + amps % (json.dumps(held), model))
+        lite, pedal = 'HD2_AmpNAMLite', 'HD2_AmpNAMPedal'
+        for held, model, plays in ((['original', 'full'], lite, lite), (['original', 'pedal', 'full'], pedal, pedal), (['original', 'full'], 'HD2_DelayTest', lite)):
+            with self.subTest(model=model):
+                self.assertEqual(run(held, model), {'list': ['Blue Amp: Model 9', 'Red Amp: Model 12'],
+                                                    'engines': [['capture', 9, plays], ['capture', 12, plays]], 'toasts': []})
+        for held, model in ((['pedal', 'full'], lite), (['original', 'full'], pedal), (['full'], 'HD2_DelayTest')):
+            with self.subTest(held=held, model=model):
+                self.assertEqual(run(held, model)['list'], ['Red Amp: Model 12'])
+        self.assertEqual(run(['light16', 'full'], 'HD2_AmpNAMLite16')['list'], ['Blue Amp: Model 9'])      # (number 12 has no Lite 16)
+
     def test_the_full_shows_its_capture_without_a_model_knob_and_lists_only_full_captures(self):
         result = run_page(CATALOG + IR_STATE + STORE + FULL + """
             const named = capture(block), pics = ownPictures(block), knobs = controlsOf(block).map(p => p.id);
@@ -342,6 +364,11 @@ class StoreFlagTests(unittest.TestCase):
             'lite': True, 'pedal': False, 'storeSlots': {'lite': True, 'state': 'read', 'slots': []},
             'rows': [{'id': 'c1', 'name': 'Blue', 'icon': 'b', 'gear': 'amp', 'floorModels': {'full': 9}}],
             'variants': {'original': {'state': 'ready', 'words': '', 'blocks': ['HD2_AmpNAMLite']}}})
+
+    def test_what_each_number_holds_goes_with_the_store(self):
+        amps = {'shown': True, 'held': {'9': ['original', 'full']}, 'numbers': {'9': {}}, 'rows': {'c1': {'num': 9, 'versions': {}}, 'c2': {'num': None}}}
+        self.assertEqual(focus_view.FocusView.store_amps({'amps': amps}), {'amps': {'held': {'9': ['original', 'full']}, 'rows': {'c1': {'num': 9}}}})
+        self.assertEqual(focus_view.FocusView.store_amps({}), {})
 
     def test_the_launcher_gives_focus_mode_the_librarys_store(self):
         launcher = (ROOT / 'start-hx-edit-nam.pyw').read_text(encoding='utf-8')

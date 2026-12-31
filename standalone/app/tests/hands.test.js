@@ -84,6 +84,44 @@ async function drag(id, to, across = .5, {ctrl = false, key = MAIN, held = async
 const moves = async run => (await during(run)).filter(([name]) => name === 'move').map(([, value]) => value);
 const slot = (place, lane = 0) => page.locator(`#board .slot.spot[data-dsp="0"][data-lane="${lane}"][data-place="${place}"]`);
 
+test('a Full from the Captures drawer goes between two, where none can go as its A2 Lite; a number without a Full is a Model', async () => {
+  const FULL = 'HD2_AmpNAMA2Full', LITE = 'HD2_AmpNAMLite';
+  await page.evaluate(([full, lite]) => {
+    window.kept = {state, lib, full: catalog.models[full], layout: view.drawer};
+    catalog.models[full] = {...catalog.models[lite], name: 'NAM A2 Full'};
+    const slot = (idx, id, name, variant) => ({idx, id, name, variant, state: 'ok', kindName: ''});
+    lib = {...(lib || {}), rows: [{id: 'a', name: 'Made Full'}, {id: 'b', name: 'Made Lite'}], floorStore: {lite: true},
+           storeSlots: {lite: true, state: 'read', slots: [slot(5, 'a', 'Made Full', 'full'), slot(7, 'b', 'Made Lite', null)]},
+           amps: {shown: true, held: {5: ['original', 'full'], 7: ['original']}, rows: {a: {num: 5, versions: {}}, b: {num: 7, versions: {}}}, numbers: {}}};
+    state = {...state, blocks: state.blocks.filter(b => b.dsp === 0 || !/^block/.test(b.id))};
+    setView('rail', 'captures'); drawDrawer(); drawChain(true);
+  }, [FULL, LITE]);
+  const row = name => page.locator('#drawer .caprow', {hasText: name}), plus = page.locator('#board .between[data-dsp="0"][data-lane="0"]').first();
+  const place = Number(await plus.getAttribute('data-place'));
+  const adds = async () => (await during(async () => {
+    const a = await row('Made Full').boundingBox();
+    await page.mouse.move(a.x + 20, a.y + a.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(a.x + 60, a.y + a.height / 2, {steps: 3});
+    const b = await plus.boundingBox();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, {steps: 5});
+    await page.mouse.up();
+  })).filter(([name]) => name === 'add').map(([, value]) => value);
+  try {
+    assert.match(await row('Made Lite').innerText(), /Model 7/);
+    assert.deepEqual(await adds(), [{dsp: 0, lane: 0, place, symbol: FULL, slot: 5, insert: true}]);
+    await page.evaluate(() => { pending = null; state = {...state, blocks: [...state.blocks, {...state.blocks.find(b => /^block/.test(b.id)), dsp: 1, id: 'block0', position: 0, path: 0}]}; drawChain(true); });
+    assert.deepEqual(await adds(), [{dsp: 0, lane: 0, place, slot: 5, engine: LITE, insert: true}]);
+    assert.match(await page.locator('#toast').innerText(), /goes on as its A2 Lite\. Path 2 must be empty/);
+  } finally {
+    await page.evaluate(full => {
+      state = kept.state; lib = kept.lib; pending = null;
+      if (kept.full) catalog.models[full] = kept.full; else delete catalog.models[full];
+      setView('rail', 'captures'); drawChain(true);
+    }, FULL);
+  }
+});
+
 test('a block goes between two: onto the half of a block, or onto their "+"', async () => {
   const at = {dsp: 0, id: 'block2', lane: 0, what: 'insert', insert: true};
   const lit = () => page.evaluate(() => [...document.querySelectorAll('#board .tile.over')].map(t => t.className.match(/before|behind/)[0]));

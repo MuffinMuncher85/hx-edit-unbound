@@ -588,11 +588,11 @@ async function askToClose(message, detail, buttons, stay) {
   } catch (error) { log('app', error.message); return null; } finally { choosing = false; }
 }
 
-// What is about to end (a preset just saved is read once more) is not asked about.
+// What is about to end (a preset just saved is read once more) is not asked about. A file job is known a moment before its words are.
 const SOON = 1500;
 async function almostDone() {
   choosing = true;
-  for (const until = Date.now() + SOON; work && Date.now() < until;) await new Promise(done => setTimeout(done, 40));
+  for (const until = Date.now() + SOON; (work || files.running) && Date.now() < until;) await new Promise(done => setTimeout(done, 40));
   choosing = false;
 }
 
@@ -600,7 +600,7 @@ async function askThenClose(event) {
   if (ended) return;
   event.preventDefault();
   if (closing || choosing) return;
-  if (work) await almostDone();
+  if (work || files.running) await almostDone();
   const now = work || (sheet.writing ? WRITING : null);
   if (now && await askToClose(now.text, now.detail, ['Keep it open', now.stops ? 'Stop it and close' : 'Finish it and close'], 0) === 0) return;
   if (unsaved && await askToClose(...unsaved, ['Close', 'Stay here'], 1) === 1) return;

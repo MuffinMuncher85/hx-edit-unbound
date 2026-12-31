@@ -212,6 +212,43 @@ class DrawerPageTests(unittest.TestCase):
         self.assertEqual((found['asks'], found['toasts'][:2]), ([], ['full-drag', False]))
         self.assertIn('is a NAM Full capture', found['toasts'][2])
 
+    def test_a_full_row_between_two_blocks(self):
+        # (the host makes room, insert; the Full's rules are those of an empty place)
+        between = 'kind.add({dsp: %d, lane: 0, place: 1, insert: true}, rowOf(5));'
+        two = [block(0, 0, LITE), block(0, 1, 'HD2_DelayTest')]
+        found = self.page(self.amp(['original', 'full'], two), between % 0)
+        self.assertEqual(found, {'asks': [['add', {'dsp': 0, 'lane': 0, 'place': 1, 'symbol': FULL, 'slot': 5, 'insert': True}]], 'toasts': []})
+        found = self.page(self.amp(['original', 'full'], two + [block(0, 2, FULL), block(1, 0, ENGINE)]), between % 0)
+        self.assertEqual(found['asks'], [['add', {'dsp': 0, 'lane': 0, 'place': 1, 'insert': True, 'slot': 5, 'engine': LITE}]])
+        self.assertEqual(found['toasts'], ['Jet City goes on as its A2 Lite. This preset has a NAM A2 Full already (one per preset).'])
+        found = self.page(self.amp(['original', 'full'], [block(1, 0, 'HD2_DelayTest'), block(1, 1, 'HD2_DelayTest')]), between % 1)
+        self.assertEqual(found['asks'], [['add', {'dsp': 1, 'lane': 0, 'place': 1, 'insert': True, 'slot': 5, 'engine': LITE}]])
+        self.assertIn('goes on as its A2 Lite. A Full goes on path 1', found['toasts'][0])
+        self.assertEqual(self.page(self.amp(['full'], [block(1, 0, 'HD2_DelayTest'), block(1, 1, 'HD2_DelayTest')]), between % 1)['asks'], [])
+
+    def test_a_full_whose_number_has_a_pedal_and_no_a2_lite_says_so_on_path_2(self):
+        # (an amp picked by name for a new place is its A2 Lite, never its Pedal: amp_version_rule)
+        why = lambda held, target: run_node(source('workbench_layout.js') + '\nprocess.stdout.write(JSON.stringify(workbenchFullWhy('
+                                            f'{json.dumps(FULL_ROW)}, {json.dumps(target)}, {json.dumps(ENDS)}, {json.dumps(MODELS)}, {json.dumps(held)})));')
+        place = {'dsp': 1, 'lane': 0, 'place': 0}
+        rule = 'A Full goes on path 1: the Floor puts its engine on path 2'
+        self.assertEqual(why({'held': {'5': ['pedal', 'full']}}, place), rule + '. Number 5 has no A2 Lite to use here: send it from the NAM library')
+        for amps in ({'held': {'5': ['full']}}, {'held': {'5': ['original', 'pedal', 'full']}}, {'held': None}, None):
+            self.assertEqual(why(amps, place), rule)
+        self.assertEqual(why({'held': {'5': ['pedal', 'full']}}, {'dsp': 0, 'lane': 0, 'place': 0}), '')
+
+    def test_a_number_without_a_full_is_named_as_a_model(self):
+        text = source('workbench.html')
+        row = text[text.index('function libraryRow('):text.index('function putLibrary(')]
+        fakes = ('const node = (tag, cls, text) => ({tag, text: text || "", children: [], append(...x) { this.children.push(...x); }});\n'
+                 'const engineBadge = () => null;\n')
+        found = self.page(self.amp(['original', 'full']) + '\nlib.storeSlots.slots.push({idx: 7, name: "Amp Six", state: "ok", id: null, variant: null, '
+                          'kindName: "Amp versions", versions: true}, {idx: 8, name: "", state: "ok", id: null, variant: null, kindName: "Amp versions"});\n'
+                          + fakes + row.replace("el('", "node('"),
+                          'for (const n of [7, 8, 5]) { const r = libraryRow(kind, rowOf(n), false); toasts.push([r.children[2].text, r.title]); } toasts.push(kind.words(rowOf(8))[0]);')
+        self.assertEqual(found['toasts'][0], ['Model 7', 'Amp Six (Model 7 in the Floor\u2019s capture store)'])
+        self.assertEqual([found['toasts'][1][0], found['toasts'][2][0], found['toasts'][3]], ['Model 8', 'Model 5', 'Model 8'])
+
     def test_a_lite_row_goes_on_as_before(self):
         found = self.page(self.store(blocks=[block(0, 0, FULL)]), 'kind.add({dsp: 1, lane: 0, place: 2}, rowOf(3));')
         self.assertEqual(found, {'asks': [['add', {'dsp': 1, 'lane': 0, 'place': 2, 'slot': 3, 'engine': LITE}]], 'toasts': []})
@@ -307,6 +344,17 @@ class CheckedAddTests(unittest.TestCase):
         self.assertEqual(self.view().checked_add(add), {'action': 'add', **add})
         focus_view.set_version_captures({5: (0b10001, 1)})                                        # (a Pedal, no A2 Lite)
         self.assertIsNone(self.view().checked_add(add))
+
+    def test_a_number_with_a_full_and_an_a2_lite_goes_on_a_lite_block(self):
+        # (Focus Mode's picker offers it there; any other block becomes a NAM A2 Lite with it)
+        self.addCleanup(focus_view.set_version_captures, None)
+        focus_view.set_version_captures({5: (0b00011, 1)})
+        lite, other = block(1, 0, LITE), block(1, 1, 'HD2_DelayTest')
+        for target in (lite, other):
+            ask = {'dsp': 1, 'id': target['id'], 'slot': 5, 'engine': LITE}
+            self.assertEqual(self.view([lite, other]).checked_capture(ask), {'action': 'capture', **ask})
+        focus_view.set_version_captures({5: (0b10001, 1)})                                        # (a Pedal, no A2 Lite)
+        self.assertIsNone(self.view([lite]).checked_capture({'dsp': 1, 'id': lite['id'], 'slot': 5, 'engine': LITE}))
 
     def test_the_scripts_take_it(self):
         script = source('focus_view.js')
@@ -457,6 +505,13 @@ class PickerCardTests(unittest.TestCase):
         self.assertIn(', Model 1)', found['out'][1][2])
         self.assertEqual(found['asks'], [['add', {'dsp': 1, 'lane': 0, 'place': 0, 'slot': 1, 'engine': LITE}]])
         self.assertEqual(found['toasts'], ['Jet goes on as its A2 Lite. A Full goes on path 1: the Floor puts its engine on path 2.'])
+
+    def test_a_full_card_whose_number_has_only_a_pedal_beside_it_says_so_on_path_2(self):
+        setup = ('cards[0].id = "a"; lib.amps = {rows: {a: {num: 1, versions: {}}}, held: {1: ["pedal", "full"]}};\n' + source('amp_rule.js') +
+                 '\nconst ampsOn = () => true;\n')
+        found = self.run_page(setup + 'const out = facts(place(1), cards[0]).full; pickRule(place(1), {capture: cards[0]}, "click");')
+        self.assertEqual((found['out'], found['asks']), (True, []))
+        self.assertIn('Number 1 has no A2 Lite to use here: send it from the NAM library.', found['toasts'][0])
 
     def test_a_build_without_the_full_greys_its_card(self):
         found = self.run_page('const out = facts(place(0), cards[0]).because; pickRule(place(0), {capture: cards[0]}, "click");',

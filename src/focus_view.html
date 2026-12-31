@@ -632,7 +632,7 @@ function paint(target, source) {
 // There a NAM block's Model is a store number, never a User IR slot: a capture of the Floor's IR slots (state.captures)
 // sent by its slot would put the store's capture at that number on the block, so none is offered. The store's own are
 // named, pictured and offered as the Workbench does, with its helpers (workbench_layout.js) and the NAM library's view.
-let store = null;                                            // {lite, pedal, storeSlots, rows, variants}
+let store = null;                                            // {lite, pedal, storeSlots, rows, variants, amps}
 // lite: the store holds the Lite captures (and the Full's); pedal: it holds only the Pedal's (floor_firmware.pedal_store),
 // a NAM Pedal block's Model is a store number there, its Lite blocks still play User IR slots (fillPicker).
 const liteStore = () => !!(store && store.lite === true);
@@ -655,11 +655,16 @@ const storeFull = block => liteStore() && block.model === WORKBENCH_FULL;
 // no controls, no bypass, no picker
 const isFullEngine = block => liteStore() && !!block && block.model === WORKBENCH_FULL_ENGINE;
 // The picker's captures on a store build (workbenchPickerCaptures, {items, read, empty}): a NAM A2 Full block's are the
-// store's Full captures (workbenchFullCaptures), any other block's those a Lite-family block plays (a Full has its own).
+// store's Full captures (workbenchFullCaptures), any other block's those a Lite-family block plays (a Full has its own; an
+// amp whose number holds the block's version beside its Full is that one: workbenchFullAsAmp). A number of versions alone
+// (no variant) only where it holds that version: the block's own, else the A2 Lite.
 function storePickerCaptures(block) {
   if (!liteStore() || !store.storeSlots) return {items: [], read: false, empty: STORE_PICK_WORDS};   // (a Pedal-only store: none here)
   const found = workbenchPickerCaptures({...store.storeSlots, lite: true}, store.rows, []);
-  return block.model === WORKBENCH_FULL ? workbenchFullCaptures(found) : {...found, items: found.items.filter(c => c.variant !== 'full')};
+  if (block.model === WORKBENCH_FULL) return workbenchFullCaptures(found);
+  const held = (store.amps || {}).held, version = WORKBENCH_AMP_BLOCKS[block.model] || 'original';
+  const plays = c => !!c && (c.variant !== null || c.state !== 'ok' || !held || (held[c.slot] || []).includes(version));
+  return {...found, items: found.items.map(c => c.variant === 'full' ? workbenchFullAsAmp(c, store.amps, block.model) : c).filter(plays)};
 }
 // A store capture clicked for a block (workbench.html storeCaptureVersion and putFull): an entry no block plays says why;
 // a Full becomes the Full block's Model (workbenchFullDrop); another goes on the block that plays it, the block's own
@@ -676,7 +681,9 @@ function pickStoreCapture(block, c) {
   // Version row's, which keeps every snapshot's amp; the launcher checks the number has this block's version)
   const lite = ['HD2_AmpNAMLite', 'HD2_AmpNAMLite16', 'HD2_AmpNAMLite14'];
   const keep = lite.includes(block.model) && ['original', 'light16', 'light14'].includes(c.variant);
-  const engine = keep ? block.model : workbenchStoreEngine(store.variants, c.variant, block.model);
+  // (a number of an amp's versions, no variant: the block's own, else the A2 Lite)
+  const amp = c.variant === null ? (Object.hasOwn(WORKBENCH_AMP_BLOCKS, block.model) ? block.model : 'HD2_AmpNAMLite') : null;
+  const engine = amp || keep ? amp || block.model : workbenchStoreEngine(store.variants, c.variant, block.model);
   if (!engine) { toast('This Floor offers no block for ' + (c.kindName || workbenchStoreEngineName(c.variant) || c.variant) + ' captures.'); return; }
   ask('capture', {dsp: block.dsp, id: block.id, slot: c.slot, engine});
 }
@@ -1020,7 +1027,7 @@ function fillPicker() {
   const taken = capture(block);
   const urls = captureUrls;
   // (a store's: its Model number and the block that plays it, "Model 7 \u00b7 Lite 16")
-  const captureRow = found ? c => row(c.name || 'Model ' + c.slot, urls(c), (query ? namKind(c) + ' \u00b7 ' : '') + 'Model ' + c.slot + ' \u00b7 ' + workbenchStoreEngineName(c.variant),
+  const captureRow = found ? c => row(c.name || 'Model ' + c.slot, urls(c), (query ? namKind(c) + ' \u00b7 ' : '') + 'Model ' + c.slot + (c.variant ? ' \u00b7 ' + workbenchStoreEngineName(c.variant) : ''),
         !!taken && taken.slot === c.slot, () => { pickStoreCapture(block, c); closePicker(); })
     : c => row(c.name, urls(c), query ? namKind(c) : 'slot ' + c.slot,
         !!taken && taken.slot === c.slot, () => { ask('capture', {dsp: block.dsp, id: block.id, slot: c.slot}); closePicker(); });

@@ -62,7 +62,7 @@ async function done(run, box) {
 }
 const held = (run, name, versions) => run.until(`${name} on the Floor in ${versions}`, run.w, ([n, all]) => {
   const row = lib.rows.find(r => r.name === n), amp = row && lib.amps?.rows[row.id];
-  return amp && all.every(v => (amp.versions[v] || {}).state === 'floor');
+  return amp && all.every(v => ['floor', 'old'].includes((amp.versions[v] || {}).state));     // (old: at file n, as a Full is)
 }, [name, versions]);
 
 async function pedal(run, part) {

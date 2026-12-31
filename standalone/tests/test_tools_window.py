@@ -49,9 +49,9 @@ def test_a_capture_goes_on_to_the_floor_by_itself_once_its_converter_is_there(st
     assert refused == lite and 'the NAM converter' in lite and 'the Floor tools' in full
     assert stored['ran'] == ['nam2ir.py', 'floor_raw_converter.py']
     assert [path.split('/')[-1] for path in stored['asked_of_github']] == [TOOLS['helix-lt-nam'].commit, TOOLS['hx-unbound-floor'].commit]
-    # (a Full has the name that is in its file: Made Twin's is Made 5)
+    # (a Full is file n, and has the name that is in its file: Made Twin's is Made 5)
     assert {(each['name'], each['place'], each['state']) for each in stored['store']} == {
-        ('Made Clean', VERSION_PLACES['original'], 0), ('Made 5', VERSION_PLACES['full'], 0)}
+        ('Made Clean', VERSION_PLACES['original'], 0), ('Made 5', 0, 0)}
     assert all(each['bytes'] for each in stored['store']) and stored['problems'] == []
 
 

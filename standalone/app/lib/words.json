@@ -160,6 +160,7 @@
  ["this HX Edit does not know", "this HX Edit does not know"],
  ["Run setup.ps1 again: it puts hx-unbound-floor next to this editor.", "File > Preferences gets them."],
  ["the Floor tools here are older than Art packs. Run setup.ps1 again.", "the Floor tools here are older than Art packs. File > Preferences gets newer ones."],
+ ["from an earlier HX Edit Unbound, where", "from an earlier editor, where"],
  ["Run setup.ps1 again.", "Unpack the program again."],
  ["The Send to Floor window shows how far it is.", "The send window shows how far it is."]
 ]

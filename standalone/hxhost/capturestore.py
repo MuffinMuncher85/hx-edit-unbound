@@ -116,4 +116,4 @@ def focus_store(view: dict) -> dict:
     held = pages.STORE_CAPTURES
     return {"storeSlots": view["storeSlots"], "variants": view["floorStore"].get("variants"),
             "rows": [{key: row[key] for key in pages.FocusView.STORE_ROW_KEYS if key in row} for row in view["rows"]],
-            "lite": bool(held["lite"]), "pedal": bool(held["pedal"])}
+            "lite": bool(held["lite"]), "pedal": bool(held["pedal"]), **pages.FocusView.store_amps(view)}

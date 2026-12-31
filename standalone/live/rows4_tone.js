@@ -157,7 +157,7 @@ async function s415(run, part) {
     await taken(run);
     await tray(run).locator('button', {hasText: /^Put on Floor as A2 Lite/}).click();
     await says(run, 'on the Floor', /On the Floor: Model \d+ \(A2 Lite\)/, 30000);
-    await run.until('in the store\'s list', run.w, name => lib.storeSlots.slots.some(s => s.idx === (r => (r.floorNumbers || r.floorModels || {}).original)(lib.rows.find(r => r.name === name))), NAME);
+    await run.until('in the store\'s list', run.w, name => lib.storeSlots.slots.some(s => s.idx === (r => (r.floorModels || {}).original)(lib.rows.find(r => r.name === name))), NAME);
     await leave(run);
   }, 90000);
 }

@@ -72,11 +72,17 @@ async function s507(run, part) {
     fs.rmSync(file, {force: true});
     fs.rmSync(path.join(run.OUT, 'data', 'floor-irs.bin'), {force: true});       // (it reads the IRs again, and lasts)
     await dialogs(run, {save: file, answer: 0});
-    const reads = said(run, 'it reads', /reading/);
-    await run.menu('backup');
-    await reads;
     const before = await run.app.evaluate(({app}) => app.asked.length);
-    await run.app.evaluate(({BaseWindow}) => { setTimeout(() => BaseWindow.getAllWindows()[0].close(), 0); });
+    // (closed from inside as soon as the job runs: it can be over before the page is looked at again)
+    await run.app.evaluate(({app, BaseWindow}) => {
+      const each = setInterval(() => {
+        if (!app.menu.getMenuItemById('filesStop').enabled) return;
+        clearInterval(each);
+        BaseWindow.getAllWindows()[0].close();
+      }, 1);
+      setTimeout(() => clearInterval(each), 20000);
+    });
+    await run.menu('backup');
     const asked = await run.wait('the question', () => run.app.evaluate(({app}, n) => app.asked[n], before));
     run.sure(asked === 'A file is being made.', 'it asks: ' + asked);
     await said(run, 'the backup goes on to its end', /backup made/, LONG);
