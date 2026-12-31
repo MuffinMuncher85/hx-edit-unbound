@@ -50,4 +50,4 @@ Command takes the place of Ctrl, and Option that of Alt. The first time Levels m
 
 ## For those who build it
 
-[PACK.md](PACK.md): the package. [CONTRACT.md](CONTRACT.md): what the host and the pages say to each other. [FILES.md](FILES.md) and [STORE.md](STORE.md): file formats and the capture store. The tests need Python 3.12: `python -m pytest tests` here, and `npm test` in `app`.
+[MAP.md](MAP.md): what is where, and where to begin. [AGENTS.md](AGENTS.md): the rules, for people and AI. [PACK.md](PACK.md): the package. [CONTRACT.md](CONTRACT.md): what the host and the pages say to each other. [FILES.md](FILES.md) and [STORE.md](STORE.md): file formats and the capture store. The tests need Python 3.12: `python -m pytest tests` here, and `npm test` in `app`.
