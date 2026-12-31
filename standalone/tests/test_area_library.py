@@ -867,6 +867,31 @@ def test_a_full_takes_the_place_of_its_amps_older_a2_lite_once_that_has_its_own(
     assert rig.row(identity)['floorModels'] == {'full': 5, 'original': 5}
 
 
+@pytest.mark.parametrize('block, readable, goes', [(380, True, False), (516, True, True), (None, True, True), (None, False, False)])
+def test_a_full_leaves_its_amps_older_lite_16_to_the_a2_lite_block_that_plays_it(rigs, amp_files, block, readable, goes):
+    rig = rigs(amps=True, presets={(0, 0): preset((10, 1)), **({(0, 7): preset((block, 5))} if block else {})})
+    identity = add(rig.library, 1)
+    give(rig.library, identity, 'light16', gear='amp')
+    drawn(rig, [identity])
+    cid = b'\x20' * 16
+    rig.store.put_file(5, cid, 'light16')
+    data = rig.library._read()
+    data[identity]['floorLite'] = {'light16': {'state': 'on-floor', 'idx': 5, 'cid': cid.hex()}}
+    rig.library._write(data)
+    rig.ask('library', {'do': 'storeList'})
+    rig.until(lambda: rig.last('library')['amps']['rows'][identity]['num'] == 5)
+    if not readable:
+        rig.fake.serve(Service.LIBRARIAN, Lib.READ_PRESET, _refused)
+        rig.area._use.restart()
+    rig.ask('library', {'do': 'ampSend', 'id': identity, 'value': {'num': 5, 'variants': ['full'], 'replace': False}})
+    said = rig.until(lambda: dones(rig, 'ampDone'))[0]
+    if goes:
+        assert said['ok'] and rig.held == {(5, 5), (5, 2)}, said
+    else:
+        assert not said['ok'] and ('007 Preset 7' if readable else 'Could not tell') in said['words'], said
+        assert rig.store.files[5]['cid'] == cid and not rig.store.region and not floor_amps.amp_queue(rig.library)
+
+
 def paste_over(rig, source, target):
     """A stored preset pasted over another, as in the page's list: copy, paste, yes."""
     def last(what, **value):

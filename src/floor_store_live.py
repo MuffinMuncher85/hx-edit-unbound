@@ -994,6 +994,7 @@ AMP_SENT = 'Sent to the Floor: number {n}'
 AMP_PART = '{got} of {of} versions on the Floor at number {n}'
 AMP_OFF = 'Taken off the Floor: number {n}'
 AMP_FULL_STAYS = 'Its Full stays at number {n}. {why}'
+AMP_FULL_WAITS = 'Its Full was not sent: it goes where its {name} from before is, at number {n}. {why}'
 AMP_NOTHING = 'Nothing was sent: {why}'
 AMP_NOT_OFF = 'Not taken off number {n}: {why}'
 
@@ -1135,20 +1136,28 @@ class AmpSender:
         return self._played(floor_amps.number_of(entry), floor_amps.VERSION_ORDER, firmware)
 
     def _full_stays(self, library, identity, request, firmware):
-        """A send of a Full that is at another number now (a v0.10.0 Full kept its own; the Floor holds it once, so it
-        comes off there): (request, None), or while a preset plays it there the request without the Full, and why."""
+        """A Full that takes something from a preset: one at another number now (a v0.10.0 Full kept its own; the Floor
+        holds it once, so it comes off there), or one that goes where the amp's older Lite 16 or Lite 14 is, which a block
+        of another version plays (full_silences). (request, None), or while a preset plays it the request without the
+        Full, and why; without any version when the Full would come along with a move: then nothing goes."""
         import floor_amps
-        variants = request.get('variants') if isinstance(request, dict) and request.get('do') == 'send' else None
-        if 'full' not in (variants or ()):
+        if not isinstance(request, dict) or request.get('do') not in ('send', 'move'):
             return request, None
-        entry = library.entries().get(identity) or {}
-        at = floor_amps.full_elsewhere(entry, request.get('num'))
-        if at is None or at == floor_amps.number_of(entry):         # (its amp's own number: a move, asked already)
+        entry, number, variants = library.entries().get(identity) or {}, request.get('num'), request.get('variants') or ()
+        if not floor_amps.full_comes(entry, number, variants):
             return request, None
-        why = self._played(at, ('full',), firmware)
-        if not why:
-            return request, None
-        return dict(request, variants=[v for v in variants if v != 'full']), AMP_FULL_STAYS.format(n=at, why=why)
+        at, own = floor_amps.full_elsewhere(entry, number), floor_amps.number_of(entry)
+        left = [v for v in variants if v != 'full']
+        if at is not None and at != own:                            # (its amp's own number: a move, asked already)
+            why = self._played(at, ('full',), firmware)
+            if why:
+                return dict(request, variants=left), AMP_FULL_STAYS.format(n=at, why=why)
+        why = self._played(number, floor_amps.full_silences(entry, number), firmware)
+        if why:
+            along = floor_amps.full_comes(entry, number, left)
+            return dict(request, variants=[] if along else left), AMP_FULL_WAITS.format(
+                n=number, name=floor_amps.NAMES[floor_amps.in_the_way(entry, number)], why=why)
+        return request, None
 
     def _played(self, number, variants, firmware):
         """The words refusing to take these versions off `number` while a preset plays one there, or None."""

@@ -29,10 +29,12 @@ const ampState = (row, v) => ((row.versions || {})[v] || {}).state || 'no';
 // What the engine adds about a version to send (floor_amps.full_note: a Full on the Floor where no block plays it), or ''
 const ampNote = (row, v) => String(((row.versions || {})[v] || {}).note || '');
 // The same at one number: at another than the amp's own, what that number holds says it (amps.held: a v0.10.0 Full that kept
-// a number of its own)
-function ampStateAt(amps, row, v, n) {
-  const held = ((amps || {}).held || {})[String(n)];
-  return row.num !== n && Array.isArray(held) && held.includes(v) ? 'floor' : ampState(row, v);
+// a number of its own; not read yet: the library row's floorModels, `models`). 'other': on the Floor, but not at this number
+function ampStateAt(amps, row, v, n, models) {
+  const s = ampState(row, v), table = (amps || {}).held;
+  if (row.num === n) return s;
+  if (table ? (table[String(n)] || []).includes(v) : (models || {})[v] === n) return 'floor';
+  return ['floor', 'old', 'damaged', 'damagedx'].includes(s) ? 'other' : s;
 }
 // The versions an amp has to send (made, not on the Floor, a block here): in the Floor's order
 const ampWaiting = row => AMP_VERSIONS.filter(v => AMP_SENDABLE.includes(ampState(row, v)));
@@ -147,7 +149,7 @@ function ampNothingWords(n, still, touched) {
 }
 // The title of a block that plays nothing of its amp
 // (what the block plays then, silence or dry signal, is not settled with the Floor side: the words do not say)
-const ampSilentWords = (state, name) => state === 'damaged' || state === 'damagedx' ? name + ' is damaged on the Floor' : 'No ' + name + ' on the Floor';
+const ampSilentWords = (state, name) => state === 'damaged' || state === 'damagedx' ? name + ' is damaged on the Floor' : 'No ' + name + (state === 'other' ? ' at this number' : ' on the Floor');
 // A NAM block on a version Floor: {num, variant, id, name, icon, gear, state, words} or null (an amp this library does
 // not know: the icon and gear floor_amps.amps_view picked from its name)
 // The versions a block of this type plays from the Floor's own list (file n), as the launcher's capture check takes them
@@ -207,7 +209,7 @@ function ampOnBlock(amps, rows, block, slots) {
     return {num, variant, id: null, name: spot.name || 'Number ' + num, icon: spot.icon || '', gear: spot.gear || '', row: null,
             amp: ampFloorOnlyRow({num, variant: held[0], lacks: true}, variant, held), state: 'absent', missing: true, floorOnly: true};
   }
-  const state = row ? ampStateAt(amps, row, variant, num) : 'empty';
+  const state = row ? ampStateAt(amps, row, variant, num, (libRow || {}).floorModels) : 'empty';
   return {num, variant, id: id || null, name: (libRow && libRow.name) || (spot && spot.name) || 'Number ' + num, icon: libRow ? libRow.icon || '' : '',
           gear: libRow ? libRow.gear || '' : '', row: libRow, amp: row, state, missing: !['floor', 'old'].includes(state)};
 }
@@ -854,6 +856,7 @@ function ampPanel(block) {
     const sil = el('div', 'silent'), why = {pc: ampNote(on.amp, on.variant) ? ampSentence(ampNote(on.amp, on.variant)) : 'It is on this PC, but not sent to number ' + on.num + ' yet.', bad: 'It is on this PC, but its send to number ' + on.num + ' did not arrive.',
       damaged: 'Its file at number ' + on.num + ' is damaged. Send it again from this PC to replace it.', damagedx: 'Its file at number ' + on.num + ' is damaged, and this PC has no copy to send. Take the amp off, or replace it.',
       going: 'It is on its way to number ' + on.num + '.', make: 'It is not made yet: make it on this PC first.', noblock: 'This Floor has no ' + blockName + ' block.',
+      other: 'It is at number ' + on.amp.num + ', not at number ' + on.num + '.',
       absent: 'The Floor has no ' + name + ' of it, and it is not in your library.',
       no: 'This amp has no ' + name + ' version' + (on.variant === 'pedal' ? ': it is not a pedal.' : '.')}[on.state] || '';
     sil.setAttribute('role', 'status');
@@ -863,7 +866,7 @@ function ampPanel(block) {
     if (AMP_SENDABLE.includes(on.state) && on.row) { const go = el('button', 'btn pri', 'Send ' + name + ' to number ' + on.num); go.onclick = () => ampSendNow(on.row, on.num, [on.variant]); row.append(go); }
     if (on.state === 'make' && on.row) { const mk = el('button', 'btn pri', 'Make ' + name); mk.onclick = () => ampMake(on.row, on.variant); row.append(mk); }
     if (row.childElementCount) box.append(row);
-    const there = AMP_VERSIONS.filter(v => ['floor', 'old'].includes(ampState(on.amp, v)));
+    const there = AMP_VERSIONS.filter(v => ['floor', 'old'].includes(ampStateAt(lib.amps, on.amp, v, on.num, (on.row || {}).floorModels)));
     if (there.length) { const others = el('div', 'others'); others.append('On the Floor at number ' + on.num + ':', ...there.map(v => ampBadge(v))); box.append(others); }
   } else {
     const damaged = ((lib.amps.numbers || {})[String(on.num)] || {}).what === 'damaged';
@@ -1030,14 +1033,14 @@ function ampPickerCards(block, cards, query, seg) {
   // (the Floor's rule, the owner's decision 1: a block's Model only an amp that has the block's version; the others are
   // not offered, as the Floor's Model knob skips them. amp_rule.js, the launcher's table lib.amps.held)
   const table = typeof ampRuleTable === 'function' ? ampRuleTable(amps.held) : null;
-  const offered = all.filter(x => ['floor', 'old'].includes(ampStateAt(amps, x.amp, want, x.n)) && (typeof ampRuleOffers !== 'function' || ampRuleOffers(table, x.n, want)));
+  const offered = all.filter(x => ['floor', 'old'].includes(ampStateAt(amps, x.amp, want, x.n, x.row.floorModels)) && (typeof ampRuleOffers !== 'function' || ampRuleOffers(table, x.n, want)));
   const hidden = all.length - offered.length;
   const items = offered.filter(x => !q || x.row.name.toLowerCase().includes(q) || String(x.n) === q)
     .filter(x => typeof pickedKind === 'undefined' || !pickedKind || typeof namKind !== 'function' || namKind(x.row) === pickedKind);
   const g = el('div', 'ag');
   g.setAttribute('role', 'listbox'); g.setAttribute('aria-label', 'Amps by number');
   for (const x of items) {
-    const s = ampStateAt(amps, x.amp, want, x.n), has = ['floor', 'old'].includes(s), here = on && on.num === x.n;
+    const s = ampStateAt(amps, x.amp, want, x.n, x.row.floorModels), has = ['floor', 'old'].includes(s), here = on && on.num === x.n;
     const t = el('button', 'at' + (has ? '' : ' miss') + (here ? ' on' : ''));
     t.setAttribute('role', 'option'); t.setAttribute('aria-selected', String(!!here));
     t.append(el('span', 'n', 'Number ' + x.n), image(libPicture(x.row.icon, x.row), '', true, true), el('b', '', x.row.name));

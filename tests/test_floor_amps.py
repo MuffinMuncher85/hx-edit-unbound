@@ -623,6 +623,97 @@ class FullTests(Base):
         self.assertIsNone(floor_amps.number_of(self.library.entries()[self.a]))
 
 
+class OldCopyTests(Base):
+    """An amp's copies at file n from before, of a version made again since (stale) or that does not play as it is."""
+
+    def setUp(self):
+        super().setUp()
+        self.client_, self.floor = self.client()
+
+    def older(self, variant='light16', number=5, **more):
+        """a's v0.10.0 copy of a version, at file `number`, made again since."""
+        cid = b'\x20' * 16
+        self.floor.put_file(number, cid, variant)
+        set_record(self.library, self.a, 'floorLite', {variant: {'state': 'on-floor', 'idx': number, 'cid': cid.hex(),
+                                                                 'stale': True, **more}})
+        floor_amps.migrate(self.library)
+
+    def all_sent(self):
+        results = self.run_all(self.client_)
+        self.assertTrue(results and all(r.ok for _, r in results), results)
+
+    def state(self, variant='light16', number=5):
+        return floor_amps.version_state(self.library.entries()[self.a], self.record(self.a), variant, number, {'light16', 'full'})
+
+    def test_a_move_takes_a_version_made_again_along(self):
+        self.older()
+        self.assertTrue(floor_amps.change_number(self.library, self.a, 9)[0])
+        self.all_sent()
+        self.assertEqual((sorted(self.floor.region), self.floor.files), ([(9, 2)], {}))
+        self.assertEqual(self.state(number=9), ('floor', 'On the Floor'))
+
+    def test_a_move_is_refused_for_an_old_copy_this_pc_has_no_file_of(self):
+        self.older()
+        with self.library.lock:
+            entries = self.library._read(for_write=True)
+            entries[self.a]['versions'].pop('light16')
+            self.library._write(entries)
+        self.assertEqual(floor_amps.change_number(self.library, self.a, 9),
+                         (False, floor_amps.NOT_HERE.format(name='Lite 16', n=9)))
+        self.assertEqual(floor_amps.amp_queue(self.library), [])
+
+    def test_a_move_takes_a_full_along_that_does_not_play_as_it_is(self):
+        for state, code in (('needs-resend', 3), ('damaged', 1)):
+            with self.subTest(state):
+                self.setUp()
+                floor_amps.queue_send(self.library, self.a, 5, ['original', 'full'])
+                self.all_sent()
+                set_record(self.library, self.a, 'floorStore', {'state': state, 'idx': 5})
+                self.floor.files[5]['state'] = code
+                self.assertTrue(floor_amps.change_number(self.library, self.a, 9)[0])
+                self.all_sent()
+                self.assertEqual((sorted(self.floor.region), {n: f['state'] for n, f in self.floor.files.items()}), ([(9, 1)], {9: 0}))
+                self.assertEqual(floor_amps.full_at(self.library.entries()[self.a]), 9)
+
+    def test_a_version_made_again_is_sent_and_its_old_copy_comes_off(self):
+        self.older()
+        self.assertEqual(self.state(), ('pc', 'To send'))
+        floor_amps.queue_send(self.library, self.a, 5, ['light16'])
+        self.all_sent()
+        self.assertEqual((sorted(self.floor.region), self.floor.files), ([(5, 2)], {}))
+        self.assertEqual(self.state(), ('floor', 'On the Floor'))
+        self.assertNotIn('floorLite', self.library.entries()[self.a])
+
+    def test_the_old_copy_stays_until_the_new_one_is_stored(self):
+        self.older()
+        self.floor.fail[('BEGIN', 1)] = self.floor.fail[('BEGIN', 2)] = 'silent'
+        floor_amps.queue_send(self.library, self.a, 5, ['light16'])
+        self.assertFalse(self.run_all(self.client_)[0][1].ok)
+        self.assertEqual((self.floor.region, sorted(self.floor.files)), ({}, [5]))
+
+    def test_an_old_copy_that_does_not_come_off_is_still_to_send(self):
+        self.older()                                    # (file n plays before the version's own place)
+        floor_amps.queue_send(self.library, self.a, 5, ['light16'])
+        with patch.object(self.client_, 'delete_version', lambda entry: fcs.StoreResult(False, 'busy', 'Busy')):
+            self.assertFalse(self.run_all(self.client_)[0][1].ok)
+        self.assertEqual((sorted(self.floor.region), sorted(self.floor.files)), ([(5, 2)], [5]))
+        floor_amps.reconcile(self.library, self.client_.summary().data)
+        self.assertEqual(self.state()[0], 'pc')
+        commits = self.floor.commits
+        floor_amps.queue_send(self.library, self.a, 5, ['light16'])
+        self.all_sent()
+        self.assertEqual((self.floor.files, self.floor.commits), ({}, commits))
+
+    def test_a_full_to_send_again_is_replaced_at_file_n(self):
+        floor_amps.queue_send(self.library, self.a, 5, ['full'])
+        self.all_sent()
+        set_record(self.library, self.a, 'floorStore', {'state': 'needs-resend', 'idx': 5})
+        self.floor.files[5]['state'] = 3
+        floor_amps.queue_send(self.library, self.a, 5, ['full'])
+        self.all_sent()
+        self.assertEqual({n: f['state'] for n, f in self.floor.files.items()}, {5: 0})
+
+
 class NoVersionRegionTests(Base):
     def test_a_v0_10_0_floor_is_sent_nothing_of_the_region(self):
         floor = FakeFloor()
@@ -677,6 +768,13 @@ class ViewTests(Base):
         self.assertEqual(view['rows'][self.b]['versions']['original']['words'], 'On this PC')
         self.assertEqual(view['rows'][self.b]['versions']['light16']['state'], 'make')
         self.assertEqual(view['rows'][self.a]['versions']['original']['state'], 'going')
+
+    def test_a_full_at_a_number_of_its_own_holds_it_before_the_floor_is_read(self):
+        floor_amps.queue_send(self.library, self.a, 1, ['original'])
+        set_record(self.library, self.a, 'floorStore', {'state': 'on-floor', 'idx': 2})
+        view = floor_amps.amps_view(self.library, FIRMWARE)
+        self.assertEqual((view['held'], view['numbers']['2']['id'], view['nextFree']), (None, self.a, 3))
+        self.assertNotIn('2', floor_amps.amps_view(self.library, FIRMWARE, {}, [])['numbers'])
 
     def test_a_version_this_build_has_no_block_for_is_not_offered(self):
         firmware = FloorFirmware(store=AMPS, full=True, engine=True, source='floor', lite16=False, lite14=True)

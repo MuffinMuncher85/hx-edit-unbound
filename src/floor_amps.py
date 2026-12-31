@@ -192,6 +192,29 @@ def in_the_way(entry, number):
     return None
 
 
+def full_silences(entry, number):
+    """The versions whose own blocks play the amp's older Lite 16 or Lite 14 at file `number`, where its Full goes: an A2
+    Lite block plays both, a Lite 16 block the Lite 14 (BLOCK_VARIANTS). Once that copy has its own place, only the block of
+    its own version is sure to play it. Left out: a version whole in its place, which its block plays. () when the copy is
+    an A2 Lite or a Pedal, or there is none: no other block plays those."""
+    there = in_the_way(entry, number)
+    record = entry.get('floorAmp') if isinstance(entry, dict) and isinstance(entry.get('floorAmp'), dict) else {}
+    placed = {v for v, value in (record.get('versions') or {}).items()
+              if record.get('num') == number and (value or {}).get('state') == 'on-floor'}
+    own = {plays[0] for plays in BLOCK_VARIANTS.values() if there in plays}
+    return tuple(v for v in VERSION_ORDER if v in own - placed - {there})
+
+
+def full_comes(entry, number, variants):
+    """Whether a send of these versions to `number`, or a move there (none), brings the amp's Full: asked for, or with
+    what comes off its old number (change_number)."""
+    old = number_of(entry)
+    if 'full' in (variants or ()) or old in (None, number):
+        return 'full' in (variants or ())
+    held = (((entry.get('floorAmp') or {}).get('versions') or {}).get('full') or {}).get('state') in HELD
+    return made(entry, 'full') and (full_at(entry) == old or (held and full_at(entry) is None))
+
+
 def on_floor(entry):
     """The versions of an amp that play at its number: whole in their places, or at file n (its Full, a v0.10.0 copy)."""
     record = entry.get('floorAmp') if isinstance(entry, dict) and isinstance(entry.get('floorAmp'), dict) else {}
@@ -224,6 +247,20 @@ def old_copies(entry, number):
         if record.get('idx') == number and record.get('state') == 'on-floor' and not record.get('stale'):
             found[variant] = number
     return found
+
+
+def copies_at(entry, number):
+    """The versions a row has a file of at file `number`, in any state: an older copy of one made again since, one to send
+    again and a damaged one too. They come off with the number (old_copies: only what plays there)."""
+    import nam_library
+    records = {v: nam_library._record_of(entry, v) or {} for v in VERSION_ORDER}
+    return [v for v, record in records.items() if record.get('idx') == number and record.get('state') in FILE_N_STATES]
+
+
+def older_copy(entry, variant, number):
+    """Whether file `number` holds a copy of this version that is not the one this PC has: made again since (stale), or
+    recorded as one that does not play. A send of the version replaces it."""
+    return variant in copies_at(entry, number) and variant not in old_copies(entry, number)
 
 
 # --- queueing -----------------------------------------------------------------------------------------------------------
@@ -281,7 +318,7 @@ def queue_send(library, identity, number, variants, *, replace=False):
 
 def change_number(library, identity, number, *, extra=(), replace=False):
     """Move an amp to another number: what it has on the Floor comes off its old number (off), then goes to the new
-    one with `extra` (send). Presets on the old number lose it: the caller names them first (floor_store_live)."""
+    one with `extra` (send), each version as this PC has it now. Presets on the old number lose it: the caller names them first (floor_store_live)."""
     entries = library.entries()
     entry = entries.get(identity)
     if not isinstance(entry, dict) or not _check_number(number):
@@ -289,7 +326,7 @@ def change_number(library, identity, number, *, extra=(), replace=False):
     old = number_of(entry)
     record = entry.get('floorAmp') if isinstance(entry.get('floorAmp'), dict) else _blank()
     there = [v for v, value in (record.get('versions') or {}).items() if (value or {}).get('state') in HELD]
-    copies = list(old_copies(entry, old)) if old is not None else []
+    copies = copies_at(entry, old) if old is not None else []
     # (a Full in place 5 plays nowhere: losing it loses nothing)
     lost = [v for v in VERSION_ORDER if v in {*copies, *(v for v in there if v != 'full')} and not made(entry, v)]
     there += copies
@@ -593,7 +630,10 @@ def _send(client, library, item, prepared, convert, requeue, alive):
     place = VERSION_PLACES[variant]
     at_slot = next((e for e in listed.data if e.place == place), None)
     at_file = next((e for e in listed.data if not e.place), None)
-    if (at_file is not None and at_file.variant == variant and _file_owner(library, at_file) == identity
+    copy = at_file if at_file is not None and at_file.variant == variant and _file_owner(library, at_file) == identity else None
+    # (an older copy of a version made again since, or one that does not play: the new one goes to its place, then it comes off)
+    older = copy is not None and (copy.state != 'ok' or older_copy(entry, variant, number))
+    if (copy is not None and not older
             and 'full' not in ((record.get('todo') or {}).get('send') or ())):      # (its Full is to take that file)
         _write(library, identity, _todo_done('send', variant), alive)       # (its v0.10.0 copy plays it at file n)
         return StoreResult(True, 'ok', 'At file n from before', idx=number)
@@ -608,6 +648,8 @@ def _send(client, library, item, prepared, convert, requeue, alive):
         result = StoreResult(True, 'ok', idx=number)                       # (it is there already)
     else:
         result = client.upload_version(raw, meta, number, mine, replace=at_slot is not None)
+    if result.ok and older:                 # (left there it would play on, before the one in its place: still to send)
+        result = _take_off(client, library, [copy], identity, lambda e: True, number, alive) or result
     if result.ok:
         def arrived(record):
             record = record or _blank()
@@ -792,7 +834,9 @@ def version_state(entry, record, variant, number, offered, live=None):
     held = ((record or {}).get('versions') or {}).get(variant) or {}
     if variant == 'full' and held.get('state') in HELD:
         held = {}                                       # (in place 5, which no block plays: as not on the Floor, full_note)
-    if held.get('state') == 'on-floor' and number is not None and not held.get('stale'):
+    # (an older copy still at file n plays before the one in its place: to send again, which takes it off)
+    if (held.get('state') == 'on-floor' and number is not None and not held.get('stale')
+            and not older_copy(entry, variant, number)):
         return 'floor', 'On the Floor'
     if number is not None and variant in old_copies(entry, number):
         return 'old', 'On the Floor'
@@ -830,6 +874,7 @@ def amps_view(library, firmware, summary=None, listed=None, *, problem=None, kep
     last whole SUMMARY ({number: (mask, amp id)}) or None (not read: the numbers come from the catalog only); listed: the
     last whole LIST of file n ([StoreEntry]) or None; kept: numbers the Lite migration still needs; names: the Floor's own
     names of the amps this library does not know ({amp id: name}, floor_capture_store.amp_names)."""
+    import nam_library
     entries = entries if entries is not None else library.entries()
     offered = blocks_here(firmware)
     by_amp = owners(library, entries)
@@ -838,6 +883,10 @@ def amps_view(library, firmware, summary=None, listed=None, *, problem=None, kep
         number = number_of(entry)
         if number is not None:
             numbers.setdefault(number, {'id': identity, 'name': entry.get('name', ''), 'what': 'amp'})
+    if listed is None:                              # (not read: the records say which other numbers hold a file of an amp)
+        for identity, entry in entries.items():
+            for number in nam_library.floor_models(entry).values():
+                numbers.setdefault(number, {'id': identity, 'name': entry.get('name', ''), 'what': 'amp'})
     file_owner = {}
     for entry in listed or ():
         owner = _file_owner(library, entry)

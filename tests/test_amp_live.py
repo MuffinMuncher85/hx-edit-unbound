@@ -173,6 +173,53 @@ class AmpSenderTests(unittest.TestCase):
         words, _ = self.click({'do': 'send', 'num': 5, 'variants': ['full']})
         self.assertEqual((words, sorted(self.floor.files)), ('Sent to the Floor: number 5', [5]))
 
+    def older(self, variant, number=5):
+        """a's v0.10.0 copy of a version at file `number`, where its Full goes."""
+        cid = b'\x20' * 16
+        self.floor.put_file(number, cid, variant)
+        with self.library.lock:
+            entries = self.library._read(for_write=True)
+            entries[self.a]['floorLite'] = {variant: {'state': 'on-floor', 'idx': number, 'cid': cid.hex()}}
+            self.library._write(entries)
+
+    def test_a_full_does_not_take_an_old_copy_from_a_block_of_another_version(self):
+        for variant, asked in (('light16', [(5, 'original')]), ('light14', [(5, 'original'), (5, 'light16')])):
+            with self.subTest(variant):
+                self.setUp()
+                self.older(variant)
+                self.users = {'state': 'known', 'presets': ['031 Clean Verse'], 'beside': 0}
+                waits = live.AMP_FULL_WAITS.format(n=5, name=floor_amps.NAMES[variant], why=live.AMP_USED.format(n=5, who='031 Clean Verse'))
+                words, _ = self.click({'do': 'send', 'num': 5, 'variants': ['full']})
+                self.assertEqual((words, self.asked, self.floor.log), (waits, asked[:1], []))
+                self.users = {'state': 'unknown', 'reason': 'no-header'}
+                words, _ = self.click({'do': 'send', 'num': 5, 'variants': ['original', 'full']})      # (the rest goes)
+                self.assertIn('Could not tell', words)
+                self.assertEqual((sorted(self.floor.region), sorted(self.floor.files)), ([(5, 1)], [5]))
+                self.users, self.asked = {'state': 'known', 'presets': [], 'beside': 0}, []
+                words, _ = self.click({'do': 'send', 'num': 5, 'variants': ['full']})
+                self.assertEqual((words, self.asked), ('Sent to the Floor: number 5', asked[1:]))      # (its A2 Lite plays from its place)
+                self.assertEqual((sorted(self.floor.region), self.floor.files[5]['kind']),
+                                 ([(5, 1), (5, floor_amps.VERSION_PLACES[variant])], 1))
+
+    def test_a_full_takes_file_n_from_an_old_a2_lite_unasked(self):
+        self.older('original')                          # (only NAM A2 Lite plays it, and plays it from its place then)
+        self.users = {'state': 'known', 'presets': ['031 Clean Verse'], 'beside': 0}
+        words, _ = self.click({'do': 'send', 'num': 5, 'variants': ['full']})
+        self.assertEqual((words, self.asked), ('Sent to the Floor: number 5', []))
+        self.assertEqual((sorted(self.floor.region), sorted(self.floor.files)), ([(5, 1)], [5]))
+
+    def test_a_move_does_not_bring_a_full_where_an_old_copy_is_played(self):
+        self.click({'do': 'send', 'num': 5, 'variants': ['original', 'full']})
+        self.older('light16', 9)
+        real, self.asked = self.exports, []
+        played = {'state': 'known', 'presets': ['031 Clean Verse'], 'beside': 0}
+        self.exports = lambda name, *args: played if name == 'floor_store_users' and args[0] == 9 else real(name, *args)
+        for request in ({'do': 'move', 'num': 9}, {'do': 'send', 'num': 9, 'variants': ['light14']}):
+            before = list(self.floor.log)
+            words, _ = self.click(request)
+            self.assertIn('031 Clean Verse', words)
+            self.assertEqual((self.floor.log, sorted(self.floor.files), sorted(self.floor.region)), (before, [5, 9], [(5, 1)]))
+
     def test_a_replace_with_only_a_full_that_has_to_stay_takes_nothing_off(self):
         self.click({'do': 'send', 'num': 7, 'variants': ['original']}, self.b)
         self.floor.put_file(40, bytes.fromhex(self.a)[:16], 'full')

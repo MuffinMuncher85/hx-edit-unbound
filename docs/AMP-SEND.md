@@ -71,10 +71,17 @@ another block type is the block's Version row ([Switching a block's version](#sw
 - Any clear or off that does not go (any status) stops the click, is said ("Nothing was sent: ...", "Not taken off
   number n: ..."), and the amp's record is put back as before the click (a move keeps its old number and versions);
   a send never runs while its off is still to do.
-- A move is refused when a version on the Floor was not made on this PC (sent from another PC), naming it.
+- A move is refused when a version on the Floor was not made on this PC (sent from another PC), naming it. Whatever comes
+  off the old number goes to the new one as this PC has it now: also an older copy at file n of a version made again
+  since, and a Full to send again or damaged (`copies_at`).
 - A replaced v0.10.0 owner (file n) forgets its number; another or unknown capture at file n needs replace.
 - reconcile: a record whose number holds nothing of it takes the number SUMMARY shows it at.
-- A version made again after it was sent is "To send (made again)" and replaces its own slot.
+- A version made again after it was sent is "To send (made again)" and replaces its own slot. One whose older copy is at
+  file n goes to its place, and the older copy comes off once it is stored; while that copy is still there (it plays
+  before the place) the version stays to send.
+- At a number that is not the amp's own, a block plays what that number holds (`amps.held`; before the Floor's summary is
+  read, the library row's `floorModels`): its Full there shows as on the Floor, its other versions as missing ("No A2 Lite
+  at this number").
 - Numbers in SUMMARY count as taken wherever a number is chosen or shown free: the queued send of the library and
   TONE3000 (`amps_fresh_number`; SUMMARY not readable: the send waits), the TONE3000 card's next free, the Lite
   migration's plan (a number holding an amp is blocked), the Floor slots tab (listed as "Amp versions", counted in
@@ -173,8 +180,14 @@ The cable is pulled, the Floor is switched off, or a version is refused:
 - HX Edit finds their amp by the store id it sent them with (`floorStore` / `floorLite` cid). The library shows them as
   that amp's version, "sent before versions" (picture 2).
 - Sending the amp's other versions to that number puts them in their own slots; file n stays. A version of the same
-  kind as file n is not sent again unless the player asks to replace it. The amp's Full needs file n itself: the old
+  kind as file n is not sent again unless it was made again since. The amp's Full needs file n itself: the old
   copy is then sent to its own place first, and comes off file n for the Full.
+- A block plays its own version's place, and from file n any version of `BLOCK_VARIANTS`: an A2 Lite block an older Lite 16
+  or Lite 14 there, a Lite 16 block a Lite 14. So before a Full takes file n from an older Lite 16 or Lite 14, the presets
+  with such a block on that number are asked (`floor_amps.full_silences`, `AmpSender._full_stays`): while one plays it, or
+  they cannot be read, the Full is not sent, the page names the preset, and a move that would bring the Full does not start.
+  Not asked: a block whose own version is in its place already, and an older A2 Lite or Pedal, which only the block of
+  that version plays and plays from its place too.
 - A capture HX Edit cannot match (sent from another PC, or deleted here) shows as "not in your library". Adding
   versions there means replacing it.
 

@@ -84,6 +84,7 @@ if __name__ == "__main__":
     host.serve(transport, shown, source, out, areas=host.make_areas(jobs, facts, shown, asked.data, asked.library), ask_firmware=facts.learn, work=jobs.work)
     region = [{"number": number, "place": place, "name": each["name"], "state": each["state"], "bytes": len(each["data"] or b"")}
               for (number, place), each in sorted(held.region.items())]
+    region += [{"number": number, "place": 0, "name": each["name"], "state": each["state"], "bytes": len(each["data"] or b"")} for number, each in sorted(held.files.items())]
     (asked.data / "seen.json").write_text(json.dumps({"store": region, "ran": ran, "asked_of_github": [path for path, _ in github.asked]}), encoding="utf-8")
     sys.stderr.flush()
     os._exit(0)

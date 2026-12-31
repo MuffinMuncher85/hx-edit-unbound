@@ -156,6 +156,24 @@ class FullNumberTests(unittest.TestCase):
                      '.map(x => [x.state, x.missing])')
         self.assertEqual(got, [['floor', False], ['pc', True]])
 
+    def at_9(self, held, models):
+        """An amp at 5 with its Full at 9, as an A2 Lite and a Full block on 9 read it."""
+        spot = {'id': 'a', 'name': 'Amp A', 'what': 'amp'}
+        amps = {'shown': True, 'numbers': {'5': spot, '9': spot}, 'rows': {'a': amp(5, original='floor', full='pc')}, 'held': held}
+        rows = [{'id': 'a', 'name': 'Amp A', 'floorModels': models}]
+        return amp_js(f'[{{model: "HD2_AmpNAMLite", slot: 9}}, {{model: "HD2_AmpNAMA2Full", fullModel: 9}}]'
+                      f'.map(b => ampOnBlock({json.dumps(amps)}, {json.dumps(rows)}, b)).map(x => [x.state, x.missing])')
+
+    def test_before_the_floor_is_read_the_row_says_where_the_full_is(self):
+        self.assertEqual(self.at_9(None, {'original': 5, 'full': 9})[1], ['floor', False])
+        self.assertEqual(self.at_9(None, {'original': 5})[1], ['pc', True])
+        self.assertEqual(self.at_9({'5': ['original']}, {'original': 5, 'full': 9})[1], ['pc', True])     # (read: the Floor's word)
+
+    def test_a_version_at_the_amps_number_does_not_play_at_the_fulls(self):
+        for held in ({'5': ['original'], '9': ['full']}, None):
+            self.assertEqual(self.at_9(held, {'original': 5, 'full': 9})[0], ['other', True])
+        self.assertEqual(amp_js('ampSilentWords("other", "A2 Lite")'), 'No A2 Lite at this number')
+
     def test_the_version_row_says_why_a_full_has_to_be_sent_again(self):
         row = amp(9, original='floor', full='pc')
         row['versions']['full']['note'] = 'On the Floor where no block plays it: send it again'
