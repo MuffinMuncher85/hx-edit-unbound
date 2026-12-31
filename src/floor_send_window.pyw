@@ -224,7 +224,8 @@ class Window:
         if last.get('event') in ('done', 'look') and not self.check:
             try:
                 store = json.loads(Path(self.args.store).read_text(encoding='utf-8'))
-                floor_send.mark_applied(store, Path(self.args.record).parent, whole=last.get('event') == 'done')
+                floor_send.mark_applied(store, Path(self.args.record).parent, whole=last.get('event') == 'done',
+                                         event=last)
             except (OSError, ValueError):
                 pass
         self.events.put({'event': 'finished', 'last': last})

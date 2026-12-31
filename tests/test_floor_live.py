@@ -446,6 +446,21 @@ class LiveTests(unittest.TestCase):
         self.assertTrue(floor_send.restart_due(self.folder))
         self.assertFalse(live.pending())
 
+    def test_a_changed_kind_the_floors_list_took_is_no_restart(self):
+        """The save says so (list_ram: hx-unbound-floor floor_list.py), also with a capture picture the Floor lacks."""
+        live = self.live()
+        live.start()
+        self.answer(live, event='state', ram='live', icons_ram='live')
+        for kind, said, caps, due in ((1, 'live', [], False), (3, 'restart', [], True), (2, 'same', ['slot 5'], False)):
+            self.store = dict(self.store, nam=dict(self.store['nam'], kinds={'5': kind}))
+            self.assertTrue(live.change())
+            look = self.look()
+            self.answer(live, event='live', look=look, ram='live', saving=True, missing_captures=caps, kinds={'5': kind})
+            self.answer(live, event='saved', look=look, ram='live', icons_ram='live', saving=False, list_ram=said)
+            self.assertEqual(self.applied()['kinds'], {'5': kind})
+            self.assertEqual(floor_send.restart_due(self.folder), due, said)
+            floor_send.floor_restarted(self.folder)
+
     def test_a_look_noted_missing_is_not_sent_again(self):
         """2026-12-09: a look with a capture picture the Floor lacks was answered (noted "missing"), then sent again at
         every click that left it as it was (nine times, 0 requests each)."""
