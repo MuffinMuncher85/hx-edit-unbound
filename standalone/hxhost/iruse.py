@@ -135,6 +135,12 @@ class IrUse:
             self._mark((setlist, number))
         self._tell()
 
+    def told(self, *spots: tuple) -> None:
+        """The Floor says these places are others, or any of them if none is named: a backup under way does not take its copies of them.
+        From any thread, at once; stored() or restart() follows."""
+        with self._changed:
+            self._wrote(spots or EVERYWHERE)
+
     def restart(self) -> None:
         """Anything may have changed."""
         with self._changed:

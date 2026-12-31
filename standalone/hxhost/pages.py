@@ -58,6 +58,11 @@ class Shown(Protocol):
         """A choice of the player's (KEPT), kept on this PC: the messages that answer it. None: refused."""
 
 
+def _models(view: SessionView) -> Any:
+    """What says which values there are and how far each goes."""
+    return view.preset and ([(block.grid, block.model) for block in view.preset.blocks()], view.preset.routing())
+
+
 def _rules(catalog: Callable[[], dict], say: Callable[[str], None] = lambda text: None) -> Any:
     """The editor's own checks of a page's requests, without the pane they belong to there. say: why one was refused."""
     workbench = module("workbench")
@@ -109,6 +114,7 @@ class Pages:
     def __init__(self, shown: Shown, send: Callable[[dict], None], areas: Sequence[Area] = ()):
         self._shown, self._send, self._areas = shown, send, areas
         self._rules = _rules(shown.catalog, self.say)
+        self._models: Any = None                        # _models() of the view its state was made of
         self._session: Optional[Session] = None
         self._made: tuple = (None, None, "")            # the last view, its state and that as text
         self._making = threading.Lock()
@@ -302,8 +308,9 @@ class Pages:
 
     # -- on the session's worker
     def _asked(self, name: str, value: Any) -> None:
-        if not (name == "set" and isinstance(value, dict) and value.get("phase") == "move" and self._session.dragging):      # (its begin was checked by a whole state)
-            self._rules.state = self._state(self._session.view)[0]
+        models = _models(self._session.view)
+        if not (name == "set" and isinstance(value, dict) and value.get("phase") == "move" and self._session.dragging and models == self._models):
+            self._rules.state, self._models = self._state(self._session.view)[0], models       # (a move: its begin was checked by a whole state)
         if isinstance(value, dict) and "loads" in value and name != "remove:several":     # (that one says so itself)
             if value["loads"] != self._rules.state.get("loads"):
                 log.info("%s was asked for before another preset was loaded: not done", name)

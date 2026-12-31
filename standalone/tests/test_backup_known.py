@@ -8,10 +8,11 @@ import pytest
 from editor_doubles import no_local_captures, no_real_links, no_user_settings  # noqa: F401  (guards)
 from fakefloor.floor import StoredPreset
 from hxhost import floorbackup, hxbackup, iruse
-from hxhost.area_library import ASKING, LibraryArea
-from hxhost.notices import PresetStored
+from hxhost.area_library import ASKING, PRESETS, LibraryArea
+from hxhost.notices import Notice, PresetStored
 from hxhost.presetkeep import FILES, PresetKeep, sums_of
 from hxhost.protocol import K, Lib, N
+from hxhost.session import Hooks
 from test_area_files import Rig, tuned
 from test_preset_keep import Tool
 
@@ -26,7 +27,10 @@ class Known(Rig):
         self.keep, self.gone = PresetKeep(folder / 'presets.bin'), threading.Event()
         self.use = iruse.IrUse(self.jobs, self.files._catalog, lambda model: False, lambda: (), lambda: None, self._sums, self.keep)
         self.files.session.hooks.stored.append(self.use.stored)
-        self.files.session.hooks.notice.append(lambda told: self.use.stored(told.setlist, told.preset) if isinstance(told, PresetStored) else None)
+        shelf = object.__new__(LibraryArea)             # (how it hears of what is stored)
+        shelf._use = self.use
+        self.files.session.hooks.heard.append(shelf._heard_first)
+        self.files.session.hooks.notice.append(shelf._heard)
         self.files._known = self._known
 
     def _sums(self, client, gone):
@@ -134,6 +138,38 @@ def test_one_saved_at_the_unit_meanwhile_is_read_again(rig, monkeypatch, when):
     monkeypatch.undo()
     monkeypatch.setattr(floorbackup, 'time', SimpleNamespace(time=lambda: 1.8e9))
     rig.same_as_whole(data)
+
+
+def test_one_saved_at_the_unit_while_the_worker_is_busy_is_read_again(rig):
+    """The backup may be over before the worker comes to the Floor's word."""
+    rig.come()
+    busy, free = threading.Event(), threading.Event()
+
+    def save():
+        rig.tool.then = lambda: None
+        rig.files.session.ask(lambda: (busy.set(), free.wait(20)))
+        assert busy.wait(5)
+        rig.fake.presets[0, 1] = StoredPreset('Foot', tuned(0.77))
+        tell(rig, 0, 1)
+    rig.tool.then = save
+    try:
+        data, reads, _ = rig.backup('a.hxb')
+    finally:
+        free.set()
+    assert reads == [(0, 1)]
+    rig.same_as_whole(data)
+
+
+def test_what_the_floor_says_of_stored_presets():
+    said, area = [], object.__new__(LibraryArea)
+    area._use, area._jobs = SimpleNamespace(told=lambda *spots: said.append(spots), stored=None), SimpleNamespace()
+    area.session = SimpleNamespace(hooks=Hooks())
+    area.attached()
+    hear, = area.session.hooks.heard
+    hear(PresetStored(N.PRESET_STORED, {}, 3, 4))
+    hear(Notice(N.PRESET_STORED, {K.GROUP: PRESETS}))
+    hear(Notice(N.PRESET_STORED, {K.GROUP: PRESETS + 1}))
+    assert said == [((3, 4),), ()]
 
 
 def test_another_connection_meanwhile_makes_all_of_it_read(rig):

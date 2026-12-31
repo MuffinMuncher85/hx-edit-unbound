@@ -70,9 +70,11 @@ async function s507(run, part) {
   }, STEP);
   await part('the window closed during a backup asks, and stays when told so', async () => {
     fs.rmSync(file, {force: true});
+    fs.rmSync(path.join(run.OUT, 'data', 'floor-irs.bin'), {force: true});       // (it reads the IRs again, and lasts)
     await dialogs(run, {save: file, answer: 0});
+    const reads = said(run, 'it reads', /reading/);
     await run.menu('backup');
-    await said(run, 'it reads', /reading/);
+    await reads;
     const before = await run.app.evaluate(({app}) => app.asked.length);
     await run.app.evaluate(({BaseWindow}) => { setTimeout(() => BaseWindow.getAllWindows()[0].close(), 0); });
     const asked = await run.wait('the question', () => run.app.evaluate(({app}, n) => app.asked[n], before));

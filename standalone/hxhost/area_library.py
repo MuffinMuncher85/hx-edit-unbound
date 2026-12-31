@@ -88,6 +88,13 @@ def _brings(before: Any, now: tuple) -> bool:
     return any(held.get(number) != row.get("contentId") for number, row in now[0].items())
 
 
+def _stored(notice: Notice) -> Optional[list[tuple]]:
+    """The places of stored presets a notice says are others; []: something of them that is not known here; None: it is of something else."""
+    if isinstance(notice, (PresetStored, PresetNamed)):
+        return [(notice.setlist, notice.preset)]
+    return [] if type(notice) is Notice and isinstance(notice.data, dict) and notice.data.get(K.GROUP) == PRESETS else None
+
+
 class LibraryArea(Area):
     """library: a nam_library.Library of our own (shelf.py). catalog: catalog.Catalog. data: our folder. reads: each Floor that comes is
     asked what pictures it holds. tools: a ToolDesk."""
@@ -161,15 +168,21 @@ class LibraryArea(Area):
     def attached(self) -> None:
         self._jobs.dragging = lambda: self.session.dragging
         self.session.hooks.stored.append(self._use.stored)
+        self.session.hooks.heard.append(self._heard_first)
         self.session.hooks.notice.append(self._heard)
         self.session.hooks.asks_load.append(self._ask_load)
 
+    def _heard_first(self, notice: Notice) -> None:
+        """On the client's thread: a backup does not wait for the session's worker, which may be busy."""
+        if (spots := _stored(notice)) is not None:
+            self._use.told(*spots)
+
     def _heard(self, notice: Notice) -> None:
         """What the Floor tells: a stored preset is another one, or somebody plays with a knob."""
-        if isinstance(notice, (PresetStored, PresetNamed)):
-            self._use.stored(notice.setlist, notice.preset)
-        elif type(notice) is Notice and isinstance(notice.data, dict) and notice.data.get(K.GROUP) == PRESETS:
-            self._use.restart()                         # (something of stored presets that is not known here)
+        if spots := _stored(notice):
+            self._use.stored(*spots[0])
+        elif spots is not None:
+            self._use.restart()
         if not isinstance(notice, Finished):
             self._use.stir()
 

@@ -65,6 +65,7 @@ class Hooks:
     saved: list = field(default_factory=list)           # (before, after): the Places, equal but for a Save As
     stored: list = field(default_factory=list)          # (setlist, number): just before and just after a stored preset is written here, on any thread
     moved: list = field(default_factory=list)           # ([(before, after)]): the Places of stored presets that moved, or have a new name
+    heard: list = field(default_factory=list)           # (notice): each one at once, on the client's thread, however busy the worker is
     notice: list = field(default_factory=list)          # (notice): each one, before it is worked in here
     wrote: list = field(default_factory=list)           # (setting, value): write_setting's, as the Floor has it afterwards
     unsaved: list = field(default_factory=list)         # (): whether an area has a change of the loaded preset that view.changed does not tell
@@ -657,6 +658,7 @@ class Session:
     def _hear(self, n: notices.Notice) -> None:
         """On the client's thread."""
         at = time.monotonic()
+        self._tell(self.hooks.heard, n)
         self._inbox.tell(lambda: self._heard(n, at))
 
     def _heard(self, n: notices.Notice, at: float) -> None:

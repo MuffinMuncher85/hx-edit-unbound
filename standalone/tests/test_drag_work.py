@@ -8,10 +8,11 @@ from dataclasses import replace
 import pytest
 
 import hxhost.main as host
+import preset_samples
 from hxhost import floorjobs, pagestate
 from hxhost.floorjobs import FloorJobs
 from hxhost.preset import Preset
-from hxhost.protocol import Ed, K
+from hxhost.protocol import Ed, K, Sub
 from made_up import floor
 from test_pages import App, StandIn, block, change
 from test_session import PACE, Rig
@@ -151,3 +152,30 @@ def test_threads_change_quicker_during_a_drag_only():
     finally:
         host.quick(False)
     assert sys.getswitchinterval() == pytest.approx(usual) == pytest.approx(host.USUAL)
+
+
+def test_a_model_put_there_at_the_unit_limits_the_moves_that_follow(monkeypatch):
+    real = StandIn.__init__
+
+    def init(self):
+        real(self)
+        self._catalog['models']['M20'] = {'params': [{'id': f'p{n}', 'min': 0.0, 'max': 0.3, 'kind': 'knob'} for n in range(3)], 'bypass': True}
+    monkeypatch.setattr(StandIn, '__init__', init)
+    app = App()
+    try:
+        app.tell(type='ready', page='workbench')
+        app.until(lambda s: s['preset'])
+        app.ask('set', change(value=0.2, phase='begin'))
+        app.until(lambda s: abs(block(s)['values'][1] - 0.2) < 1e-3)
+        parts = preset_samples.sections()
+        parts[0][22][1] = preset_samples.block(20, 0.25, 0.2, 3)
+        with app.fake._lock:
+            app.fake.buffer = preset_samples.blob(parts)
+            app.fake._tell_block(Sub.MODEL, {K.BLOCK: 1})
+        app.until(lambda s: block(s)['model'] == 'M20')
+        app.ask('set', change(value=0.9, phase='move'))
+        app.ask('set', change(value=0.9, phase='end'))
+        app.until(lambda s: abs(block(s)['values'][1] - 0.3) < 1e-3)
+        assert max(p.get(K.VALUE) for _, cmd, p in app.fake.requests if cmd == Ed.SET_VALUE) < 0.301
+    finally:
+        app.end()
