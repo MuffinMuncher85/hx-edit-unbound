@@ -306,7 +306,7 @@ def test_an_amp_deleted_from_the_library_comes_off_by_its_number(rigs, amp_files
     rig.ask('library', {'do': 'ampSend', 'id': identity, 'value': {'num': 1, 'variants': ['full'], 'replace': False}})
     assert rig.until(lambda: dones(rig, 'ampDone'))[0]['ok']
     [row] = rig.last('library')['rows']
-    assert (row['onFloor'], row['floorNumbers'], row['floorWhere']) == (True, {'full': 1}, 'Number 1')
+    assert (row['onFloor'], row['floorModels'], row['floorWhere']) == (True, {'full': 1}, 'Number 1')
     rig.ask('library', {'do': 'remove', 'id': identity})
     [slot] = rig.until(lambda: not rig.last('library')['rows'] and rig.last('library')['storeSlots']['slots'])
     rig.ask('library', {'do': 'storeRemoveNumber', 'value': {'idx': 1, 'cid': slot['cid']}})
@@ -788,7 +788,7 @@ def test_the_library_is_sent_before_its_send_is_done(rigs, amp_files):
             break
         if line['message']['type'] == 'library':
             before.append(line['message']['library'])
-    assert before[-1]['amps']['rows'][identity]['versions']['full']['state'] == 'floor'
+    assert before[-1]['amps']['rows'][identity]['versions']['full']['state'] == 'old'       # (at file n: main's word for it)
 
 
 def test_an_amp_that_is_played_stays(rigs, amp_files):
@@ -802,6 +802,69 @@ def test_an_amp_that_is_played_stays(rigs, amp_files):
     rig.ask('library', {'do': 'ampOff', 'id': identity})
     rig.until(lambda: len(dones(rig, 'ampDone')) == 2)
     assert not dones(rig, 'ampDone')[1]['ok'] and '007 Preset 7' in dones(rig, 'ampDone')[1]['words'] and rig.held
+
+
+def full_apart(rigs, *players):
+    """An amp whose Full kept a number of its own from before the versions, 9; its A2 Lite is at the amp's, 5."""
+    rig = rigs(amps=True, presets={(0, 0): preset((10, 1)), **{(0, 7 + n): preset(player) for n, player in enumerate(players)}})
+    identity = add(rig.library, 1)
+    give(rig.library, identity, 'light16', gear='amp')
+    drawn(rig, [identity])
+    rig.ask('library', {'do': 'ampSend', 'id': identity, 'value': {'num': 9, 'variants': ['full'], 'replace': False}})
+    rig.until(lambda: dones(rig, 'ampDone'))
+    rig.store.put_version(5, 'original', b'\x05' * 16, floor_amps.amp_id(identity, rig.library.entries()[identity]))
+    rig.library.change_amp(identity, lambda _: {'num': 5, 'versions': {'original': {'state': 'on-floor'}}, 'todo': {}})
+    row = rig.until(lambda: (row := rig.last('library')['amps']['rows'][identity])['num'] == 5 and row)
+    assert row['versions']['full'] == {'state': 'pc', 'words': 'To send', 'note': 'At number 9 now: sending it moves it to number 5'}
+    assert rig.row(identity)['floorModels'] == {'full': 9, 'original': 5} and rig.row(identity)['floorWhere'] == 'Number 5, 9'
+    return rig, identity
+
+
+@pytest.mark.parametrize('further', [[], ['light16']])
+def test_a_full_that_a_preset_plays_at_its_old_number_stays_there(rigs, amp_files, further):
+    rig, identity = full_apart(rigs, (FULL, 9))
+    rig.ask('library', {'do': 'ampSend', 'id': identity, 'value': {'num': 5, 'variants': ['full', *further], 'replace': False}})
+    rig.until(lambda: len(dones(rig, 'ampDone')) == 2)
+    said = dones(rig, 'ampDone')[1]
+    assert not said['ok'] and 'Its Full stays at number 9.' in said['words'] and '007 Preset 7' in said['words'], said
+    assert rig.held == {(9, 5), (5, 1), *([(5, 2)] if further else [])} and not rig.library.amp_record(identity)['todo']
+    assert rig.library.entries()[identity]['floorStore']['idx'] == rig.area.capture_number(identity, 'full') == 9
+
+
+def test_a_full_that_no_preset_plays_moves_to_its_amps_number(rigs, amp_files):
+    rig, identity = full_apart(rigs)
+    rig.ask('library', {'do': 'ampSend', 'id': identity, 'value': {'num': 5, 'variants': ['full'], 'replace': False}})
+    rig.until(lambda: len(dones(rig, 'ampDone')) == 2)
+    assert dones(rig, 'ampDone')[1]['ok'] and rig.held == {(5, 5), (5, 1)}, dones(rig, 'ampDone')
+    assert rig.area.capture_number(identity, 'full') == 5 and rig.row(identity)['floorModels'] == {'full': 5, 'original': 5}
+
+
+def test_presets_that_cannot_be_read_keep_a_full_at_its_old_number(rigs, amp_files):
+    rig, identity = full_apart(rigs)
+    rig.fake.serve(Service.LIBRARIAN, Lib.READ_PRESET, _refused)
+    rig.area._use.restart()
+    rig.ask('library', {'do': 'ampSend', 'id': identity, 'value': {'num': 5, 'variants': ['full'], 'replace': False}})
+    rig.until(lambda: len(dones(rig, 'ampDone')) == 2)
+    assert 'Could not tell' in dones(rig, 'ampDone')[1]['words'] and rig.held == {(9, 5), (5, 1)}
+
+
+def test_a_full_takes_the_place_of_its_amps_older_a2_lite_once_that_has_its_own(rigs, amp_files, monkeypatch):
+    rig = rigs(amps=True)
+    identity = add(rig.library, 1)
+    drawn(rig, [identity])
+    cid = b'\x20' * 16
+    rig.store.put_file(5, cid, 'original')
+    data = rig.library._read()
+    data[identity]['floorLite'] = {'original': {'state': 'on-floor', 'idx': 5, 'cid': cid.hex()}}
+    rig.library._write(data)
+    rig.ask('library', {'do': 'storeList'})
+    rig.until(lambda: rig.row(identity)['floorModels'] == {'original': 5} and rig.last('library')['amps']['rows'][identity]['num'] == 5)
+    asked = []
+    monkeypatch.setattr(rig.area, 'needs', lambda identity, versions, *_: asked.append(list(versions)) or True)
+    rig.ask('library', {'do': 'ampSend', 'id': identity, 'value': {'num': 5, 'variants': ['full'], 'replace': False}})
+    rig.until(lambda: dones(rig, 'ampDone'))
+    assert dones(rig, 'ampDone')[0]['ok'] and rig.held == {(5, 5), (5, 1)} and asked == [['full', 'original']], dones(rig, 'ampDone')
+    assert rig.row(identity)['floorModels'] == {'full': 5, 'original': 5}
 
 
 def paste_over(rig, source, target):

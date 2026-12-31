@@ -1,4 +1,4 @@
-"""A capture at its one number on a version Floor is on the Floor everywhere in the library (row.floorNumbers,
+"""A capture at its one number on a version Floor is on the Floor everywhere in the library (row.floorModels,
 workbench.library_view): card, filters, versions, the Delete questions; an amp there without a library row can be taken off;
 and a send that waits can be taken back where the host says so. A simulated store and node, no device."""
 import json
@@ -35,14 +35,13 @@ class FloorTests(unittest.TestCase):
         _, store = self.click({'do': 'send', 'num': 5, 'variants': ['original', 'light16']})
         floor_amps.queue_send(self.library, self.b, 6, ['original'])
         rows = self.rows(store)
-        self.assertEqual([rows[self.a][k] for k in ('onFloor', 'floorNumbers', 'floorWhere')], [True, {'original': 5, 'light16': 5}, 'Number 5'])
-        self.assertEqual([rows[self.b][k] for k in ('onFloor', 'floorNumbers', 'floorWhere')], [False, {}, 'Goes to number 6'])
-        self.assertNotIn('floorNumbers', workbench.library_view(self.library)['rows'][0])      # (other Floors: as they were)
+        self.assertEqual([rows[self.a][k] for k in ('onFloor', 'floorModels', 'floorWhere')], [True, {'original': 5, 'light16': 5}, 'Number 5'])
+        self.assertEqual([rows[self.b][k] for k in ('onFloor', 'floorModels', 'floorWhere')], [False, {}, 'Goes to number 6'])
 
     def test_a_copy_from_before_the_versions_that_is_to_be_sent_again_is_there_still(self):
         set_record(self.library, self.a, 'floorStore', {'state': 'needs-resend', 'idx': 8, 'cid': '11' * 16})
         [row] = [r for r in self.view(LiveStore(self.exports))['rows'] if r['id'] == self.a]
-        self.assertEqual([row[k] for k in ('onFloor', 'floorNumbers', 'floorWhere')], [True, {'full': 8}, 'Number 8'])
+        self.assertEqual([row[k] for k in ('onFloor', 'floorModels', 'floorWhere')], [True, {'full': 8}, 'Number 8'])
 
     def remove(self, idx, cid):
         store = LiveStore(self.exports)
@@ -75,32 +74,32 @@ class FloorTests(unittest.TestCase):
         self.assertEqual(self.remove(*asked)[0], 'Model 5 was already empty')
 
 
-HERE = {'id': 'a', 'name': 'Jet', 'irSlots': [], 'floorModels': {}, 'floorNumbers': {'original': 4}, 'onFloor': True, 'versions': [{'key': 'pedal'}]}
-ALSO = {**HERE, 'id': 'b', 'name': 'Fig', 'floorNumbers': {'original': 9, 'full': 9}}
-AWAY = {**HERE, 'id': 'c', 'name': 'Oak', 'floorNumbers': {}, 'onFloor': False}
+HERE = {'id': 'a', 'name': 'Jet', 'irSlots': [], 'floorModels': {'original': 4}, 'onFloor': True, 'versions': [{'key': 'pedal'}]}
+ALSO = {**HERE, 'id': 'b', 'name': 'Fig', 'floorModels': {'original': 9, 'full': 9}}
+AWAY = {**HERE, 'id': 'c', 'name': 'Oak', 'floorModels': {}, 'onFloor': False}
 OLD = {'id': 'd', 'name': 'Elm', 'irSlots': [], 'floorModels': {'original': 8}}
 
 
 @unittest.skipUnless(NODE, 'node is not installed')
 class PageTests(unittest.TestCase):
-    WORDS = between(PAGE, 'const onFloor = row =>', '\n') + '\n' + between(PAGE, 'const storeModelsWords = row =>', '\n') + '\n'
+    WORDS = 'let shared = true; const ampsOn = () => shared;\n' + between(PAGE, 'const onFloor = row =>', '\n') + '\n' + between(PAGE, 'const storeWord = () =>', '\n') + '\n' + between(PAGE, 'const storeModelsWords = row =>', '\n') + '\n'
 
     def test_card_filters_and_versions_say_the_number(self):
         badges = (ROOT / 'engine_badge.js').read_text(encoding='utf-8').replace("'use strict';", '')
         rows = json.dumps([HERE, AWAY, OLD])
-        got = js(f'{rows}.map(r => [onFloor(r), storeModelsWords(r), workbenchStoreVersionPlace(r, "original", true).text, '
-                 'engineBadgeVersions(r, false).filter(b => b.onFloor).map(b => b.key)])', self.WORDS + badges)
+        got = js(f'{rows}.map(r => (shared = r.id !== "d", [onFloor(r), storeModelsWords(r), workbenchStoreVersionPlace(r, "original", true, storeWord()).text, '
+                 'engineBadgeVersions(r, false).filter(b => b.onFloor).map(b => b.key)]))', self.WORDS + badges)
         self.assertEqual(got, [[True, 'Number 4', 'On the Floor: Number 4', ['original']], [False, '', 'Only on this PC', []],
                                [True, 'Model 8', 'On the Floor: Model 8', ['original']]])
 
     def asked_one(self, row):
         line = next(x for x in PAGE.splitlines() if 'remove.onclick = async' in x and "'Delete “' + row.name" in x)
-        prelude = self.WORDS + f'const row = {json.dumps(row)}, slots = [], remove = {{}}, said = [], libAsk = () => {{}};\n' \
+        prelude = self.WORDS + f'shared = {json.dumps(row is not OLD)}; const row = {json.dumps(row)}, slots = [], remove = {{}}, said = [], libAsk = () => {{}};\n' \
             'const confirmBox = words => { said.push(words); return false; };\n' + line + '\nremove.onclick();\n'
         return js('said[0]', prelude)
 
     def test_the_question_for_one_names_the_number(self):
-        self.assertIn('The Floor keeps it at number 4.', self.asked_one(HERE))
+        self.assertIn('The Floor keeps it in its capture store (Number 4). To take it off, use Take off the Floor first.', self.asked_one(HERE))
         self.assertIn('It is not on the Floor.', self.asked_one(AWAY))
         self.assertIn('in its capture store (Model 8)', self.asked_one(OLD))
 
@@ -108,7 +107,7 @@ class PageTests(unittest.TestCase):
         prelude = (MORE_DOM + self.WORDS + between(PAGE, 'function libManySide(rows) {', '\n}\n') + '\n}\n'
                    'const catalog = {scenes: {}}, image = () => el("img"), libPicture = () => [], PICK_KEY = "Ctrl", libManyFloor = () => el("div"), said = [];\n'
                    'const confirmBox = words => { said.push(words); return false; };\n'
-                   f'libManySide({json.dumps(rows)}); made.find(n => n.cls === "btn danger").onclick();\n')
+                   f'shared = {json.dumps(OLD not in rows)}; libManySide({json.dumps(rows)}); made.find(n => n.cls === "btn danger").onclick();\n')
         return js('said[0]', prelude)
 
     def test_the_question_for_many_names_the_numbers(self):

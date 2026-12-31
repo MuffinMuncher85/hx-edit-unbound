@@ -5760,9 +5760,10 @@ function libPicture(ident, row) {
 // (on the Floor: in a User IR slot or in its capture store, workbenchOnFloor; a Floor whose store holds its captures has
 // them there, not in IR slots)
 const onFloor = row => workbenchOnFloor(row);
-// The Model numbers of a capture's copies in the Floor's capture store, as a short line ("Model 3, 8"), '' for none; on a
-// Floor with one number per amp that number ("Number 4", row.floorNumbers: workbench.library_view)
-const storeModelsWords = row => { const n = [...new Set(Object.values((row && (row.floorNumbers || row.floorModels)) || {}).filter(Number.isInteger))].sort((a, b) => a - b); return n.length ? (row.floorNumbers ? 'Number ' : 'Model ') + n.join(', ') : ''; };
+// The Model numbers of a capture's copies in the Floor's capture store, as a short line ("Model 3, 8"), '' for none
+// ("Number 3" on a Floor where an amp's versions share one number, as the rest of its row says it: amp_send.js)
+const storeWord = () => typeof ampsOn === 'function' && ampsOn() ? 'Number' : 'Model';
+const storeModelsWords = row => { const n = [...new Set(Object.values((row && row.floorModels) || {}).filter(Number.isInteger))].sort((a, b) => a - b); return n.length ? storeWord() + ' ' + n.join(', ') : ''; };
 const libDate = when => { const d = new Date(when + 'T12:00:00'); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, {day: 'numeric', month: 'short'}); };
 function libRows() {
   const rows = ((lib && lib.rows) || []).filter(row =>
@@ -5776,7 +5777,7 @@ function libRows() {
   return rows.sort(by);
 }
 // (By Floor slot: its first IR slot, else its first store number)
-const floorFirst = row => (row.irSlots || [])[0] || Math.min(999, ...Object.values(row.floorNumbers || row.floorModels || {}).filter(Number.isInteger));
+const floorFirst = row => (row.irSlots || [])[0] || Math.min(999, ...Object.values(row.floorModels || {}).filter(Number.isInteger));
 const libAsk = (doing, row, value) => ask('library', {do: doing, id: row ? row.id : null, value});
 function libFromWords(row) {
   const source = String(row.source || '');
@@ -6000,14 +6001,8 @@ function libVersions(row) {
   const onBlock = (() => {
     const slot = fs.block_slot, model = fs.block_model, slots = row.versionSlots || {};
     if (!Number.isInteger(slot)) return null;
-    if (typeof ampsOn === 'function' && ampsOn()) {      // (one amp, one number: the block's kind says which of its versions)
-      const amp = ampRow(lib.amps, row.id), key = AMP_ENGINES[model];
-      return amp.num === slot && key && ['floor', 'old'].includes(ampState(amp, key)) ? key : null;
-    }
-    if (storeFloor) {      // (a store number is one file of one version: the one at the block's Model number)
-      if (model === 'HD2_AmpNAMA2Full') return (row.floorModels || {}).full === slot ? 'full' : null;
-      const held = Object.entries(row.floorModels || {}).find(([key, n]) => key !== 'full' && n === slot);
-      return held ? held[0] : null;
+    if (storeFloor) {      // (the version at the block's Model number; where versions share one, the block's own)
+      return workbenchStoreOnBlock(row, model, slot, storeWord() === 'Number');
     }
     const version = {HD2_AmpNAMPedal: 'pedal', HD2_AmpNAMLite16: 'light16', HD2_AmpNAMLite14: 'light14'}[model];
     if (version) return (slots[version] || []).includes(slot) ? version : null;
@@ -6015,7 +6010,7 @@ function libVersions(row) {
   })();
   // (a Full: this Floor has the NAM A2 Full and this capture's Full is in its store; on a store Floor the Full is a row of
   // its own, where this Floor has it and the capture can be one: libShowsFull)
-  const fullRow = storeFloor && libShowsFull(row), models = row.floorNumbers || row.floorModels || {};
+  const fullRow = storeFloor && libShowsFull(row), models = row.floorModels || {};
   const isFull = !storeFloor && Number.isFinite(fs.full_load) && Number.isInteger(models.full);
   const listed = [{key: 'original'}, ...(row.versions || []).filter(v => VERSION_INFO[v.key]), ...(fullRow ? [{key: 'full'}] : [])];
   // (a store Floor: in the badges' order, as its card, engine_badge.js, each with its own Put on Floor / Put on block: libStoreRowActs)
@@ -6033,7 +6028,7 @@ function libVersions(row) {
     const verdict = v.key === 'original' || v.key === 'full' ? 'as it came' : v.quality === 'same' ? 'sounds the same' : v.quality === 'different' ? 'may sound different' : 'not compared';
     // where it lives: on the Floor (its slot and the presets seen using it) or only on this PC (workbenchVersionPlace)
     // (a Floor whose store holds its captures: this version's own store file and its Model number, workbenchStoreVersionPlace)
-    const place = storeFloor ? workbenchStoreVersionPlace(row, v.key, fullRow)
+    const place = storeFloor ? workbenchStoreVersionPlace(row, v.key, fullRow, storeWord())
       : workbenchVersionPlace(v.key === 'original' ? row.irSlots : (row.versionSlots || {})[v.key], usage, loadedPreset, blockSlots);
     const where = el('small', 'vplace' + (place.slots.length || (place.models || []).length ? ' floor' : ''), place.text);
     const unread = usageRead ? usageRead.unread.length : 0;
@@ -6041,7 +6036,8 @@ function libVersions(row) {
       place.removable = false;
       where.textContent = place.text.replace(/no presets$/, usageOpen() ? 'presets not read yet' : unread + (unread === 1 ? ' preset' : ' presets') + ' could not be read');
     }
-    where.title = row.floorNumbers ? 'Every version of an amp is at the amp’s one number on the Floor.' : storeFloor ? 'Each version is its own file in the Floor’s capture store, at its own Model number: Put on Floor (above) puts the chosen one there.'
+    where.title = storeFloor && storeWord() === 'Number' ? 'A capture’s versions share one number on the Floor. Send them with the button above.'
+      : storeFloor ? 'Each version is its own file in the Floor’s capture store, at its own Model number: Put on Floor (above) puts the chosen one there.'
       : place.slots.length ? (usageRead ? 'Presets on the Floor that use ' + (place.slots.length === 1 ? 'this slot.' : 'these slots.') : 'Presets opened in this editor that use ' + (place.slots.length === 1 ? 'this slot' : 'these slots') + '; presets not opened here are not known.') : 'Kept in the library on this PC. Put on block puts it on the Floor.';
     // (the block it plays in, so the original is not read as the Full: workbenchVersionBlock)
     // (on a store Floor its block's badge in front, the Full's too where the original is a Full: engine_badge.js)
@@ -6325,7 +6321,7 @@ function libSide(row) {
   const foot = el('div', 'foot'), exp = el('button', 'btn', 'Export…'), remove = el('button', 'btn danger', 'Delete from this PC…'), sp = el('span', 'sp');
   exp.title = 'Copy the capture’s .nam file to a folder of your choice'; exp.onclick = () => ask('choose', {kind: 'export', id: row.id});
   remove.title = 'Delete it from the library on this PC. The Floor keeps what it has: its slot is not cleared.';
-  remove.onclick = async () => { if (await confirmBox('Delete “' + row.name + '” from the library on this PC? Its file and its versions are deleted here. ' + (slots.length ? 'The Floor keeps it in slot ' + slots.join(', ') + ': that slot is not cleared.' : row.floorNumbers && storeModelsWords(row) ? 'The Floor keeps it at ' + storeModelsWords(row).toLowerCase() + '. To take it off, use Take off the Floor first, or later Remove from Floor on that number under Floor slots.' : storeModelsWords(row) ? 'The Floor keeps it in its capture store (' + storeModelsWords(row) + '). To take it off, use Remove from Floor first, or later on its Model number under Floor slots.' : 'It is not on the Floor.'), 'Delete')) libAsk('remove', row); };
+  remove.onclick = async () => { if (await confirmBox('Delete “' + row.name + '” from the library on this PC? Its file and its versions are deleted here. ' + (slots.length ? 'The Floor keeps it in slot ' + slots.join(', ') + ': that slot is not cleared.' : storeModelsWords(row) ? 'The Floor keeps it in its capture store (' + storeModelsWords(row) + '). To take it off, use ' + (storeWord() === 'Number' ? 'Take off the Floor first.' : 'Remove from Floor first, or later on its Model number under Floor slots.') : 'It is not on the Floor.'), 'Delete')) libAsk('remove', row); };
   foot.append(sp, exp, remove);
   side.append(hero, body, foot);
   return side;
@@ -6339,7 +6335,7 @@ function libManySide(rows) {
   const onFloor = rows.filter(r => (r.irSlots || []).length || storeModelsWords(r)).length, names = el('div', 'note2');
   const shown = rows.slice(0, 12).map(r => r.name);
   // (one number per amp: which ones the Floor keeps)
-  const numbers = [...new Set(rows.flatMap(r => Object.values(r.floorNumbers || {})))].sort((a, b) => a - b);
+  const numbers = [...new Set(storeWord() === 'Number' ? rows.flatMap(r => Object.values(r.floorModels || {})) : [])].sort((a, b) => a - b);
   const where = ' on the Floor' + (numbers.length ? ' (number' + (numbers.length === 1 ? ' ' : 's ') + numbers.join(', ') + ')' : '') + ', which keeps ';
   names.textContent = shown.join(' · ') + (rows.length > shown.length ? ' · and ' + (rows.length - shown.length) + ' more' : '');
   body.append(el('h3', '', rows.length + ' captures selected'), names,
@@ -6457,7 +6453,7 @@ function slotFacts() {
 function liteSlotPage() { return !!(lib && lib.floorStore && lib.floorStore.lite); }
 // The blocks a capture's copies in the capture store play in, as badges in front of its name (engine_badge.js; a Floor
 // whose store holds its Lite captures only), and a name with them
-function storeBadges(row) { return liteSlotPage() ? engineBadgeKeys(row && (row.floorNumbers || row.floorModels)).map(key => engineBadgeNode(key, el)) : []; }
+function storeBadges(row) { return liteSlotPage() ? engineBadgeKeys(row && row.floorModels).map(key => engineBadgeNode(key, el)) : []; }
 // ---- library versions: one name and one choice ------------------------------------------------------------------------
 // A Floor whose store holds its captures names a version by the block that plays it (ENGINE_STORE_NAMES: A2 Lite, Lite 16,
 // Lite 14, Pedal, Full); other Floors keep Original, Light, Lighter, Pedal (VERSION_INFO).
@@ -6465,7 +6461,7 @@ function versionName(key) { return liteSlotPage() ? ENGINE_STORE_NAMES[key] || k
 // This Floor has the NAM A2 Full (its store's Full is ready), and a capture's Full is offered: the Floor has it and the
 // capture can be one (row.fullCapable, nam_library.full_capable, not false), or its Full is stored
 function libFloorFull() { return liteSlotPage() && lib.floorStore.state === 'ready'; }
-function libShowsFull(row) { return liteSlotPage() && ((libFloorFull() && row.fullCapable !== false) || Number.isInteger((row.floorNumbers || row.floorModels || {}).full)); }
+function libShowsFull(row) { return liteSlotPage() && ((libFloorFull() && row.fullCapable !== false) || Number.isInteger((row.floorModels || {}).full)); }
 // A card's badges: on a store Floor every version the capture has (engineBadgeVersions), solid on the Floor, outlined
 // only on this PC; none on other Floors
 function libCardBadges(row) { return liteSlotPage() ? engineBadgeVersions(row, libFloorFull()).map(b => engineBadgeNodeAt(b.key, b.onFloor, el)) : []; }
@@ -6625,7 +6621,7 @@ function toneStoreButtons(offer, versions, libRow) {
   const keys = ['original', ...['light16', 'light14', 'pedal'].filter(k => have.includes(k)), ...(offer.state === 'ready' ? ['full'] : [])];
   return keys.map(key => {
     const name = TONE_PUT.find(p => p[0] === key)[1], status = key === 'full' ? offer : variants[key] || (key === 'original' ? offer.lite : null) || {};
-    const at = ((libRow || {}).floorNumbers || {})[key];      // (a version at its amp's number)
+    const at = ((libRow || {}).floorModels || {})[key];      // (a version at its amp's number)
     const held = libRow ? (key === 'full' ? libRow.floorStore : (libRow.floorLite || {})[key]) || (Number.isInteger(at) ? {state: 'on-floor', idx: at} : null) : null;
     const stored = !!held && ['on-floor', 'needs-resend', 'damaged'].includes(held.state) && Number.isInteger(held.idx);
     const going = !!held && !stored && (!!held.live || held.queued === 'send');
@@ -7234,7 +7230,7 @@ function drawTray() {
     else if (stored(it)) {
       const models = libOf(it).floorModels;
       sub.textContent = 'in your library';
-      act.append(el('span', 'ok', '\u2713 ' + engineBadgeOrder(Object.keys(models), models).map(k => 'Model ' + models[k] + ' (' + ENGINE_STORE_NAMES[k] + ')').join(', ')));
+      act.append(el('span', 'ok', '\u2713 ' + engineBadgeOrder(Object.keys(models), models).map(k => storeWord() + ' ' + models[k] + ' (' + ENGINE_STORE_NAMES[k] + ')').join(', ')));
     }
     else { sub.textContent = it.kept ? 'in your library' : 'heard, not kept'; }
     if (it.gear) sub.textContent = (catalog && lib && lib.gears && lib.gears[it.gear] ? lib.gears[it.gear] : it.gear) + ' \u00b7 ' + sub.textContent;

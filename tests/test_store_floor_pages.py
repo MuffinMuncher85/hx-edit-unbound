@@ -241,7 +241,7 @@ class EngineBadgeTests(unittest.TestCase):
             self.assertIn(call, between(text, start, end), start)
         self.assertEqual(text.count("badged('b', '', row.name, libCardBadges(row))"), 1)          # the library's list (a card's badges have a line of their own)
         self.assertIn("...(versions.length ? [strip] : []), name,", text)                          # the library's cards: badges, then the name
-        self.assertIn('function storeBadges(row) { return liteSlotPage() ? engineBadgeKeys(row && (row.floorNumbers || row.floorModels)).map(key => engineBadgeNode(key, el)) : []; }', text)
+        self.assertIn('function storeBadges(row) { return liteSlotPage() ? engineBadgeKeys(row && row.floorModels).map(key => engineBadgeNode(key, el)) : []; }', text)
         card = (ROOT / 'library_card.html').read_text(encoding='utf-8')
         self.assertIn('\n$engineBadge\n', card)
         self.assertIn("tile.append(picture, ...(versions.length ? [badges] : []), label, meta);", card)   # tiles

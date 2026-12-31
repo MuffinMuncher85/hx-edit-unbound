@@ -24,8 +24,9 @@ const until = async (what, check, ms = 6000) => {
 async function size(width, height = 760) {
   const told = async w => {
     await app.evaluate(({BaseWindow}, [x, y]) => { const one = BaseWindow.getAllWindows()[0]; one.unmaximize(); one.setSize(...(x ? [x, y] : one.getMinimumSize())); }, [w, height]);
+    const inside = () => app.evaluate(({BaseWindow}) => BaseWindow.getAllWindows()[0].getContentSize()[0]);
     let last = 0, same = 0;
-    return until('a size that rests', async () => { const now = await page.evaluate(() => innerWidth); same = now === last ? same + 1 : 0; last = now; return same > 5 && now; });
+    return until('a size that rests', async () => { const now = await page.evaluate(() => innerWidth); same = now === last && Math.abs(now - await inside()) <= 2 ? same + 1 : 0; last = now; return same > 5 && now; });     // (the size before rests too)
   };
   let is = await told(width);
   if (width && is !== width) is = await told(2 * width - is);

@@ -1238,13 +1238,13 @@ function workbenchLiteRow(row) {
 // ---- a Floor whose capture store holds its captures: what is on the Floor ------------------------------------------
 // On such a Floor a NAM block's Model is a store number, so "on the Floor" is the store, not the User IR slots. A capture
 // is on the Floor when a User IR slot holds it (row.irSlots) or its capture store does (row.floorModels: {variant: store
-// number}, nam_library.floor_models, from the records each whole LIST brings in line); on a Floor with one number per amp,
-// when something is at its number (row.floorNumbers: {version: number}, workbench.library_view).
+// number}, nam_library.floor_models, from the records each whole LIST brings in line; on a Floor with one number per amp
+// what is there of it, floor_amps.shown_models).
 function workbenchOnFloor(row) {
   if (!row || typeof row !== 'object') return false;
   if (Array.isArray(row.irSlots) && row.irSlots.length) return true;
   if (row.onFloor === true) return true;
-  const held = row.floorNumbers || row.floorModels, models = held && typeof held === 'object' ? held : {};
+  const held = row.floorModels, models = held && typeof held === 'object' ? held : {};
   return Object.values(models).some(Number.isInteger);
 }
 // The Captures drawer on a Floor whose store holds its Lite captures (storeSlots.lite: workbench.store_slots_view): the
@@ -1305,14 +1305,13 @@ function workbenchStoreRowRefusal(item) {
 // version is a file of its own, at its own Model number: row.floorModels), the original's Full too; a copy still in a User
 // IR slot is from before the store and no block plays it there (said so). Never removable here: the store's own Remove
 // from Floor takes a version off. fullApart: the Full has a row of its own, so the original's says only its own.
-// On a Floor with one number per amp it is the amp's number (row.floorNumbers).
 // {slots: [], models, presets: 0, removable: false, text}.
-function workbenchStoreVersionPlace(row, key, fullApart = false) {
-  const r = row && typeof row === 'object' ? row : {}, stored = r.floorNumbers || r.floorModels, models = stored && typeof stored === 'object' ? stored : {};
-  const word = r.floorNumbers ? 'Number ' : 'Model ';
+// word: what the page calls a store number ('Number' where an amp's versions share one, amp_send.js).
+function workbenchStoreVersionPlace(row, key, fullApart = false, word = 'Model') {
+  const r = row && typeof row === 'object' ? row : {}, models = r.floorModels && typeof r.floorModels === 'object' ? r.floorModels : {};
   const own = Number.isInteger(models[key]) ? [models[key]] : [];
-  const parts = own.map(n => word + n);
-  if (key === 'original' && !fullApart && Number.isInteger(models.full)) parts.push('Full: ' + word + models.full);
+  const parts = own.map(n => word + ' ' + n);
+  if (key === 'original' && !fullApart && Number.isInteger(models.full)) parts.push('Full: ' + word + ' ' + models.full);
   const held = key === 'original' ? r.irSlots : (r.versionSlots || {})[key];
   const old = [...new Set((Array.isArray(held) ? held : []).filter(s => Number.isInteger(s) && s >= 1 && s <= 127))].sort((a, b) => a - b);
   const oldWords = old.length ? 'old copy in IR ' + (old.length === 1 ? 'slot ' : 'slots ') + old.join(', ') + ' (no block plays it there)' : '';
@@ -1320,7 +1319,18 @@ function workbenchStoreVersionPlace(row, key, fullApart = false) {
   return {slots: [], models: own, presets: 0, removable: false, text};
 }
 
-if (typeof module !== 'undefined' && module.exports) Object.assign(module.exports, {workbenchLiteBanner, workbenchLiteRow});
+// The version of a capture (row.floorModels) the selected block plays, null for none: on a store Floor, the one at the
+// block's number. Where an amp's versions share one number (shared), the block's own kind says which of them it is.
+const WORKBENCH_BLOCK_VERSIONS = {HD2_AmpNAMLite: 'original', HD2_AmpNAMLite16: 'light16', HD2_AmpNAMLite14: 'light14', HD2_AmpNAMPedal: 'pedal', HD2_AmpNAMA2Full: 'full'};
+function workbenchStoreOnBlock(row, model, slot, shared = false) {
+  const models = (row && row.floorModels) || {}, own = WORKBENCH_BLOCK_VERSIONS[model];
+  if (!Number.isInteger(slot)) return null;
+  if (shared || own === 'full') return own && models[own] === slot ? own : null;
+  const held = Object.entries(models).find(([key, n]) => key !== 'full' && n === slot);
+  return held ? held[0] : null;
+}
+
+if (typeof module !== 'undefined' && module.exports) Object.assign(module.exports, {workbenchLiteBanner, workbenchLiteRow, workbenchStoreOnBlock});
 // The library's meter on a Floor whose store holds its captures: the store's numbers (storeSlots: lo..hi, used), apart
 // from the 128 User IR slots its IRs use. null on every other Floor (one IR-slot meter, as before).
 // The store meter's words: its headline (workbenchStoreMeter), how many of its numbers hold a capture of this PC's library

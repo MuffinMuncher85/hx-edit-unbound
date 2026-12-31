@@ -124,7 +124,7 @@ class DefaultWordsTests(unittest.TestCase):
 
 def page_prelude(lib, status, extra=''):
     text = page()
-    pieces = [between(text, 'const unitShare = units =>', ';\n'), between(text, 'function liteSlotPage()', '\n'),
+    pieces = [between(text, 'const storeWord = () =>', ';\n'), between(text, 'const unitShare = units =>', ';\n'), between(text, 'function liteSlotPage()', '\n'),
               between(text, 'function badged(tag, cls, name, badges)', '\n'),
               text[text.index('const STORE_VARIANTS'):text.index("// A capture's versions (stage 5 part 3)")],
               between(text, 'const VERSION_INFO = {', '\nfunction chooseLighter(')[:-len('\nfunction chooseLighter(')],
@@ -314,7 +314,7 @@ class ToneTrayTests(unittest.TestCase):
 
     def test_a_version_at_its_amps_number(self):
         offer = dict(OFFER, ownFree={'ac:original': 8, 'ac:full': 8})
-        row = {'id': 'ac', 'floorNumbers': {'original': 8}}
+        row = {'id': 'ac', 'floorModels': {'original': 8}}
         found = self.run_tray(f'toneStoreButtons({json.dumps(offer)}, [], {json.dumps(row)})')
         self.assertEqual([(b['label'], b['ok'], b['on']) for b in found],
                          [('Put on Floor as A2 Lite \u2192 Model 8', False, 'On the Floor: Model 8 (A2 Lite)'),

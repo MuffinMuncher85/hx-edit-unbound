@@ -85,14 +85,16 @@ class HelperTests(unittest.TestCase):
         self.assertEqual(amp_js(f'ampSentence({json.dumps(out["why"])})'), 'The Floor stopped answering (cable out, or switched off?)')
 
     def test_a_full_at_another_number_than_its_amps_plays_there_only(self):
-        row = amp(7, original='old', full='away')
-        row['versions']['full'].update(at=6, words='On the Floor at number 6')
+        row = amp(7, original='old', full='pc')
+        row['versions']['full']['note'] = 'At number 6 now: sending it moves it to number 7'
         spot = {'id': 'a', 'name': 'Amp A', 'what': 'amp'}
-        amps = {'shown': True, 'numbers': {'6': spot, '7': spot}, 'rows': {'a': row}}
+        amps = {'shown': True, 'numbers': {'6': spot, '7': spot}, 'rows': {'a': row}, 'held': {'6': ['full'], '7': ['original']}}
         rows = [{'id': 'a', 'name': 'Amp A', 'icon': 'x', 'gear': 'amp'}]
         got = amp_js(f'[6, 7].map(n => ampOnBlock({json.dumps(amps)}, {json.dumps(rows)}, {{model: "HD2_AmpNAMA2Full", fullModel: n}}))')
-        self.assertEqual([(g['state'], g['missing']) for g in got], [('floor', False), ('away', True)])
-        self.assertEqual(amp_js(f'ampWaiting({json.dumps(row)})'), [])         # (nothing to send)
+        self.assertEqual([(g['state'], g['missing']) for g in got], [('floor', False), ('pc', True)])
+        self.assertEqual(amp_js(f'ampWaiting({json.dumps(row)})'), ['full'])   # (sent again, it moves)
+        choices = amp_js(f'ampVersionChoices({json.dumps(got[0])}, {{block: {{dsp: 0, id: "block1", model: "HD2_AmpNAMA2Full"}}, blocks: []}}).segments')
+        self.assertEqual([c['why'] for c in choices if c['current']], ['This block plays it'])
 
     def test_a_block_plays_its_version_of_the_amp_at_its_number(self):
         amps = {'shown': True, 'numbers': {'9': {'id': 'a', 'name': 'Amp A', 'what': 'amp'}},
@@ -140,6 +142,27 @@ class HookTests(unittest.TestCase):
         self.assertEqual(sent, {'ampSend', 'ampOff', 'ampMove', 'ampUsers', 'ampCancel'})
         import workbench
         self.assertTrue(sent <= set(workbench.AMP_EDITS))
+
+
+@unittest.skipUnless(NODE, 'node is not installed')
+class FullNumberTests(unittest.TestCase):
+    """A Full plays from its amp's number, or from a number of its own (sent with v0.10.0)."""
+
+    def test_a_full_block_on_a_number_of_its_own_plays_it(self):
+        amps = {'shown': True, 'numbers': {'9': {'id': 'a', 'what': 'amp'}, '40': {'id': 'a', 'what': 'amp'}},
+                'held': {'9': ['original'], '40': ['full']}, 'rows': {'a': amp(9, original='floor', full='pc')}}
+        rows = [{'id': 'a', 'name': 'Copper Lead 50'}]
+        got = amp_js(f'[40, 9].map(n => ampOnBlock({json.dumps(amps)}, {json.dumps(rows)}, {{model: "HD2_AmpNAMA2Full", fullModel: n}}))'
+                     '.map(x => [x.state, x.missing])')
+        self.assertEqual(got, [['floor', False], ['pc', True]])
+
+    def test_the_version_row_says_why_a_full_has_to_be_sent_again(self):
+        row = amp(9, original='floor', full='pc')
+        row['versions']['full']['note'] = 'On the Floor where no block plays it: send it again'
+        on = {'num': 9, 'variant': 'original', 'row': {'id': 'a'}, 'amp': row}
+        got = amp_js(f'ampVersionChoices({json.dumps(on)}, {{block: {{dsp: 0, id: "block1"}}, blocks: []}}).segments'
+                     '.filter(s => s.v === "full").map(s => [s.why, s.offer, s.can])')
+        self.assertEqual(got, [['On the Floor where no block plays it: send it again', 'send', False]])
 
 
 if __name__ == '__main__':
