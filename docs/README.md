@@ -52,9 +52,10 @@ HX Edit injection tools are retired.
   developer file is still required for a transfer, and the page reports what is missing.
 - Stores the TONE3000 Publishable Key and exposes it from the Workbench menu.
 
-Firmware capability, capture-store, migration, version-change, snapshot-amp, settings and metronome rules remain
-under implementation. They are not all exposed in the Workbench yet; the live capture workflow still uses User IR
-slots.
+Firmware capability, capture-store, migration, version-change, snapshot-amp, settings and metronome rules are covered
+by simulator tests. They are not all exposed in the Workbench yet; the normal permanent-capture workflow still uses
+User IR slots. Temporary previews on store-capable firmware and settled TONE3000 selections use a temporary store
+number, and capture pictures follow store Model numbers when the current Floor reports a store.
 
 The offline demo session keeps its in-memory sample preset/library, controller assignments, and Helix/preset-JSON
 import/export. It does not run the live IR slot scanner, Levels or the training/optimizer jobs; a TONE3000 selection

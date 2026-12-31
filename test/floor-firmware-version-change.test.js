@@ -105,7 +105,10 @@ test("a blocked plan performs no write and no coordinator message claims success
 test("a confirmed change reads back the version and snapshot amp and exposes put-back values", () => {
   const fake = fakePort();
   const result = new VersionChangeWorker().run(makePlan(), true, fake.port);
-  assert.deepEqual(result.outcomes.map((item) => item.state), ["confirmed", "confirmed", "confirmed"]);
+  assert.deepEqual(
+    result.outcomes.map((item) => item.state),
+    ["confirmed", "confirmed", "confirmed"],
+  );
   assert.equal(fake.snapshot("s1"), 1);
   assert.deepEqual(result.putBack, {
     version: "light16",

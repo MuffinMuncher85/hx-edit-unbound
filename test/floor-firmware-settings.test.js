@@ -49,7 +49,9 @@ function simulatorPort(rows) {
       read: async () => structuredClone(state.reading),
       write: async (identifier, value) => {
         writes.push([identifier, value]);
-        const found = state.reading.groups.flatMap((group) => group.rows).find((item) => item.identifier === identifier);
+        const found = state.reading.groups
+          .flatMap((group) => group.rows)
+          .find((item) => item.identifier === identifier);
         if (!found) return "refused";
         found.rawValue = value;
         found.changed = value !== found.defaultValue;
@@ -60,10 +62,7 @@ function simulatorPort(rows) {
 }
 
 test("settings changes confirm by read-back, refuse read-only/stale rows and send one write", async () => {
-  const simulator = simulatorPort([
-    row("ok", { range: { min: 0, max: 3 } }),
-    row("ro", { permission: "read-only" }),
-  ]);
+  const simulator = simulatorPort([row("ok", { range: { min: 0, max: 3 } }), row("ro", { permission: "read-only" })]);
   const worker = new FloorSettingsWorker(simulator.port);
   const ok = await worker.change({ action: "change", settingId: "ok", expectedValue: 1, value: 2 });
   assert.equal(ok.status, "confirmed");

@@ -20,6 +20,7 @@ import { LiveLibraryService, liveLibraryFolder } from "../services/LiveLibrarySe
 import { LiveSettingsStore } from "../services/LiveSettingsStore";
 import { LiveSlotService } from "../services/LiveSlotService";
 import type { LiveToneHost } from "../services/LiveToneHost";
+import { LiveToneTrayBinding } from "../services/LiveToneTrayBinding";
 import { LiveFloorService } from "../services/floor/LiveFloorService";
 import {
   createLiveConverter,
@@ -47,6 +48,7 @@ type LeaseState = "held" | "releasing" | "released" | "tool-running" | "resuming
 export class LiveSessionWorker {
   private session: LiveSessionService | null = null;
   private slots: LiveSlotService | null = null;
+  private trayBinding: LiveToneTrayBinding | null = null;
   private library: LiveLibraryService | null = null;
   private tone: LiveToneHost | null = null;
   private converter: ReturnType<typeof createLiveConverter> | undefined;
@@ -189,7 +191,7 @@ export class LiveSessionWorker {
     const library = liveLibrary(loaded, options, converter);
     this.library = library;
     const tone = liveToneHost(library, options, converter, this.browser);
-    this.tone = tone;
+    this.trayBinding = new LiveToneTrayBinding((this.tone = tone));
     try {
       this.floor = this.createFloorService(options, loaded, settings, dataFolder);
       return await this.startHardware();
@@ -258,6 +260,7 @@ export class LiveSessionWorker {
     this.session = opened.session;
     this.slots = opened.slots;
     this.bridge = opened.bridge;
+    this.trayBinding?.attach(opened.session, opened.slots);
     opened.session.notificationsActive = true;
     library.attachSlots(opened.slots);
     this.startPump(opened.session);
@@ -298,6 +301,7 @@ export class LiveSessionWorker {
     const session = this.session;
     const slots = this.slots;
     const bridge = this.bridge;
+    this.trayBinding?.detach(slots);
     this.session = null;
     this.slots = null;
     this.bridge = null;
@@ -363,35 +367,21 @@ export class LiveSessionWorker {
   /** Implements the `close` operation. */
   private async close(): Promise<void> {
     this.closing = true;
+    this.trayBinding?.close();
+    this.trayBinding = null;
     const floor = this.floor;
     this.floor = null;
-    if (floor !== null) {
-      try {
-        await floor.close();
-      } catch {
-        // The Floor transfer may already be stopping.
-      }
-    }
+    if (floor !== null) await quietly(() => floor.close());
     await this.stopHardware();
     const tone = this.tone;
     this.tone = null;
     if (tone !== null) {
       this.browser?.cancelPending();
-      try {
-        await tone.close();
-      } catch {
-        // The selection already ended or the worker is going away.
-      }
+      await quietly(() => tone.close());
     }
     const library = this.library;
     this.library = null;
-    if (library !== null) {
-      try {
-        await library.close();
-      } catch {
-        // The NAM sidecar may already be gone; closing is best effort.
-      }
-    }
+    if (library !== null) await quietly(() => library.close());
     this.loaded = null;
     this.converter = undefined;
     this.settingsStore = null;
@@ -401,5 +391,14 @@ export class LiveSessionWorker {
     this.events = [];
     this.floorLease = false;
     this.leaseState = "held";
+  }
+}
+
+/** Awaits a teardown whose process may already be gone or busy stopping elsewhere. */
+async function quietly(close: () => void | Promise<void>): Promise<void> {
+  try {
+    await close();
+  } catch {
+    // Best-effort cleanup at shutdown: the owning process may already be gone.
   }
 }

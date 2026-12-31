@@ -7,6 +7,7 @@ import { clone } from "../../domain/backend/session/bytes";
 import { sessionMessage, stateMessage } from "../../domain/backend/session/messages";
 import type { LiveSlotService } from "./LiveSlotService";
 import { errorText } from "./LiveSlotActionSupport";
+import { CapturePreviewService } from "./floor/CapturePreviewService";
 
 /** Implements the `liveSlotStateFields` helper in the live slot view module. */
 export function liveSlotStateFields(slots: LiveSlotService): Record<string, unknown> {
@@ -58,8 +59,8 @@ function liveSlotReplaceList(slots: LiveSlotService): unknown[] {
 
 /** Implements the `liveSlotEndPreview` helper in the live slot view module. */
 function removeStorePreview(slots: LiveSlotService, number: number): ServerMessage[] {
-  const removed = slots.storeAdapter()?.delete(number);
-  return removed?.ok ? [] : slots.notice(removed?.reason ?? "Could not remove the temporary store preview.");
+  const removed = new CapturePreviewService(slots.storeAdapter()).end(number);
+  return removed.ok ? [] : slots.notice(removed.reason);
 }
 
 /** Clears the IR preview slot only when this preview still owns its expected name. */
@@ -81,7 +82,7 @@ export function liveSlotEndPreview(slots: LiveSlotService): ServerMessage[] {
   const block = slots.host.state.blocks.find((item) => item.dsp === preview.dsp && item.id === preview.id) ?? null;
   if (block && typeof preview.slot === "number") {
     try {
-      messages.push(...putCaptureAction(slots.host, block, preview.slot));
+      messages.push(...putCaptureAction(slots.host, block, preview.slot, preview.model));
     } catch (error) {
       messages.push(...slots.notice(`Could not put the block back: ${errorText(error)}`));
     }

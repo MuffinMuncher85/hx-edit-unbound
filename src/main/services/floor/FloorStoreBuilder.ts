@@ -10,9 +10,12 @@ import { presetLooks } from "../../../domain/backend/session/look";
 import { DEFAULT_ASSIGN, assignment } from "../../../domain/backend/live/floorStore";
 import type { FloorLookSettings } from "../../../domain/backend/live/floor/types";
 import type { LiveHost } from "../../../domain/backend/live/liveTypes";
+import type { StoreEntry } from "../../../shared/types/floorCapture";
 import type { LiveLibraryService } from "../LiveLibraryService";
+import { CaptureStoreWorkerAdapter } from "./CaptureStoreWorkerAdapter";
+import { capabilitiesForEditor } from "./FirmwareBlockService";
 import { buildModelFolder, modelFolderFor } from "./FloorModelFolder";
-import { captureIds, captureSetOf, slotsOf } from "./FloorCaptureStore";
+import { captureIds, captureSetOf, slotsOf, storeSlotsOf } from "./FloorCaptureStore";
 
 export interface FloorAssetFolders {
   captures?: string;
@@ -112,6 +115,21 @@ interface StoreParts {
   overlay: Record<string, unknown> | null;
 }
 
+/** Reads the current store list only when the current connection reports a store; null keeps the IR-slot path. */
+function currentStoreEntries(options: FloorStoreOptions): readonly StoreEntry[] | null {
+  const editor = options.host.editor;
+  if (!editor) return null;
+  const state = capabilitiesForEditor(editor, options.host.syncEpoch ?? "floor-store");
+  if (state.status !== "current" || state.capabilities.captureStore.mode === "none") return null;
+  if (!editor.librarian) return [];
+  try {
+    const listed = new CaptureStoreWorkerAdapter(editor.librarian).list(state.capabilities.connectionId);
+    return listed.ok ? listed.value.entries : [];
+  } catch {
+    return [];
+  }
+}
+
 /** Implements the `assignOf` helper in the floor store builder module. */
 function assignOf(look: Record<string, unknown>, sceneIds: string[]) {
   const raw = look["assign"];
@@ -206,7 +224,8 @@ export function buildFloorStore(options: FloorStoreOptions): FloorStoreResult {
   const ids = captureIds(options.folders.captures);
   const full = options.folders.capturesfull ?? defaultCaptureFull(options.dataFolder);
   const set = captureSetOf(full, ids);
-  const capture = slotsOf(options, ids, set);
+  const storeEntries = currentStoreEntries(options);
+  const capture = storeEntries ? storeSlotsOf(options, storeEntries, ids, set) : slotsOf(options, ids, set);
   const scenes = scenesOf(options);
   const backgrounds = assignOf(look, scenes.ids);
   const modelFolder = modelFolderOf(options, gear);

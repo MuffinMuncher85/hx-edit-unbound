@@ -8,3 +8,13 @@ export function toggleCapturePreview(ask: PreviewAsk, captureId: string, active:
   if (active) ask("levels", { do: "end" });
   else ask("levels", { do: "pick", arg: captureId });
 }
+
+/** Restarts the selected TONE3000 capture preview through the live tray's shared preview route. */
+export function previewTone3000(ask: PreviewAsk): void {
+  ask("tray", { do: "preview" });
+}
+
+/** Ends the TONE3000 preview by its trial identity through the live tray. */
+export function endTone3000(ask: PreviewAsk, trial: unknown): void {
+  ask("tray", { do: "end", trial });
+}

@@ -255,4 +255,17 @@ describe("the live TONE3000 host", () => {
     expect(statusOf(chosen.host).error).toContain("NAM converter is not available");
     expect(chosen.repository.entries()).toEqual({});
   });
+
+  it("notifies a settled selection so the live tray can preview the kept capture", async () => {
+    const chosen = setup({ converter: { available: () => true, convert: () => wavFromSamples([0.1]) } });
+    const seen: Record<string, unknown>[] = [];
+    chosen.host.port.subscribe?.((status) => seen.push(status));
+    await chosen.host.port.choose();
+    await waitUntil(() => seen.length > 0);
+    expect(seen[0]).toMatchObject({
+      done: true,
+      error: "",
+      identity: statusOf(chosen.host).identity,
+    });
+  });
 });

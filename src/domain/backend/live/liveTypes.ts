@@ -116,6 +116,11 @@ export interface LiveFloorPort {
   messages?(fresh?: boolean): ServerMessage[];
 }
 
+/** The live TONE3000 tray: the chosen capture's preview and its temporary store occupancy. */
+export interface LiveTrayPort {
+  handle(value: unknown): ServerMessage[] | Promise<ServerMessage[]>;
+}
+
 interface LiveSettingsPort {
   save(settings: UnknownRecord): void;
 }
@@ -149,6 +154,7 @@ export interface LiveDeferredPorts {
   settings?: LiveSettingsPort;
   native?: LiveNativePort;
   tone?: TonePort;
+  tray?: LiveTrayPort;
   bootMessages?(): ServerMessage[];
 }
 

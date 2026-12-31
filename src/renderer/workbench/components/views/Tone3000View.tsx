@@ -6,6 +6,7 @@ import FallbackImage from "../../../shared/components/FallbackImage";
 import DemoTonePanel from "../../../shared/components/DemoTonePanel";
 import { useOptionalWorkbenchRuntime, useOptionalWorkbenchStore } from "../../WorkbenchContext";
 import type { WorkbenchActions } from "../../WorkbenchFacade";
+import { endTone3000, previewTone3000 } from "../../services/TonePreviewService";
 import type { ToneGroup, ToneListItem, TonePlaying, ToneProfile, ToneStatus, ToneTrayModel } from "../../view-models";
 
 const boot =
@@ -169,7 +170,7 @@ function Tray({
               <button
                 className="btn"
                 title="End the preview: the block plays its own capture again"
-                onClick={() => send("tray", { do: "end", trial: tray.trial })}
+                onClick={() => endTone3000(send, tray.trial)}
               >
                 Stop
               </button>
@@ -228,7 +229,7 @@ function Tray({
               <button
                 className="btn sm"
                 title="Hear the tone picked on the block again"
-                onClick={() => send("tray", { do: "preview" })}
+                onClick={() => previewTone3000(send)}
               >
                 Preview
               </button>

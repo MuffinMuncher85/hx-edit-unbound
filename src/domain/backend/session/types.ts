@@ -147,6 +147,7 @@ export interface TonePort {
   choose(): ServerMessage[] | Promise<ServerMessage[]>;
   cancel(): ServerMessage[] | Promise<ServerMessage[]>;
   status: Record<string, unknown>;
+  subscribe?(listener: (status: Record<string, unknown>) => void): () => void;
 }
 
 export interface NamConverterPort {

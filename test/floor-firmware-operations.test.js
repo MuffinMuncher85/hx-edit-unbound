@@ -20,7 +20,10 @@ test("an editor ask and a firmware operation are serialized and the session rema
   try {
     await worker.open({ resources: "/res", rendererRoot: "/renderer" });
     const operations = new FirmwareOperationService({ send: (request) => worker.firmware(request) });
-    const [messages, operation] = await Promise.all([worker.handle({ name: "turn", value: 1 }), operations.capabilities()]);
+    const [messages, operation] = await Promise.all([
+      worker.handle({ name: "turn", value: 1 }),
+      operations.capabilities(),
+    ]);
     assert.equal(maxInTurn(messages), 1);
     assert.equal(operation.state, "confirmed");
     assert.deepEqual(operation.value, { status: "unavailable", reason: "stub" });

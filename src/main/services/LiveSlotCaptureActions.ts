@@ -7,6 +7,7 @@ import type { SessionBlock } from "../../domain/backend/session/types";
 import type { LiveSlotService } from "./LiveSlotService";
 import { captureIdentity, errorText, numberSlots, wholeSlot } from "./LiveSlotActionSupport";
 import { useVersionAction } from "./LiveSlotVersionActions";
+import { CapturePreviewService } from "./floor/CapturePreviewService";
 
 /** Loads the action. */
 export function loadAction(slots: LiveSlotService, arg: unknown): ServerMessage[] | Promise<ServerMessage[]> {
@@ -110,12 +111,6 @@ export function pickAction(slots: LiveSlotService, arg: unknown): ServerMessage[
   return doPick(slots, block, identity, false);
 }
 
-/** Picks the lowest store number not occupied by a current capture entry. */
-function freeStoreNumber(entries: readonly { number: number }[]): number | null {
-  for (let number = 1; number <= 128; number += 1) if (!entries.some((entry) => entry.number === number)) return number;
-  return null;
-}
-
 /** Uses a temporary capture-store number for the preview instead of touching User IR slot 128. */
 async function storePick(
   slots: LiveSlotService,
@@ -126,22 +121,20 @@ async function storePick(
   const adapter = slots.storeAdapter();
   if (!adapter) return slots.notice("The Floor's librarian channel is unavailable.");
   if (slots.preview) slots.endPreview();
-  const listed = adapter.list(slots.host.syncEpoch ?? "live");
-  if (!listed.ok) return slots.notice(listed.reason);
-  const number = freeStoreNumber(listed.value.entries);
-  if (number === null) return slots.notice("No free capture-store number is available for a preview.");
-  return installStorePreview(slots, block, identity, symbol, number, adapter);
+  return installStorePreview(slots, block, identity, symbol, adapter);
 }
 
 /** Uploads one temporary store entry, puts the block on its number and remembers it for end-preview cleanup. */
 function rememberStorePreview(
   slots: LiveSlotService,
   block: SessionBlock,
+  identity: string,
   original: number | null,
+  model: string,
   name: string,
   number: number,
 ): void {
-  slots.preview = { dsp: block.dsp, id: String(block.id), slot: original, name, store: { number } };
+  slots.preview = { dsp: block.dsp, id: String(block.id), slot: original, name, identity, model, store: { number } };
   slots.sync();
   slots.applyState();
 }
@@ -152,28 +145,30 @@ async function installStorePreview(
   block: SessionBlock,
   identity: string,
   symbol: string,
-  number: number,
   adapter: NonNullable<ReturnType<LiveSlotService["storeAdapter"]>>,
 ): Promise<ServerMessage[]> {
+  let number: number | null = null;
   try {
     const payload = await slots.payloads.payloadFor(identity);
-    const uploaded = adapter.upload({
-      action: "preview",
+    const preview = new CapturePreviewService(adapter);
+    const started = preview.start(slots.host.syncEpoch ?? "live", {
+      name: payload.name,
       kind: "original",
-      number,
-      name: previewName(payload.name),
       data: wavFromSamples(payload.samples),
     });
-    if (!uploaded.ok) return slots.notice(uploaded.reason);
+    if (!started.ok) return slots.notice(started.reason);
+    number = started.number;
     const original = typeof block.slot === "number" ? block.slot : null;
-    const result = slots.putCapture(block, uploaded.number, symbol);
+    const model = String(block.model);
+    const result = slots.putCapture(block, number, symbol);
     if (result[0]?.type === "notice") {
-      adapter.delete(uploaded.number);
-      return result;
+      const removed = preview.end(number);
+      return removed.ok ? result : [...result, ...slots.notice(removed.reason)];
     }
-    rememberStorePreview(slots, block, original, payload.name, uploaded.number);
+    rememberStorePreview(slots, block, identity, original, model, payload.name, number);
     return [...result, ...slots.stateMessage(), ...slots.sessionStatus()];
   } catch (error) {
+    if (number !== null) adapter.delete(number);
     return slots.failure(errorText(error));
   }
 }
@@ -192,12 +187,13 @@ async function doPick(
     if (slots.preview) slots.endPreview();
     if (!replacing && slots.device.occupied(PREVIEW_SLOT)) slots.device.clearSlot(PREVIEW_SLOT);
     const original = typeof block.slot === "number" ? block.slot : null;
+    const model = String(block.model);
     const name = previewName(slots.captureName(identity));
     const payload = await slots.payloads.payloadFor(identity);
     const preview = { name, samples: payload.samples, contentId: payload.contentId };
     result = await slots.installPut(PREVIEW_SLOT, preview, () => slots.putCapture(block, PREVIEW_SLOT));
     installed = result[0]?.type !== "notice";
-    if (installed) slots.preview = { dsp: block.dsp, id: String(block.id), slot: original, name };
+    if (installed) slots.preview = { dsp: block.dsp, id: String(block.id), slot: original, name, identity, model };
   } catch (error) {
     return slots.failure(errorText(error));
   } finally {

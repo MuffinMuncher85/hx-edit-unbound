@@ -7,6 +7,8 @@ import type { TonePort } from "../session/types";
 import type { ToneSession, ToneStatus } from "./session";
 
 export class ToneSessionPort implements TonePort {
+  private readonly listeners = new Set<(status: Record<string, unknown>) => void>();
+
   /** Initializes the ToneSessionPort instance and its dependencies. */
   constructor(private readonly session: ToneSession) {}
 
@@ -14,7 +16,10 @@ export class ToneSessionPort implements TonePort {
   choose(): ServerMessage[] {
     const started = this.session.choose();
     const status = this.session.status;
-    if (started) return [toneMessage(status)];
+    if (started) {
+      void this.session.wait().then(() => this.notify());
+      return [toneMessage(status)];
+    }
     return [...notice(status.error || "TONE3000 could not be started."), toneMessage(status)];
   }
 
@@ -27,5 +32,19 @@ export class ToneSessionPort implements TonePort {
   /** Returns the status value. */
   get status(): ToneStatus {
     return this.session.status;
+  }
+
+  /** Subscribes to settled selection status so preview and tray views can follow a completed download. */
+  subscribe(listener: (status: Record<string, unknown>) => void): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  /** Publishes the terminal status after a selection or cancellation settled. */
+  private notify(): void {
+    const status = this.session.status;
+    for (const listener of [...this.listeners]) listener(status);
   }
 }

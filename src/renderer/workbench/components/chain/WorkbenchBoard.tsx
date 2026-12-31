@@ -6,6 +6,7 @@ import FallbackImage from "../../../shared/components/FallbackImage";
 import { WORKBENCH_NOTE_GAP, workbenchNoteRoom } from "../../../../domain/workbench/index";
 import { useChainDrag } from "../../hooks/useChainDrag";
 import { useOptionalWorkbenchRuntime, useOptionalWorkbenchStore } from "../../WorkbenchContext";
+import { endTone3000 } from "../../services/TonePreviewService";
 import { useShallow } from "zustand/react/shallow";
 import type { WorkbenchActions } from "../../WorkbenchFacade";
 import type { BoardEndpoint, BoardModel, BoardNode, BoardPath, BoardPreview, BoardTile } from "../../board-models";
@@ -62,7 +63,7 @@ function PreviewBanner({
       <button
         className="btn sm stop"
         title="End the preview: the block plays its own capture again"
-        onClick={() => ask("tray", { do: "end", trial: preview.trial })}
+        onClick={() => endTone3000(ask, preview.trial)}
       >
         Stop
       </button>

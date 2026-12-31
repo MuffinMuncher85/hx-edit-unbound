@@ -55,4 +55,19 @@ describe("the live session tone port", () => {
       "TONE3000 is not available",
     );
   });
+
+  it("routes tray preview asks through an attached live tray port", () => {
+    const session = sessionWith();
+    const seen: unknown[] = [];
+    session.ports.tray = {
+      handle(value) {
+        seen.push(value);
+        return [{ type: "notice", text: "tray handled" }];
+      },
+    };
+    expect(session.handle({ name: "tray", value: { do: "preview" } })).toEqual([
+      { type: "notice", text: "tray handled" },
+    ]);
+    expect(seen).toEqual([{ do: "preview" }]);
+  });
 });

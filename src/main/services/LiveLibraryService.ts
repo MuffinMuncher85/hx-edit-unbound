@@ -9,7 +9,7 @@ import { isRecord } from "../../domain/backend/catalog/catalogRecord";
 import { samplesFromWav } from "../../domain/backend/ir";
 import { inspectPayload } from "../../domain/backend/live/floorInventory";
 import type { LiveLibraryAction, LiveLibraryPort, LiveSlotsPort } from "../../domain/backend/live/liveTypes";
-import { checkNam, type IconRules } from "../../domain/backend/library";
+import { checkNam, pickIcon, type IconRules } from "../../domain/backend/library";
 import { base64Decode } from "../../domain/backend/session/bytes";
 import { buildLibraryView } from "../../domain/backend/session/libraryView";
 import { libraryMessage, notice } from "../../domain/backend/session/messages";
@@ -85,6 +85,9 @@ export class LiveLibraryService implements LiveLibraryPort {
       uploadedPictures: this.pictureUris(uploaded),
     });
   }
+
+  /** Picks the capture's automatic gear picture for a Floor-only store entry that has no local library row. */
+  autoIcon = (name: string): string => (this.iconRules ? pickIcon(name, null, this.iconRules) : "");
 
   /** Implements the `messages` helper in the live library service module. */
   messages(): ServerMessage[] {

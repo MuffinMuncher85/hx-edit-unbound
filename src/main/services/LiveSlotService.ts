@@ -50,6 +50,8 @@ export interface SlotPreview {
   id: string;
   slot: number | null;
   name: string;
+  identity: string;
+  model?: string;
   store?: { number: number };
 }
 
@@ -165,6 +167,12 @@ export class LiveSlotService implements LiveSlotsPort {
   canAudition(): boolean {
     const block = this.selectedBlock();
     return block !== null && AUDITION_MODELS.has(String(block.model));
+  }
+
+  /** Returns the selected NAM block only when it can play a capture preview. */
+  auditionBlock(): SessionBlock | null {
+    const block = this.selectedBlock();
+    return block !== null && AUDITION_MODELS.has(String(block.model)) ? block : null;
   }
 
   /** Implements the `freeSlots` helper in the live slot service module. */

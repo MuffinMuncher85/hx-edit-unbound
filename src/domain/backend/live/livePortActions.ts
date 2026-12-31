@@ -27,6 +27,11 @@ export function portAction(
   const library = libraryAction(host, name, value);
   if (library) return library;
   if (name === "tone") return toneRequest(host, value);
+  if (name === "tray") {
+    return (
+      host.ports.tray?.handle(value) ?? host.notice("The TONE3000 tray is not available in this live session yet.")
+    );
+  }
   if (name === "capture" || name === "ir") return captureRequest(host, name, value);
   if (name === "assign") {
     return (

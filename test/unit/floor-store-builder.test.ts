@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { LiveHost } from "../../src/domain/backend/live/liveTypes";
+import { parseIconRules } from "../../src/domain/backend/library";
 import { LiveLibraryService } from "../../src/main/services/LiveLibraryService";
 import { buildFloorStore, type FloorAssetFolders } from "../../src/main/services/floor/FloorStoreBuilder";
 
@@ -45,6 +46,47 @@ function host(rows: { slot: number; id: string; name: string; icon: string }[]):
 
 function library(folder: string): LiveLibraryService {
   return new LiveLibraryService({ folder: join(folder, "NAM Library") });
+}
+
+function iconLibrary(folder: string): LiveLibraryService {
+  return new LiveLibraryService({
+    folder: join(folder, "NAM Library"),
+    iconRules: parseIconRules({ icons: [{ id: "one", group: "amp", keywords: ["Plexi"] }], generic: { amp: ["one"] } }),
+  });
+}
+
+function listReply(entries: readonly { number: number; name: string }[]): Map<number, unknown> {
+  const rows: Array<Map<number, unknown>> = entries.map(
+    (entry) =>
+      new Map<number, unknown>([
+        [11, entry.number],
+        [5, 2],
+        [8, entry.name],
+        [9, new Uint8Array([entry.number])],
+      ]),
+  );
+  return new Map<number, unknown>([
+    [1, entries.length],
+    [2, rows],
+  ]);
+}
+
+function storeHost(rows: { slot: number; id: string; name: string; icon: string }[], store: boolean): LiveHost {
+  let requests = 0;
+  return {
+    state: { captures: rows, versionCaptures: [] },
+    syncEpoch: "store-connection",
+    editor: {
+      info: () => ({ fmt: 1, blocks: [[380, 3600]], ...(store ? { store: { fmt: 2, kinds: [2] } } : {}) }),
+      librarian: {
+        request: () => {
+          requests += 1;
+          return listReply([{ number: 7, name: "Plexi" }]);
+        },
+      },
+    },
+    requests: () => requests,
+  } as unknown as LiveHost & { requests(): number };
 }
 
 describe("Floor store builder", () => {
@@ -126,5 +168,42 @@ describe("Floor store builder", () => {
     expect(store.modelFolder).toBe(join(data, "floor-art", "models-named"));
     const storeJson = store.store as { pictures: { models_dir: string } };
     expect(storeJson.pictures.models_dir).toBe(store.modelFolder);
+  });
+
+  it("uses store Model numbers for pictures when the current firmware reports a store", async () => {
+    const folder = await workspace();
+    const { folders: art, data } = await assets(folder);
+    const host = storeHost([{ slot: 17, id: "cap", name: "My capture", icon: "one" }], true);
+    const store = buildFloorStore({
+      host,
+      library: iconLibrary(folder),
+      settings: {},
+      env: {},
+      rendererRoot: folder,
+      dataFolder: data,
+      folders: art,
+    });
+    const nam = store.store["nam"] as { slots: Record<string, unknown> };
+    expect(nam.slots).toEqual({ "7": { ident: "one" } });
+    expect(nam.slots["17"]).toBeUndefined();
+    expect((host as unknown as { requests(): number }).requests()).toBe(1);
+  });
+
+  it("keeps IR-slot picture numbers when the current firmware has no store", async () => {
+    const folder = await workspace();
+    const { folders: art, data } = await assets(folder);
+    const host = storeHost([{ slot: 17, id: "cap", name: "My capture", icon: "one" }], false);
+    const store = buildFloorStore({
+      host,
+      library: iconLibrary(folder),
+      settings: {},
+      env: {},
+      rendererRoot: folder,
+      dataFolder: data,
+      folders: art,
+    });
+    const nam = store.store["nam"] as { slots: Record<string, unknown> };
+    expect(nam.slots).toEqual({ "17": { ident: "one" } });
+    expect((host as unknown as { requests(): number }).requests()).toBe(0);
   });
 });
