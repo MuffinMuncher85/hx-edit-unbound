@@ -50,6 +50,8 @@ LIVE_NO_FILE = ("The live look cannot save on your Floor: the developer file doe
 LIVE_TOLD = "The live look: {why}"                    # (the tool's words: it may go on, on the screen only)
 LIVE_FAILED = "The live look did not work. The editor's log says more."
 MOST = 200                                              # characters of a notice
+RESTART = ("Your Floor has new labels for its NAM list (Amps, Amp+Cab, Pedals). To see them, save your preset, "
+           "then turn the Floor off and on once.")
 
 
 def artwork(store: dict) -> str:
@@ -89,6 +91,8 @@ class FloorLooks:
         self._asked: Optional[frozenset] = None         # what the live look asked about, once
         self._arrival: Optional[_Arrival] = None
         self._live_said: set = set()                    # why the live look stopped, each said once
+        self.restart_needed: Callable[[], None] = lambda: None              # the live look wrote what the Floor reads only at its start
+        self._restart_said = module("floor_send").restart_due(library.folder)       # (one from before this start is on the page already)
         self._transport, self._pipe = transport, pipe
         self._turn, self._told, self._stop = threading.Lock(), None, False
         self._memory = module("floor_memory").FloorMemory(library.folder)
@@ -157,6 +161,7 @@ class FloorLooks:
             arrival.over.set()
         self.guard.forget()
         self._told = None
+        self._restart_said = module("floor_send").restart_due(self.library.folder)      # (a restart that is over is due no more)
 
     def close(self) -> None:
         self.cancel()
@@ -277,7 +282,8 @@ class FloorLooks:
             if last.get("event") in ("done", "look"):
                 if last.get("missing") is None:
                     send.mark_applied(store, folder, whole=last.get("event") == "done")
-                last = {**last, "restart": send.restart_due(folder)}    # (for its pictures or for its captures' kinds: the Floor's NAM tabs)
+                self._restart_said = send.restart_due(folder)       # (for its pictures or for its captures' kinds: the Floor's NAM tabs)
+                last = {**last, "restart": self._restart_said}      # (Art packs says so with the rest)
                 send.note_draft(folder, None)
                 self.guard.in_step()
             return last
@@ -412,7 +418,8 @@ class FloorLooks:
         return True
 
     def _live_changed(self) -> None:
-        """The live look tells of itself: why it stopped is said, once for each reason."""
+        """The live look tells of itself: why it stopped is said, once for each reason, and that the Floor has to restart."""
+        self._tell_restart()
         view = self.live.view()
         why = view.get("why")
         if why == "gave-up" and self.live.ending():      # (an end asked for here, counted as a failure; forgiven)
@@ -426,6 +433,14 @@ class FloorLooks:
             if not view.get("text") or len(words) > MOST:
                 words = LIVE_FAILED
         self.say(words)
+
+    def _tell_restart(self) -> None:
+        """Said once for each restart: nobody asked for this look, and the page may not be open."""
+        due = module("floor_send").restart_due(self.library.folder)
+        if due and not self._restart_said:
+            self.say(RESTART)
+            self.restart_needed()
+        self._restart_said = due
 
     def _strangers(self, agreed: frozenset = frozenset()) -> Optional[Any]:
         """Compares the looks on the Floor's card with those kept here: LooksGuard.compare's answer."""
