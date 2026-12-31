@@ -314,6 +314,28 @@ class FloorSendTests(unittest.TestCase):
         self.assertTrue(floor_send.restart_due(folder))
         self.assertEqual(floor_send._read(folder / floor_send.LOOK_FILE)['kinds'], {'2': 2, '4': 4})
 
+    def test_a_changed_kind_the_floors_list_has_already_is_no_restart(self):
+        """hx-unbound-floor floor_list.py: the answer's list_ram. Only what it does not name is a restart, as before."""
+        folder, n = self.root, 0
+        for said, due in (('live', False), ('next-open', False), ('same', False), ('restart', True), (None, True)):
+            for note in (lambda s, e: floor_send.mark_applied(s, folder, event=dict(e, event='look')),
+                         lambda s, e: floor_send.mark_applied(s, folder, whole=True, event=dict(e, event='done')),
+                         lambda s, e: floor_send.note_missing(s, folder, dict(e, event='look', missing_captures=['slot 9']))):
+                n += 1
+                floor_send.floor_restarted(folder)
+                kinds = {str(n): 1}
+                note({'nam': {'slots': {}, 'kinds': kinds}}, {'list_ram': said})
+                self.assertEqual(floor_send.restart_due(folder), due, said)
+                self.assertEqual(floor_send._read(folder / floor_send.LOOK_FILE)['kinds'][str(n)], 1)
+
+    def test_a_send_does_not_end_a_restart_its_list_still_needs(self):
+        folder = self.root
+        done = {'event': 'done', 'ram': 'live', 'icons_ram': 'live'}
+        for said, due in (('restart', True), ('live', False), (None, False)):
+            floor_send.note_restart(folder)
+            floor_send.note_send(dict(done, list_ram=said), folder)
+            self.assertEqual(floor_send.restart_due(folder), due, said)
+
     def _pack(self, variant, extra=()):
         buffer = io.BytesIO()
         with zipfile.ZipFile(buffer, 'w') as z:

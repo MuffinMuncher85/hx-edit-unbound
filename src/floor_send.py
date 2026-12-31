@@ -801,21 +801,28 @@ def _read(path):
     return found if isinstance(found, dict) else None
 
 
-def mark_applied(store, folder=None, whole=False):
+def mark_applied(store, folder=None, whole=False, event=None):
     """The look now on the Floor (floor-look.json): its hash, and the capture slots' kinds it wrote (note_kinds; whole: a
-    send, which writes every slot)."""
+    send, which writes every slot; event: the tool's answer)."""
     _, sent_path, look_path = paths(folder)
     entry = {'look': look_hash(store, _read(sent_path))}
-    kinds = note_kinds(store, _read(look_path), folder, whole)
+    kinds = note_kinds(store, _read(look_path), folder, whole, event)
     if kinds is not None:
         entry['kinds'] = kinds
     look_path.write_text(json.dumps(entry) + '\n', encoding='utf-8')
 
 
-def note_kinds(store, told=None, folder=None, whole=False):
+def list_has_kinds(event):
+    """The Floor's NAM list has the kinds this answer's look or send wrote, or takes them by itself (hx-unbound-floor
+    floor_list.py: "list_ram"). Tools before that say nothing of it: the list has them after a restart."""
+    return isinstance(event, dict) and event.get('list_ram') in ('live', 'next-open', 'same')
+
+
+def note_kinds(store, told=None, folder=None, whole=False, event=None):
     """The capture slots' kinds on the Floor once this file's look (or send: whole) went on: {"<slot>": kind}, only the
     slots that are not 0. The Floor reads them once at start-up (hx-unbound-floor docs/PICTURE_STORE.md "The capture
-    kinds"), so a change to them is a restart for Art packs to say (note_restart), as new pictures are. told: floor-look.json
+    kinds"), so a change to them is a restart for Art packs to say (note_restart), as new pictures are, unless event (the
+    tool's answer) says that the Floor's list has them already (list_has_kinds). told: floor-look.json
     as it was (its "kinds": what an earlier look wrote; none: zeros, as tools before CONTRACT 9 left them). None when the
     file has no kinds (tools before CONTRACT 9): then what the Floor holds is not known here and nothing is said."""
     kinds = (store.get('nam') or {}).get('kinds') if isinstance(store, dict) else None
@@ -825,7 +832,7 @@ def note_kinds(store, told=None, folder=None, whole=False):
     after = {} if whole else dict(before)
     after.update({str(k): v for k, v in kinds.items()})
     after = {k: v for k, v in sorted(after.items(), key=lambda kv: int(kv[0])) if v}
-    if after != before:
+    if after != before and not list_has_kinds(event):
         note_restart(folder)
     return after
 
@@ -880,7 +887,7 @@ def note_missing(store, folder, event):
     entry['missing'] = {'hash': look_hash(store, _read(sent_path)), 'slots': missing_slots(event, store) or []}
     if isinstance(event, dict) and event.get('event') == 'look':
         # (the rest of the look went on, the capture slots' kinds with it: an error wrote nothing)
-        kinds = note_kinds(store, entry, folder)
+        kinds = note_kinds(store, entry, folder, event=event)
         if kinds is not None:
             entry['kinds'] = kinds
     look_path.write_text(json.dumps(entry) + '\n', encoding='utf-8')
@@ -1020,7 +1027,7 @@ def apply_look(library, memory, settings=None, timeout=90, paint=False):
         note_missing(store, getattr(library, 'folder', None), event)
         note_look(event, getattr(library, 'folder', None))
     elif event.get('event') == 'look':
-        mark_applied(store, getattr(library, 'folder', None))
+        mark_applied(store, getattr(library, 'folder', None), event=event)
         note_look(event, getattr(library, 'folder', None))
     if event.get('event') == 'look':
         note_draft(folder, None)                    # (the Floor's screen shows the saved look)
@@ -1643,7 +1650,7 @@ def note_send(event, folder=None):
         save_seen(seen_from_status(event), folder)
         if needs_restart(event):
             note_restart(folder)        # (the firmware reads the store's headers once: the new pictures show after a restart)
-        else:
+        elif event.get('list_ram') != 'restart':
             floor_restarted(folder)     # (an earlier send's note is over too: the Floor shows what it holds)
 
 

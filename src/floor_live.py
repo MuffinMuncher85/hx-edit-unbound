@@ -423,7 +423,7 @@ class LiveLook:
                 self._done(folder, look)
         elif kind == 'saved':
             self.failures, self.hold_until = 0, None
-            self._done(folder, event.get('look'))
+            self._done(folder, event.get('look'), event.get('list_ram'))
             if 'saving' in event:
                 # (a newer look went to the Floor during this save and still waits for its own: "saving" stays until
                 # the "saved" that names it)
@@ -481,19 +481,20 @@ class LiveLook:
         self.trace(entry)
         self.on_change()
 
-    def _done(self, folder, look):
+    def _done(self, folder, look, list_ram=None):
         """The look `look` (the hash the answer names) is on the Floor and saved (or needed no save): applied, as Apply
         now marks it; with capture pictures the Floor lacks, said once, as Apply now says it. Only that look: a later
-        one asked meanwhile is not marked by an earlier one's save."""
+        one asked meanwhile is not marked by an earlier one's save. list_ram: what the save says of the Floor's NAM list
+        (floor_send.list_has_kinds)."""
         with self.lock:
             store, live = self.answered.get(look, (None, None))
         if store is None:
             return
         caps = (live or {}).get('missing_captures')
         if caps:
-            floor_send.note_missing(store, folder, {'event': 'look', 'missing_captures': caps})
+            floor_send.note_missing(store, folder, {'event': 'look', 'missing_captures': caps, 'list_ram': list_ram})
         else:
-            floor_send.mark_applied(store, folder)
+            floor_send.mark_applied(store, folder, event={'list_ram': list_ram})
 
     def _set(self, **changes):
         with self.lock:

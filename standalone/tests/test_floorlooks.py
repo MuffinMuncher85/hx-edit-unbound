@@ -183,7 +183,7 @@ def rig(tmp_path, monkeypatch):
     monkeypatch.setattr(floor_send, 'can_read', lambda settings=None: True)
     monkeypatch.setattr(floor_send, 'capture_art', lambda settings=None: tmp_path)
     monkeypatch.setattr(floor_send, 'write_store', lambda *a, **k: (tmp_path / 's', {'backgrounds': {'assign': {'stored': {}}}}))
-    monkeypatch.setattr(floor_send, 'mark_applied', lambda store, folder, whole=False: runs.append('applied'))
+    monkeypatch.setattr(floor_send, 'mark_applied', lambda store, folder, whole=False, event=None: runs.append('applied'))
     monkeypatch.setattr(floor_send, 'fresh_numbers', lambda *a, **k: {})
     monkeypatch.setattr(floor_send.FloorActions, 'state', lambda self, fresh=True: {'rows': [], 'work': floor_send.window_work()})
     rig.pipe, rig.choices = doubles.Pipe(), Choices(tmp_path / 'data')

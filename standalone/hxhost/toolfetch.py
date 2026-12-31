@@ -69,8 +69,8 @@ class Tool:
 FLOOR, CONVERTER = "hx-unbound-floor", "helix-lt-nam"
 # (setup.ps1 names the same commits; PACK.md says how the rest is made for another one)
 TOOLS = {
-    FLOOR: Tool(FLOOR, "the Floor tools", "the HX Unbound project", "Suddl3/hx-unbound-floor", "a36c08ed1a9af3eb2c38866ba3c13c826a3d21c6",
-                "126a29591e5e8d3b2b8782853d8266ba27c94fc60772aa9a81df5235202b1096", 652, 10_351_605, 5_972_844),
+    FLOOR: Tool(FLOOR, "the Floor tools", "the HX Unbound project", "Suddl3/hx-unbound-floor", "f961482a83f839472c8167d11318f302247734ae",
+                "0ca90f77858dc5055388a58fbaa2220669a34dce2bc10187877adce4e618205a", 658, 10_424_813, 6_017_708),
     CONVERTER: Tool(CONVERTER, "the NAM converter", "the helix-lt-nam project", "andreidevs/helix-lt-nam", "c94834768546393420692794fdbb27c9cc31d718",
                     "00dc45ee32ede09c164d6db2e72faa40b7b0d08ce1aec90198f13e017887a4f4", 76, 1_014_842, 950_000),
 }
