@@ -30,10 +30,10 @@ LINK_REST = 3.0                                         # s after the last chang
 THEIRS = ("missing", "error", "headline.message", "art.error", "live_state.text")       # what floor_send and the tools say in the state
 # (title, text, detail, button) of what is asked before a job goes on
 OTHER_PICTURES = ("Update your Floor", "The pictures on your Floor were last sent by another program or another PC.",
-                  "This editor sends its own first, and the look with them. Only what differs is sent: from a few minutes to about half an hour. "
+                  "This editor sends its own first, and the look with them. Only what differs is sent, which usually takes a few minutes. "
                   "Keep the Floor on until it is done.", "Update your Floor")
 CAPTURE_PICTURES = ("Pictures for your captures", "Your Floor does not have all the pictures for your NAM captures yet.",
-                    "Sending them takes from a few minutes to about half an hour{first}. It is needed once: after that a new capture brings its "
+                    "Sending them usually takes a few minutes{first}. It is needed once: after that a new capture brings its "
                     "picture by itself. Keep the Floor on until it is done.", "Send the pictures")
 FIRST_THE_PACK = ", after a download of 36 MB"
 OTHER_DOWNLOAD = "Another download is still running. Press Update your Floor once the capture pictures are here too."
