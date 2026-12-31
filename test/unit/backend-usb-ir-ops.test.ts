@@ -20,6 +20,7 @@ import {
   OP_LIST_PRESETS,
   OP_LIST_SETLISTS,
   OP_READY,
+  OP_RENAME_IR,
   OP_UPLOAD_IR,
   PENDING,
   ProtocolError,
@@ -104,7 +105,10 @@ class IrChannel extends StubChannel {
     if (command === OP_UPLOAD_IR) {
       const map = asMap(params);
       this.upload = map;
-      this.pending = { slot: mapNumber(map, K_IR_SLOT), name: String(map.get(K_NAME)) };
+      this.pending = {
+        slot: mapNumber(map, K_IR_SLOT),
+        name: String(map.get(K_NAME)).replace(/\0+$/, ""),
+      };
       this.polls = 0;
       return PENDING;
     }
@@ -243,12 +247,24 @@ describe("IrOperations control channel", () => {
     expect(mapNumber(upload, K_IR_CHECKSUM)).toBe(irChecksum(blob));
     expect(mapNumber(upload, K_IR_FORMAT_A)).toBe(1);
     expect(mapNumber(upload, K_IR_FORMAT_B)).toBe(2);
-    expect(mapGet(upload, K_NAME)).toBe("Cab");
+    expect(mapGet(upload, K_NAME)).toBe("Cab".padEnd(32, "\0"));
     const position = channel.calls.findIndex(([command]) => command === OP_UPLOAD_IR);
     expect(channel.calls[position + 1]).toEqual([OP_END, usbMap()]);
     expect(channel.calls[position + 2]?.[0]).toBe(OP_LIST_IRS);
     expect(channel.polls).toBe(2);
     expect(channel.slots.get(3)).toBe("Cab");
+  });
+
+  it("pads an IR rename to the fixed name field", () => {
+    const channel = new StubChannel();
+    ir(channel).rename(3, "Cab");
+    expect(channel.calls.at(-1)).toEqual([
+      OP_RENAME_IR,
+      usbMap([
+        [K_IR_SLOT, 3],
+        [K_NAME, "Cab".padEnd(32, "\0")],
+      ]),
+    ]);
   });
 
   it.each([

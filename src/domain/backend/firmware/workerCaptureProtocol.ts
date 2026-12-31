@@ -3,6 +3,7 @@
 
 import type {
   CaptureAddress,
+  StoreOpaqueValue,
   CaptureTransferTargetBlock,
   CaptureVersionRef,
   PermanentCaptureRequest,
@@ -35,8 +36,8 @@ export interface CaptureStoreWorkerParams {
   data?: Uint8Array;
   expectedIdentity?: string;
   ampId?: string;
-  layout?: string;
-  versionMap?: string;
+  layout?: StoreOpaqueValue;
+  versionMap?: StoreOpaqueValue;
 }
 
 export interface PermanentCaptureWorkerParams {
@@ -92,6 +93,15 @@ const PERMANENT_REQUEST_KEYS = new Set([
 /** Checks an optional non-empty context string. */
 function optionalCaptureText(value: unknown): value is string | undefined {
   return value === undefined || (typeof value === "string" && value.length > 0);
+}
+
+/** Checks an optional non-empty opaque store token. */
+function optionalStoreToken(value: unknown): value is string | number | undefined {
+  return (
+    value === undefined ||
+    (typeof value === "string" && value.length > 0) ||
+    (typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 0xffffffff)
+  );
 }
 
 /** Checks one range-limited capture-store number. */
@@ -210,7 +220,7 @@ export function parsePermanentCaptureParams(value: unknown): PermanentCaptureWor
 /** Reads the fields shared by every bounded capture-store request. */
 function captureBase(value: Record<string, unknown>): CaptureStoreWorkerParams | null {
   if (!optionalCaptureText(value.name) || !optionalCaptureText(value.expectedIdentity)) return null;
-  if (!optionalCaptureText(value.ampId) || !optionalCaptureText(value.layout) || !optionalCaptureText(value.versionMap))
+  if (!optionalCaptureText(value.ampId) || !optionalStoreToken(value.layout) || !optionalStoreToken(value.versionMap))
     return null;
   if (value.kind !== undefined && !CAPTURE_KINDS.includes(value.kind as CaptureKind)) return null;
   if (value.number !== undefined && !validNumber(value.number)) return null;
@@ -223,8 +233,8 @@ function captureBase(value: Record<string, unknown>): CaptureStoreWorkerParams |
     ...(value.data instanceof Uint8Array ? { data: value.data } : {}),
     ...(value.expectedIdentity === undefined ? {} : { expectedIdentity: value.expectedIdentity as string }),
     ...(value.ampId === undefined ? {} : { ampId: value.ampId as string }),
-    ...(value.layout === undefined ? {} : { layout: value.layout as string }),
-    ...(value.versionMap === undefined ? {} : { versionMap: value.versionMap as string }),
+    ...(value.layout === undefined ? {} : { layout: value.layout as StoreOpaqueValue }),
+    ...(value.versionMap === undefined ? {} : { versionMap: value.versionMap as StoreOpaqueValue }),
   };
 }
 

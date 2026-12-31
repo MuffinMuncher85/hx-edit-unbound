@@ -3,6 +3,17 @@
 This changelog describes the behaviour of the Electron desktop app in this repository. Earlier releases were
 script-based macOS/Windows launchers; those are retired and their old manuals are no longer shipped.
 
+## Physical Floor drop validation
+
+- The opt-in native desktop-drop regression now drives the real Workbench page and preload against a physical Helix
+  Floor: a WAV reaches a confirmed User IR slot, a NAM capture reaches a confirmed store number, and an unresolvable
+  drop is visible without changing the Floor.
+- Fixed the live transfer path found by that run: page and Main firmware requests no longer collide on operation ids,
+  drop outcomes retain the original filename, live INFO accepts its numeric Full-layout tokens and usable blank
+  version region, capture stores receive their 8,192-byte float payload rather than a WAV container, and IR names use
+  the fixed 32-byte NUL-padded field.
+- The drop fixtures now contain a convertible A2 Lite NAM capture and a 1,024-sample WAV accepted by the Floor.
+
 ## Renderer assets grouped into css and img
 
 - Moved every renderer CSS file into `src/renderer/static/css/` and every file from `src/renderer/images/` into

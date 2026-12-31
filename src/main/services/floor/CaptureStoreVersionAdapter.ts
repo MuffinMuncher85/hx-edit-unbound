@@ -16,7 +16,8 @@ import {
   type StoreInfo,
 } from "../../../domain/backend/firmware/captureStoreProtocol";
 import type { CaptureKind } from "../../../shared/types/floorFirmware";
-import type { StoreEntry, StoreList } from "../../../shared/types/floorCapture";
+import type { StoreEntry, StoreList, StoreOpaqueValue } from "../../../shared/types/floorCapture";
+import { captureStorePayload } from "../../../domain/backend/ir";
 import type { UsbMap } from "../../../domain/backend/usb/types";
 import type { LiveEditorChannel } from "../../../domain/backend/live/liveTypes";
 import type { CaptureStoreWriteResult } from "./CaptureStoreWorkerAdapter";
@@ -38,8 +39,8 @@ export interface VersionCaptureWriteParams {
   name?: string;
   data?: Uint8Array;
   expectedIdentity?: string;
-  layout?: string;
-  versionMap?: string;
+  layout?: StoreOpaqueValue;
+  versionMap?: StoreOpaqueValue;
 }
 
 /** Transactional access to the version region and its Full place. */
@@ -142,7 +143,7 @@ export class CaptureStoreVersionAdapter {
     info: StoreInfo,
     prepared: { target?: StoreEntry; number: number; token: number; before: readonly StoreEntry[] },
   ): CaptureStoreWriteResult {
-    const data = params.data;
+    const data = params.data ? captureStorePayload(params.data) : undefined;
     const name = params.name;
     const ampId = parseStoreAmpId(params.ampId);
     const kind = storeKindOf(params.kind);
@@ -151,8 +152,8 @@ export class CaptureStoreVersionAdapter {
     let begun = false;
     let committed = false;
     try {
-      const identity = captureStoreIdentity(data);
-      beginVersionRequest(this.channel, params, info, prepared, ampId, kind, {
+      const identity = captureStoreIdentity(params.data!);
+      beginVersionRequest(this.channel, { ...params, data }, info, prepared, ampId, kind, {
         name,
         cid: identity.cid,
         length: data.length,

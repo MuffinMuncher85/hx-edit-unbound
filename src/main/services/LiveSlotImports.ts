@@ -43,11 +43,16 @@ export async function importCaptureAction(
   const messages = slots.library.messages();
   const entry = slots.entry(identity) ?? {};
   const label = String(entry.name || name);
-  return [...messages, ...(await installCapture(slots, identity, label))];
+  return [...messages, ...(await installCapture(slots, identity, label, name))];
 }
 
 /** Installs the capture through the shared permanent-capture coordinator. */
-async function installCapture(slots: LiveSlotService, identity: string, sourceName: string): Promise<ServerMessage[]> {
+async function installCapture(
+  slots: LiveSlotService,
+  identity: string,
+  label: string,
+  sourceName: string,
+): Promise<ServerMessage[]> {
   slots.busy = true;
   try {
     const capture = await captureVersionReference(slots, identity, "original");
@@ -55,7 +60,7 @@ async function installCapture(slots: LiveSlotService, identity: string, sourceNa
     slots.sync();
     slots.applyState();
     return [
-      ...permanentOutcomeMessages(slots, outcome, sourceName, true, { name: sourceName, drawer: "captures" }),
+      ...permanentOutcomeMessages(slots, outcome, label, true, { name: sourceName, drawer: "captures" }),
       ...slots.stateMessage(),
       ...slots.libraryMessages(),
     ];
@@ -93,9 +98,10 @@ function installIr(
   ir: { name: string; samples: number[]; contentId: string },
 ): ServerMessage[] {
   const duplicate = [...slots.device.content.entries()].find(([slot, found]) => slot < 128 && found === ir.contentId);
-  if (duplicate) return slots.notice(`That IR is already in User IR slot ${duplicate[0]}.`);
+  if (duplicate) return slots.notice(`${ir.name} is already in User IR slot ${duplicate[0]}.`);
   const free = slots.freeSlots();
-  if (!free.length) return slots.notice("All 127 User IR slots are full. Clear a slot in the Library first.");
+  if (!free.length)
+    return slots.notice(`${ir.name}: all 127 User IR slots are full. Clear a slot in the Library first.`);
   const slot = free[0]!;
   const label = keepEnd(asciiName(fileStem(ir.name)), 31);
   slots.busy = true;
@@ -111,6 +117,6 @@ function installIr(
   return [
     ...slots.stateMessage(),
     ...slots.libraryMessages(),
-    ...slots.notice(`${label} is now in User IR slot ${slot}.`),
+    ...slots.notice(`${ir.name} is now in User IR slot ${slot}.`),
   ];
 }

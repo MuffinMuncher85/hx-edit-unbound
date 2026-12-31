@@ -54,6 +54,9 @@ export type TransferOutcomeState =
   | "cancelled"
   | "failed";
 
+/** An opaque value from the current store-info answer; firmware has used both text and numeric tokens. */
+export type StoreOpaqueValue = string | number;
+
 /** One operation's result; only a fresh read may produce confirmed or unchanged. */
 export interface TransferOutcome {
   operationId: number;
@@ -121,7 +124,7 @@ export interface CaptureStoreInfo {
   blank: boolean;
   free: number;
   armed: boolean;
-  layout?: string;
-  versionMap?: string;
+  layout?: StoreOpaqueValue;
+  versionMap?: StoreOpaqueValue;
   versionRegion?: StoreVersionRegionInfo;
 }

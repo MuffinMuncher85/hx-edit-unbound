@@ -13,9 +13,9 @@ async function text(name, value) {
   return Buffer.from(value);
 }
 
-/** Writes a valid mono 32-bit float WAV containing a short decay. */
+/** Writes a valid 1024-sample mono 32-bit float WAV containing a short decay. */
 function wav() {
-  const samples = 64;
+  const samples = 1024;
   const bytes = Buffer.alloc(44 + samples * 4);
   bytes.write("RIFF", 0);
   bytes.writeUInt32LE(36 + samples * 4, 4);
@@ -36,14 +36,43 @@ function wav() {
   return bytes;
 }
 
+/** Builds one A2 Lite WaveNet capture the bundled converter accepts. */
+function a2LiteCapture() {
+  const dilations = [1, 3, 7, 17, 41, 101, 239];
+  const kernel = [...Array(14).fill(6), 15, 15, ...Array(7).fill(6)];
+  return {
+    version: "0.5.4",
+    architecture: "WaveNet",
+    sample_rate: 48000,
+    config: {
+      in_channels: 1,
+      head_scale: 1,
+      layers: [
+        {
+          input_size: 1,
+          condition_size: 1,
+          channels: 3,
+          bottleneck: 3,
+          kernel_sizes: kernel,
+          dilations: [...dilations, ...dilations, 1, 13, ...dilations],
+          activation: kernel.map(() => ({ type: "LeakyReLU", negative_slope: 0.01 })),
+          gating_mode: kernel.map(() => "none"),
+          secondary_activation: kernel.map(() => null),
+          head1x1: { active: false },
+          layer1x1: { active: true, groups: 1 },
+          head: { out_channels: 1, kernel_size: 16, head_dilation: 1, bias: true },
+          groups_input: 1,
+          groups_input_mixin: 1,
+        },
+      ],
+    },
+    weights: Array.from({ length: 1871 }, (_, index) => Math.sin(index * 0.37) * 0.01 + Math.cos(index * 0.11) * 0.005),
+    metadata: { gear_type: "amp", name: "Fixture Amp" },
+  };
+}
+
 await mkdir(folder, { recursive: true });
-const nam = JSON.stringify({
-  version: "0.5.4",
-  architecture: "WaveNet",
-  config: { layers: 1 },
-  weights: [1.0],
-  metadata: { gear_type: "amp", name: "Fixture Amp" },
-});
+const nam = JSON.stringify(a2LiteCapture());
 const capture = await text("valid-capture.nam", nam);
 await writeFile(path.join(folder, "duplicate-capture.nam"), capture);
 await text("malformed-capture.nam", "{ not a NAM model }");

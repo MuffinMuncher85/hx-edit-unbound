@@ -94,6 +94,7 @@ export class FirmwareWorkerHost {
   private readonly settings: FloorSettingsService | null;
   private readonly metronome: FloorMetronomeService | null;
   private slots: PermanentCaptureSlotPort | null = null;
+  private nextQueueId = 1;
 
   constructor(ports: { settings?: FloorSettingsPort; metronome?: FloorMetronomePort } = {}) {
     this.settings = ports.settings ? new FloorSettingsService(ports.settings) : null;
@@ -108,8 +109,9 @@ export class FirmwareWorkerHost {
   /** Runs one serialized request and returns the verified operation result. */
   async handle(session: LiveSessionService | null, request: FirmwareWorkerRequest): Promise<FirmwareWorkerResponse> {
     let value: unknown;
+    // A page can reuse its local request ids after a reload; the shared queue needs its own serialization key.
     const operation = await this.queue.run(
-      request.operationId ?? request.id,
+      request.operationId ?? this.nextQueueId++,
       operationKind(request),
       request.target ?? {},
       async () => {

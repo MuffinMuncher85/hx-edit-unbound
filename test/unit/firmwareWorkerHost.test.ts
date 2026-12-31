@@ -24,6 +24,19 @@ describe("worker firmware host", () => {
     expect((response.value as { status: string }).status).toBe("current");
   });
 
+  it("serializes repeated caller request ids without treating the next request as a duplicate", async () => {
+    const identity = new Map<unknown, unknown>([
+      ["fmt", 1],
+      ["blocks", [[380, 3600]]],
+    ]);
+    const host = new FirmwareWorkerHost();
+    const session = fakeSession(identity);
+    const first = await host.handle(session, { id: 1, method: "capabilities" });
+    const second = await host.handle(session, { id: 1, method: "capabilities" });
+    expect(first.ok).toBe(true);
+    expect(second.ok).toBe(true);
+  });
+
   it("refuses an operation whose hardware adapter is not wired yet", async () => {
     const response = await new FirmwareWorkerHost().handle(fakeSession(null), {
       id: 2,

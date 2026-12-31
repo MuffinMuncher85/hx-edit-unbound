@@ -18,6 +18,7 @@ import {
   type StoreListPage,
 } from "../../../domain/backend/firmware/captureStoreProtocol";
 import { crc32 } from "../../../domain/backend/firmware/crc32";
+import { captureStorePayload } from "../../../domain/backend/ir";
 import type { FirmwareWorkerRequest } from "../../../domain/backend/firmware/workerProtocol";
 import type { LiveEditorChannel } from "../../../domain/backend/live/liveTypes";
 import type { StoreList } from "../../../shared/types/floorCapture";
@@ -94,7 +95,8 @@ export class CaptureStoreWorkerAdapter {
     const preflight = this.uploadPreflight(params);
     if (preflight) return preflight;
     const replacing = params.action === "replace";
-    const crc = crc32(params.data);
+    const data = captureStorePayload(params.data);
+    const crc = crc32(data);
     const identity = captureStoreIdentity(params.data);
     if (!this.arm(true)) return refused("The Floor's capture-store write gate did not open.");
     let begun = false;
@@ -102,12 +104,12 @@ export class CaptureStoreWorkerAdapter {
     let token: number | undefined;
     let number: number | undefined;
     try {
-      const begin = this.begin(params, kind, crc, identity.cid, replacing);
+      const begin = this.begin({ ...params, data }, kind, crc, identity.cid, replacing);
       if (!begin.ok) return begin;
       begun = true;
       token = begin.token;
       number = begin.number;
-      this.puts(begin.token, params.data);
+      this.puts(begin.token, data);
       this.channel.request(
         STORE_COMMAND,
         encodeStoreRequest("COMMIT", { 2: begin.token, 11: begin.number, 7: crc, 13: replacing ? 1 : 0 }),

@@ -227,6 +227,32 @@ describe("capture-store codec", () => {
     ).toBe(false);
   });
 
+  it("keeps the numeric Full tokens and mounted version-region state reported by a live Floor", () => {
+    const info = decodeStoreInfo(
+      map([
+        [1, 2],
+        [2, 128],
+        [3, 48556],
+        [4, 960],
+        [5, 1],
+        [6, 128],
+        [10, 1435463347],
+        [14, 0],
+        [15, 2352288540],
+        [39, 2],
+        [40, 640],
+      ]),
+    );
+    expect(info).toMatchObject({
+      ok: true,
+      value: {
+        layout: 1435463347,
+        versionMap: 2352288540,
+        versionRegion: { format: 1, mounted: true, blank: true, free: 640 },
+      },
+    });
+  });
+
   it("decodes a version-aware list with a base, siblings, separate identities and a damaged slot", () => {
     const value = map([
       [1, 4],

@@ -43,6 +43,19 @@ export interface UploadIrOptions {
   timeout?: number;
 }
 
+/** The Floor's IR name field is a fixed 32-byte, NUL-padded buffer. */
+const IR_NAME_FIELD = 32;
+
+/** Pads a name to the device's fixed-width field without retaining bytes from its previous occupant. */
+function irNameField(name: string): string {
+  return name.replace(/\0+$/, "").padEnd(IR_NAME_FIELD, "\0");
+}
+
+/** Compares a list name and a requested name after removing the field's trailing padding. */
+function sameIrName(left: string, right: string): boolean {
+  return left.replace(/\0+$/, "").trim() === right.replace(/\0+$/, "").trim();
+}
+
 /** Requires the value. */
 function requireValue(reply: UsbValue | Pending, label: string): UsbValue {
   if (reply === PENDING) throw new ProtocolError(label + " was answered as pending");
@@ -150,7 +163,7 @@ export class IrOperations {
       usbMap([
         [K_IR_SLOT, target],
         [K_IR_CHECKSUM, irChecksum(blob)],
-        [K_NAME, name],
+        [K_NAME, irNameField(name)],
         [K_IR_FORMAT_A, 1],
         [K_IR_FORMAT_B, code],
         [123, false],
@@ -162,7 +175,7 @@ export class IrOperations {
     );
     channel.request(OP_END, usbMap());
     const shown = this.wait((slots) =>
-      slots.some(([heldSlot, heldName]) => heldSlot === target && heldName.trim() === name.trim()),
+      slots.some(([heldSlot, heldName]) => heldSlot === target && sameIrName(heldName, name)),
     );
     if (!shown)
       throw new FloorUsbError("IR slot " + target + " did not show " + JSON.stringify(name) + " after the upload");
@@ -172,7 +185,7 @@ export class IrOperations {
   private clearSameNamedSlot(target: number, name: string): void {
     const held = this.bootstrap();
     const current = held.find(([heldSlot]) => heldSlot === target);
-    if (current === undefined || current[1].trim() !== name.trim()) return;
+    if (current === undefined || !sameIrName(current[1], name)) return;
     const channel = this.context.channel();
     channel.request(OP_CLEAR_IR, usbMap([[K_IR_SLOT, target]]));
     channel.request(OP_END, usbMap());
@@ -191,7 +204,7 @@ export class IrOperations {
       OP_RENAME_IR,
       usbMap([
         [K_IR_SLOT, target],
-        [K_NAME, name],
+        [K_NAME, irNameField(name)],
       ]),
     );
   }

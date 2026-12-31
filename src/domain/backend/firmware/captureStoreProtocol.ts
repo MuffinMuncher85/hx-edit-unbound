@@ -5,6 +5,7 @@ import type { UsbMap, UsbValue } from "../usb/types";
 import type { CaptureKind } from "../../../shared/types/floorFirmware";
 import type {
   CaptureStoreInfo,
+  StoreOpaqueValue,
   StoreEntry,
   StoreVersionEntry,
   StoreVersionRegionInfo,
@@ -92,8 +93,8 @@ function validStoreInfoParts(map: UsbMap): {
   free: number;
   armedFlag: boolean;
   idle: UsbValue | undefined;
-  layout: string | undefined;
-  versionMap: string | undefined;
+  layout: StoreOpaqueValue | undefined;
+  versionMap: StoreOpaqueValue | undefined;
   region: StoreVersionRegionInfo | undefined;
 } | null {
   const numbers = storeInfoNumbers(map);
@@ -134,8 +135,8 @@ function storeInfoFlags(map: UsbMap): {
 
 /** Reads the optional opaque Full-layout values and version-region state. */
 function storeInfoExtras(map: UsbMap): {
-  layout: string | undefined;
-  versionMap: string | undefined;
+  layout: StoreOpaqueValue | undefined;
+  versionMap: StoreOpaqueValue | undefined;
   region: StoreVersionRegionInfo | undefined;
 } | null {
   const layout = opaqueStoreField(map, 10, "layout");
@@ -144,12 +145,13 @@ function storeInfoExtras(map: UsbMap): {
   return layout === null || versionMap === null || region === null ? null : { layout, versionMap, region };
 }
 
-/** Reads one opaque Full-layout string without inventing a default or retaining arbitrary fields. */
-function opaqueStoreField(map: UsbMap, number: number, name: string): string | undefined | null {
+/** Reads one opaque Full-layout token without inventing a default or retaining arbitrary fields. */
+function opaqueStoreField(map: UsbMap, number: number, name: string): StoreOpaqueValue | undefined | null {
   const value = storeField(map, number, name);
   if (value === undefined) return undefined;
   if (typeof value === "string" && value.length > 0) return value;
   if (value instanceof Uint8Array && value.length > 0) return new TextDecoder().decode(value);
+  if (typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 0xffffffff) return value;
   return null;
 }
 
@@ -162,7 +164,7 @@ function decodeVersionRegion(map: UsbMap): StoreVersionRegionInfo | undefined | 
   if (free !== undefined && (typeof free !== "number" || !Number.isInteger(free) || free < 0)) return null;
   return {
     format: 1,
-    mounted: mounted === 1,
+    mounted: mounted === 1 || mounted === 2,
     blank: mounted === 2,
     ...(typeof free === "number" ? { free } : {}),
   };

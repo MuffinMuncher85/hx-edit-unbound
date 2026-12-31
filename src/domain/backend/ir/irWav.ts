@@ -204,6 +204,16 @@ export function samplesFromWav(raw: unknown): number[] {
   return resample(samples, rate);
 }
 
+/** Returns the 48 kHz mono float words a capture store takes from a converted WAV. */
+export function captureStorePayload(raw: Uint8Array): Uint8Array {
+  if (raw.length < 4 || ascii(raw.subarray(0, 4)) !== "RIFF") return raw;
+  const samples = samplesFromWav(raw);
+  const bytes = new Uint8Array(samples.length * 4);
+  const view = new DataView(bytes.buffer);
+  for (let index = 0; index < samples.length; index += 1) view.setFloat32(index * 4, samples[index]!, true);
+  return bytes;
+}
+
 /** Implements the `wavFromSamples` helper in the IR wav module. */
 export function wavFromSamples(samples: Iterable<number>, sampleRate: number = SAMPLE_RATE): Uint8Array {
   const values = Array.from(samples);

@@ -254,6 +254,10 @@ describe("the live User IR slots and capture installs", () => {
 
     const messages = await h.library.importCapture(data, "Plexi.nam");
     expect(noticeText(messages)).toContain("is now in User IR slot 1");
+    expect(messages.find((message) => message.type === "captureTransfer")).toMatchObject({
+      name: "Plexi.nam",
+      drawer: "captures",
+    });
     expect(h.editor.irs.get(0)?.name).toBe("Plexi");
     expect(h.session.state.captures).toContainEqual(
       expect.objectContaining({
@@ -341,9 +345,10 @@ describe("the live User IR slots and capture installs", () => {
     const wav = wavFromSamples([0.1, 0.2, 0.3]);
     const imported = h.library.importIr(wav, "Vintage.wav");
     expect(imported.some((message) => message.type === "state")).toBe(true);
+    expect(noticeText(imported)).toContain("Vintage.wav is now in User IR slot 1");
     expect(h.editor.irs.get(0)?.name).toBe("Vintage");
     expect(h.session.state.irs).toContainEqual({ slot: 1, name: "Vintage" });
-    expect(noticeText(h.library.importIr(wav, "Again.wav"))).toContain("already in User IR slot 1");
+    expect(noticeText(h.library.importIr(wav, "Again.wav"))).toContain("Again.wav is already in User IR slot 1");
     expect(noticeText(h.library.importIr(new TextEncoder().encode("nope"), "Broken.wav"))).toContain(
       "not a usable IR WAV",
     );
