@@ -1042,8 +1042,14 @@ function workbenchFullDrop(item, target, blocks, models) {
   return {action: 'add', value: {dsp: 0, lane: target.lane, place: target.place, symbol: WORKBENCH_FULL, slot: item.slot}};
 }
 // Why a Full row cannot go on target, in a few words ('' when it can, or when the row is no Full): workbenchFullDrop's rule
-// said, for the block picker's greyed cards (the drawer's drag greys the places instead).
-function workbenchFullWhy(item, target, blocks, models) {
+// said, for the block picker's greyed cards (the drawer's drag greys the places instead). amps: lib.amps; a number with a
+// lighter version but no A2 Lite is said so for a new place: that takes an amp as its A2 Lite only (amp_version_rule.py, 4).
+function workbenchFullWhy(item, target, blocks, models, amps) {
+  const why = workbenchFullRule(item, target, blocks, models), held = amps && amps.held ? amps.held[String((item || {}).slot)] : null;
+  return why && !workbenchStoreRowRefusal(item) && target && typeof target.id !== 'string' && Array.isArray(held) && held.some(v => v !== 'full') && !held.includes('original')
+    ? why + '. Number ' + item.slot + ' has no A2 Lite to use here: send it from the NAM library' : why;
+}
+function workbenchFullRule(item, target, blocks, models) {
   if (!item || typeof item !== 'object' || item.variant !== 'full') return '';
   const refused = workbenchStoreRowRefusal(item);
   if (refused) return refused;

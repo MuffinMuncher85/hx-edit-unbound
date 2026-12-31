@@ -1965,6 +1965,16 @@ class FocusView:
     # as the Workbench does (workbench_layout.js workbenchStoreCaptures, workbenchFullOnBlock, workbenchStoreEngine)
     STORE_ROW_KEYS = ('id', 'name', 'icon', 'gear', 'floorModels')
 
+    @staticmethod
+    def store_amps(view):
+        """{'amps': ...} for the page's store where one amp has one number (floor_amps.amps_view): each amp's number and
+        what each number holds; {} on any other Floor."""
+        amps = view.get('amps')
+        if not isinstance(amps, dict):
+            return {}
+        rows = {identity: {'num': row['num']} for identity, row in (amps.get('rows') or {}).items() if row.get('num') is not None}
+        return {'amps': {'held': amps.get('held'), 'rows': rows}}
+
     def show_store(self, view):
         """The NAM library's view (workbench.library_view) as the store's captures for the page: its storeSlots, each
         row's name, picture and store numbers, and the blocks each Lite variant plays in (floorStore.variants)."""
@@ -1974,7 +1984,7 @@ class FocusView:
             'storeSlots': view.get('storeSlots') if isinstance(view.get('storeSlots'), dict) else None,
             'rows': [{key: row.get(key) for key in self.STORE_ROW_KEYS if key in row}
                      for row in view.get('rows') or () if isinstance(row, dict)],
-            'variants': floor.get('variants') if isinstance(floor.get('variants'), dict) else None}))
+            'variants': floor.get('variants') if isinstance(floor.get('variants'), dict) else None, **self.store_amps(view)}))
 
     def _show_store(self):
         # (whether this Floor's capture store holds its NAM captures, STORE_CAPTURES: a NAM block's Model is then a store

@@ -110,7 +110,7 @@ class StoreRowWordsTests(unittest.TestCase):
                    '.concat([workbenchStoreKindWords("NAM Amp", {slot: 12})])')
         self.assertEqual(found, ['NAM Amp \u00b7 Full', 'NAM Amp \u00b7 A2 Lite', 'NAM Amp \u00b7 Lite 16', 'NAM Amp \u00b7 Lite 14',
                                  'NAM Amp \u00b7 Pedal', 'NAM Amp'])
-        self.assertIn("words: c => [c.name || (c.variant ? 'Model ' : 'IR slot ') + c.slot, workbenchStoreKindWords(namKind(c), c)],", page())
+        self.assertIn("words: c => [c.name || ('variant' in c ? 'Model ' : 'IR slot ') + c.slot, workbenchStoreKindWords(namKind(c), c)],", page())
 
     def choices(self, items):
         piece = between(page(), 'function choiceFacts(block, space, item) {', '\nconst choiceKey')

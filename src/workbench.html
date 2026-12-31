@@ -3207,7 +3207,7 @@ function choiceFacts(block, space, item) {
     const c = fullOrAmp(item.capture, block), engine = cardEngine(block, c), fullRow = c.variant === 'full', loads = catalog.loads, store = 'variant' in c;   // (store: a number, not an IR slot)
     const kept = fullRow ? block.model === WORKBENCH_FULL : isNam(block) && block.model === engine;
     const cost = kept ? 0 : workbenchNamLoad(loads, engine), need = cost;
-    because = fullRow ? workbenchFullWhy(c, block.isPlace ? {dsp: block.dsp, lane: block.lane, place: block.place} : block, state.blocks, catalog.models)
+    because = fullRow ? workbenchFullWhy(c, block.isPlace ? {dsp: block.dsp, lane: block.lane, place: block.place} : block, state.blocks, catalog.models, lib && lib.amps)
       : kept ? '' : besideFull(engine, block);
     inUse = fullRow ? kept && (Number.isInteger(block.fullModel) ? block.fullModel === c.slot
                                 : !!state.selected && same(state.selected, block) && !!state.values && state.values.Index === c.slot) : isNam(block) && block.slot === c.slot;
@@ -4495,7 +4495,7 @@ const DRAWERS = {
       ? {tile: 'nam-drop, .tile.full-drop', drag: 'capture-drag full-drag'} : {tile: 'full-drop', drag: 'full-drag'},
     spot: (c, path) => fullEntry(fullOrAmp(c, {dsp: path, lane: 0, place: 0})) ? !!workbenchFullDrop(c, {dsp: path, lane: 0, place: 0}, state.blocks, catalog.models) && fitsOn({model: WORKBENCH_FULL, dsp: -1}, path)
                                     : fitsOn({model: catalog.nam[0], dsp: -1}, path),
-    words: c => [c.name || (c.variant ? 'Model ' : 'IR slot ') + c.slot, workbenchStoreKindWords(namKind(c), c)], picture: c => image(captureUrls(c), '', true, true), kinds: true,
+    words: c => [c.name || ('variant' in c ? 'Model ' : 'IR slot ') + c.slot, workbenchStoreKindWords(namKind(c), c)], picture: c => image(captureUrls(c), '', true, true), kinds: true,
     swap: (block, c) => { c = fullOrAmp(c, block); if (fullEntry(c)) { putFull(block, c); return; } const v = captureVersion(c, block.model); if (v.slot !== null) ask('capture', {dsp: block.dsp, id: block.id, slot: v.slot, engine: v.engine}); },
     add: (place, c) => { c = fullOrAmp(c, place, true); if (fullEntry(c)) { putFull(place, c); return; } const v = captureVersion(c); if (v.slot !== null) chainAsk('add', {...place, slot: v.slot, engine: v.engine}); },
     select: 'Select a NAM block first, or drag the capture onto the chain.',
@@ -7264,9 +7264,9 @@ function libraryRow(kind, c, on) {
   const words = el('div'), title = el('b'), badge = engineBadge(c);
   if (badge) title.append(badge);
   title.append(name); words.append(title, el('small', '', sub));
-  // (a store entry, c.variant: its store number, "Model 2", and why no block plays it when none does; an IR, or a
+  // (a store entry, c.variant, null for a number with an amp's versions and no Full: its store number, "Model 2", and why no block plays it when none does; an IR, or a
   // capture in a User IR slot: "slot 12")
-  const store = typeof c.variant === 'string', refused = store ? workbenchStoreRowRefusal(c) : '';
+  const store = 'variant' in c, refused = store ? workbenchStoreRowRefusal(c) : '';
   row.append(kind.picture(c), words, el('em', 'num', on ? 'in use' : (store ? 'Model ' : 'slot ') + c.slot));
   row.title = name + (store ? ' (Model ' + c.slot + ' in the Floor’s capture store)' : ' (IR slot ' + c.slot + ')') + (refused ? '\n' + refused : '');
   row.onpointerdown = event => liftLibrary(event, kind, c, row);
@@ -7304,7 +7304,7 @@ function fullOrAmp(c, target, say = false) {
 function putFull(target, c) {
   const drop = workbenchFullDrop(c, target, state.blocks, catalog.models);
   if (!drop || (drop.action === 'add' && !fitsOn({model: WORKBENCH_FULL, dsp: -1}, drop.value.dsp))) { storeCaptureVersion(c); return ''; }
-  if (drop.action === 'add') { chainAsk('add', drop.value); return 'add'; }
+  if (drop.action === 'add') { chainAsk('add', target.insert ? {...drop.value, insert: true} : drop.value); return 'add'; }   // (insert: between two blocks)
   if (state.selected && same(state.selected, target) && state.values && state.values.Index === c.slot) return '';
   ask('set', drop.value);
   return 'set';
@@ -7321,7 +7321,7 @@ function liftLibrary(event, kind, c, row) {
     if (!held) {
       if (Math.hypot(e.clientX - start.x, e.clientY - start.y) < 7) return;
       held = true; dragging = {library: c};
-      board.classList.add('dragging', ...look.drag.split(' ')); board.classList.toggle('inserting', !fullEntry(c)); row.classList.add('lifted');
+      board.classList.add('dragging', 'inserting', ...look.drag.split(' ')); row.classList.add('lifted');
       for (const target of board.querySelectorAll('.slot.spot, .between')) target.classList.toggle('off-path', !(kind.spot ? kind.spot(c, Number(target.dataset.dsp)) : fitsOn(engine, Number(target.dataset.dsp))));
       const ghost = el('div', 'ghost'); ghost.style.setProperty('--c', kind.tint.join(' '));
       ghost.append(kind.picture(c));
@@ -7350,7 +7350,7 @@ function liftLibrary(event, kind, c, row) {
     if (e && !over && kind === DRAWERS.captures && fullEntry(c)) {
       // (a Full let go on a place that takes none: why)
       const under = document.elementFromPoint(e.clientX, e.clientY), place = under && under.closest('.slot.spot.off-path');
-      if (place) toast(workbenchFullWhy(c, {dsp: Number(place.dataset.dsp), lane: Number(place.dataset.lane), place: Number(place.dataset.place)}, state.blocks, catalog.models) || 'Path 1 has no room for this Full');
+      if (place) toast(workbenchFullWhy(c, {dsp: Number(place.dataset.dsp), lane: Number(place.dataset.lane), place: Number(place.dataset.place)}, state.blocks, catalog.models, lib && lib.amps) || 'Path 1 has no room for this Full');
     }
     if (over && over.classList.contains('between')) {
       // (as the "+" there: the host moves the others, if the lane has room)

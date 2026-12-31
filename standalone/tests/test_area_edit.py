@@ -271,6 +271,27 @@ def test_the_nam_fulls_rules(desk):
     assert 'engine' in desk.said()[-1] and 22 not in desk.chain()
 
 
+def test_a_full_of_the_store_between_two_blocks(desk):
+    from types import SimpleNamespace
+    from hxhost.pages import module
+    pages = module('focus_view')
+    pages.set_store_captures(True, [SimpleNamespace(idx=5, kind=1, layers=0, state='ok')])
+    try:
+        full = at(2, symbol='HD2_AmpNAMA2Full', slot=5, insert=True)
+        desk.ask('add', full)
+        assert desk.chain() == START and desk.said() and not desk.sent()      # (path 2 is in use)
+        for grid in ('block0', 'block1'):
+            desk.ask('remove', {'dsp': 1, 'id': grid})
+        was = desk.chain()
+        desk.ask('add', full)
+        assert was == {1: 'One', 3: 'Delay', 5: 'Amp'}
+        assert desk.chain() == {1: 'One', 3: 'HD2_AmpNAMA2Full', 4: 'Delay', 5: 'Amp'} and desk.preset.block(3).values[0] == 5
+        desk.ask('undo')
+        assert desk.chain() == was
+    finally:
+        pages.set_store_captures(False)
+
+
 def test_the_dsp_message_comes_first_and_follows_each_edit(desk):
     first = desk.posts('dsp')[-1]['dsp']
     assert first[0] == {'load': 47.5, 'used': 32.5, 'budget': 75, 'level': 'green'} and first[1]['used'] == 10
