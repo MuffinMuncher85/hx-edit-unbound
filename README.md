@@ -5,7 +5,7 @@
 **Part of [HX Unbound](https://github.com/Suddl3/hx-unbound).**
 
 <p align="center">
-  <img src="docs/screenshots/hx-edit-unbound-icon.png" alt="HX Edit Unbound icon" width="96">
+  ![HX Edit Unbound icon](docs/screenshots/hx-edit-unbound-icon.png)
 </p>
 
 HX Edit Unbound edits the preset that is on a Helix Floor over USB, without starting, patching or injecting into
