@@ -24,7 +24,8 @@ CLOSING = {"send": ("Pictures are being sent to your Floor.", "Stopped now, Upda
 NEEDS = {"send": "Sending pictures and looks to your Floor", "apply": "Putting the look on your Floor", "check": "Reading the pictures on your Floor"}
 STOPPING = "Stopping after this piece."
 NEW_PICTURES = "Sending the pictures of your new captures. Keep your Floor on."
-NEW_DONE = "The pictures of your new captures are on your Floor. Turn it off and on once to see them."
+NEW_DONE = "The pictures of your new captures are on your Floor."
+NEW_RESTART = NEW_DONE + " Turn it off and on once to see them."
 FEW = 8                                                 # pictures that are sent unasked: about a minute
 LINK_REST = 3.0                                         # s after the last change of the Floor's captures, until their pictures are linked
 THEIRS = ("missing", "error", "headline.message", "art.error", "live_state.text")       # what floor_send and the tools say in the state
@@ -319,7 +320,7 @@ class ArtPacks:
                 return
             words = _said(last)
             if quiet and kind == "send" and last.get("event") == "done":
-                quiet, words = False, NEW_DONE
+                quiet, words = False, NEW_RESTART if send.needs_restart(last) else NEW_DONE
         except (send.SendError, OSError, ValueError) as error:
             words = said(f"Floor: {in_words(error)}.")
         except JobBusy as error:
@@ -382,7 +383,7 @@ def _said(last: dict) -> str:
     if kind == "status":
         return ""
     if kind == "done":
-        return "Everything is on your Floor. Turn it off and on once to see the new pictures."
+        return "Everything is on your Floor." + (" Turn it off and on once to see the new pictures." if module("floor_send").needs_restart(last) else "")
     if kind == "look":
         if last.get("missing") is not None:
             return "The look is on your Floor, but some captures keep their old pictures. Update your Floor puts every picture there."

@@ -150,7 +150,7 @@ def checks(pages, area, given):
         if not given.own_only:
             put("the capture is sent", "apply")
             off()
-        for nth, file in enumerate(given.picture):
+        for nth, file in enumerate(given.picture or []):
             picture = Path(tempfile.gettempdir()) / "workbench-picture-pics1.png"     # (as the app puts it there; it is taken away once it is read)
             shutil.copy(file, picture)
             pages.ask("chosen", {"kind": "picture", "id": identity, "paths": [str(picture)]})
@@ -170,7 +170,7 @@ def checks(pages, area, given):
                     pages.check("it is over", lambda: art._work is None, 400)
                     pages.check("in step again", lambda: state() == start, 10)
                     pages.check("the artwork is known now", area._looks.artwork_sent, 5)
-            if nth + 1 < len(given.picture):
+            if nth + 1 < len(given.picture or []):
                 off()
     finally:
         if number_of() is not None:

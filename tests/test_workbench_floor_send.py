@@ -922,6 +922,7 @@ class SeenTests(unittest.TestCase):
         self.assertEqual(window.sent_words(dict(line, seconds=3900, backgrounds=1)), 'Sent and checked in 1 h 5 min: 520 pictures and 1 scene.')
         self.assertEqual(window.sent_words(dict(line, seconds=20)), 'Sent and checked in under a minute: 520 pictures and 25 scenes.')
         self.assertEqual(window.sent_words({'event': 'done', 'message': 'Sent. Restart the Floor to see them.'}), 'Sent.')
+        self.assertEqual(window.sent_words({'event': 'done', 'message': 'Sent. They show without a restart.'}), 'Sent.')
         source = (ROOT / 'floor_send_window.pyw').read_text(encoding='utf-8')
         self.assertIn('self.detail.config(text=sent_words(last))', source)
         self.assertIn("{event.get('backgrounds')} scenes, ", source)
@@ -938,6 +939,13 @@ class SeenTests(unittest.TestCase):
             self.assertTrue(floor_send.floor_restarted(folder))
             self.assertFalse(floor_send.restart_due(folder))
             self.assertFalse(floor_send.floor_restarted(folder))
+            # a send the Floor shows by itself: no note, and an earlier one goes; half shown, or an answer not known: the note
+            floor_send.note_restart(folder)
+            floor_send.note_send({'event': 'done', 'pictures': 520, 'ram': 'live', 'icons_ram': 'next-open'}, folder)
+            self.assertFalse(floor_send.restart_due(folder))
+            for ram, icons in (('restart', 'live'), ('live', 'restart'), ('live', None), ('new', 'live')):
+                floor_send.note_send({'event': 'done', 'pictures': 520, 'ram': ram, 'icons_ram': icons}, folder)
+                self.assertTrue(floor_send.floor_restarted(folder), (ram, icons))
             # a look the Floor shows at once: nothing to say; one it shows after a restart: the same note
             floor_send.note_look({'event': 'look', 'ram': 'live', 'icons_ram': 'live'}, folder)
             self.assertFalse(floor_send.restart_due(folder))

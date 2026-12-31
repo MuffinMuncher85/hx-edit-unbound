@@ -379,7 +379,16 @@ def test_a_picture_the_floor_lacks_goes_with_its_capture(page, tools, monkeypatc
     rig = page()
     with_new_captures(rig, tools, monkeypatch, tmp_path, single, headline, **mine)
     assert jobs(rig, tools) == runs and rig.area._questions == {}
-    assert rig.notices() == ([artpacks.NEW_DONE] if runs == ['send'] else [])
+    assert rig.notices() == ([artpacks.NEW_RESTART] if runs == ['send'] else [])
+
+
+@pytest.mark.parametrize('ram, icons, asked', [('live', 'next-open', False), ('next-open', 'live', False), ('restart', 'restart', True)])
+def test_the_floor_is_turned_off_only_when_it_has_to_be(page, tools, monkeypatch, tmp_path, ram, icons, asked):
+    done = tools.answers['send'] = {'event': 'done', 'ram': ram, 'icons_ram': icons}
+    rig = page()
+    with_new_captures(rig, tools, monkeypatch, tmp_path, True, MISSING, slots=['6'])
+    assert jobs(rig, tools) == ['send'] and rig.notices() == [artpacks.NEW_RESTART if asked else artpacks.NEW_DONE]
+    assert ('off and on' in artpacks._said(done)) == asked == floor_send.restart_due(rig.folder)
 
 
 MISSING = {'key': 'pictures-behind', 'scenes': 0}
