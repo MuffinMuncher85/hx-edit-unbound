@@ -10,6 +10,7 @@ import floor_presets
 import floor_send
 import pytest
 from editor_doubles import no_local_captures, no_real_links, no_user_settings  # noqa: F401  (guards)
+from hxhost import floorlooks
 from hxhost.artpacks import ArtPacks
 from hxhost.bringlooks import bring_choices, bring_looks
 from hxhost.choices import Choices
@@ -342,6 +343,36 @@ def test_an_end_asked_for_is_not_told_as_a_stop(rig, monkeypatch):
     rig.looks.live._before = None
     rig.looks._live_changed()
     assert len(rig.words) == 1
+
+
+def test_a_restart_the_live_look_brings_is_said_once_and_shown(rig):
+    rig.looks.say = rig.words.append
+    rig.looks._live_changed()
+    assert rig.words == [] and rig.states == []
+    floor_send.note_restart(rig.looks.library.folder)
+    rig.looks._live_changed()
+    rig.looks._live_changed()
+    assert rig.words == [floorlooks.RESTART] and len(floorlooks.RESTART) <= 200
+    assert len(rig.states) == 1                         # (the page, which could be open, is made anew)
+    rig.looks.gone()                                    # (the link only: the Floor stayed on)
+    rig.looks._live_changed()
+    assert len(rig.words) == 1
+    floor_send.floor_restarted(rig.looks.library.folder)
+    rig.looks.gone()
+    floor_send.note_restart(rig.looks.library.folder)
+    rig.looks._live_changed()
+    assert len(rig.words) == 2
+
+
+def test_a_restart_a_send_has_told_of_is_not_said_again(rig):
+    floor_send.note_restart(rig.looks.library.folder)
+    rig.looks.gone()
+    rig.art.ask('apply', None)
+    doubles.until(lambda: rig.words)
+    rig.idle()
+    rig.looks.say = rig.words.append
+    rig.looks._live_changed()
+    assert len(rig.words) == 1 and 'off and on' in rig.words[0]
 
 
 def test_the_live_look_tells_its_looks(rig):

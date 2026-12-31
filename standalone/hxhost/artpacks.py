@@ -73,7 +73,7 @@ class ArtPacks:
         self._work: Optional[str] = None
         self._next: Optional[tuple] = None              # (kind, agreed): a yes that waits for the reading to end
         self._wanted: Optional[tuple] = None            # (kind, agreed): what waits for the developer file
-        looks.ask = self._ask_replace
+        looks.ask, looks.restart_needed = self._ask_replace, self.show
         self._stopping = False
         self._linking: Optional[threading.Timer] = None
         self._brought = False                           # a capture came whose picture is not seen to yet

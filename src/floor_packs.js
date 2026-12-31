@@ -333,7 +333,7 @@
       }
     }
     // (a finished send the Floor shows only after a restart: said calmly until it restarts, or the player says they did)
-    if (s.restart) card.restart = {text: 'Restart your Floor to see the new pictures: turn it off and on once.', link: {do: 'restarted', label: 'Done'}};
+    if (s.restart) card.restart = {text: 'Restart your Floor to see what is new: turn it off and on once.', link: {do: 'restarted', label: 'Done'}};
     const notes = [];
     if ((s.notes || []).includes('names')) notes.push(follows('names')
       ? 'Your Floor shows ' + (f.names === 'real' ? 'real' : 'Helix') + ' names, so HX Edit shows them too. ' + namesHow(f.names, s.namesSwitch)
@@ -558,7 +558,7 @@
       case 'never-read': return {tone: 'off', lead: '', rest: 'Floor not read yet'};
       default: if (c.ram === 'next-open') return {tone: 'ok', lead: 'Floor up to date', rest: ' · shows when Focus View opens'};
         if (c.ram === 'restart') return {tone: 'wait', lead: 'Saved on your Floor', rest: ' · restart it to see the new look'};
-        return s.restart ? {tone: 'ok', lead: 'Restart your Floor', rest: ' to see the new pictures'}
+        return s.restart ? {tone: 'ok', lead: 'Restart your Floor', rest: ' to see what is new'}
                                 : {tone: 'ok', lead: 'Floor up to date', rest: c.source === 'record' ? (c.from_floor ? ' · as last read' : ' · as last sent') : ''};
     }
   }
