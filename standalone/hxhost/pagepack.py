@@ -7,6 +7,7 @@ import json
 import logging
 from pathlib import Path
 import shutil
+import threading
 from typing import Any, Optional
 
 from . import catalog as models
@@ -91,15 +92,29 @@ class PagePack:
                       'pedal': bool(facts.pedal_store(firmware)) and not facts.lite_store(firmware)}
         self._catalog: Optional[dict] = None
         self._folders: Optional[dict] = None
+        self._pictures: tuple = ()
+        self._making = threading.RLock()                    # (a page and the connection may both want it first: it is made once)
+
+    @property
+    def pictures(self) -> Optional[str]:
+        """Choices.pictures as they were when first asked for: all of one pack shows the same."""
+        with self._making:
+            if not self._pictures:
+                self._pictures = (self.choices.pictures,)
+            return self._pictures[0]
 
     def catalog(self) -> dict:
         """The pages' catalog; Focus Mode's has less in it but reads the same."""
+        with self._making:
+            return self._whole()
+
+    def _whole(self) -> dict:
         if self._catalog is None:
             known = self._models()
             self._catalog = {**self._focus.catalog(self.resources, self.choices.settings, self._shown()), **self._workbench.extras(self.resources),
                              'lists': known.lists, 'forms': known.forms, 'loads': self._loads(), 'stereoLoads': self._stereo_loads()}
             if 'realgear' in self.folders():
-                self._catalog = _addressed(self._catalog, self.choices.pictures or 'real')
+                self._catalog = _addressed(self._catalog, self.pictures or 'real')
         return self._catalog
 
     def _models(self) -> Any:
@@ -120,16 +135,20 @@ class PagePack:
 
     def _shown(self) -> Optional[dict]:
         """The pictures worked out from the Floor's and the ones chosen here (Choices.follow)."""
-        pictures = self.choices.pictures
+        pictures = self.pictures
         return None if pictures is None else {'pictures': pictures}
 
     def folders(self) -> dict:
         """{name: folder} of the pictures the catalog names; the pages' own folder is the app's to know."""
+        with self._making:
+            return self._found()
+
+    def _found(self) -> dict:
         if self._folders is None:
             found = self._focus.art_folders(self.resources, self.choices.settings, self._shown())
             if 'realgear' in found and (self.resources / 'pictures.json').is_file():
                 try:
-                    found['models'] = small_real_gear(self.resources, self.choices.pictures or 'real', Path(found['realgear']))
+                    found['models'] = small_real_gear(self.resources, self.pictures or 'real', Path(found['realgear']))
                 except OSError as error:                    # (the renders stay)
                     log.warning('no small pictures of the real gear: %s', error)
             self._folders = {name: str(folder) for name, folder in found.items() if name != 'app'}

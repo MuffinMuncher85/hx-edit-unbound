@@ -286,6 +286,22 @@ def test_looks_that_come_between_the_question_and_the_write_are_left(rig, monkey
     assert 'changed meanwhile' in rig.words[0] and 'look' not in rig.runs
 
 
+def test_an_unasked_picture_goes_by_what_was_read_since_the_floor_came(rig):
+    refusal, none = rig.looks.refusal, (None, frozenset())
+    assert refusal('send', unasked=True)[0] is None and rig.runs == ['scenes']      # (not read yet: it is)
+    assert rig.looks.guard.sure
+    assert refusal('send', unasked=True)[0] is None and rig.runs == ['scenes']
+    refusal('send')
+    assert rig.runs == ['scenes'] * 2                       # (a send asked for reads it anew)
+    refusal('apply', unasked=True)
+    assert rig.runs == ['scenes'] * 3                       # (and so does a look)
+    rig.looks.gone()
+    rig.card = {'5': 'dusk'}
+    assert refusal('send', unasked=True) != none and rig.runs == ['scenes'] * 4      # (another program can have had it meanwhile)
+    refusal('send', unasked=True)
+    assert rig.runs == ['scenes'] * 5                       # (what is not all known is read each time)
+
+
 def test_the_presets_of_a_question_are_named(rig):
     floor_presets.save({0: [(0, 'Clean'), (5, 'Crunch'), (1, 'Lead')]}, rig.looks.library.folder)
     rig.looks.setlist_names = lambda: ('FACTORY 1',)

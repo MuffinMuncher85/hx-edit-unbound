@@ -292,7 +292,7 @@ class ArtPacks:
             if kind == "check":
                 words = _said(self._looks.read(ARRIVED_TIME, arrived=True) if quiet else self._looks.read())
                 return
-            why, found = self._looks.refusal(kind, agreed)
+            why, found = self._looks.refusal(kind, agreed, quiet)
             if why:
                 words = why
                 return

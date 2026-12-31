@@ -102,24 +102,27 @@ class Files:
     """Shown, from the user's HX Edit folder, or the copy of it, and the choices kept in the data folder (kept: already read)."""
 
     def __init__(self, hx_edit: Path, data: Path, kept: Any = None):
-        from hxhost import choices, pagestate
+        from hxhost import choices, lastfloor, pagestate
         self._hx_edit, self._pagestate = hx_edit, pagestate
         self.choices = kept or choices.Choices(data)
         self.keep = self.choices.keep
-        self._made = self._make(None)
+        self._last = lastfloor.LastFloor(self.choices.folder)
+        firmware, said = self._last.read()              # (most likely the same Floor comes again: nothing is made twice then)
+        self._made = self._make(firmware, self.choices.names_now() if said is None else said == "real")
 
-    def _make(self, firmware: Any) -> tuple:
-        """((which firmware, real names, which pictures), the models, the page pack): the NAM blocks and their loads are the firmware's to say."""
+    def _make(self, firmware: Any, names: bool) -> tuple:
+        """((which firmware, real names), the models, the page pack): the NAM blocks and their loads are the firmware's to say."""
         from hxhost import catalog, pagepack
-        names = self.choices.names_now()
         resources = pagepack.prepare(self._hx_edit, self.choices.folder / "catalog", firmware, names)
         known = catalog.read(resources)
-        return (repr(firmware), names, self.choices.pictures), known, pagepack.PagePack(resources, self.choices, firmware, known)
+        return (repr(firmware), names), known, pagepack.PagePack(resources, self.choices, firmware, known)
 
     def follow(self, firmware: Any) -> list[dict]:
-        if (repr(firmware), self.choices.names_now(), self.choices.pictures) == self._made[0]:             # (== leaves out what is only learned from the Floor)
+        self._last.keep(firmware, self.choices.floor_says())
+        names, pack = self.choices.names_now(), self._made[2]
+        if (repr(firmware), names) == self._made[0] and pack.pictures == self.choices.pictures:            # (== leaves out what is only learned from the Floor)
             return []
-        self._made = self._make(firmware)
+        self._made = self._make(firmware, names)
         return self._made[2].of_firmware()
 
     def catalog(self) -> dict:
@@ -154,11 +157,15 @@ class Files:
         return model.id, list(model.defaults)
 
 
-def source_of(data: Path, hx_edit: Path) -> HxEditSource:
+def source_of(data: Path, hx_edit: Path, begins: Callable[[], None] = lambda: None) -> HxEditSource:
     """The choices are read once, however many HX Edit folders are tried: what is said of a damaged file is said by that reading."""
     from hxhost.choices import Choices
     kept = Choices(data)
-    return HxEditSource(data, hx_edit, lambda folder: Files(folder, data, kept))
+
+    def make(folder: Path) -> Files:
+        begins()
+        return Files(folder, data, kept)
+    return HxEditSource(data, hx_edit, make)
 
 
 def make_areas(jobs: FloorJobs, facts: FloorFacts, files: Any, data: Path, library: Optional[Path] = None,
@@ -300,14 +307,22 @@ def main(arguments: Optional[list] = None) -> int:
     certificates()
     lines, out = _pipes()
     logging.basicConfig(stream=sys.stderr, level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    source = source_of(asked.data, asked.hx_edit)
+    transport = trouble = None
+    try:
+        transport = _transport(asked.fake)
+    except (OSError, ValueError) as error:              # (told once HX Edit's files are there)
+        trouble = error
+    source = source_of(asked.data, asked.hx_edit, transport.ahead if transport else lambda: None)      # (both take their time)
     if (begun := begin(source, lines, Lines(out).send)) is None:
+        if transport:
+            transport.close()
         return 2
     shown, lines = begun
     try:
         shown.choices.followed = tools = ToolsFolder(Fetched(asked.data).folder)
         tools(shown.choices.settings)
-        transport = _transport(asked.fake)
+        if trouble:
+            raise trouble
     except (OSError, ValueError) as error:
         log.error("the editor cannot start: %s", error)
         Lines(out).send({"type": "problem", "text": NO_USB})
