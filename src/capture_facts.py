@@ -112,10 +112,11 @@ def card_floor_store(floor, live_store=None, listed=None, library=None):
         kept = floor_capture_store._migration_numbers(library, floor, listed) if library is not None else {}
         view.update(listRead=True, nextFree=floor_capture_store.fresh_number(store, taken, kept))
         if floor_firmware.version_store(floor):
-            # (one amp, one number: a number holding an amp's versions is taken too; not read yet: no number offered)
+            # (one amp, one number: a number holding an amp's versions is taken too; not read yet: no number offered, and the
+            # store is not called read: with listRead and no free number the pages say it is full)
             summary = getattr(live_store, 'summary', None)
             if not isinstance(summary, dict):
-                view.update(nextFree=None, amps='unread')
+                view.update(listRead=False, nextFree=None, amps='unread')
                 return view
             taken |= set(summary)
             view['nextFree'] = floor_capture_store.fresh_number(store, taken, kept)
