@@ -809,7 +809,7 @@ def paste_over(rig, source, target):
     def last(what, **value):
         before = len(rig.posts('places'))
         rig.ask('places', {'what': what, **value})
-        return rig.until(lambda: [m for m in rig.posts('places')[before:] if m['what'] != 'names'])[-1]
+        return rig.until(lambda: [m for m in rig.posts('places')[before:] if m['what'] not in ('names', 'progress')])[-1]
     last('copy', **{'from': [{'setlist': 0, 'number': source}]})
     asked = last('paste', **{'from': [{'setlist': 0, 'number': source}], 'to': {'setlist': 0, 'number': target}})
     assert last('go', ticket=asked['ticket'])['ok'], rig.posts('places')

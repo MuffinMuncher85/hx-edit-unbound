@@ -6,7 +6,10 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import subprocess
+import tempfile
 import threading
+import time
 from collections.abc import Callable
 from contextlib import AbstractContextManager, nullcontext
 from pathlib import Path
@@ -17,12 +20,16 @@ from .editor import module
 from .livelook import LiveLooks
 from .looksguard import LooksGuard, not_read
 from .placeword import place_word
+from .presetkeep import sums_of
 from .toollink import preset_lists
 from .words import said
 
 log = logging.getLogger(__name__)
 READ_TIME, LOOK_TIME = 90, 180                          # s
 ARRIVED_TIME = 20                                       # s for the reading when a Floor has come
+SUMS = "helix-floor/floor/auto/floor_presets.py"        # tools with it have the Floor say which stored presets are as they were
+SUMS_WAIT, SUMS_TIME = 6.0, 20.0                        # s for another tool to end, and for this one: less than iruse.STUCK
+BUSY = "Another of the Floor tools is running."
 TAKEN = "Another program is using the Floor tools' link. Close HX Edit Unbound and try again."
 AWAY = "The Floor is not connected."
 # (title, text, detail, button) of the question before a look not known here is replaced
@@ -247,10 +254,47 @@ class FloorLooks:
             self.live.let_go()
             do()
 
-    def _alone(self, do: Callable[[], Any]) -> Any:
+    def says_sums(self) -> bool:
+        root = module("floor_send").tools_root(self.choices.settings)
+        return bool(root) and (root / SUMS).is_file()
+
+    def preset_sums(self, gone: threading.Event) -> Optional[tuple]:
+        """What the Floor says of its preset files (presetkeep.sums_of), or None. Reads only. gone: the tool is ended when it is set."""
+        try:
+            with tempfile.TemporaryDirectory(prefix="hxu-sums-", ignore_cleanup_errors=True) as folder:
+                out = Path(folder) / "presets.json"
+                why = self._alone(lambda: self._run_sums(out, gone), SUMS_WAIT)
+                found = None if why else sums_of(json.loads(out.read_text(encoding="utf-8")))
+        except (module("floor_send").SendError, OSError, ValueError) as error:
+            why, found = str(error), None
+        if found is None:
+            log.info("the Floor did not say which presets are as they were: %s", why or "not understood")
+        return found
+
+    def _run_sums(self, out: Path, gone: threading.Event) -> Optional[str]:
+        """None, or why there is no answer."""
+        send, settings = module("floor_send"), self.choices.settings
+        process = subprocess.Popen([str(send.python()), str(send.tools_root(settings) / SUMS), str(out)], stdin=subprocess.DEVNULL,
+                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
+                                   env=send.tool_env(settings, "pipe"), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        end = time.monotonic() + SUMS_TIME
+        while True:
+            try:
+                words = process.communicate(timeout=0.2)[0].strip()
+                return f"code {process.returncode}: {words[-MOST:]}" if process.returncode else None
+            except subprocess.TimeoutExpired:
+                if gone.is_set() or time.monotonic() > end:
+                    process.kill()
+                    process.communicate()
+                    return "it was ended"
+
+    def _alone(self, do: Callable[[], Any], wait: float = -1) -> Any:
+        """wait: seconds for another tool to end; -1: as long as it takes."""
         if not self._there():
             raise module("floor_send").SendError(AWAY)
-        with self._turn:
+        if not self._turn.acquire(timeout=wait):
+            raise module("floor_send").SendError(BUSY)
+        try:
             self.live.let_go()
             try:
                 self._pipe.start()
@@ -260,6 +304,8 @@ class FloorLooks:
                 return do()
             finally:
                 self._pipe.stop()
+        finally:
+            self._turn.release()
 
     def _status(self, seconds: float = READ_TIME) -> dict:
         send, settings = module("floor_send"), self.choices.settings

@@ -80,6 +80,7 @@ class FakeFloor:
         self.load_takes = 0.0                           # seconds from the notice that a preset is being loaded to the one that it is (0.6 was seen)
         self.snapshot_takes = 0.0                       # seconds from the notice that a snapshot begins to the one that it is done (0.14 was seen)
         self.loaded_after = 0.0                         # seconds from an answered load or write to its notice (0.7 was seen)
+        self.order: dict[tuple, int] = {}               # (setlist, place): the number in the setlist of the file there, for file_number
         self.relabel_after = 0.1                        # seconds from a written buffer to the Floor's own labels in it
         self.finish_late = False                        # FINISHED after the assignment notices; the recordings show both
         self.link: FakeLink | None = None
@@ -233,11 +234,14 @@ class FakeFloor:
     def _setlists(self, _):
         return [{n: name.encode()} for n, name in enumerate(self.setlists)]
 
+    def file_number(self, setlist: int, place: int) -> int:
+        """Of the preset there. As on a Floor whose setlist was reordered: not its place."""
+        return setlist * PRESETS_PER_SETLIST + self.order.get((setlist, place), (place + 5) % PRESETS_PER_SETLIST)
+
     def _names(self, p):
         setlist = p[K.SETLIST]
         self.setlists[setlist]
-        # (as on a Floor whose setlist was reordered: the number of an entry is not its place)
-        return [{setlist * PRESETS_PER_SETLIST + (n + 5) % PRESETS_PER_SETLIST: {
+        return [{self.file_number(setlist, n): {
             K.NAME: wire.to_name(self.presets[setlist, n].name if (setlist, n) in self.presets else EMPTY_NAME),
             0x7B: False, 0x7C: False, 0x7D: 0}} for n in range(PRESETS_PER_SETLIST)]
 

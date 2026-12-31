@@ -32,6 +32,7 @@ from .placeword import place_word
 from .platforms import WINDOWS, open_file
 from .players import Players, nam_name, numbers_played
 from .preferences import ir_channel
+from .presetkeep import PresetKeep
 from .presetstore import damaged, spoken
 from .protocol import K
 from .sendqueue import STORING, STORING_STOPS, SendQueue, Turn
@@ -107,7 +108,8 @@ class LibraryArea(Area):
         self._players = Players(lambda: self.session.view, lambda: self._store.firmware, catalog, lambda client, stop: self._use.every(client, stop),
                                 lambda: self._use.changes)
         jobs.users = self._players.users
-        self._use = IrUse(jobs, catalog, self._plays_slot, lambda: self.session.view.irs, self._send_use)
+        self._use = IrUse(jobs, catalog, self._plays_slot, lambda: self.session.view.irs, self._send_use, self._sums,
+                          PresetKeep(self._data / "floor-presets.bin"))
         self._questions: dict[str, Callable[[], None]] = {}             # the open ones: {id: what is done after a yes}
         self._load: Optional[tuple] = None              # (id, setlist, number, what is loaded now) of the damaged preset the player is asked about
         self._told_of: set = set()                      # (place, bytes) of the damaged presets the player was told of
@@ -448,6 +450,19 @@ class LibraryArea(Area):
         finally:
             if not started and not gone.is_set():
                 self._use.arrive(self.session.client, gone)
+
+    def _sums(self, client: Any, gone: threading.Event) -> Optional[tuple]:
+        """IrUse's sums: only HX Unbound's firmware can say them, and only with tools that ask."""
+        if not self._reads or self._store.firmware is None or not self._looks.says_sums():
+            return None
+        while (left := client.rest()) > 0:
+            if gone.wait(left):
+                return None
+        try:
+            return self._looks.preset_sums(gone)
+        finally:
+            if self._settled and not gone.is_set():     # (it ended the live look's tool; before that _arrive has a look yet to come)
+                self._looks.waiting()
 
     def _read_slots(self, irs: tuple, gone: threading.Event) -> None:
         self._slots.tell(irs)

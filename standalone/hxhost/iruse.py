@@ -1,7 +1,8 @@
 """Which stored presets play an IR slot: asked before a slot is emptied, since a cleared slot does not come back.
 
 Every stored preset is read once for each connection, one at a time, slowly while the player edits. A place that is
-written, here or at the unit, is read again. Until all of them are read, `complete` is False and nobody may say that no
+written, here or at the unit, is read again. Where the Floor can say first which presets are as they were (presetkeep.py), those are taken
+from this PC, a place it calls empty and lists without a name is empty, and only the others are read; one that was written since the connection began is always read. Until all of them are read, `complete` is False and nobody may say that no
 preset uses a slot.
 
 A preset names an IR by its slot's number and by the IR's hash. Which of the two the Floor goes by, when they do not
@@ -15,15 +16,17 @@ import logging
 import threading
 import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from .client import FloorClient
+from .client import EMPTY_NAME, FloorClient
 from .errors import FloorError, LinkLost
 from .floorjobs import FloorJobs, JobBusy
 from .irslots import hash_of
 from .players import numbers_played
 from .preset import Preset
+from .presetkeep import FILES, Copy, PresetKeep, Sum, numbers_of, total
 from .presetstore import damaged
 from .protocol import PRESETS_PER_SETLIST
 
@@ -71,10 +74,13 @@ def named(preset: Preset, catalog: Any, plays: Callable[[str], bool]) -> Named:
 
 
 class IrUse:
-    """irs() gives the Floor's IR list as it is known now. told() is called, on any thread, when more is known."""
+    """irs() gives the Floor's IR list as it is known now. told() is called, on any thread, when more is known. sums(client, gone): what
+    the Floor says of its preset files now (presetkeep.sums_of), or None. keep: the copies of presets on this PC."""
 
-    def __init__(self, jobs: FloorJobs, catalog: Any, plays: Callable[[str], bool], irs: Callable[[], tuple], told: Callable[[], None]):
+    def __init__(self, jobs: FloorJobs, catalog: Any, plays: Callable[[str], bool], irs: Callable[[], tuple], told: Callable[[], None],
+                 sums: Callable[[FloorClient, threading.Event], Optional[tuple]] = lambda client, gone: None, keep: Optional[PresetKeep] = None):
         self._jobs, self._catalog, self._plays, self._irs, self._told = jobs, catalog, plays, irs, told
+        self._ask_sums, self._keep = sums, keep
         self._changed = threading.Condition()           # guards all that follows
         self._gone = threading.Event()
         self._gone.set()
@@ -88,6 +94,11 @@ class IrUse:
         self._failed: dict[tuple, int] = {}
         self._doubted: dict[tuple, bytes] = {}          # what was read there is no whole preset; damaged: it was read twice
         self._damaged: dict[tuple, bytes] = {}
+        self._sums: tuple = ()                          # asked before any preset was read
+        self._copies: dict[int, Copy] = {}              # by file number: those that are as the sums say
+        self._same: dict[tuple, bytes] = {}             # by (length, sum): of the copies; many a preset is stored in several places
+        self._unkept: set = set()                       # setlists with copies the file on this PC does not have yet
+        self._written: set = set()                      # places written, or perhaps, since the connection began: no copy stands for them
         self._hurry = False
         self._awaited = 0                               # how many jobs wait in every()
         self._stirred = self._told_at = 0.0
@@ -107,14 +118,16 @@ class IrUse:
         with self._changed:
             self._gone.set()
             self._total, self._reading, self._hurry = 0, None, False
-            for held in (self._due, self._found, self._blobs, self._names, self._names_due, self._failed, self._doubted, self._damaged):
+            for held in (self._due, self._found, self._blobs, self._names, self._names_due, self._failed, self._doubted, self._damaged, self._unkept, self._written):
                 held.clear()
+            self._sums, self._copies, self._same = (), {}, {}
             self._changed.notify_all()
 
     # -- what changes it
     def stored(self, setlist: int, number: int) -> None:
         """That place was written, or is about to be."""
         with self._changed:
+            self._written.add((setlist, number))
             if not self._total:
                 return
             self._mark((setlist, number))
@@ -123,6 +136,7 @@ class IrUse:
     def restart(self) -> None:
         """Anything may have changed."""
         with self._changed:
+            self._written.update(divmod(number, PRESETS_PER_SETLIST) for number in range(FILES))
             for spot in self._places():
                 self._mark(spot)
         self._tell()
@@ -146,6 +160,8 @@ class IrUse:
                 before = self._names.get(setlist, ())
                 for number in range(PRESETS_PER_SETLIST):
                     if now[number:number + 1] != before[number:number + 1]:
+                        if before:                      # (else the list was not read yet)
+                            self._written.add((setlist, number))
                         self._mark((setlist, number))
         self._tell()
         return self.complete
@@ -249,10 +265,12 @@ class IrUse:
         try:
             while not gone.is_set() and not self._begin(client, gone):
                 gone.wait(AGAIN)
+            self._guarded(self._recall, client, gone)
             while (spot := self._next(gone)) is not None:
                 begun = time.monotonic()
                 self._read(client, spot, gone)
                 self._tell(self.complete)
+                self._guarded(self._store, spot[0])
                 self._rest(time.monotonic() - begun, gone)
         except LinkLost as error:                       # (the next connection begins anew)
             log.info("the stored presets were not all read: %s", error)
@@ -275,6 +293,113 @@ class IrUse:
                     self._mark(spot)
         return True
 
+    @staticmethod
+    def _guarded(do: Callable, *given: Any) -> None:
+        """What only makes the reading shorter: without it every preset is read."""
+        try:
+            do(*given)
+        except LinkLost:
+            raise
+        except Exception as error:                      # (no words of it: they could hold a part of a preset)
+            log.warning("the presets kept here are not used: %s", type(error).__name__)
+
+    def _recall(self, client: FloorClient, gone: threading.Event) -> None:
+        """Takes what is as it was from this PC. The sums come first: whatever is written after them is read."""
+        if self._keep is None:
+            return
+        self._jobs.give_way(_Until(gone, lambda: self._awaited > 0))
+        with ThreadPoolExecutor(1, "ir-use-kept") as beside:         # (this PC's part, while the Floor does its own)
+            over = threading.Event()
+            ready = beside.submit(self._made_ready, over)
+            try:
+                if not (sums := self._ask_sums(client, gone)) or gone.is_set():
+                    return
+                kept = {number: (copy, found) for number, (copy, summed, found) in ready.result().items() if summed == sums[number]}
+            finally:
+                over.set()
+        with self._changed:
+            if gone.is_set():
+                return
+            self._sums, setlists = sums, self._total // PRESETS_PER_SETLIST
+            self._copies = {number: copy for number, (copy, _) in kept.items()}
+            self._same = {(sums[number].length, sums[number].sum): copy.blob for number, copy in self._copies.items()}
+        for setlist in range(setlists):
+            for _ in range(TRIES):
+                if gone.is_set() or self._recalled(client, setlist, kept, gone):
+                    break
+            self._tell()
+        self._tell(True)
+        with self._changed:
+            log.info("%d of %d places are as they were", self._done(), self._total)
+
+    def _made_ready(self, over: threading.Event) -> dict[int, tuple[Copy, Sum, Named]]:
+        """The copies on this PC by file number, each with its own sum and the IRs it names. over: nobody waits for them any more."""
+        found: dict = {}
+        for number, copy in self._keep.read().items():
+            if over.is_set():
+                break
+            try:
+                found[number] = copy, copy.summed(), named(Preset.decode(copy.blob), self._catalog, self._plays)
+            except (FloorError, LookupError, TypeError, ValueError):
+                pass                                    # (it is read, and told of, as any other)
+            time.sleep(0.001)                           # (a click's own work gets its turn between two of a thousand)
+        return found
+
+    def _recalled(self, client: FloorClient, setlist: int, kept: dict, gone: threading.Event) -> bool:
+        """False when something of this setlist was marked meanwhile."""
+        self._read_names(client, setlist, gone)
+        with self._changed:
+            names = self._names.get(setlist, ())
+        numbers, taken = numbers_of(setlist, (own for own, _ in names)) or (), {}
+        for place, number in enumerate(numbers):
+            if self._sums[number] is None:              # (under a name it is in doubt, and read)
+                if names[place][1] in ("", EMPTY_NAME):
+                    taken[setlist, place] = None, None
+            elif number in kept:
+                taken[setlist, place] = kept[number][0].blob, kept[number][1]
+        with self._changed:
+            if gone.is_set():
+                return True
+            if setlist in self._names_due:              # (perhaps moved: which preset is where is asked again)
+                return False
+            for spot, (blob, found) in taken.items():
+                if spot in self._due and spot not in self._written:
+                    self._due.discard(spot)
+                    if blob is not None:
+                        self._found[spot], self._blobs[spot] = found, blob
+        return True
+
+    def _file(self, spot: tuple) -> Optional[int]:
+        """The number of the file the sums tell of there; None once they may not. For who has _changed."""
+        if not self._sums or spot in self._written:
+            return None
+        numbers = numbers_of(spot[0], (own for own, _ in self._names.get(spot[0], ())))
+        return numbers[spot[1]] if numbers and self._sums[numbers[spot[1]]] else None
+
+    def _twin(self, spot: tuple) -> Optional[bytes]:
+        """The bytes there, when a preset with the same ones was read already."""
+        with self._changed:
+            number = self._file(spot)
+            return None if number is None else self._same.get((self._sums[number].length, self._sums[number].sum))
+
+    def _copy(self, spot: tuple, blob: bytes) -> None:
+        """Keeps what was read there, if it is what the sums are of. For who has _changed."""
+        if (number := self._file(spot)) is None:
+            return
+        now = self._sums[number]
+        if (now.length, now.sum) == (len(blob), total(blob)):
+            self._copies[number], self._same[now.length, now.sum] = Copy(now.saves, blob), blob
+            self._unkept.add(spot[0])
+
+    def _store(self, setlist: int) -> None:
+        """Once a setlist is read: the file on this PC has it too, however soon the program ends."""
+        with self._changed:
+            if setlist not in self._unkept or any(spot[0] == setlist for spot in self._due):
+                return
+            self._unkept.discard(setlist)
+            copies = dict(self._copies)
+        self._keep.write(copies)
+
     def _next(self, gone: threading.Event) -> Optional[tuple]:
         with self._changed:
             if not self._due:
@@ -293,8 +418,9 @@ class IrUse:
         again = empty = bad = False
         try:
             self._read_names(client, spot[0], gone)
-            with self._jobs.turn(wait=30):              # (not between the messages of an IR job)
-                blob = client.read_stored_preset(*spot, self._name(spot))
+            if (blob := self._twin(spot)) is None:
+                with self._jobs.turn(wait=30):          # (not between the messages of an IR job)
+                    blob = client.read_stored_preset(*spot, self._name(spot))
             empty = blob is None
             bad = damaged(blob)
             if bad:
@@ -329,6 +455,8 @@ class IrUse:
                     self._damaged[spot] = blob
                 if blob is not None:
                     self._blobs[spot] = blob
+            if blob is not None and found is not None:
+                self._copy(spot, blob)
 
     def _read_names(self, client: FloorClient, setlist: int, gone: threading.Event) -> None:
         with self._changed:
