@@ -10,6 +10,7 @@ import type { ToneTrayState } from "../types/tone3000";
 import type { DeviceOperation } from "../types/firmwareOperation";
 import type { FirmwareCapabilityState } from "../types/floorFirmware";
 import type { CaptureMigrationView } from "../types/floorCaptureIdentity";
+import type { SnapshotAmpProgress, SnapshotAmpResult } from "../types/snapshotAmps";
 
 interface NoticeMessage {
   type: "notice";
@@ -99,6 +100,14 @@ interface CaptureMigrationMessage {
   type: "captureMigration";
   job: CaptureMigrationView;
 }
+interface SnapshotAmpMessage {
+  type: "snapshotAmp";
+  result: SnapshotAmpResult;
+}
+interface SnapshotAmpProgressMessage {
+  type: "snapshotAmpProgress";
+  progress: SnapshotAmpProgress;
+}
 
 export type ServerMessage =
   | NoticeMessage
@@ -122,6 +131,8 @@ export type ServerMessage =
   | LevelsMessage
   | FirmwareCapabilitiesMessage
   | FirmwareOperationMessage
-  | CaptureMigrationMessage;
+  | CaptureMigrationMessage
+  | SnapshotAmpMessage
+  | SnapshotAmpProgressMessage;
 
 /** The static boot configuration the app injects as /api/boot.js. */

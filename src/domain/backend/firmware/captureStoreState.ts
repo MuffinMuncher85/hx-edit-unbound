@@ -83,8 +83,3 @@ export function applyStoreReading(view: StoreView, result: StoreListingResult): 
 export function markStoreWriteUnknown(view: StoreView, number: number): StoreView {
   return view.unknownWrites.includes(number) ? view : { ...view, unknownWrites: [...view.unknownWrites, number] };
 }
-
-/** Used when a current readback resolves the target number. */
-export function resolveStoreWrite(view: StoreView, number: number): StoreView {
-  return { ...view, unknownWrites: view.unknownWrites.filter((item) => item !== number) };
-}

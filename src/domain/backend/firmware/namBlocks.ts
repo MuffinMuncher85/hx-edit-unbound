@@ -8,7 +8,7 @@ export function availableNamBlocks(state: FirmwareCapabilityState): readonly Nam
 }
 
 /** Whether the current firmware lists one exact block. */
-export function hasNamBlock(state: FirmwareCapabilityState, symbol: NamBlockSymbol): boolean {
+function hasNamBlock(state: FirmwareCapabilityState, symbol: NamBlockSymbol): boolean {
   return availableNamBlocks(state).includes(symbol);
 }
 
@@ -45,10 +45,4 @@ export function namPlacementBlocker(
   if (!["HD2_AmpNAMLite", "HD2_AmpNAMLite16", "HD2_AmpNAMLite14", "HD2_AmpNAMPedal"].includes(symbol))
     return "That block cannot be added here.";
   return null;
-}
-
-/** Names every block the firmware reported; useful for the catalog filter without exposing unavailable rows. */
-export function namBlockNames(state: FirmwareCapabilityState): string[] {
-  if (state.status !== "current") return [];
-  return state.capabilities.namBlocks.map((block) => block.name);
 }

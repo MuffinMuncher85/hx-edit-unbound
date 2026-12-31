@@ -18,7 +18,7 @@ function block(id: string, model: string, dsp = 0): SessionBlock {
 describe("live NAM placement adapter", () => {
   it("blocks Full on path 2 or when path 2 has another block", () => {
     expect(liveNamPlacementBlocker([], models, "HD2_AmpNAMA2Full", 1)).toContain("path 1");
-    expect(liveNamPlacementBlocker([block("b", "HD2_AmpNAMLite", 1)], models, "HD2_AmpNAMA2Full", 0)).toContain(
+    expect(liveNamPlacementBlocker([block("block10", "HD2_AmpNAMLite", 1)], models, "HD2_AmpNAMA2Full", 0)).toContain(
       "path 2",
     );
     expect(liveNamPlacementBlocker([], models, "HD2_AmpNAMA2Full", 0)).toBeNull();

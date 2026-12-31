@@ -4,6 +4,7 @@ import { traceRender } from "../../shared/dev/renderTrace";
 import ParamControl from "../../shared/controls/ParamControl";
 import { useFocusRuntime, useFocusStore } from "../FocusContext";
 import { useFocusLook } from "../hooks/useFocusLook";
+import SnapshotAmpsPanel from "./SnapshotAmpsPanel";
 
 /** Implements the `FocusDeck` helper in the focus deck module. */
 export default function FocusDeck() {
@@ -50,6 +51,7 @@ export default function FocusDeck() {
             ))
           : null}
       </div>
+      <SnapshotAmpsPanel block={block} params={list} state={state} ask={ask} />
     </section>
   );
 }

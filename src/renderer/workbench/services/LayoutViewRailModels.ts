@@ -12,6 +12,12 @@ export interface RailState {
   drawers: Record<string, DrawerKind>;
 }
 
+/** Returns the Editor return target for a Classic+ tool pane, without touching the preset or its selection. */
+export function classicEditorReturn(view: { layout?: string; full?: string; half?: string } | null): string | null {
+  if (view?.layout !== "classicplus") return null;
+  return view.full || view.half || null;
+}
+
 /** Implements the `railButton` helper in the layout view rail models module. */
 function railButton(
   state: RailState,

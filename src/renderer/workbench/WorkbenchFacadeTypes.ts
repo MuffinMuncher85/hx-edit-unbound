@@ -83,6 +83,14 @@ export interface WorkbenchActions {
   toneRetry(): void;
   libAsk(name: string, value: unknown): void;
   libSet(patch: Record<string, unknown> | null | undefined): void;
+  libSelectCapture(
+    id: string,
+    modifiers: { additive?: boolean; range?: boolean },
+    visibleIds?: readonly string[],
+  ): void;
+  libSelectAllCaptures(): void;
+  libRemoveCaptures(ids: readonly string[]): void;
+  libPlaceCaptures(ids: readonly string[]): void;
   libToggleCheck(slot: number): void;
   libClear(slots: Iterable<number> | null | undefined): unknown;
   libShowCapture(id: string | null | undefined): void;

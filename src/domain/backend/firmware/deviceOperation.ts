@@ -8,14 +8,6 @@ import type {
   DeviceOperationTarget,
 } from "../../../shared/types/firmwareOperation";
 
-const TERMINAL: readonly DeviceOperationState[] = [
-  "confirmed",
-  "unchanged",
-  "refused",
-  "unknown",
-  "cancelled",
-  "failed",
-];
 const TRANSITIONS: Readonly<Record<DeviceOperationState, readonly DeviceOperationState[]>> = {
   queued: ["preparing", "writing", "cancelled"],
   preparing: ["writing", "unchanged", "refused", "failed", "cancelled"],
@@ -38,11 +30,6 @@ export function newDeviceOperation(
   return { id, kind, target, state: "queued", progress: { done: 0, total: 1 } };
 }
 
-/** Reports whether no further write may run as part of this operation. */
-export function isDeviceOperationTerminal(state: DeviceOperationState): boolean {
-  return TERMINAL.includes(state);
-}
-
 /** Applies one legal transition and returns a new immutable operation record. */
 export function transitionDeviceOperation(
   operation: DeviceOperation,
@@ -62,9 +49,4 @@ export function transitionDeviceOperation(
 /** A retry after an unknown write must first read the same target to settle its state. */
 export function needsFreshReadBeforeRetry(operation: DeviceOperation): boolean {
   return operation.state === "unknown";
-}
-
-/** True only when the intended state was confirmed by a fresh read. */
-export function isConfirmedDeviceOperation(operation: DeviceOperation): boolean {
-  return operation.state === "confirmed";
 }

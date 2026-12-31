@@ -30,6 +30,8 @@ HX Edit injection tools are retired.
   undo/redo, Focus view, a tuner and a DSP meter.
 - Reads, verifies and writes the Floor's User IR slots over USB: the persistent NAM library, capture/version
   installation, slot-128 preview, slot clearing, content-id verification and capture export.
+- The library supports additive and Shift-range capture selection, visible-row select-all for captures and Floor
+  slots, per-item bulk removal or User IR placement outcomes, and the Classic+ **Editor** return from an open tool.
 - Reads and edits controller/footswitch assignments (parameter controller, range, MIDI CC, bypass footswitch, label,
   colour and momentary mode) from the preset's assignment tables and the unit's switch settings.
 - Runs Levels: scans the loaded setlist's presets/snapshots through the recorded guitar or NAM input, then applies
@@ -49,6 +51,10 @@ HX Edit injection tools are retired.
   Floor tools (the `lib/hx-unbound-floor` submodule) under a hardware lease while the app stays open; the firmware
   developer file is still required for a transfer, and the page reports what is missing.
 - Stores the TONE3000 Publishable Key and exposes it from the Workbench menu.
+
+Firmware capability, capture-store, migration, version-change, snapshot-amp, settings and metronome rules remain
+under implementation. They are not all exposed in the Workbench yet; the live capture workflow still uses User IR
+slots.
 
 The offline demo session keeps its in-memory sample preset/library, controller assignments, and Helix/preset-JSON
 import/export. It does not run the live IR slot scanner, Levels or the training/optimizer jobs; a TONE3000 selection

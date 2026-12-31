@@ -4,7 +4,7 @@
 import type { VersionBlocker, VersionChangePlan } from "../../../shared/types/floorCaptureIdentity";
 import type { CaptureKind } from "../../../shared/types/floorFirmware";
 
-export interface VersionSnapshotInput {
+interface VersionSnapshotInput {
   snapshotId: string;
   snapshotName: string;
   effectiveAmpNumber?: number;
@@ -13,7 +13,7 @@ export interface VersionSnapshotInput {
   needsWrite: boolean;
 }
 
-export interface VersionControllerInput {
+interface VersionControllerInput {
   kind: "exp-1" | "exp-2" | "footswitch";
   targetVersionAvailable: boolean;
 }

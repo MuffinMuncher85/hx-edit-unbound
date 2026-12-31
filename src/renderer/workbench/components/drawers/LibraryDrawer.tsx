@@ -12,6 +12,25 @@ import DrawerContextMenu from "./DrawerContextMenu";
 const SEARCH =
   '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>';
 
+/** Sends a capture drawer click to the shared selection state with the visible drawer order. */
+function selectDrawerCapture(
+  data: DrawerModel,
+  row: DrawerRowModel,
+  event: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean },
+  actions: WorkbenchActions,
+): void {
+  if (data.which !== "captures" || typeof row.item.id !== "string") return;
+  const visibleIds = data.rows
+    .flatMap((section) => section.rows)
+    .map((item) => item.item.id)
+    .filter((id): id is string => typeof id === "string");
+  actions.libSelectCapture?.(
+    row.item.id,
+    { additive: event.metaKey || event.ctrlKey, range: event.shiftKey },
+    visibleIds,
+  );
+}
+
 /** Implements the `Row` helper in the library drawer module. */
 function Row({
   data,
@@ -31,6 +50,7 @@ function Row({
       className={"caprow" + (row.on ? " on" : "") + (lifted ? " lifted" : "")}
       title={row.title}
       onPointerDown={(event) => actions.drawerLift(data.which, row.item, event)}
+      onClick={(event) => selectDrawerCapture(data, row, event, actions)}
       onContextMenu={(event) => onMenu(event, row)}
     >
       {data.which === "captures" ? (

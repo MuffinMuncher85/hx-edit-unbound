@@ -44,6 +44,3 @@ export interface DeviceOperation {
   /** A confirmed read result such as a capability snapshot or capture-store listing. */
   value?: unknown;
 }
-
-/** The types of result a completed or interrupted operation can carry. */
-export type OperationResult = "confirmed" | "unchanged" | "refused" | "unknown" | "cancelled" | "failed";

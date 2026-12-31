@@ -5,7 +5,7 @@ import type { ServerMessage } from "../../shared/protocol/messages";
 import { isRecord } from "../../domain/backend/catalog/catalogRecord";
 import { sessionMessage } from "../../domain/backend/session/messages";
 import type { LiveSlotService } from "./LiveSlotService";
-import { loadAction, pickAction, replaceAction, useAction } from "./LiveSlotCaptureActions";
+import { loadAction, loadManyAction, pickAction, replaceAction, useAction } from "./LiveSlotCaptureActions";
 import {
   floorRemoveAction,
   useVersionAction,
@@ -75,6 +75,8 @@ function captureSlotAction(
   switch (doing) {
     case "load":
       return loadAction(slots, arg);
+    case "loadMany":
+      return loadManyAction(slots, arg);
     case "use":
       return useAction(slots, arg);
     case "pick":

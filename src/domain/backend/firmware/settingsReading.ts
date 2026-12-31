@@ -42,8 +42,3 @@ export function editableRows(reading: SettingsReading): SettingsRow[] {
   if (reading.status !== "current") return [];
   return reading.groups.flatMap((group) => group.rows).filter(isWritableSetting);
 }
-
-/** Restricts a reading to rows from the current connection; a stale reading is not actionable. */
-export function currentReading(reading: SettingsReading, connectionId: string): boolean {
-  return reading.status === "current" && reading.connectionId === connectionId;
-}

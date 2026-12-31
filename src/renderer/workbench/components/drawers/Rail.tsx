@@ -3,6 +3,7 @@
 import { traceRender } from "../../../shared/dev/renderTrace";
 import { useWorkbenchRuntime, useWorkbenchStore } from "../../WorkbenchContext";
 import type { RailButtonModel, ViewFrame } from "../../models";
+import { classicEditorReturn } from "../../services/LayoutViewRailModels";
 
 /** Implements the `RailButton` helper in the rail module. */
 function RailButton({ item, onSelect }: { item: RailButtonModel; onSelect: (name: string) => void }) {
@@ -21,8 +22,8 @@ function RailButton({ item, onSelect }: { item: RailButtonModel; onSelect: (name
 
 /** Returns from a Classic+ tool pane to the chain without touching the preset sidebar. */
 function EditorReturn({ view, onBack }: { view: ViewFrame | null; onBack: (tool: string) => void }) {
-  if (view?.layout !== "classicplus") return null;
-  const tool = view.full || view.half;
+  const tool = classicEditorReturn(view);
+  if (!tool) return null;
   return (
     <button
       className="btn"

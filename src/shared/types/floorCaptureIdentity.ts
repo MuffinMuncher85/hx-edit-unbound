@@ -2,9 +2,9 @@
 
 import type { CaptureKind } from "./floorFirmware";
 
-export type MigrationPreflight =
+type MigrationPreflight =
   "planned" | "already-in-store" | "conflict" | "unreadable" | "requires-read-back" | "not-movable";
-export type MigrationRowState = "pending" | "copying" | "verified" | "failed" | "stopped" | "skipped" | "blocked";
+type MigrationRowState = "pending" | "copying" | "verified" | "failed" | "stopped" | "skipped" | "blocked";
 
 export interface MigrationRow {
   captureId: string;
@@ -32,7 +32,7 @@ export type VersionBlocker =
   | { kind: "discard"; snapshots: readonly string[] }
   | { kind: "full-single-amp" };
 
-export interface VersionSnapshotUse {
+interface VersionSnapshotUse {
   snapshotId: string;
   snapshotName: string;
   effectiveAmpNumber?: number;

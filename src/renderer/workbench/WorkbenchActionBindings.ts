@@ -178,6 +178,10 @@ export function bindWorkbenchActions(deps: WorkbenchActionBindingDeps): void {
   actions.toneRetry = () => layoutService.retryTone();
   actions.libAsk = (name, value) => ask(name, value);
   actions.libSet = (patch) => libraryService.setFilter(patch as Parameters<LibraryService["setFilter"]>[0]);
+  actions.libSelectCapture = (id, modifiers, visibleIds) => libraryService.selectCapture(id, modifiers, visibleIds);
+  actions.libSelectAllCaptures = () => libraryService.selectAllCaptures();
+  actions.libRemoveCaptures = (ids) => libraryService.removeCaptures(ids);
+  actions.libPlaceCaptures = (ids) => libraryService.placeCaptures(ids);
   actions.libToggleCheck = (slot) => libraryService.toggleCheck(slot);
   actions.libClear = (slots) => libraryService.clear(slots);
   actions.libShowCapture = (id) => libraryService.showCapture(id);

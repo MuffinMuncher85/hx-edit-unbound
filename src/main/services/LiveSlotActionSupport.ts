@@ -1,6 +1,6 @@
 // Helpers shared by the Library page's slot, capture and version action modules.
 
-import { PREVIEW_SLOT, VERSION_MODELS } from "../../domain/backend/live/liveSlots";
+import { PREVIEW_SLOT } from "../../domain/backend/live/liveSlots";
 import { isVersionKey } from "../../domain/backend/library";
 import type { SessionBlock } from "../../domain/backend/session/types";
 import type { LiveSlotService } from "./LiveSlotService";
@@ -36,11 +36,6 @@ export function blockSlots(state: { blocks: SessionBlock[] }): Set<number> {
 export function captureIdentity(slots: LiveSlotService, value: unknown): string | null {
   if (typeof value !== "string" || !slots.entry(value)) return null;
   return value;
-}
-
-/** Implements the `versionSymbol` helper in the live slot action support module. */
-export function versionSymbol(key: string): string {
-  return key === "original" ? "HD2_AmpNAMLite" : (VERSION_MODELS[key] ?? "HD2_AmpNAMLite");
 }
 
 /** Implements the `versionChoice` helper in the live slot action support module. */

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ownValueAt, positions, shown, turn } from "../../../shared/controls/format";
 import type { Block } from "../../../../shared/types/preset";
+import SnapshotAmpsPanel from "./SnapshotAmpsPanel";
 import type {
   InspectorAsk,
   InspectorAssignControl,
@@ -95,6 +96,7 @@ export default function SnapshotTab({ block, params = [], catalog, state, ask }:
     fixed = params.filter((p) => !movedBy(p));
   return (
     <div className="tabview">
+      <SnapshotAmpsPanel block={block} params={params} state={state} ask={ask} />
       <div className="sgrid" style={{ gridTemplateColumns: `130px repeat(${count}, minmax(0, 1fr))` }}>
         <div className="hd">This block</div>
         {Array.from({ length: count }, (_, snapshot) => (

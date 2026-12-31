@@ -16,6 +16,37 @@ export function loadAction(slots: LiveSlotService, arg: unknown): ServerMessage[
   return loadIntoSlot(slots, identity, undefined, block);
 }
 
+/** Installs each selected capture in its own free User IR slot and reports every outcome separately. */
+export async function loadManyAction(slots: LiveSlotService, arg: unknown): Promise<ServerMessage[]> {
+  if (!Array.isArray(arg) || !arg.length || !arg.every((id) => typeof id === "string")) {
+    return slots.notice("Choose one or more captures for the Floor.");
+  }
+  const ids = [...new Set(arg as string[])];
+  const outcomes: ServerMessage[] = [];
+  for (const id of ids) outcomes.push(...(await placeOneCapture(slots, id)));
+  slots.sync();
+  slots.applyState();
+  return [...outcomes, ...slots.stateMessage(), ...slots.libraryMessages(), ...slots.sessionStatus()];
+}
+
+/** Places one selected capture in the next free slot or explains its own refusal. */
+async function placeOneCapture(slots: LiveSlotService, id: string): Promise<ServerMessage[]> {
+  const entry = slots.entry(id);
+  if (!entry) return slots.notice(`“${id}” is no longer in the NAM library.`);
+  const name = String(entry.name || "Capture");
+  const existing = numberSlots(entry.irSlots);
+  if (existing.length) return slots.notice(`“${name}” is already in User IR slot ${existing[0]}.`);
+  const place = slots.freeSlots()[0];
+  if (place === undefined) return slots.notice(`No free User IR slot remains for “${name}”.`);
+  try {
+    const payload = await slots.payloads.payloadFor(id);
+    slots.installPut(place, payload, () => slots.sessionStatus());
+    return slots.notice(`Placed “${name}” in User IR slot ${place}.`);
+  } catch (error) {
+    return slots.notice(`Could not place “${name}”: ${errorText(error)}`);
+  }
+}
+
 /** Loads the into slot. */
 async function loadIntoSlot(
   slots: LiveSlotService,
@@ -23,6 +54,8 @@ async function loadIntoSlot(
   wanted: number | undefined,
   block: SessionBlock,
 ): Promise<ServerMessage[]> {
+  const application = slots.captureBlock("original");
+  if (!application.ok) return slots.notice(application.reason);
   const target = wanted ?? slots.freeSlots()[0];
   if (target === undefined) {
     slots.pending = { kind: "load", identity };
@@ -33,7 +66,7 @@ async function loadIntoSlot(
   let result: ServerMessage[];
   try {
     const payload = await slots.payloads.payloadFor(identity);
-    result = await slots.installPut(place, payload, () => slots.putCapture(block, place, "HD2_AmpNAMLite"));
+    result = await slots.installPut(place, payload, () => slots.putCapture(block, place, application.symbol));
   } catch (error) {
     return slots.failure(errorText(error));
   } finally {
@@ -53,7 +86,9 @@ export function useAction(slots: LiveSlotService, arg: unknown): ServerMessage[]
   if (!identity) return slots.notice("That capture is not in the NAM library.");
   const slotsOnFloor = numberSlots(slots.entry(identity)?.irSlots);
   if (!slotsOnFloor.length) return slots.notice("That capture is not on the Floor yet; put it there first.");
-  const result = slots.putCapture(block, slotsOnFloor[0]!, "HD2_AmpNAMLite");
+  const application = slots.captureBlock("original");
+  if (!application.ok) return slots.notice(application.reason);
+  const result = slots.putCapture(block, slotsOnFloor[0]!, application.symbol);
   slots.applyState();
   return [...result, ...slots.stateMessage(), ...slots.sessionStatus()];
 }

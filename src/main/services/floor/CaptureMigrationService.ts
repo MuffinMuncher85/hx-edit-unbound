@@ -11,7 +11,7 @@ export function migrationCanResume(record: MigrationJobRecord): boolean {
 }
 
 /** Returns the public job view and its current action eligibility. */
-export function captureMigrationView(record: MigrationJobRecord, running: boolean): CaptureMigrationView {
+function captureMigrationView(record: MigrationJobRecord, running: boolean): CaptureMigrationView {
   return {
     id: record.id,
     connectionId: record.connectionId,

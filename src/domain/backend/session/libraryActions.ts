@@ -55,6 +55,7 @@ export function editLibraryAction(ctx: DemoContext, value: unknown): ServerMessa
     deleteIcon(ctx, value.value);
     return ctx.libraryMessage();
   }
+  if (isRecord(value) && value.do === "removeMany" && Array.isArray(value.ids)) return removeManyDemo(ctx, value.ids);
   const checked = checkedLibrary(value, ctx.libraryEntries);
   if (!checked) return ctx.notice("That library change does not apply to the local demo sample.");
   const [action, identity, choice] = checked;
@@ -75,6 +76,25 @@ export function editLibraryAction(ctx: DemoContext, value: unknown): ServerMessa
     return ctx.notice("That library action is for the demo’s local content only.");
   }
   return ctx.libraryMessage();
+}
+
+/** Removes each selected demo capture and reports each outcome separately. */
+function removeManyDemo(ctx: DemoContext, ids: unknown[]): ServerMessage[] {
+  if (!ids.length || !ids.every((id) => typeof id === "string") || new Set(ids).size !== ids.length) {
+    return ctx.notice("That capture selection is not available.");
+  }
+  const messages: ServerMessage[] = [];
+  for (const id of ids as string[]) {
+    const entry = ctx.libraryEntries[id];
+    if (!entry) {
+      messages.push(...ctx.notice(`“${id}” is no longer in the demo library.`));
+      continue;
+    }
+    delete ctx.libraryEntries[id];
+    delete ctx.namBytes[id];
+    messages.push(...ctx.notice(`Removed “${String(entry.name || "Capture")}” from the demo library.`));
+  }
+  return [...messages, ...ctx.libraryMessage()];
 }
 
 /** Deletes the icon. */

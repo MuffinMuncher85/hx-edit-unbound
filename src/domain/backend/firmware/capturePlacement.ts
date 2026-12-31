@@ -5,7 +5,7 @@ import type { CapturePlacement } from "../../../shared/types/floorCapture";
 import type { CaptureKind, FirmwareCapabilityState } from "../../../shared/types/floorFirmware";
 
 /** Returns whether the firmware lists a block that can play this capture kind. */
-export function blockSupportsCapture(state: FirmwareCapabilityState, kind: CaptureKind): boolean {
+function blockSupportsCapture(state: FirmwareCapabilityState, kind: CaptureKind): boolean {
   if (state.status !== "current") return false;
   const blocks = state.capabilities.namBlocks.map((block) => block.symbol);
   if (kind === "full") return blocks.includes("HD2_AmpNAMA2Full");

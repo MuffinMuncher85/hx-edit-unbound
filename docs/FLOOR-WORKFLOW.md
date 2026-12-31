@@ -112,6 +112,11 @@ and which capture owns it are read directly over USB. The library is persistent:
   previous slot and clears slot 128. If slot 128 holds a capture that is not ours, the app asks before replacing it.
 - **Slots** lists all used slots, lets you clear one (except a slot the loaded preset still uses), and frees unused
   versions. **Use on block** does not need a new upload if the capture already has a verified slot.
+- **Multi-selection** follows the platform's gestures: Ctrl/Cmd-click adds or removes one capture, Shift-click
+  selects the visible range, and **Select all shown** targets the current filtered list. Bulk deletion asks first and
+  reports each capture separately; bulk User IR placement puts selected captures in free slots only and reports every
+  success or failure. **Select all shown** in Floor slots selects the entries currently visible under the slot filter
+  and search, and still protects the loaded preset's slots from clearing.
 - A slot is matched to a capture by its content id, not by its name. A plain IR in a slot that is not in the NAM
   library appears as an IR, not as a capture.
 
@@ -187,6 +192,9 @@ fake or stand-in tool; they do not send to a physical Floor.
 6. When the sound is right, open the **Presets** view and use its **Save** control, then confirm the flash write. The
    app never sends the save command without that confirmation. (The top-bar Save button exports JSON, as described
    above.)
+
+In Classic+, the **Editor** button in the Tools box returns from the open tool to the chain without reloading the
+preset, so the selected block, unsaved edits and history remain in place.
 
 ## Presets and snapshots
 

@@ -212,6 +212,7 @@ export class LiveLibraryService implements LiveLibraryPort {
     if (isRecord(value) && value.do === "openSource") {
       return notice("Opening a capture’s source page is not available in this live session yet.");
     }
+    if (isRecord(value) && value.do === "removeMany") return this.removeMany(value.ids);
     const checked = checkedLibrary(value, this.repository.readCatalog());
     if (!checked) return notice("That library change is not available.");
     const [action, identity, choice] = checked;
@@ -223,6 +224,35 @@ export class LiveLibraryService implements LiveLibraryPort {
       return notice(errorText(error));
     }
     return this.messages();
+  }
+
+  /** Removes each selected local capture, reporting every success or failure separately. */
+  private removeMany(ids: unknown): ServerMessage[] {
+    if (
+      !Array.isArray(ids) ||
+      !ids.length ||
+      !ids.every((id) => typeof id === "string" && id.length > 0) ||
+      new Set(ids).size !== ids.length
+    ) {
+      return notice("That capture selection is not available.");
+    }
+    const messages: ServerMessage[] = [];
+    for (const id of ids as string[]) {
+      const entry = this.repository.entries()[id];
+      if (!entry) {
+        messages.push(...notice(`“${id}” is no longer in the library.`));
+        continue;
+      }
+      try {
+        this.repository.remove(id);
+        messages.push(
+          ...notice(`Removed “${String(entry.name || "Capture")}” from this PC. The Floor was not changed.`),
+        );
+      } catch (error) {
+        messages.push(...notice(`Could not remove “${String(entry.name || "Capture")}”: ${errorText(error)}`));
+      }
+    }
+    return [...messages, ...this.messages()];
   }
 
   /** Applies the edit. */

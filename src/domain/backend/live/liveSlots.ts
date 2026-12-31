@@ -7,12 +7,6 @@ import { VERSIONS, asciiName, isVersionKey, type CatalogEntry } from "../library
 export const PREVIEW_PREFIX = "~HXUB ";
 export const PREVIEW_SLOT = 128;
 
-export const VERSION_MODELS: Readonly<Record<string, string>> = {
-  pedal: "HD2_AmpNAMPedal",
-  light16: "HD2_AmpNAMLite16",
-  light14: "HD2_AmpNAMLite14",
-};
-
 export class SlotError extends Error {
   /** Initializes the SlotError instance and its dependencies. */
   constructor(message: string) {

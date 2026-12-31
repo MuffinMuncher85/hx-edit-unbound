@@ -6,7 +6,7 @@ import type { CaptureKind } from "../../../shared/types/floorFirmware";
 import type { StoreEntry } from "../../../shared/types/floorCapture";
 
 export const STORE_COMMAND = 0x13;
-export const STORE_ARM_WRITES = 0x48;
+const STORE_ARM_WRITES = 0x48;
 export const STORE_ARM_MAGIC = 0x57524954;
 export const STORE_PAGE = 16;
 

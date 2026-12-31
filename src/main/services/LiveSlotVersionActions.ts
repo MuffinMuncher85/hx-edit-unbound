@@ -4,15 +4,9 @@ import type { ServerMessage } from "../../shared/protocol/messages";
 import type { CatalogEntry } from "../../domain/backend/library";
 import type { SessionBlock } from "../../domain/backend/session/types";
 import type { LiveSlotService } from "./LiveSlotService";
-import {
-  blockSlots,
-  captureIdentity,
-  errorText,
-  numberSlots,
-  versionChoice,
-  versionSymbol,
-} from "./LiveSlotActionSupport";
+import { blockSlots, captureIdentity, errorText, numberSlots, versionChoice } from "./LiveSlotActionSupport";
 import { clearSlots } from "./LiveSlotClearActions";
+import { captureKindForVersionKey } from "./floor/FirmwareBlockService";
 
 interface VersionTarget {
   identity: string;
@@ -88,13 +82,16 @@ export async function useVersionAction(
   if (!block) return slots.notice("Select a NAM block in the chain first.");
   const resolved = resolveVersion(slots, identityValue, keyValue);
   if ("messages" in resolved) return resolved.messages;
+  const kind = captureKindForVersionKey(resolved.key);
+  const application = kind ? slots.captureBlock(kind) : null;
+  if (!application?.ok) return slots.notice(application?.reason ?? "Unknown capture version.");
   const places = versionPlaces(slots, resolved);
   const place = places.length ? places[0] : (target ?? slots.freeSlots()[0]);
   if (place === undefined) {
     slots.pending = { kind: "version", identity: resolved.identity, key: resolved.key };
     return slots.sessionStatus();
   }
-  return installVersion(slots, block, resolved, places, place);
+  return installVersion(slots, block, resolved, places, place, application.symbol);
 }
 
 /** Installs the version. */
@@ -104,18 +101,19 @@ async function installVersion(
   target: VersionTarget,
   places: number[],
   place: number,
+  symbol: string,
 ): Promise<ServerMessage[]> {
   let result: ServerMessage[] = [];
   slots.busy = true;
   try {
     if (places.length) {
-      result = slots.putCapture(block, place, versionSymbol(target.key));
+      result = slots.putCapture(block, place, symbol);
     } else {
       const payload = await slots.payloads.payloadFor(
         target.identity,
         target.key === "original" ? undefined : target.key,
       );
-      result = await slots.installPut(place, payload, () => slots.putCapture(block, place, versionSymbol(target.key)));
+      result = await slots.installPut(place, payload, () => slots.putCapture(block, place, symbol));
     }
   } catch (error) {
     return slots.failure(errorText(error));

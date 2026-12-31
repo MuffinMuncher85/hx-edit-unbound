@@ -11,7 +11,7 @@ export type NamBlockSymbol =
   | "HD2_AmpNAMEngine";
 export type CaptureStoreMode = "none" | "full-only" | "all-kinds";
 export type SettingsTableState = "valid" | "absent" | "old-known" | "invalid" | "newer" | "unavailable";
-export type FirmwareModel = "helix-floor" | "helix-lt";
+type FirmwareModel = "helix-floor" | "helix-lt";
 
 /** A NAM block the connected floor reports, with its optional reported DSP load. */
 export interface FirmwareNamBlock {
@@ -21,13 +21,13 @@ export interface FirmwareNamBlock {
 }
 
 /** The capture-store capabilities reported for this connection. */
-export interface FirmwareCaptureStore {
+interface FirmwareCaptureStore {
   mode: CaptureStoreMode;
   kinds: readonly CaptureKind[];
 }
 
 /** The settings table described by this firmware. */
-export interface FirmwareSettingsTable {
+interface FirmwareSettingsTable {
   state: SettingsTableState;
   format?: number;
 }
@@ -49,9 +49,3 @@ export type FirmwareCapabilityState =
   | { status: "historical"; capabilities: FirmwareCapabilities; replacedAt: string }
   | { status: "unavailable"; reason: string }
   | { status: "malformed"; reason: string };
-
-/** Whether the current connection may use the capture store for this kind. */
-export function storeSupportsKind(state: FirmwareCapabilityState, kind: CaptureKind): boolean {
-  if (state.status !== "current" || state.capabilities.captureStore.mode === "none") return false;
-  return state.capabilities.captureStore.kinds.includes(kind);
-}

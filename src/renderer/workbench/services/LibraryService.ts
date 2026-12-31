@@ -15,6 +15,8 @@ import type { LibraryDragTarget, LibraryKind, LibraryRow } from "./LibraryTypes"
 import type { LibraryViewModel } from "../components/views/library/libraryTypes";
 import type { PicturePickerModel } from "../models";
 import type { LibraryDragModel } from "../models";
+import { CaptureSelectionService } from "./CaptureSelectionService";
+import type { CaptureSelectionModifiers } from "./CaptureSelectionService";
 
 export type { LibraryDragTarget, LibraryKind, LibraryRow } from "./LibraryTypes";
 
@@ -37,6 +39,7 @@ export interface LibraryServiceDeps {
 
 export class LibraryService {
   private readonly filters: LibraryFilterState = createLibraryFilters();
+  private readonly captureSelection = new CaptureSelectionService();
 
   /** Initializes the LibraryService instance and its dependencies. */
   constructor(private readonly deps: LibraryServiceDeps) {}
@@ -46,6 +49,9 @@ export class LibraryService {
     const view = this.deps.getView();
     if (view.full !== "library" || !this.deps.server.catalog || !this.deps.server.state) return;
     const data = this.buildLibraryData();
+    const visibleIds = this.visibleCaptureIds();
+    this.captureSelection.prune(visibleIds);
+    data.captureChecked = this.captureSelection.ids(visibleIds);
     this.deps.setLibraryView(data as unknown as LibraryViewModel);
     const said = data.words as { trouble?: string };
     const all = data.all as unknown[];
@@ -61,7 +67,47 @@ export class LibraryService {
   setFilter(patch: LibraryFilterPatch | null | undefined): void {
     if (!patch) return;
     applyLibraryFilter(this.filters, patch);
+    this.captureSelection.prune(this.visibleCaptureIds());
     this.publish();
+  }
+
+  /** Applies one capture row click with the library's additive and range selection semantics. */
+  selectCapture(id: string, modifiers: CaptureSelectionModifiers, visibleIds?: readonly string[]): void {
+    const ids = visibleIds ?? this.visibleCaptureIds();
+    this.captureSelection.click(ids, id, modifiers);
+    this.filters.selected = id;
+    this.publish();
+  }
+
+  /** Selects every currently visible capture row, or clears when every shown row is already selected. */
+  selectAllCaptures(): void {
+    const visible = this.visibleCaptureIds();
+    if (visible.length && this.captureSelection.ids(visible).length === visible.length) this.captureSelection.clear();
+    else this.captureSelection.selectAll(visible);
+    this.publish();
+  }
+
+  /** Confirms nothing here; the view confirms, then this asks Main to remove each chosen capture. */
+  removeCaptures(ids: readonly string[]): void {
+    if (!ids.length) return;
+    this.deps.ask("library", { do: "removeMany", ids: [...ids] });
+    this.captureSelection.clear();
+    this.publish();
+  }
+
+  /** Asks Main to install the chosen captures in free slots, where the connected firmware stores captures in IR slots. */
+  placeCaptures(ids: readonly string[]): void {
+    if (!ids.length) return;
+    this.deps.ask("levels", { do: "loadMany", arg: [...ids] });
+    this.captureSelection.clear();
+    this.publish();
+  }
+
+  /** Returns the current visible capture ids in display order. */
+  private visibleCaptureIds(): string[] {
+    return libraryRows(allLibraryRows(this.deps.server.library), this.filters)
+      .map((row) => row.id)
+      .filter((id): id is string => typeof id === "string");
   }
 
   /** Toggles the check. */

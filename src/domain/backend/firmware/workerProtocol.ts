@@ -5,11 +5,11 @@ import type { CaptureKind } from "../../../shared/types/floorFirmware";
 import type { DeviceOperationTarget } from "../../../shared/types/firmwareOperation";
 import { isRecord } from "../catalog/catalogRecord";
 
-export type CaptureStoreAction = "info" | "list" | "read" | "upload" | "replace" | "delete" | "preview" | "end-preview";
-export type SettingsAction = "read" | "change";
+type CaptureStoreAction = "info" | "list" | "read" | "upload" | "replace" | "delete" | "preview" | "end-preview";
+type SettingsAction = "read" | "change";
 
 /** Values accepted from a setting control, before the firmware's own validation. */
-export type SettingScalar = string | number | boolean;
+type SettingScalar = string | number | boolean;
 
 export interface CaptureStoreWorkerParams {
   action: CaptureStoreAction;
@@ -43,24 +43,24 @@ interface WorkerBase {
 }
 
 /** A capability request has no target because it creates the current connection's capability record. */
-export interface CapabilitiesWorkerRequest extends WorkerBase {
+interface CapabilitiesWorkerRequest extends WorkerBase {
   method: "capabilities";
 }
 
 /** A store operation always names a concrete capture/firmware action. */
-export interface CaptureStoreWorkerRequest extends WorkerBase {
+interface CaptureStoreWorkerRequest extends WorkerBase {
   method: "capture-store";
   params: CaptureStoreWorkerParams;
 }
 
 /** A settings operation carries the observed value for a compare-before-write change. */
-export interface SettingsWorkerRequest extends WorkerBase {
+interface SettingsWorkerRequest extends WorkerBase {
   method: "settings";
   params: SettingsWorkerParams;
 }
 
 /** A metronome request is bound to a preset identity and load context. */
-export interface MetronomeWorkerRequest extends WorkerBase {
+interface MetronomeWorkerRequest extends WorkerBase {
   method: "metronome";
   params: MetronomeWorkerParams;
 }

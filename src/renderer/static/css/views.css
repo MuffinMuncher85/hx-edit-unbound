@@ -1368,6 +1368,36 @@
   box-shadow: 0 0 0 1px #b070e0;
   background: #1b1723;
 }
+.cc.picked::after,
+.lr2.picked::before {
+  content: "✓";
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #b070e0;
+  color: #fff;
+  font-size: 11px;
+  line-height: 1;
+}
+.cc.picked::after {
+  position: absolute;
+  left: 7px;
+  top: 7px;
+}
+.lr2.picked {
+  background: rgb(176 112 224 / 0.1);
+  padding-left: 30px;
+}
+.lr2.picked::before {
+  position: absolute;
+  left: 8px;
+  top: 14px;
+}
+.lr2 {
+  position: relative;
+}
 .lrows {
   display: grid;
   align-content: start;

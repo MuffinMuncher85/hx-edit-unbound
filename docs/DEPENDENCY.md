@@ -114,6 +114,13 @@ During import the app derives `derived/floor-art-map.json` from the managed `HX_
 plus its own picture set. Floor readiness consumes that generated map and the application's assets; it no longer
 needs an HX Edit resource marker, and the Floor tool is started without `HX_EDIT_RES` being set by the app.
 
+## Pinned HX Unbound Floor tools
+
+`lib/hx-unbound-floor/` is a git submodule pinned to a reference-compatible revision of the HX Unbound Floor tools.
+It supplies the Floor look/Art-pack transfer program and the synthetic protocol fixtures that support the firmware
+feature-parity tests. It is not bundled into the JavaScript build and does not replace the Floor's firmware; a
+physical-device transfer still requires the matching firmware and the prerequisite checks reported by the page.
+
 ## Not runtime dependencies
 
 - The HX Edit executable/application code, its installer/uninstaller, and the rest of its resource tree.

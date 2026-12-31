@@ -4,8 +4,6 @@ import type { StoreEntry } from "../../../shared/types/floorCapture";
 import type { CaptureKind } from "../../../shared/types/floorFirmware";
 import type { NamBlockSymbol } from "../../../shared/types/floorFirmware";
 
-const ALL_KINDS: readonly CaptureKind[] = ["original", "light16", "light14", "pedal", "full"];
-
 /** Returns the versions a block can play according to the current firmware rule. */
 export function versionsForBlock(block: NamBlockSymbol): readonly CaptureKind[] {
   switch (block) {
@@ -22,16 +20,6 @@ export function versionsForBlock(block: NamBlockSymbol): readonly CaptureKind[] 
     default:
       return [];
   }
-}
-
-/** Returns the smallest block type that plays a version, or null for an unknown kind. */
-export function blockForVersion(version: CaptureKind): NamBlockSymbol | null {
-  if (!ALL_KINDS.includes(version)) return null;
-  if (version === "full") return "HD2_AmpNAMA2Full";
-  if (version === "pedal") return "HD2_AmpNAMPedal";
-  if (version === "light14") return "HD2_AmpNAMLite14";
-  if (version === "light16") return "HD2_AmpNAMLite16";
-  return "HD2_AmpNAMLite";
 }
 
 /** Whether a block may be given a capture of this version, before enforcing the current firmware's number rule. */
@@ -61,15 +49,4 @@ export function existingNumberForResend(
   version: CaptureKind,
 ): number | undefined {
   return entries.find((entry) => entry.localAssetId === assetId && entry.kind === version)?.number;
-}
-
-/** Lists conflicting numbers for a proposed shared-number placement. */
-export function numberConflicts(
-  entries: readonly StoreEntry[],
-  assetId: string,
-  number: number,
-): readonly CaptureKind[] {
-  return entries
-    .filter((entry) => entry.number === number && entry.localAssetId !== undefined && entry.localAssetId !== assetId)
-    .map((entry) => entry.kind);
 }

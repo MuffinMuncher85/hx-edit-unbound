@@ -165,6 +165,23 @@ Core principles:
   interrupted imports from damaging a working setup, and lets missing optional metadata affect only its capability.
   Synthetic fixtures exercise the whole store, import and migration flow without HX Edit or the network.
 
+### ADR-009: Firmware Parity Rules Cross the Same Process Boundaries
+
+- **Decision**: Firmware-reported capabilities, capture placement/numbering, migration and version plans,
+  snapshot-amp plans, settings validation/recovery and metronome context guards live in pure modules under
+  `src/domain/backend/firmware/`. Main owns the serialized `FirmwareOperationQueue`, capture-store transactions,
+  migration files/execution, settings files and recovery planning. The hardware worker accepts only typed firmware
+  requests, and the renderer consumes explicit operation/capability messages rather than treating an ask
+  acknowledgement as success.
+- **State**: Capture-store reads/writes, migration execution, capability parsing and the serialized worker request
+  path are covered by synthetic tests. The Main operation coordinator, version-change execution, snapshot-amp
+  execution, live settings and metronome adapters, and their Workbench/Focus UI are not all wired into the live
+  bootstrap yet. The live Workbench therefore still places captures through User IR slots unless a wired path
+  explicitly says otherwise.
+- **Rationale**: Keeping capability decisions and state transitions pure makes no-store, Full-only and all-kinds
+  firmware profiles repeatable without hardware, while typed queue boundaries preserve one Floor owner and prevent a
+  stale or unverified result from becoming a success claim.
+
 ## 5. Packaging & Runtime Boundary
 
 In a packaged app (`dist/*.dmg` on macOS, `dist/*.exe` on Windows, AppImage/`.deb` on Linux):

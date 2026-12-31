@@ -5,7 +5,7 @@ import type { CaptureMigrationView, MigrationRow } from "../../../shared/types/f
 import type { StoreEntry } from "../../../shared/types/floorCapture";
 import type { CaptureKind, FirmwareCapabilityState } from "../../../shared/types/floorFirmware";
 
-export interface MigrationCandidate {
+interface MigrationCandidate {
   captureId: string;
   version: CaptureKind;
   fromIrSlot: number;

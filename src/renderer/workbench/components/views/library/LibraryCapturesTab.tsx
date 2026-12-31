@@ -96,15 +96,19 @@ function CaptureToolbar({
   menuOpen,
   onMenuOpen,
   send,
+  askConfirm,
   act,
 }: {
   model: LibraryResolvedModel;
   menuOpen: boolean;
   onMenuOpen: (open: boolean) => void;
   send: LibraryAsk;
+  askConfirm: LibraryConfirm;
   act: Partial<WorkbenchActions>;
 }) {
   const { filter, tab, tabs } = model;
+  const checked = model.captureChecked || [];
+  const allShown = model.rows.length > 0 && checked.length === model.rows.length;
   return (
     <div className="head">
       <div className="libtabs">
@@ -146,6 +150,44 @@ function CaptureToolbar({
         ))}
       </div>
       <span className="sp" />
+      <button
+        className="btn"
+        disabled={!model.rows.length}
+        title="Select every capture in the current list. Ctrl/Cmd-click adds one; Shift-click selects a range."
+        onClick={() => act.libSelectAllCaptures?.()}
+      >
+        {allShown ? "Clear selection" : "Select all shown"}
+      </button>
+      {checked.length ? (
+        <>
+          <button
+            className="btn"
+            title="Put each selected capture in a free User IR slot without changing the selected block."
+            onClick={() => act.libPlaceCaptures?.(checked)}
+          >
+            Put {checked.length} selected on Floor
+          </button>
+          <button
+            className="btn danger"
+            title="Delete the selected captures from this PC. The Floor keeps what it already has."
+            onClick={async () => {
+              if (
+                await askConfirm(
+                  "Delete " +
+                    checked.length +
+                    " selected capture" +
+                    (checked.length === 1 ? "" : "s") +
+                    " from this PC? The Floor keeps what it has; the selected captures' slots are not cleared.",
+                  "Delete",
+                )
+              )
+                act.libRemoveCaptures?.(checked);
+            }}
+          >
+            Delete selected…
+          </button>
+        </>
+      ) : null}
       <button className="btn" onClick={() => act.setView?.("open", "tone")}>
         ☁ Find more on TONE3000
       </button>
@@ -183,11 +225,13 @@ function CaptureList({
   model,
   rows,
   selected,
+  checked,
   act,
 }: {
   model: LibraryResolvedModel;
   rows: LibraryCaptureRow[];
   selected: string;
+  checked: Set<string>;
   act: Partial<WorkbenchActions>;
 }) {
   const { filter, library, catalog, demo } = model;
@@ -206,6 +250,7 @@ function CaptureList({
             key={row.id}
             row={row}
             selected={row.id === selected}
+            checked={checked.has(row.id)}
             demo={demo}
             library={library}
             catalog={catalog}
@@ -226,6 +271,7 @@ function CaptureList({
               key={row.id}
               row={row}
               selected={row.id === selected}
+              checked={checked.has(row.id)}
               library={library}
               catalog={catalog}
               act={act}
@@ -264,13 +310,21 @@ export default function LibraryCapturesTab({
     .map(([value, label]) => ({ value, label, count: count((row) => row.gear === value) }))
     .filter((option) => option.count);
   const selectedRow = all.find((row) => row.id === selected) || null;
+  const checked = new Set(model.captureChecked || []);
   const counting = slotCounting(state);
   return (
     <div className="lib2">
       <CaptureSidebar model={model} all={all} counting={counting} gearOptions={gearOptions} count={count} act={act} />
       <div className="lm2">
-        <CaptureToolbar model={model} menuOpen={menuOpen} onMenuOpen={onMenuOpen} send={send} act={act} />
-        <CaptureList model={model} rows={rows} selected={selected} act={act} />
+        <CaptureToolbar
+          model={model}
+          menuOpen={menuOpen}
+          onMenuOpen={onMenuOpen}
+          send={send}
+          askConfirm={askConfirm}
+          act={act}
+        />
+        <CaptureList model={model} rows={rows} selected={selected} checked={checked} act={act} />
       </div>
       <aside className="cd">
         {selectedRow ? (

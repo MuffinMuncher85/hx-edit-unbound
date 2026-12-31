@@ -16,6 +16,7 @@ import type { FilterKey } from "./librarySlotFilters";
 import LibraryMeter from "./LibraryMeter";
 import SlotHero from "./LibrarySlotHero";
 import SlotList from "./LibrarySlotList";
+import { selectAllVisibleSlots } from "../../../services/FloorSlotsSelection";
 
 /** Implements the `SlotHead` helper in the library slots tab module. */
 function SlotHead({
@@ -37,6 +38,8 @@ function SlotHead({
 }) {
   const slot = model.slot;
   const picked = slotRows.filter((row) => checked.has(row.slot));
+  const allShown = selectAllVisibleSlots(slotRows, { filter: slot.filter, query: slot.query || "" });
+  const allPicked = allShown.length > 0 && allShown.every((slot) => checked.has(slot));
   return (
     <div className="head">
       <div className="libtabs">
@@ -62,6 +65,14 @@ function SlotHead({
       </label>
       <span className="sp" />
       <span className="many">
+        <button
+          className="btn"
+          disabled={!allShown.length}
+          title="Select every entry the current filter and search show. The loaded preset's slots stay protected."
+          onClick={() => act.libSet?.({ checked: allPicked ? [] : allShown })}
+        >
+          {allPicked ? "Clear selection" : "Select all shown"}
+        </button>
         {picked.length ? (
           <button
             className="btn danger"

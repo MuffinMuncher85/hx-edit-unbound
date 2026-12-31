@@ -1,6 +1,6 @@
 // Floor/Unbound settings DTOs. Groups and rows come from the current connection; an old reading is never current.
 
-export type SettingsReadingStatus = "current" | "unavailable" | "unreadable" | "old-known" | "newer" | "malformed";
+type SettingsReadingStatus = "current" | "unavailable" | "unreadable" | "old-known" | "newer" | "malformed";
 export type SettingsPermission =
   "writable-choice" | "writable-number" | "read-only" | "unknown" | "missing" | "future" | "invalid";
 

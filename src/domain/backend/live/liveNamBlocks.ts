@@ -15,7 +15,7 @@ const NAM_SYMBOLS: readonly NamBlockSymbol[] = [
 ];
 
 /** Whether a symbol is one of the NAM block kinds governed by Full placement rules. */
-export function isNamBlockSymbol(symbol: string): symbol is NamBlockSymbol {
+function isNamBlockSymbol(symbol: string): symbol is NamBlockSymbol {
   return (NAM_SYMBOLS as readonly string[]).includes(symbol);
 }
 
@@ -49,7 +49,7 @@ export function liveNamPlacementBlocker(
   const lite = new Set(["HD2_AmpNAMLite", "HD2_AmpNAMLite16", "HD2_AmpNAMLite14"]);
   return namPlacementBlocker(stateFor(models), symbol, {
     path: dsp === 0 ? 1 : 2,
-    path2Empty: others.every((block) => block.dsp !== 1),
+    path2Empty: others.every((block) => block.dsp !== 1 || !String(block.id).startsWith("block")),
     otherFullOnPath1: path1.some((block) => block.model === "HD2_AmpNAMA2Full"),
     liteBesideFullOnPath1: path1.filter((block) => lite.has(block.model)).length,
     pedalBesideFullOnPath1: path1.some((block) => block.model === "HD2_AmpNAMPedal"),

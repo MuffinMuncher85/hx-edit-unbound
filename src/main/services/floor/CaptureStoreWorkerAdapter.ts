@@ -244,6 +244,6 @@ function replyBytes(value: unknown): Uint8Array | null {
 }
 
 /** Rejects replies that are not MessagePort maps. */
-export function storeReplyMap(value: unknown): UsbMap | null {
+function storeReplyMap(value: unknown): UsbMap | null {
   return value instanceof Map ? (value as UsbMap) : null;
 }

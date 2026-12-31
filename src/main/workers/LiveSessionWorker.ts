@@ -37,6 +37,7 @@ import {
 } from "./LiveWorkerSupport";
 import { LiveNotificationPump } from "./LiveNotificationPump";
 import { firmwareWorkerHost } from "./FirmwareWorkerHost";
+import { snapshotAmpAction } from "../services/floor/SnapshotAmpActions";
 import { requireEditable, requireHlx, requireLibrary, requireSession } from "./LiveWorkerRequirements";
 import { startLiveHardware } from "./LiveWorkerHardware";
 import type { UsbTransferBridge } from "./UsbTransferBridge";
@@ -123,10 +124,9 @@ export class LiveSessionWorker {
         return requireSession(this.session).deviceStatus();
       case "firmware":
         return firmwareWorkerHost.handle(this.session, request.request);
-      case "close": {
+      case "close":
         await this.close();
         return null;
-      }
     }
   }
 
@@ -135,6 +135,8 @@ export class LiveSessionWorker {
     if (isRecord(request) && request["name"] === "poll") return this.pollEvents();
     if (isRecord(request) && request["name"] === "firmware")
       return firmwareWorkerHost.answerAsk(this.session, request["value"]);
+    if (isRecord(request) && request.name === "snapAmp" && this.session)
+      return snapshotAmpAction(this.session, request.value);
     if (this.session === null) {
       return notice("The live session is busy with the Floor. Try again when it finishes.");
     }

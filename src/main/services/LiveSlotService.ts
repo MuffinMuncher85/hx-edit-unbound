@@ -7,6 +7,7 @@ import type { ServerMessage } from "../../shared/protocol/messages";
 import { putCaptureAction } from "../../domain/backend/live/liveBlockActions";
 import { PREVIEW_SLOT } from "../../domain/backend/live/liveSlots";
 import type { LiveHost, LiveLibraryAction, LiveSlotsPort } from "../../domain/backend/live/liveTypes";
+import type { CaptureKind } from "../../shared/types/floorFirmware";
 import type { CatalogEntry } from "../../domain/backend/library";
 import type { INamProcessor } from "../../domain/backend/nam";
 import { prefsMessage } from "../../domain/backend/session/messages";
@@ -17,6 +18,11 @@ import type { LiveLibraryService } from "./LiveLibraryService";
 import { LiveOptimizeService } from "./LiveOptimizeService";
 import { clearAction, libraryAction, levelsAction } from "./LiveSlotActions";
 import { LiveSlotDevice, type SlotPayload } from "./LiveSlotDevice";
+import {
+  capabilitiesForEditor,
+  FirmwareBlockService,
+  type CaptureBlockApplication,
+} from "./floor/FirmwareBlockService";
 import { importCaptureAction, importIrAction } from "./LiveSlotImports";
 import { installPut as installSlotPut, installSlot as installSlotPayload } from "./LiveSlotInstall";
 import { createSlotLevels } from "./LiveSlotLevels";
@@ -182,6 +188,12 @@ export class LiveSlotService implements LiveSlotsPort {
   /** Implements the `putCapture` helper in the live slot service module. */
   putCapture(block: SessionBlock, slot: number, symbol?: string): ServerMessage[] {
     return putCaptureAction(this.host, block, slot, symbol);
+  }
+
+  /** Resolves a capture version's live block and storage from the current identify reply. */
+  captureBlock(kind: CaptureKind): CaptureBlockApplication {
+    const state = capabilitiesForEditor(this.host.editor, this.host.syncEpoch ?? "live");
+    return new FirmwareBlockService(() => state).application(kind);
   }
 
   /** Installs the put. */

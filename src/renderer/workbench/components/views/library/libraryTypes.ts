@@ -221,6 +221,7 @@ export interface LibraryViewModel {
   rows: LibraryCaptureRow[];
   all: LibraryCaptureRow[];
   selected: string;
+  captureChecked: string[];
   filter: LibraryFilter;
   slot: LibrarySlotFilter;
   floorStatus?: LibraryFloorStatus;

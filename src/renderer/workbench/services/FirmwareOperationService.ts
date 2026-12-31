@@ -1,8 +1,6 @@
 // Renderer-side firmware-operation view. Server messages are the only source of confirmed UI state;
 // command acknowledgements do not set an operation to confirmed.
 
-import { useSyncExternalStore } from "react";
-
 import type { ServerMessage } from "../../../shared/protocol/messages";
 import type { DeviceOperation } from "../../../shared/types/firmwareOperation";
 import type { FirmwareCapabilityState } from "../../../shared/types/floorFirmware";
@@ -48,21 +46,3 @@ export class FirmwareOperationView {
 }
 
 export const firmwareOperationView = new FirmwareOperationView();
-
-/** Reads the current operation list from the page's shared firmware-operation view. */
-export function useFirmwareOperation(): readonly DeviceOperation[] {
-  return useSyncExternalStore(
-    firmwareOperationView.subscribe,
-    firmwareOperationView.operationSnapshot,
-    firmwareOperationView.operationSnapshot,
-  );
-}
-
-/** Reads only the current connection's capability state. */
-export function useFirmwareCapabilities(): FirmwareCapabilityState {
-  return useSyncExternalStore(
-    firmwareOperationView.subscribe,
-    firmwareOperationView.capabilitySnapshot,
-    firmwareOperationView.capabilitySnapshot,
-  );
-}

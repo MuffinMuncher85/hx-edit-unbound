@@ -13,7 +13,7 @@ export interface NamModelSpec {
 
 export const NAM_SYMBOL = "HD2_AmpNAMLite";
 export const NAM_ID = 380;
-export const NAM_LITE_MODEL: NamModelSpec = { symbol: NAM_SYMBOL, id: NAM_ID, name: "NAM A2 Lite", load: 36 };
+const NAM_LITE_MODEL: NamModelSpec = { symbol: NAM_SYMBOL, id: NAM_ID, name: "NAM A2 Lite", load: 36 };
 export const NAM_LITE16_MODEL: NamModelSpec = { symbol: "HD2_AmpNAMLite16", id: 516, name: "NAM Lite 16", load: 29.5 };
 export const NAM_LITE14_MODEL: NamModelSpec = { symbol: "HD2_AmpNAMLite14", id: 572, name: "NAM Lite 14", load: 27.7 };
 export const NAM_PEDAL_MODEL: NamModelSpec = { symbol: "HD2_AmpNAMPedal", id: 768, name: "NAM Pedal", load: 7.5 };
