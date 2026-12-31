@@ -32,6 +32,15 @@ function choiceLabel(value: string | number | boolean): string {
   return String(value);
 }
 
+/** Shows a default choice by its Floor label while keeping its raw value for comparisons. */
+function defaultLabel(row: SettingsRow): string {
+  const at = row.choices?.findIndex((choice) => choice === row.defaultValue) ?? -1;
+  const label = at < 0 ? undefined : row.choiceLabels?.[at];
+  const choice = at < 0 ? undefined : row.choices?.[at];
+  if (label !== undefined) return label;
+  return choice === undefined ? String(row.defaultValue) : choiceLabel(choice);
+}
+
 /** A select for a choice row; choosing sends the explicit new value with the shown old value. */
 function ChoiceControl({
   row,
@@ -57,7 +66,7 @@ function ChoiceControl({
       {index < 0 ? <option value="">Choose a value</option> : null}
       {row.choices.map((choice, at) => (
         <option key={at} value={String(at)}>
-          {choiceLabel(choice)}
+          {choiceLabel(row.choiceLabels?.[at] ?? choice)}
         </option>
       ))}
     </select>
@@ -128,7 +137,7 @@ function SettingRowView({
       <div className="settings-name">
         {row.changed ? <i className="settings-dot" title="Not the Floor's default" /> : null}
         <span>{row.label}</span>
-        {row.defaultValue !== undefined ? <small> default: {String(row.defaultValue)}</small> : null}
+        {row.defaultValue !== undefined ? <small> default: {defaultLabel(row)}</small> : null}
       </div>
       <SettingControl row={row} service={service} pending={pending} />
       {own ? <p className="settings-result">{outcomeText(own)}</p> : null}

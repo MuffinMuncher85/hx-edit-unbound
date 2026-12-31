@@ -70,4 +70,18 @@ describe("firmware capabilities", () => {
     );
     expect(capabilitiesFromFloorIdentity({ fmt: 1, blocks: [[768, 750]] }, context).status).toBe("malformed");
   });
+
+  it("keeps the version region only when the Lite-capable store and format agree", () => {
+    const context = { connectionId: "c1", floorModel: "helix-floor" as const, capturedAt: "2026-12-30T12:00:00.000Z" };
+    const store = { fmt: 2, kinds: [1, 2, 3], versions: 1 };
+    const current = capabilitiesFromFloorIdentity({ fmt: 1, blocks: [[380, 3250]], store }, context);
+    expect(current.status).toBe("current");
+    if (current.status === "current") expect(current.capabilities.captureStore.versionRegion).toBe(true);
+    expect(
+      capabilitiesFromFloorIdentity(
+        { fmt: 1, blocks: [[380, 3250]], store: { fmt: 2, kinds: [1], versions: 1 } },
+        context,
+      ),
+    ).toMatchObject({ status: "current", capabilities: { captureStore: { mode: "full-only" } } });
+  });
 });

@@ -11,6 +11,8 @@ import type {
   SettingsTableState,
 } from "../../../shared/types/floorFirmware";
 import { isRecord, type UnknownRecord } from "../catalog/catalogRecord";
+import { textKeys } from "../live/liveResources";
+import { readSettingsTable, supportsPresetMetronome, type SettingsTableRead } from "./settingsTable";
 
 const CAPTURE_KINDS: readonly CaptureKind[] = ["original", "light16", "light14", "pedal", "full"];
 const BLOCK_SYMBOLS: readonly NamBlockSymbol[] = [
@@ -40,12 +42,13 @@ function oneOf<T extends string>(value: unknown, values: readonly T[]): value is
 function readStore(value: unknown): FirmwareCapabilities["captureStore"] | null {
   if (!isRecord(value) || !oneOf(value.mode, STORE_MODES) || !Array.isArray(value.kinds)) return null;
   if (!value.kinds.every((kind) => oneOf(kind, CAPTURE_KINDS))) return null;
+  if (value.versionRegion !== undefined && typeof value.versionRegion !== "boolean") return null;
   if (new Set(value.kinds).size !== value.kinds.length) return null;
   const kinds = value.kinds as CaptureKind[];
   if (value.mode === "none" && kinds.length !== 0) return null;
   if (value.mode === "full-only" && (kinds.length !== 1 || kinds[0] !== "full")) return null;
   if (value.mode === "all-kinds" && !kinds.some((kind) => kind !== "full")) return null;
-  return { mode: value.mode, kinds };
+  return { mode: value.mode, kinds, ...(value.versionRegion === true ? { versionRegion: true } : {}) };
 }
 
 /** Reads a reported block list, rejecting duplicates and invalid loads. */
@@ -145,29 +148,55 @@ const BLOCK_SYMBOLS_BY_ID: Readonly<Record<number, { symbol: FirmwareNamBlock["s
 
 /** Converts the Floor's real identify reply into the shared capability record. */
 export function capabilitiesFromFloorIdentity(value: unknown, context: IdentifyContext): FirmwareCapabilityState {
-  if (!isRecord(value) || value.fmt !== 1 || !Array.isArray(value.blocks)) {
+  const identity = floorIdentity(value);
+  if (!identity || identity.fmt !== 1 || !Array.isArray(identity.blocks)) {
     return { status: "malformed", reason: "The floor's identify answer could not be read." };
   }
-  const costs = identifyCosts(value.blocks);
+  const costs = identifyCosts(identity.blocks);
   if (!costs.has(380)) return { status: "malformed", reason: "The floor did not report its NAM A2 Lite block." };
   const namBlocks = [...costs.entries()].flatMap(([id, cost]) => {
     const spec = BLOCK_SYMBOLS_BY_ID[id];
     return spec && cost >= 0 ? [{ ...spec, load: cost / 100 }] : [];
   });
-  const captureStore = identifyStore(value.store);
+  const captureStore = identifyStore(identity.store);
   if (!captureStore)
     return { status: "malformed", reason: "This editor cannot safely use the Floor's capture store format." };
-  const settingsTable = identifySettings(value.set);
+  const settings = readSettingsTable(identity.set);
   return {
     status: "current",
     capabilities: {
       ...context,
       captureStore,
       namBlocks,
-      settingsTable,
-      metronome: false,
+      settingsTable: settingsTableCapability(settings),
+      metronome: settings.state === "valid" && supportsPresetMetronome(settings.table),
     },
   };
+}
+
+/** Returns the settings table from a raw identify Map or an already text-keyed record. */
+export function settingsTableFromFloorIdentity(value: unknown): SettingsTableRead {
+  const identity = floorIdentity(value);
+  return readSettingsTable(identity?.set);
+}
+
+/** Converts an identify Map to text keys while keeping the settings table's bytes intact. */
+function floorIdentity(value: unknown): UnknownRecord | null {
+  if (!(value instanceof Map)) return isRecord(value) ? value : null;
+  const normalized = textKeys(value);
+  if (!isRecord(normalized)) return null;
+  for (const [key, item] of value) {
+    const name = key instanceof Uint8Array ? new TextDecoder().decode(key).split("\0")[0] : String(key);
+    if (name === "set" && item instanceof Uint8Array) return { ...normalized, set: item };
+  }
+  return normalized;
+}
+
+/** Maps a parsed table state to the shared capability state without inventing validity. */
+function settingsTableCapability(settings: SettingsTableRead): FirmwareCapabilities["settingsTable"] {
+  return settings.state === "valid" || settings.state === "newer"
+    ? { state: settings.state, format: settings.format }
+    : { state: settings.state };
 }
 
 /** Reads valid numeric block-cost pairs from an identify answer. */
@@ -179,12 +208,6 @@ function identifyCosts(value: readonly unknown[]): Map<number, number> {
     }
   }
   return costs;
-}
-
-/** Classifies a supplied Unbound table without pretending a malformed object is usable. */
-function identifySettings(value: unknown): FirmwareCapabilities["settingsTable"] {
-  if (value === undefined) return { state: "absent" };
-  return isRecord(value) ? { state: "valid", format: 1 } : { state: "invalid" };
 }
 
 /** Reads the identify store table only when its format and kinds are usable by this editor. */
@@ -204,5 +227,6 @@ function identifyStore(value: unknown): FirmwareCapabilities["captureStore"] | n
   return {
     mode: kinds.every((kind) => kind === "full") ? "full-only" : "all-kinds",
     kinds: [...new Set(kinds)] as CaptureKind[],
+    ...(value.versions === 1 && kinds.includes("original") ? { versionRegion: true } : {}),
   };
 }

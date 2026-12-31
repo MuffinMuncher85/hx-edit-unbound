@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "source": "Synthetic Floor profiles derived from the 002-firmware-feature-parity specification",
+  "source": "Synthetic Floor profiles derived from the 002-firmware-feature-parity specification, plus one redacted settings-table capture",
   "profiles": [
     { "name": "no-store", "features": ["no capture store", "User IR slots remain available"] },
     { "name": "full-only-store", "features": ["Full captures in the store", "Lite captures in User IR slots"] },

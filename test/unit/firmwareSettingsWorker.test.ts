@@ -49,6 +49,8 @@ describe("Floor settings worker", () => {
       value: 3,
     });
     expect(result.status).toBe("unchanged");
+    expect(result.outcome?.reason).toBeUndefined();
+    expect(result.detail).toBe("This setting already has that value.");
     expect(write).not.toHaveBeenCalled();
   });
 

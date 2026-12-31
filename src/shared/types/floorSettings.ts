@@ -17,6 +17,8 @@ export interface SettingsRow {
   permission: SettingsPermission;
   range?: { min: number; max: number };
   choices?: readonly (string | number | boolean)[];
+  /** Human labels for the matching choice values, when the firmware supplies words for them. */
+  choiceLabels?: readonly string[];
 }
 
 export interface SettingsGroup {

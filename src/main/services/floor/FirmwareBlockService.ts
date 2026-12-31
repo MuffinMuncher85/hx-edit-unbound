@@ -4,7 +4,6 @@
 import { capabilitiesFromFloorIdentity } from "../../../domain/backend/firmware/capabilities";
 import { requiredCaptureStorage } from "../../../domain/backend/firmware/capturePlacement";
 import type { LiveEditor } from "../../../domain/backend/live";
-import { textKeys } from "../../../domain/backend/live/liveResources";
 import type { CaptureKind, FirmwareCapabilityState, NamBlockSymbol } from "../../../shared/types/floorFirmware";
 
 export type CaptureBlockApplication =
@@ -23,7 +22,7 @@ export function capabilitiesForEditor(
   connectionId: string,
   capturedAt = new Date().toISOString(),
 ): FirmwareCapabilityState {
-  return capabilitiesFromFloorIdentity(textKeys(editor.info()), {
+  return capabilitiesFromFloorIdentity(editor.info(), {
     connectionId,
     floorModel: editor.port?.link?.product === 0x424a ? "helix-lt" : "helix-floor",
     capturedAt,

@@ -5,8 +5,8 @@ import { capabilitiesFromFloorIdentity } from "../../domain/backend/firmware/cap
 import type { FirmwareWorkerRequest, FirmwareWorkerResponse } from "../../domain/backend/firmware/workerProtocol";
 import { parseFirmwareWorkerRequest } from "../../domain/backend/firmware/workerProtocol";
 import type { LiveSessionService } from "../../domain/backend/live";
-import { textKeys } from "../../domain/backend/live/liveResources";
 import type { DeviceOperation, DeviceOperationKind } from "../../shared/types/firmwareOperation";
+import type { FirmwareCapabilityState } from "../../shared/types/floorFirmware";
 import type { ServerMessage } from "../../shared/protocol/messages";
 import type { SettingsChangeOutcome, SettingsReading } from "../../shared/types/floorSettings";
 import type { MetronomeOutcome } from "../../shared/types/metronome";
@@ -14,7 +14,8 @@ import { CaptureStoreWorkerAdapter } from "../services/floor/CaptureStoreWorkerA
 import { FloorMetronomeService } from "../services/floor/FloorMetronomeService";
 import type { FloorMetronomePort } from "../services/floor/FloorMetronomeWorker";
 import { FloorSettingsService } from "../services/floor/FloorSettingsService";
-import type { FloorSettingsPort } from "../services/floor/FloorSettingsWorker";
+import type { FloorSettingsPort, FloorSettingsWorkerResult } from "../services/floor/FloorSettingsWorker";
+import { LiveFloorSettingsPort } from "../services/floor/LiveFloorSettingsPort";
 import { FirmwareOperationQueue } from "./FirmwareOperationQueue";
 
 /** Gives an operation with no live session its shared worker response. */
@@ -31,8 +32,8 @@ function unwiredResponse(id: number): FirmwareWorkerResponse {
 function unsupportedSettingsResponse(
   request: Extract<FirmwareWorkerRequest, { method: "settings" }>,
   connectionId: string,
+  reason = "This firmware has no readable settings table.",
 ): FirmwareWorkerResponse {
-  const reason = "This firmware has no readable settings table.";
   const reading: SettingsReading = {
     connectionId,
     readAt: new Date().toISOString(),
@@ -143,35 +144,29 @@ export class FirmwareWorkerHost {
 
   /** Reads the current connection's capability record from the Floor's identify answer. */
   private capabilityState(session: LiveSessionService) {
-    return capabilitiesFromFloorIdentity(textKeys(session.editor.info()), {
+    return capabilitiesFromFloorIdentity(session.editor.info(), {
       connectionId: session.syncEpoch,
       floorModel: session.editor.port?.link?.product === 0x424a ? "helix-lt" : "helix-floor",
       capturedAt: new Date().toISOString(),
     });
   }
 
-  /** Runs settings through the injected port, or reports an absent table or missing adapter truthfully. */
+  /** Runs settings through the injected or live port, with a typed reading for every unsupported table. */
   private async settingsResponse(
     session: LiveSessionService | null,
     request: Extract<FirmwareWorkerRequest, { method: "settings" }>,
   ): Promise<FirmwareWorkerResponse> {
     if (session === null) return noSessionResponse(request.id);
-    if (!this.settings) {
-      const state = this.capabilityState(session);
-      if (state.status !== "current") return unwiredResponse(request.id);
-      if (state.capabilities.settingsTable.state !== "absent") return unwiredResponse(request.id);
-      return unsupportedSettingsResponse(request, state.capabilities.connectionId);
+    if (this.settings) return answerSettings(request.id, await runSettings(this.settings, request));
+    const state = this.capabilityState(session);
+    if (state.status !== "current") return unwiredResponse(request.id);
+    if (state.capabilities.settingsTable.state === "valid") {
+      return answerSettings(
+        request.id,
+        await runSettings(new FloorSettingsService(new LiveFloorSettingsPort(session)), request),
+      );
     }
-    const result =
-      request.params.action === "read" ? await this.settings.read() : await this.settings.change(request.params);
-    const value = request.params.action === "read" ? result.reading : result.outcome;
-    return {
-      id: request.id,
-      ok: true,
-      result: result.status,
-      ...(value === undefined ? {} : { value }),
-      ...(result.detail === undefined ? {} : { detail: result.detail }),
-    };
+    return unsupportedSettingsResponse(request, state.capabilities.connectionId, settingsReason(state));
   }
 
   /** Runs a guarded metronome request, or reports the missing port/support with its context-bound state. */
@@ -262,6 +257,31 @@ export class FirmwareWorkerHost {
 export const firmwareWorkerHost = new FirmwareWorkerHost();
 
 /** Answers a Workbench firmware ask with the same operation/capability messages the other pages consume. */
+/** Runs one settings request through the coordinator that wraps the read/change/read worker. */
+function runSettings(service: FloorSettingsService, request: Extract<FirmwareWorkerRequest, { method: "settings" }>) {
+  return request.params.action === "read" ? service.read() : service.change(request.params);
+}
+
+/** Maps the settings worker result to the typed worker envelope. */
+function answerSettings(id: number, result: FloorSettingsWorkerResult): FirmwareWorkerResponse {
+  const value = result.reading && result.outcome ? result.outcome : (result.reading ?? result.outcome);
+  return {
+    id,
+    ok: true,
+    result: result.status,
+    ...(value === undefined ? {} : { value }),
+    ...(result.detail === undefined ? {} : { detail: result.detail }),
+  };
+}
+
+/** Returns the player-facing reason for a present but unusable settings table. */
+function settingsReason(state: Extract<FirmwareCapabilityState, { status: "current" }>): string {
+  const table = state.capabilities.settingsTable.state;
+  if (table === "newer") return "Update HX Edit Unbound to read this Floor's settings.";
+  if (table === "invalid" || table === "unavailable") return "The Floor's settings table could not be read.";
+  return "This firmware has no readable settings table.";
+}
+
 export async function answerFirmwareAsk(
   session: LiveSessionService | null,
   raw: unknown,

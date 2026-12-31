@@ -31,6 +31,7 @@ function settingRow(reading: SettingsReading, settingId: string): SettingsRow | 
 /** Returns the reason for a rejected change, or null when it can proceed to the write. */
 function refusalText(check: SettingsChangeCheck): string | null {
   if (check.ok) return null;
+  if (check.reason === "unchanged") return null;
   if (check.reason === "stale") return "The value changed on the Floor before the change could be sent.";
   if (check.reason === "read-only") return "This Floor setting can only be changed on the Floor.";
   if (check.reason === "out-of-range") return "The chosen value is outside this setting's range.";

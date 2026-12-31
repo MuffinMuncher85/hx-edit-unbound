@@ -175,9 +175,11 @@ Core principles:
   acknowledgement as success.
 - **State**: Capture-store reads/writes, temporary previews (including the TONE3000 tray), store-number picture
   projection, migration execution, capability parsing and the serialized worker request path are covered by synthetic
-  tests. The Main operation coordinator, version-change execution, snapshot-amp execution, live settings and
-  metronome adapters, and their Workbench/Focus UI are not all wired into the live bootstrap yet. The live Workbench
-  therefore still places permanent captures through User IR slots unless a wired path explicitly says otherwise.
+  tests. The live bootstrap now reads the firmware-described Unbound settings and changes one verified pack-word field
+  at a time through the editor service. The Main operation coordinator, version-change execution, snapshot-amp
+  execution, per-preset metronome adapters and their Workbench/Focus UI are not all wired into the live bootstrap
+  yet. The live Workbench therefore still places permanent captures through User IR slots unless a wired path
+  explicitly says otherwise.
 - **Rationale**: Keeping capability decisions and state transitions pure makes no-store, Full-only and all-kinds
   firmware profiles repeatable without hardware, while typed queue boundaries preserve one Floor owner and prevent a
   stale or unverified result from becoming a success claim.

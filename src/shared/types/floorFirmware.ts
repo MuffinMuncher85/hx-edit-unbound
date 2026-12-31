@@ -24,6 +24,8 @@ export interface FirmwareNamBlock {
 interface FirmwareCaptureStore {
   mode: CaptureStoreMode;
   kinds: readonly CaptureKind[];
+  /** This store has the format-1 version region (several Lite versions under one number). */
+  versionRegion?: boolean;
 }
 
 /** The settings table described by this firmware. */
