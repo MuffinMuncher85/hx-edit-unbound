@@ -129,7 +129,7 @@ class HookTests(unittest.TestCase):
         self.assertTrue(hooks)
         # each helper the page calls returns at once without amps
         for name, guard in (('ampCapture', 'ampsOn() ? ampOnBlock('), ('ampMeter', "if (!ampsOn()) return;"),
-                            ('ampPickerCards', 'if (!ampsOn() ||'), ('ampTileMark', 'if (!on || !on.missing || !on.amp) return;'),
+                            ('ampPickerCards', 'if (!ampsOn() ||'), ('ampTileWords', "if (!on || !on.missing || !on.amp) return '';"),
                             ('ampFrame', "const box = document.querySelector('#vbody .lib2'), on = ampsOn() && libLayout === 'list';")):
             self.assertIn(guard, SOURCE, name)
         self.assertIn("if (typeof ampsOn === 'function' && ampsOn()) return ampSideBox(row);", page)
@@ -155,6 +155,29 @@ class FullNumberTests(unittest.TestCase):
         got = amp_js(f'[40, 9].map(n => ampOnBlock({json.dumps(amps)}, {json.dumps(rows)}, {{model: "HD2_AmpNAMA2Full", fullModel: n}}))'
                      '.map(x => [x.state, x.missing])')
         self.assertEqual(got, [['floor', False], ['pc', True]])
+
+    def test_the_tile_says_nothing_until_the_floors_table_is_read(self):
+        # (seen on a Floor 2026-12-31: a block on number 10, which holds an amp whose own number is 102)
+        rows = [{'id': 'a', 'name': 'Copper Lead 50', 'floorModels': {'original': 102}}]
+        def says(held, number=10, **states):
+            amps = {'shown': True, 'numbers': {'10': {'id': 'a', 'what': 'amp'}, '102': {'id': 'a', 'what': 'amp'}},
+                    'held': held, 'rows': {'a': amp(102, **(states or {'original': 'floor'}))}}
+            block = {'model': 'HD2_AmpNAMLite', 'slot': number}
+            return amp_js(f'ampTileWords(ampOnBlock({json.dumps(amps)}, {json.dumps(rows)}, {json.dumps(block)}), {json.dumps(amps)})')
+        self.assertEqual(says(None), '')
+        self.assertEqual(says({'10': ['original'], '102': ['original']}), '')
+        self.assertEqual(says({'10': ['light16'], '102': ['original']}), 'No A2 Lite')
+        # at the amp's own number its record tells, with or without the table
+        self.assertEqual(says(None, 102, original='pc'), 'No A2 Lite')
+        self.assertEqual(says(None, 102, original='damaged'), 'Damaged')
+        self.assertEqual(says(None, 102), '')
+
+    def test_the_chain_is_drawn_anew_when_a_tiles_words_change(self):
+        page = (ROOT / 'workbench.html').read_text(encoding='utf-8')
+        names = re.search(r'^const chainNames = .*$', page, re.M).group()
+        before = 'let said = "No A2 Lite"; const state = {blocks: [1]}, capture = () => ({name: "A"}), ampTileSays = () => said;'
+        got = run_js_source(f'{before} {names} const first = JSON.stringify(chainNames()); said = "";', '[first, JSON.stringify(chainNames())]')
+        self.assertNotEqual(*got)
 
     def at_9(self, held, models):
         """An amp at 5 with its Full at 9, as an A2 Lite and a Full block on 9 read it."""

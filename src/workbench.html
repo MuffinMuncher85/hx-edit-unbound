@@ -1518,7 +1518,7 @@ function chainSizes(paths) {
   return s;
 }
 // What the NAM blocks are called and drawn with: the library says it, and it can come after the state.
-const chainNames = () => state.blocks.map(capture).map(c => c && [c.slot, c.name, c.icon, c.gear, c.variant]);
+const chainNames = () => state.blocks.map(b => { const c = capture(b); return c && [c.slot, c.name, c.icon, c.gear, c.variant, typeof ampTileSays === 'function' ? ampTileSays(b) : '']; });
 let shownChain = '';
 function geometry(width) {
   // Eight places between the input (left) and the output (right); a gap is where the split or the mixer sits.
