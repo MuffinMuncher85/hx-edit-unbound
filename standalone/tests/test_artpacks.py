@@ -68,7 +68,7 @@ def tools(tmp_path, monkeypatch):
             'status_command': lambda record, settings=None: ['status'], 'tools_current': lambda settings=None: True,
             'tools_root': lambda settings=None: None, 'hx_edit_res': lambda: tmp_path, 'fresh_numbers': lambda *a, **k: {}, 'capture_art': lambda settings=None: tmp_path,
             'write_store': lambda *a, **k: (tmp_path / 's', {'backgrounds': {'assign': {'stored': {}}}}),
-            'mark_applied': lambda store, folder, whole=False: (Path(folder) / 'floor-look.json').write_text('{"look": "x"}'),
+            'mark_applied': lambda store, folder, whole=False, event=None: (Path(folder) / 'floor-look.json').write_text('{"look": "x"}'),
             'ART_DIR': tools.art, 'CAPTURE_DIR': tmp_path / 'captures', '_open_asset': None}.items():
         monkeypatch.setattr(floor_send, name, stand_in)         # (_open_asset: nothing is ever downloaded)
     monkeypatch.setattr(area_library, 'ToolPipe', lambda transport: tools.pipe)
@@ -413,6 +413,25 @@ def test_new_kinds_of_captures_need_the_floor_turned_off_and_on(page, tools, mon
     rig.until(lambda: len(rig.notices()) > 1)
     rig.idle()
     assert 'off and on' not in rig.notices()[-1] and not floor_send.restart_due(rig.folder)
+
+
+@pytest.mark.parametrize('action', ['send', 'apply'])
+@pytest.mark.parametrize('said, due', [('live', False), ('next-open', False), ('same', False), ('restart', True)])
+def test_new_kinds_the_floors_list_took_need_no_restart(page, tools, monkeypatch, tmp_path, action, said, due):
+    """The Floor tools say in list_ram what became of the NAM list (hx-unbound-floor floor_list.py)."""
+    store = {'nam': {'slots': {'6': None}, 'kinds': {'6': 2}}, 'backgrounds': {'assign': {'stored': {}}}}
+    monkeypatch.setattr(floor_send, 'mark_applied', REAL_MARK_APPLIED)
+    monkeypatch.setattr(floor_send, 'look_hash', lambda store, sent=None: 'x')
+    monkeypatch.setattr(floor_send, 'missing_slots', lambda event, store=None: None)
+    monkeypatch.setattr(floor_send, 'write_store', lambda *a, **k: (tmp_path / 's', store))
+    tools.answers['send'] = {'event': 'done', 'ram': 'live', 'icons_ram': 'live', 'list_ram': said}
+    tools.answers['look'] = {'event': 'look', 'ram': 'live', 'icons_ram': 'live', 'list_ram': said}
+    rig = page()
+    rig.floor(action)
+    rig.until(lambda: any('on your Floor' in text for text in rig.notices()))
+    rig.idle()
+    assert json.loads((rig.folder / 'floor-look.json').read_text())['kinds'] == {'6': 2}
+    assert floor_send.restart_due(rig.folder) == due and ('off and on' in rig.notices()[-1]) == due
 
 
 MISSING = {'key': 'pictures-behind', 'scenes': 0}
