@@ -1,0 +1,11 @@
+[
+  {
+    "symbolicID": "HD2_AmpTest",
+    "name": "Test Amp",
+    "params": [
+      {"symbolicID": "Gain", "name": "Gain", "valueType": 1, "min": 0, "max": 1, "default": 0.5},
+      {"symbolicID": "Boost", "name": "Boost", "valueType": 2, "min": 0, "max": 1, "default": 0},
+      {"symbolicID": "Mode", "name": "Mode", "valueType": 0, "min": 0, "max": 2, "default": 0}
+    ]
+  }
+]

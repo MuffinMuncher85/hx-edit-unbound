@@ -1,0 +1,9 @@
+[
+  {
+    "symbolicID": "HD2_ThreeNote",
+    "name": "3 Note Generator",
+    "params": [
+      {"symbolicID": "Note1", "name": "Note 1", "valueType": 0, "min": 0, "max": 11, "default": 0}
+    ]
+  }
+]

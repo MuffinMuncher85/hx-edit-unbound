@@ -1,0 +1,129 @@
+{
+  "name": "Fixture",
+  "steps": [
+    {
+      "block": 1,
+      "model": 0,
+      "paired": 3,
+      "enabled": true,
+      "params": [
+        {
+          "index": 0,
+          "value": 0.25,
+          "kind": "float"
+        },
+        {
+          "index": 1,
+          "value": 1.0,
+          "kind": "bool"
+        },
+        {
+          "index": 2,
+          "value": 1.0,
+          "kind": "int"
+        }
+      ]
+    },
+    {
+      "block": 2,
+      "model": 2,
+      "paired": null,
+      "enabled": false,
+      "params": [
+        {
+          "index": 0,
+          "value": 250.0,
+          "kind": "float"
+        },
+        {
+          "index": 1,
+          "value": 0.5,
+          "kind": "float"
+        },
+        {
+          "index": 2,
+          "value": 0.4000000059604645,
+          "kind": "float"
+        },
+        {
+          "index": 3,
+          "value": 1.0,
+          "kind": "bool"
+        }
+      ]
+    },
+    {
+      "block": 4,
+      "model": 1,
+      "paired": null,
+      "enabled": true,
+      "params": [
+        {
+          "index": 0,
+          "value": 0.75,
+          "kind": "float"
+        },
+        {
+          "index": 1,
+          "value": 0.0,
+          "kind": "bool"
+        },
+        {
+          "index": 2,
+          "value": 2.0,
+          "kind": "int"
+        }
+      ]
+    },
+    {
+      "block": 11,
+      "model": 6,
+      "paired": null,
+      "enabled": true,
+      "params": [
+        {
+          "index": 0,
+          "value": 0.30000001192092896,
+          "kind": "float"
+        },
+        {
+          "index": 1,
+          "value": 0.6000000238418579,
+          "kind": "float"
+        }
+      ]
+    },
+    {
+      "block": 12,
+      "model": 4,
+      "paired": null,
+      "enabled": true,
+      "params": [
+        {
+          "index": 0,
+          "value": 0.4000000059604645,
+          "kind": "float"
+        }
+      ]
+    },
+    {
+      "block": 13,
+      "model": 5,
+      "paired": null,
+      "enabled": true,
+      "params": [
+        {
+          "index": 0,
+          "value": 5.0,
+          "kind": "int"
+        }
+      ]
+    }
+  ],
+  "skipped": [
+    "block2: no engine class for HD2_Unused"
+  ],
+  "warnings": [
+    "block 1: its paired cab is placed, but the cab's own settings are not applied"
+  ]
+}

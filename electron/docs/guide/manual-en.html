@@ -1,0 +1,859 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>HX Edit Unbound — Installation and User Manual</title>
+    <link rel="stylesheet" href="guide-style.css" />
+  </head>
+  <body>
+    <section class="cover">
+      <h1>HX Edit Unbound</h1>
+      <p class="sub">Installation and User Manual</p>
+      <p>Electron desktop app &middot; version 1.2.0 &middot; English edition</p>
+      <p class="note">
+        Written for the standalone Electron application in this repository. It replaces the older script-launcher and HX
+        Edit-injection manuals.
+      </p>
+    </section>
+
+    <section class="toc">
+      <h2>Contents</h2>
+      <ol>
+        <li><a href="#about">What HX Edit Unbound is</a></li>
+        <li><a href="#requirements">Requirements and compatibility</a></li>
+        <li><a href="#install">Installation</a></li>
+        <li><a href="#first-run">First launch and the HX Edit catalog</a></li>
+        <li><a href="#sessions">Live session and offline demo</a></li>
+        <li><a href="#window">The Workbench window and layouts</a></li>
+        <li><a href="#editing">Editing the signal chain</a></li>
+        <li><a href="#snapshots">Snapshots, tempo and preset loading</a></li>
+        <li><a href="#save">Undo, Save and Reload</a></li>
+        <li><a href="#focus">Focus view</a></li>
+        <li><a href="#tuner">Tuner and DSP display</a></li>
+        <li><a href="#library">NAM captures, versions and the 128 User IR slots</a></li>
+        <li><a href="#assignments">Controller and footswitch assignments</a></li>
+        <li><a href="#levels">Levels</a></li>
+        <li><a href="#optimize">Optimization, versions and A/B</a></li>
+        <li><a href="#tone3000">TONE3000</a></li>
+        <li><a href="#files">Where the app keeps its data</a></li>
+        <li><a href="#menus">Menus, shortcuts and environment variables</a></li>
+        <li><a href="#troubleshooting">Troubleshooting</a></li>
+        <li><a href="#limitations">Current limitations</a></li>
+        <li><a href="#build">Building and testing the app</a></li>
+        <li><a href="#credits">Credits and legal notices</a></li>
+      </ol>
+    </section>
+
+    <section>
+      <h2 class="part" id="about">Part A. Overview</h2>
+
+      <h2>1. What HX Edit Unbound is</h2>
+      <p>
+        HX Edit Unbound is a standalone desktop Workbench for the Line 6 Helix Floor. It edits the preset that is on the
+        unit over USB: the signal chain, blocks, their models and parameters, bypass, snapshots, tempo and some routing.
+        It also opens a clear, in-memory demo when no unit is available.
+      </p>
+
+      <p>
+        The project is now one Electron application for macOS, Windows and Linux, with TypeScript demo/live session
+        hosts and a slim Python NAM/audio sidecar plus the pinned HX Unbound Floor tools. There is no Python
+        session/HTTP backend. At launch it reads Line 6's model catalog from an installed <strong>HX Edit 3.82</strong>.
+        It does not start HX Edit, patch a copy of it or inject a page into it. HX Edit is a data dependency, not the
+        editor you are using.
+      </p>
+
+      <p>
+        The intended hardware pairing is a Helix Floor running the community
+        <a href="https://github.com/Suddl3/hx-unbound-floor">HX Unbound Floor</a> firmware. That firmware adds the NAM
+        blocks and declares their DSP costs. Firmware is not distributed with this app. The code also recognises a Helix
+        LT USB product ID, but this build and its documentation are validated for the Floor.
+      </p>
+
+      <p>
+        <strong>This manual describes the current build, not the older project.</strong> Some tools from the earlier HX
+        Edit-injection application still have backend modules or leftover page buttons, but are not available from this
+        Electron session. They are listed under <a href="#limitations">Current limitations</a>.
+      </p>
+
+      <h2 id="requirements">2. Requirements and compatibility</h2>
+      <table>
+        <tr>
+          <th>Component</th>
+          <th>Requirement</th>
+        </tr>
+        <tr>
+          <td>macOS</td>
+          <td>macOS 11 or newer, Intel or Apple Silicon</td>
+        </tr>
+        <tr>
+          <td>Windows</td>
+          <td>64-bit Windows 10 or 11</td>
+        </tr>
+        <tr>
+          <td>Linux</td>
+          <td>Linux x86_64 with glibc (the release packages are x64)</td>
+        </tr>
+        <tr>
+          <td>HX Edit data</td>
+          <td>
+            Official Line 6 <strong>HX Edit 3.82</strong> installed, but not running while HX Edit Unbound uses USB
+          </td>
+        </tr>
+        <tr>
+          <td>Helix</td>
+          <td>Helix Floor with HX Unbound Floor firmware for live editing and NAM blocks</td>
+        </tr>
+        <tr>
+          <td>USB driver</td>
+          <td>
+            On Windows, the Line 6 USB driver installed with HX Edit; on macOS, HX Edit's
+            <code>libusb-1.0.0.dylib</code>; on Linux, the app's bundled <code>libusb-package</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Optional</td>
+          <td>A TONE3000 account and its Publishable Key (<code>t3k_pub_…</code>) if you want to store one</td>
+        </tr>
+      </table>
+
+      <p>
+        No Python, Node.js or terminal is needed for a packaged app; the optional TONE3000 selection uses the system
+        browser. The installer carries its own Python 3.13 runtime for the slim NAM/audio sidecar and the pinned Floor
+        tools. Hardware is optional for development and for the demo; the test suites need no unit.
+      </p>
+
+      <p>
+        The app does not support a Helix Stomp, a Helix Effects unit or a Helix LT as a validated pairing. Stock Floor
+        firmware is not validated by this repository either. If you use another unit or firmware build, firmware
+        behaviour and the model IDs offered may differ; do not assume the documented NAM workflow applies.
+      </p>
+    </section>
+
+    <section>
+      <h2 class="part" id="part-b">Part B. Installing and starting</h2>
+
+      <h2 id="install">3. Installation</h2>
+      <h3>macOS</h3>
+      <ol>
+        <li>
+          Install official <strong>Line 6 HX Edit 3.82</strong>, normally in
+          <code>/Applications/Line6/HX Edit.app</code>.
+        </li>
+        <li>
+          Download <code>HX-Edit-Unbound-&lt;version&gt;-mac-&lt;arch&gt;.dmg</code> from the project's Releases page
+          and drag <strong>HX Edit Unbound</strong> to Applications.
+        </li>
+        <li>
+          On a build without a Developer ID, right-click the app, choose <strong>Open</strong>, then confirm the first
+          launch.
+        </li>
+      </ol>
+
+      <h3>Windows</h3>
+      <ol>
+        <li>
+          Install official <strong>Line 6 HX Edit 3.82</strong> with its Line 6 USB driver, normally in
+          <code>C:\Program Files (x86)\Line6\HX Edit</code>.
+        </li>
+        <li>Download <code>HX-Edit-Unbound-&lt;version&gt;-win-x64.exe</code> and run the NSIS installer.</li>
+        <li>If SmartScreen appears on an unsigned build, choose <strong>More info → Run anyway</strong>.</li>
+      </ol>
+
+      <h3>Linux</h3>
+      <ol>
+        <li>
+          Copy the <code>res</code> folder from an official <strong>HX Edit 3.82</strong> installation you are entitled
+          to use. There is no default Linux location for it.
+        </li>
+        <li>
+          Download <code>HX-Edit-Unbound-&lt;version&gt;-linux-x64.AppImage</code> and run it, or install
+          <code>HX-Edit-Unbound-&lt;version&gt;-linux-x64.deb</code> with your package manager.
+        </li>
+        <li>Start <strong>HX Edit Unbound</strong> and choose the copied <code>res</code> folder when asked.</li>
+      </ol>
+
+      <h2 id="first-run">4. First launch and the HX Edit catalog</h2>
+      <p>
+        The app needs three files from HX Edit's <code>res</code> folder: <code>HelixModelDefs.bin</code>,
+        <code>HX_ModelCatalog.bin</code> and <code>HelixControls.json</code>. For live USB it also reads
+        <code>res/Helix.sym</code>.
+      </p>
+
+      <p>
+        HX Edit Unbound searches the standard install locations first. If the folder is not found, it asks you to choose
+        it. You can choose <code>HX Edit.app</code>, its <code>Contents</code> folder, or the
+        <code>Resources</code>/<code>res</code> folder itself. The normal locations are:
+      </p>
+      <ul>
+        <li>macOS: <code>/Applications/Line6/HX Edit.app/Contents/Resources</code></li>
+        <li>
+          Windows: <code>C:\Program Files (x86)\Line6\HX Edit\res</code> or
+          <code>C:\Program Files\Line6\HX Edit\res</code>
+        </li>
+        <li>Linux: no default location; choose the <code>res</code> folder you copied.</li>
+      </ul>
+
+      <p>
+        The chosen folder is remembered in the app's <code>desktop.json</code>. You can override it for one run with the
+        <code>HX_EDIT_UNBOUND_RESOURCES</code> environment variable. HX Edit must be installed, but it does not have to
+        be running for the app to start or for the offline demo to work.
+      </p>
+
+      <h2 id="sessions">5. Live session and offline demo</h2>
+      <p>The TypeScript app starts its live session when a unit answers on USB. Its session is chosen as follows:</p>
+
+      <table>
+        <tr>
+          <th>Situation</th>
+          <th>What the app does</th>
+        </tr>
+        <tr>
+          <td>A Helix Floor answers on USB and HX Edit is closed</td>
+          <td>
+            Reads the preset that is on the Floor. Edits go to its edit buffer. The banner names the unit and preset.
+          </td>
+        </tr>
+        <tr>
+          <td>No unit answers</td>
+          <td>Opens an in-memory demo preset. The banner says the demo is active and why.</td>
+        </tr>
+        <tr>
+          <td>HX Edit is running</td>
+          <td>
+            HX Edit holds the same USB interface. The app keeps the demo and the banner tells you to close HX Edit.
+          </td>
+        </tr>
+      </table>
+
+      <p>
+        There is no menu command to force live mode: close the other USB user and restart the app. Conversely, to work
+        with the demo deliberately, leave the Floor disconnected. To reach the live session while HX Edit is open, quit
+        HX Edit completely (including any tray/agent process) and start HX Edit Unbound again.
+      </p>
+
+      <p>
+        In the demo every change stays in memory for that run. It cannot write to a Floor. The demo is useful for
+        learning the interface, for trying a block layout and for the local NAM/file tools described below.
+      </p>
+
+      <p>
+        The default TypeScript live session provides live editing, save, snapshots, routing, setlists, preset JSON/Helix
+        files, the persistent NAM library and User IR slots, controller/footswitch assignments, TONE3000 selection,
+        optimizer/version training with the training-tools download, Levels, A/B Hear and the Floor look/Art packs. The
+        offline demo withholds Levels and A/B Hear and keeps its library in memory.
+      </p>
+    </section>
+
+    <section>
+      <h2 class="part">Part C. Using the Workbench</h2>
+
+      <h2 id="window">6. The Workbench window and layouts</h2>
+      <p>
+        The top bar contains the app/layout menu, the preset name, the Save button (which exports preset JSON in this
+        Electron build; see §9), undo and redo, snapshot buttons, the tempo and the
+        <strong>Editor | Focus</strong> switch. The chain shows one or two paths, their input/output blocks and blocks
+        in eight places per lane. A selected block's controls appear below the chain.
+      </p>
+
+      <p>
+        The top-left app button opens the layout chooser. Three layouts are available and change only the arrangement of
+        the same page:
+      </p>
+      <table>
+        <tr>
+          <th>Layout</th>
+          <th>Where things are</th>
+        </tr>
+        <tr>
+          <td><strong>Workbench</strong></td>
+          <td>A rail of tools on the left, a large chain in the middle, block controls underneath</td>
+        </tr>
+        <tr>
+          <td><strong>Classic+</strong></td>
+          <td>
+            A sidebar of lists on the left, the chain across the top, a model list and parameter sliders in the edit
+            area
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Rig on stage</strong></td>
+          <td>The chain's gear drawn on a scene, with the selected block's controls docked below</td>
+        </tr>
+      </table>
+
+      <p>
+        All three layouts use the same blocks, selection and edits. A layout change does not load a preset or change the
+        sound. The app starts in <strong>Workbench</strong>. A layout choice applies to the current run in this build;
+        it is not written to a settings file. The chooser may also show a <strong>Classic</strong> card for HX Edit's
+        own screen; that screen is not part of this standalone app and the card does not switch to one.
+      </p>
+
+      <p>
+        The rail's tools are <strong>Presets</strong>, <strong>Captures</strong>, <strong>IRs</strong>,
+        <strong>TONE3000</strong>, <strong>Floor look</strong> and <strong>Library</strong>. Their availability depends
+        on the session and is described below; TONE3000 opens the site's choose-tone page in your browser. Use
+        <strong>Esc</strong> to close an open view, picker or dialog.
+      </p>
+
+      <h2 id="editing">7. Editing the signal chain</h2>
+      <h3>Select a block</h3>
+      <p>
+        Click a block in the chain. Its controls show its model, parameters, bypass state, snapshot controls and other
+        options. In the live session, parameters must be edited after the block is selected; an edit sent without a
+        selection is refused.
+      </p>
+
+      <h3>Change a model or add a block</h3>
+      <p>
+        Open the <strong>Model</strong> control to browse the catalog. Pick a category/folder or search by name. A
+        single click lines a choice up for an existing block; double-click it, press <strong>Enter</strong>, or use the
+        <strong>Replace</strong> control to apply it. A working block can be replaced this way. To add a block, click
+        the <strong>+</strong> on an empty place: a model or capture you choose there is added on that click, and a
+        block picked that way can be undone.
+      </p>
+
+      <p>
+        The picker reports the DSP room a choice needs and whether it fits. A choice that does not fit is shown as
+        refused and cannot be applied. The DSP figures are the app's local estimate from HX Edit's model-load data and
+        its fixed default NAM costs; this build does not read the Floor's live DSP meter. Changing a block's model is
+        one undoable edit.
+      </p>
+
+      <h3>Parameters, bypass and versions</h3>
+      <p>
+        Round knobs, sliders and switches edit the selected block's parameters. The <strong>bypass</strong> control
+        turns the block on or off. If the model has both versions, the Mono/Stereo choice changes the model version and
+        its DSP cost. A switch labelled <strong>Sync</strong> lets a time or rate follow the preset tempo. An edit is
+        sent as you make it and appears in the undo history.
+      </p>
+
+      <p>
+        In the live session the model-change and add commands currently accept only amp, preamp, delay and reverb model
+        kinds. You can still select, edit, bypass, move and remove blocks of other kinds that are already in the preset.
+        The offline demo accepts its full catalog in memory.
+      </p>
+
+      <h3>Move and remove</h3>
+      <p>
+        Drag a block to another place or lane to move it. The <strong>Delete</strong>/<strong>Backspace</strong> key or
+        the block's remove control removes a selected chain block after the page's normal checks. A move or removal is
+        one edit and can be undone.
+      </p>
+
+      <h3>Routing</h3>
+      <p>
+        Each path can have two lanes with a split and a mixer. The chain's input/output and split/mixer controls change
+        the route, the split type (A/B, crossover, dynamic, Y), lane B's own input/output, and where the split and mixer
+        sit. Invalid arrangements (a split after its mixer, or one in the middle of lane B's blocks) are refused.
+        Routing changes are written to the edit buffer and can be undone in the session.
+      </p>
+
+      <h2 id="snapshots">8. Snapshots, tempo and preset loading</h2>
+      <p>
+        The snapshot buttons in the top bar recall a snapshot. Snapshot names can be edited from their rename control.
+        The live session supports recalling snapshots, editing the parameters/bypass a snapshot already records, and
+        renaming it. The demo has four sample snapshots. A per-snapshot value edit changes that snapshot's record
+        without permanently moving the current one; the page describes the value it is editing.
+      </p>
+
+      <p>
+        The tempo is in beats per minute. The live session accepts 40–250 BPM and writes it to the preset and its
+        snapshots. A snapshot can carry its own tempo value where the unit keeps one.
+      </p>
+
+      <p>
+        Open <strong>Presets</strong> to see the presets the session offers. The live session lists the setlist reported
+        by the unit and can load one; the top bar's arrows load the previous/next preset. The demo has two sample
+        presets. Loading a preset reads a new edit buffer and ends the previous preset's undo history. The Presets view
+        lists the unit's setlists; choosing another setlist shows its preset names without loading, and choosing a
+        preset there loads it and makes that setlist the loaded one. A preset name typed in the page stays pending until
+        that preset is saved. After the confirmed Save, the app renames the preset's stored copy on the Floor and reads
+        the setlist's names back; the new name then shows. The stored rename is not an Undo step. Snapshot names are
+        edited separately in the edit buffer.
+      </p>
+
+      <h2 id="save">9. Undo, Save and Reload</h2>
+      <h3>Undo and Redo</h3>
+      <p>
+        The undo and redo buttons step through the edits made in this session, including chain, parameter, snapshot and
+        routing changes. A preset load or <strong>File → Reload From Helix Floor</strong> clears the history. Undo does
+        not undo a Save to a stored preset, and it does not undo changes made physically on the Floor.
+      </p>
+
+      <h3>Save to the Floor</h3>
+      <p>
+        Saving to a stored preset is available only in a live session. It sends the edit buffer to the loaded preset's
+        stored slot on the Floor. Because this is a flash write, the page asks for confirmation and says that undo
+        cannot take it back.
+      </p>
+
+      <p>
+        <strong>The top-bar Save button in this Electron build is not the flash save.</strong> The app's preload
+        intercepts that button and runs <strong>Export Preset JSON</strong>, the same action as
+        <strong>File → Export Preset JSON…</strong> and its Ctrl/⌘+S shortcut. In a live session it exports the loaded
+        preset's JSON. To save the preset to the Floor, open the <strong>Presets</strong> view, use its own
+        <strong>Save</strong> control there and confirm. The <strong>Save, then load</strong> action in the preset list
+        uses the same confirmed save. The demo always refuses Save.
+      </p>
+
+      <h3>Reload from the Floor</h3>
+      <p>
+        <strong>File → Reload From Helix Floor</strong> reads the unit's preset and edit buffer again and throws away
+        the page's unsaved edits and session undo history. It is the quickest recovery when the unit was changed
+        elsewhere. In the demo, the same menu entry has no live unit to read.
+      </p>
+
+      <h2 id="focus">10. Focus view</h2>
+      <p>
+        Choose <strong>Focus</strong> in the <strong>Editor | Focus</strong> switch. Focus view shows the selected block
+        large, with its model, bypass, parameters and model/capture chooser. It is the same session: the preset,
+        selected block, edits and undo history are shared with the Workbench. Its <strong>Editor</strong> button returns
+        to the Workbench. Choosing another block there changes what Focus view shows and what the Workbench has
+        selected.
+      </p>
+
+      <p>
+        Focus view also has a look/background area and a Floor preview pane. Scene choices that the current session
+        supports can be previewed there and are kept in the Floor look settings.
+        <strong>Save for the Floor</strong> and the Floor look's Art packs tab download, check and send with the pinned
+        HX Unbound Floor tools while the app stays open: the live session briefly lends the USB link to the tool and
+        recreates its editor session afterwards. The firmware builder's developer file is still needed for a transfer,
+        and without it the page says what is missing. The Floor preview is a display of the current state, not a second
+        editor.
+      </p>
+
+      <h2 id="tuner">11. Tuner and DSP display</h2>
+      <p>
+        The <strong>Tuner</strong> button, or <strong>Workbench → Tuner</strong> (Ctrl+T on Windows/Linux, ⌘T on macOS),
+        opens a pitch display. It listens to an audio input offered by the operating system and shows a note and cents.
+        Select the input in the tuner's list; the Helix's USB audio input appears when the PC exposes it. On macOS,
+        allow microphone access when the system asks. The tuner is independent of the preset and does not change it.
+      </p>
+
+      <p>
+        The DSP display in the chain/top bar sums the app's local estimate: HX Edit's model-load figures and the app's
+        fixed default NAM costs. This Electron build does not read the Floor's own live DSP meter, so the figure is a
+        guide for room rather than a measurement of the unit. A NAM block's assumed cost is the same for every capture
+        of that engine. The display is not a guarantee that every combination fits.
+      </p>
+    </section>
+
+    <section>
+      <h2 class="part">Part D. Libraries, files and reference</h2>
+
+      <h2 id="library">12. NAM captures, versions and the 128 User IR slots</h2>
+      <p>
+        The live session keeps a persistent NAM library on this PC and reads the Floor's 128 User IR slots over USB. The
+        library is at <code>%LOCALAPPDATA%\HX Edit NAM\NAM Library</code> on Windows and
+        <code>~/Library/Application Support/HX Edit NAM/NAM Library</code> on macOS. It holds the capture files and a
+        <code>catalog.json</code>.
+      </p>
+
+      <h3>Importing and editing captures</h3>
+      <ul>
+        <li>
+          <strong>File → Import NAM Captures…</strong> (or <strong>Import a Folder…</strong>) adds
+          <code>.nam</code> files. The library shows names, gear, instrument, a picture, the source and the capture's
+          slots. You can change the gear, instrument and picture, export the <code>.nam</code> file, and delete a
+          capture from this PC.
+        </li>
+        <li>
+          Drop <code>.nam</code> files on the Workbench's <strong>Captures</strong> drawer to keep them in the library
+          and upload each one to the lowest free User IR slot 1–127. Drop <code>.wav</code> impulse responses on the
+          <strong>IRs</strong> drawer to upload them straight to the lowest free User IR slot. Dropping does not change
+          the chain: the new capture or IR appears in its drawer, ready to drag onto a block. Files of the wrong type,
+          unusable WAVs and files that do not fit the free slots are refused with a message.
+        </li>
+        <li>
+          Right-click a capture or IR row in its drawer and choose the red <strong>Delete</strong> button to clear its
+          User IR slot. A slot used by the loaded preset is refused. A cleared NAM capture stays in the NAM library (use
+          the Library view to delete it from this PC); a cleared IR is gone from the Floor.
+        </li>
+        <li>
+          The bundled converter makes the A2 Lite payload of a <code>.nam</code>. A capture that the converter cannot
+          handle stays in the library and the app reports why. Converting does not write to the Floor.
+        </li>
+        <li>
+          The library's slots are matched by content id, not by the name on the display. A slot holding a plain IR that
+          is not in the NAM library is shown as an IR, not as a capture.
+        </li>
+        <li>
+          The offline demo keeps its own a few-sample capture library in memory. Imported files and edits there
+          disappear when the session ends. The demo's IR slots are a simulation.
+        </li>
+      </ul>
+
+      <h3>Putting a capture on the Floor</h3>
+      <p>
+        Select an amp or preamp block in the chain (the app will switch it to the NAM engine), open
+        <strong>Library</strong> and choose <strong>Put on Floor</strong> for a capture or version. The app uploads the
+        A2 Lite pair of the capture to the lowest free User IR slot 1–127 (or reuses its verified slot) and sets the
+        block's NAM engine and slot. Pedal, Light 16 and Light 14 use their own block models and slots; the connected
+        firmware must declare those blocks. A file dropped on the Captures drawer only uploads the capture; choose a
+        block and drag the new capture onto it when you are ready to play it. A <code>.wav</code> dropped on the IRs
+        drawer is uploaded as a plain User IR.
+      </p>
+
+      <p>
+        <strong>Preview</strong> uploads a capture to slot 128 and puts it on the selected NAM block.
+        <strong>End preview</strong> (or closing the library) restores the block's previous slot and clears slot 128. If
+        slot 128 holds something that is not a preview of this app, it asks before replacing it.
+      </p>
+
+      <p>
+        On the library's <strong>Floor slots</strong> tab, <strong>Clear</strong> empties a slot after confirmation; a
+        slot that the loaded preset still uses is refused. A cleared slot is not in Undo, but the capture stays in the
+        library and can be put back. The tab also lists the plain IRs and the versions whose slots no opened preset is
+        known to use. The app remembers what it has read on this connection; a name is never treated as proof of the
+        slot's content.
+      </p>
+
+      <p>
+        The <strong>File</strong> menu's setlist/bundle containers (<code>.hls</code>, <code>.hlb</code>) and their
+        export remain in the offline demo. A single <code>.hlx</code> preset works live:
+        <strong>Export Helix File…</strong> writes an HX Edit preset document, and
+        <strong>Open Helix File (.hlx)…</strong> applies the file as model, parameter and bypass edits through the
+        unit's own editing commands. It clears the old chain, verifies the result and restores the previous edit buffer
+        if the unit refuses a step. A paired cab starts from its default settings, and values the catalog cannot name
+        are left at the unit's defaults; the import notice reports both. The live preset's snapshot values, endpoints
+        and assignments stay as they were and can still affect the new blocks, so review them before saving. The live
+        session also exports the preset as the app's preset JSON with an extra <code>blob</code> field holding the edit
+        buffer; that file can be imported back. A demo-format preset JSON also imports live: it is rebuilt from its
+        blocks and snapshot values when every block model is one the live session can place (amp, preamp, delay, reverb
+        or a NAM capture).
+      </p>
+
+      <h2 id="assignments">13. Controller and footswitch assignments</h2>
+      <p>
+        Select a chain block and open <strong>Bypass and controllers</strong>. The page reads the preset's assignment
+        table and the unit's footswitch settings. For each control you can choose a controller (expression pedal,
+        Variax, footswitch, MIDI CC, Snapshots), set its travel and, for MIDI, its CC number. For the block's bypass you
+        can choose a footswitch, a latching or momentary mode, a label and an LED colour, and a separate MIDI In CC.
+        These changes are edits to the edit buffer; save the preset separately. An invalid or unavailable choice is
+        refused with a message.
+      </p>
+
+      <h2 id="levels">14. Levels</h2>
+      <p>
+        Open <strong>Levels</strong> with a live Floor connected. Record a guitar take (or use NAM's input file), choose
+        the presets and snapshots, then <strong>Scan</strong>. The app temporarily routes every real input to USB 7/8
+        and the final output A to USB 1/2, measures each snapshot through the USB audio, and then puts the original
+        routing and snapshot back. A scan does not save a preset.
+      </p>
+      <p>
+        Review the measured LUFS or peak values and the target, then <strong>Apply</strong>. Apply writes the output
+        Level of each final output block per snapshot. A change to one preset stays in the edit buffer; changing several
+        presets saves them after the confirmation the page shows. <strong>Undo</strong> puts the previous values back
+        (and saves them again when Apply saved). A preset whose lane B has its own output is refused because output A
+        alone would not measure the final signal. Levels is not available in the offline demo.
+      </p>
+
+      <h2 id="optimize">15. Optimization, versions and A/B</h2>
+      <p>
+        The library's version panel can make a <strong>Pedal</strong> version (for a capture whose gear is a pedal),
+        <strong>Light 16</strong> (16 of 23 layers) or <strong>Light 14</strong> (14 layers) from the original
+        <code>.nam</code>. The first job offers a one-time download of the training tools (helper scripts, a training
+        Python with PyTorch and Neural Amp Modeler; about 1.4 GB installed). Jobs run in the background;
+        <strong>Cancel</strong> stops the child process. A version is kept beside its original and the original is never
+        overwritten.
+      </p>
+      <p>
+        <strong>Hear</strong> renders an original/version pair at matched loudness and plays the original then the
+        version on this PC. It uses the last guitar recorded in Levels, or NAM's input file. The fit error shown for a
+        version is a fit measure, not a guarantee of how it will sound. The Pedal/Light blocks still need firmware that
+        declares them; A/B through the Floor's own amp and cab is not built.
+      </p>
+
+      <h2 id="tone3000">16. TONE3000</h2>
+      <p>
+        Open the <strong>TONE3000</strong> view and choose <strong>Browse TONE3000…</strong>. The app opens TONE3000's
+        own choose-tone page in your default browser. Sign in there and select a tone. The app then downloads the first
+        compatible A2 model into the NAM library; the TONE3000 view and the Library list its name. Use
+        <strong>Library → Put on Floor</strong> to put it on the selected block. The Publishable Key must be saved from
+        <strong>Workbench → TONE3000 Publishable Key…</strong> (it starts with <code>t3k_pub_</code>); it is the OAuth
+        client id. This build does not embed the TONE3000 catalogue and does not preview the site's audio.
+      </p>
+
+      <h2 id="files">17. Where the app keeps its data</h2>
+      <table>
+        <tr>
+          <th>Item</th>
+          <th>macOS</th>
+          <th>Windows</th>
+          <th>Linux</th>
+        </tr>
+        <tr>
+          <td>App settings, remembered HX Edit catalog folder</td>
+          <td><code>~/Library/Application Support/HX Edit Unbound/desktop.json</code></td>
+          <td><code>%APPDATA%\HX Edit Unbound\desktop.json</code></td>
+          <td><code>~/.config/HX Edit Unbound/desktop.json</code></td>
+        </tr>
+        <tr>
+          <td>Backend/startup log</td>
+          <td><code>~/Library/Application Support/HX Edit Unbound/logs/desktop.log</code></td>
+          <td><code>%APPDATA%\HX Edit Unbound\logs\desktop.log</code></td>
+          <td><code>~/.config/HX Edit Unbound/logs/desktop.log</code></td>
+        </tr>
+        <tr>
+          <td>TONE3000 Publishable Key</td>
+          <td><code>~/Library/Application Support/HX Edit NAM/tone3000-publishable-key</code></td>
+          <td><code>%LOCALAPPDATA%\HX Edit NAM\tone3000-publishable-key</code></td>
+          <td><code>~/HX Edit NAM/tone3000-publishable-key</code></td>
+        </tr>
+        <tr>
+          <td>Persistent NAM library (live session)</td>
+          <td><code>~/Library/Application Support/HX Edit NAM/NAM Library/</code></td>
+          <td><code>%LOCALAPPDATA%\HX Edit NAM\NAM Library\</code></td>
+          <td><code>~/HX Edit NAM/NAM Library/</code></td>
+        </tr>
+        <tr>
+          <td>Optional optimizer Python environment</td>
+          <td><code>~/Library/Application Support/HX Edit NAM/train-venv/</code></td>
+          <td><code>%LOCALAPPDATA%\HX Edit NAM\train-venv\</code></td>
+          <td><code>~/HX Edit NAM/train-venv/</code></td>
+        </tr>
+        <tr>
+          <td>Converted payloads, A/B renders and work files</td>
+          <td><code>~/Library/Application Support/HX Edit NAM/workbench/</code></td>
+          <td><code>%LOCALAPPDATA%\HX Edit NAM\workbench\</code></td>
+          <td><code>~/HX Edit NAM/workbench/</code></td>
+        </tr>
+        <tr>
+          <td>Floor look and Show gear as settings</td>
+          <td><code>~/Library/Application Support/HX Edit NAM/settings.json</code></td>
+          <td><code>%LOCALAPPDATA%\HX Edit NAM\settings.json</code></td>
+          <td><code>~/HX Edit NAM/settings.json</code></td>
+        </tr>
+        <tr>
+          <td>Levels preferences</td>
+          <td><code>~/Library/Application Support/HX Edit NAM/workbench-prefs.json</code></td>
+          <td><code>%LOCALAPPDATA%\HX Edit NAM\workbench-prefs.json</code></td>
+          <td><code>~/HX Edit NAM/workbench-prefs.json</code></td>
+        </tr>
+      </table>
+
+      <p>
+        The live NAM library is persistent, as are the optional training Python and the converted-payload cache. The
+        offline demo's seeded library, preset and edits are in memory for that run; a TONE3000 download is written to
+        the persistent library and mirrored into the demo copy. The live session writes its Floor look and Show gear as
+        choices to <code>settings.json</code>; the Levels preferences are in <code>workbench-prefs.json</code>. The
+        layout is a session setting.
+      </p>
+
+      <h2 id="menus">18. Menus, shortcuts and environment variables</h2>
+      <table>
+        <tr>
+          <th>Menu</th>
+          <th>Items</th>
+        </tr>
+        <tr>
+          <td>File</td>
+          <td>
+            Import NAM Captures…, Import a Folder of NAM Captures…, Open Helix File (HLX, HLS, HLB)…, Import Preset
+            JSON…, Export Preset JSON… (Ctrl/⌘+S), Export Helix File…, Reload From Helix Floor, Close/Quit
+          </td>
+        </tr>
+        <tr>
+          <td>Edit</td>
+          <td>Undo, Redo, Cut, Copy, Paste, Select All (ordinary text-editing roles)</td>
+        </tr>
+        <tr>
+          <td>Workbench</td>
+          <td>Tuner (Ctrl/⌘+T), TONE3000 Publishable Key…, Reveal Data Folder, Switch Demo Preset</td>
+        </tr>
+        <tr>
+          <td>View</td>
+          <td>
+            Zoom controls and Toggle Full Screen; Developer Tools/Reload only in a development or
+            <code>--devtools</code> build
+          </td>
+        </tr>
+        <tr>
+          <td>Window</td>
+          <td>Minimise, zoom/close or bring the window to the front (platform roles)</td>
+        </tr>
+        <tr>
+          <td>Help</td>
+          <td>HX Edit Unbound Documentation, HX Edit Unbound on GitHub</td>
+        </tr>
+      </table>
+
+      <p>
+        Useful keys inside the page: <strong>Esc</strong> closes a dialog/picker/view, <strong>Enter</strong> applies a
+        lined-up picker choice, <strong>Delete</strong>/<strong>Backspace</strong> removes a selected chain block,
+        <strong>F2</strong> starts the preset rename box, and the toolbar's undo/redo buttons are the reliable editor
+        undo commands. The menu's ordinary Edit → Undo acts on text fields, not the preset history.
+      </p>
+
+      <table>
+        <tr>
+          <th>Environment variable</th>
+          <th>Effect</th>
+        </tr>
+        <tr>
+          <td><code>HX_EDIT_UNBOUND_RESOURCES</code></td>
+          <td>HX Edit 3.82 <code>res</code> folder; wins over the saved choice</td>
+        </tr>
+        <tr>
+          <td><code>HX_EDIT_UNBOUND_PYTHON</code></td>
+          <td>Explicit Python interpreter for the NAM sidecar and Floor tools; tried first</td>
+        </tr>
+        <tr>
+          <td><code>HX_EDIT_UNBOUND_BACKEND</code></td>
+          <td>
+            Backend bundle root (<code>sidecar/nam</code>, <code>lib/hx-unbound-floor</code>, <code>runtime</code>)
+          </td>
+        </tr>
+        <tr>
+          <td><code>HX_EDIT_UNBOUND_RENDERER</code></td>
+          <td>Renderer asset root for pictures and metadata; not a runtime or Python path</td>
+        </tr>
+        <tr>
+          <td><code>HX_EDIT_NAM_PYTHON</code></td>
+          <td>Explicit Python interpreter for the NAM sidecar and Floor tools</td>
+        </tr>
+        <tr>
+          <td><code>HX_EDIT_UNBOUND_DEVTOOLS=1</code></td>
+          <td>View → Developer Tools and Reload in a packaged build</td>
+        </tr>
+        <tr>
+          <td><code>HX_EDIT_NAM_TRAIN_PYTHON</code></td>
+          <td>A Python with the training packages for optimization/A-B</td>
+        </tr>
+      </table>
+
+      <h2 id="troubleshooting">19. Troubleshooting</h2>
+      <h3>The app asks for HX Edit every time</h3>
+      <p>
+        The selected folder is not recognised. Check that it contains <code>HelixModelDefs.bin</code>,
+        <code>HX_ModelCatalog.bin</code> and <code>HelixControls.json</code>, then choose it again. For one run, set
+        <code>HX_EDIT_UNBOUND_RESOURCES</code> to that folder.
+      </p>
+
+      <h3>The banner says demo although a Floor is connected</h3>
+      <p>
+        Look at the banner's reason. The most common one is HX Edit still running, because it holds the same USB
+        interface. Quit it and restart HX Edit Unbound. On Windows, check the Line 6 USB driver. On macOS, check that HX
+        Edit's libusb library is present.
+      </p>
+
+      <h3>Windows mentions pyusb or libusb</h3>
+      <p>
+        The live session needs the bundled <code>pyusb</code> and <code>libusb-package</code> DLL. Use the packaged
+        build, or for a checkout run <code>npm install</code> again so the backend's development requirements are
+        installed.
+      </p>
+
+      <h3>The app did not start</h3>
+      <p>
+        Read the tail of the app's <code>logs/desktop.log</code>. A failure to find a Python runtime, a missing backend
+        script or a missing catalog is reported in the startup dialog and in the log. A bundled build should not need a
+        system Python.
+      </p>
+
+      <h3>The tuner cannot open an input</h3>
+      <p>
+        Check the system's microphone permission for the app. On macOS use System Settings → Privacy &amp; Security →
+        Microphone. Choose another input in the tuner; if the PC offers no audio input the app says so.
+      </p>
+
+      <h3>Save is not available</h3>
+      <p>
+        Save requires a live session. In the demo it is refused by design. In a live session, confirm the banner names
+        the unit and that you confirm the flash-write dialog.
+      </p>
+
+      <h3>Optimization or Hear reports missing training tools</h3>
+      <p>
+        Accept the one-time download, or set <code>HX_EDIT_NAM_TRAIN_PYTHON</code> to a Python that imports
+        <code>torch</code> and has the <code>nam</code> package. The tools are an optional download, not part of the
+        base app.
+      </p>
+
+      <h3>A NAM slot shows a different name or an IR</h3>
+      <p>
+        Let Library read the slots again. A slot is matched to a capture by content id; a capture that is not in the
+        library on this PC is shown as a plain IR.
+      </p>
+
+      <h2 id="limitations">20. Current limitations</h2>
+      <p>The following are still not available from the current Electron session:</p>
+      <ul>
+        <li>
+          Sending Floor Art packs without the firmware builder's developer file. The HX Unbound Floor tools are bundled;
+          the developer file is not included, and when it is missing the Art packs page says what it needs. Check the
+          Floor (a read-only status) works from the firmware's identify reply.
+        </li>
+        <li>
+          Importing or exporting Helix <code>.hls</code>/<code>.hlb</code> setlist/bundle containers. A single
+          <code>.hlx</code> preset works live (its chain only on import); preset JSON in both formats and the
+          stored-preset rename work.
+        </li>
+        <li>
+          An embedded TONE3000 catalogue or audio preview. The TONE3000 view opens the site's choose-tone page in the
+          system browser and downloads the first compatible A2 model.
+        </li>
+        <li>
+          Importing Line 6's proprietary <code>.hir</code> impulse responses. Upload IRs as <code>.wav</code> files; a
+          <code>.hir</code> file is refused.
+        </li>
+        <li>
+          The live IR scan, Levels, A/B Hear and the optimizer/training jobs in the offline demo. The demo's slots are
+          simulated and its library is in memory.
+        </li>
+        <li>Persisting demo library edits, layout choices or a settings folder between runs.</li>
+        <li>
+          Levels and A/B Hear are live-only; the offline demo withholds both with an explanation. Floor look/Art packs
+          are live as well, and a transfer still needs the firmware developer file.
+        </li>
+        <li>
+          A top-bar Save button that performs the live flash save: in this build it exports preset JSON. Use the Save
+          control in the Presets view for the confirmed flash write.
+        </li>
+      </ul>
+      <p>
+        Live add/replace is limited to amp, preamp, delay and reverb model kinds. The live session does not promise that
+        every block type can be inserted on every firmware. The Pedal/Light versions need firmware that declares those
+        blocks. HX Edit and HX Edit Unbound cannot use the USB connection at the same time. The direct IR/assignment
+        commands and Levels have offline test coverage but still need validation against a physical Floor.
+      </p>
+
+      <h2 id="build">21. Building and testing the app</h2>
+      <p>From the repository root, with Node.js 22 or newer, npm, <code>uv</code> and the platform's build tools:</p>
+      <pre>
+npm install
+npm start
+npm test
+.venv/bin/python -m pytest -q
+bash scripts/build-macos.sh          # on macOS
+python scripts/build-windows.py      # on Windows x64
+bash scripts/build-linux.sh          # on Linux x86_64</pre>
+      <p>
+        The build bundles the Python runtime, the slim NAM/audio sidecar, the NAM converter and the pinned HX Unbound
+        Floor tools; there is no legacy Python session/HTTP tree. electron-builder then writes the installer. Pushing a
+        <code>v*</code> tag runs the macOS, Windows and Linux workflows and publishes the <code>.dmg</code>,
+        <code>.exe</code>, AppImage and <code>.deb</code> on the GitHub Release. The Python suite is configured for
+        <code>sidecar/nam/tests</code>; the frontend uses <code>node --test</code> and Vitest. At this checkout the
+        suites report 36 passed (Python), 68 passed / 3 skipped (Node) and 630 Vitest tests passed.
+      </p>
+
+      <h2 id="credits">22. Credits and legal notices</h2>
+      <p>
+        HX Edit Unbound builds on the work of the HX Unbound community, Suddl3's HX Edit Unbound and HX Unbound Floor
+        projects, Andrei Eronin and helix-lt-nam, nocaseguy's hx-stomp-nam-lite, and Neural Amp Modeler by Steven
+        Atkinson and its contributors.
+      </p>
+
+      <p>
+        <strong>Unofficial and experimental.</strong> This project is not affiliated with, endorsed by or supported by
+        Line 6 or Yamaha Guitar Group. Installing modified firmware is at your own risk and may void your warranty. No
+        firmware, Line 6 installer, personal API key or proprietary artwork is distributed in this repository.
+      </p>
+
+      <p>
+        <strong>Line 6</strong>, <strong>Helix</strong>, <strong>HX Edit</strong> and <strong>Helix Floor</strong> are
+        trademarks of Yamaha Guitar Group.
+      </p>
+    </section>
+  </body>
+</html>

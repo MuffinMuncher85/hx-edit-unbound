@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "source": "Synthetic Floor profiles derived from the 002-firmware-feature-parity specification, plus one redacted settings-table capture",
+  "profiles": [
+    { "name": "no-store", "features": ["no capture store", "User IR slots remain available"] },
+    { "name": "full-only-store", "features": ["Full captures in the store", "Lite captures in User IR slots"] },
+    { "name": "all-kinds-store", "features": ["all supported capture kinds", "shared Lite numbers"] },
+    { "name": "unsupported-store", "features": ["store format this editor cannot safely write"] },
+    { "name": "settings-valid", "features": ["Global settings", "data-driven Unbound settings"] },
+    { "name": "settings-malformed", "features": ["unreadable Unbound table", "no editable rows"] },
+    { "name": "settings-newer", "features": ["newer settings format", "update-editor message"] },
+    { "name": "metronome", "features": ["global and per-preset beats/accent"] },
+    { "name": "helix-lt", "features": ["slot checks and capture placement", "no Levels"] }
+  ]
+}

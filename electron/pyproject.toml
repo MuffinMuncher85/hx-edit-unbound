@@ -1,0 +1,3 @@
+# The standard Python suite is the slim NAM worker under sidecar/nam/tests.
+[tool.pytest.ini_options]
+testpaths = ["sidecar/nam/tests"]
