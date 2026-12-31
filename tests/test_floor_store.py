@@ -200,6 +200,42 @@ class FloorStoreTests(unittest.TestCase):
         self.assertEqual(chosen['assign'], {'default': 'space', 'category': {'amp': 'stage'}})
 
 
+    def test_each_capture_slot_gets_the_floors_kind_from_hx_edits_nam_category(self):
+        """nam.kinds (hx-unbound-floor CONTRACT 9): 1 amp, 2 amp + cab, 3 pedal, 4 other (a cab too: the Floor has no Cab
+        tab), 0 not known; from capture_icons.NAM_KINDS, the category HX Edit files the capture under."""
+        expect = {'amp': 1, 'preamp': 1, 'amp-cab': 2, 'amp-pedal-cab': 2, 'pedal': 3, 'pedal-amp': 3, 'cab': 4,
+                  'studio': 4, 'outboard': 4, 'experimental': 4, 'space': 4, 'something new': 4, '': 0, None: 0}
+        self.assertEqual({gear: floor_store.floor_kind(gear) for gear in expect}, expect)
+        for name, gears in capture_icons.NAM_KINDS:
+            for gear in gears:
+                self.assertEqual(floor_store.floor_kind(gear), floor_store.FLOOR_KINDS[name])
+        slots = {1: {'name': 'Bright head', 'contentId': 'a' * 64},
+                 2: {'name': 'Combo with its cab', 'contentId': 'b' * 64},
+                 3: {'name': 'Green overdrive', 'contentId': 'c' * 64},
+                 4: {'name': 'Mic and cab', 'contentId': 'd' * 64},
+                 5: {'name': 'No gear set', 'contentId': 'e' * 64},
+                 6: {'name': 'Room IR', 'contentId': None},                                # (a real IR: no capture)
+                 7: {'name': 'Tube Screamer Gain4', 'contentId': 'f' * 64},              # (not in the library)
+                 200: {'name': 'Out of range', 'contentId': 'a' * 64}}
+        payloads = {'a' * 64: {'gear': 'amp'}, 'b' * 64: {'gear': 'amp-cab'}, 'c' * 64: {'gear': 'pedal'},
+                    'd' * 64: {'gear': 'cab'}, 'e' * 64: {'gear': ''}}
+        self.assertEqual(capture_icons.gear_of('Tube Screamer Gain4'), 'pedal')
+        self.assertEqual(floor_store.slot_kinds(slots, payloads), {1: 1, 2: 2, 3: 3, 4: 4, 5: 0, 6: 0, 7: 3})
+
+    def test_store_numbers_carry_the_library_gear_and_a_number_no_capture_holds_its_names(self):
+        on = lambda idx: {'idx': idx, 'state': 'on-floor'}                  # noqa: E731
+        entries = {'a' * 64: {'name': 'Bright head', 'gear': 'amp', 'floorStore': on(5), 'floorLite': {'pedal': on(6)}},
+                   'b' * 64: {'name': 'Unsorted', 'floorStore': on(7)}}
+
+        class Listed:
+            def __init__(self, idx, name):
+                self.idx, self.name, self.kind, self.layers, self.state = idx, name, 1, None, 'ok'
+        slots, payloads = floor_store.store_slots(entries, listed=[Listed(9, 'Tube Screamer Gain4'), Listed(10, 'zzz')])
+        self.assertEqual({n: payloads[v['contentId']]['gear'] for n, v in slots.items()},
+                         {5: 'amp', 6: 'amp', 7: '', 9: 'pedal', 10: ''})
+        # (a Pedal version of an amp capture is still that amp: HX Edit files the capture, not the block it plays in)
+        self.assertEqual(floor_store.slot_kinds(slots, payloads), {5: 1, 6: 1, 7: 0, 9: 3, 10: 0})
+
 if __name__ == '__main__':
     unittest.main()
 

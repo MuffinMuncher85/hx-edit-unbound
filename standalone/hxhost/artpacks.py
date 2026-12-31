@@ -320,7 +320,7 @@ class ArtPacks:
                 return
             words = _said(last)
             if quiet and kind == "send" and last.get("event") == "done":
-                quiet, words = False, NEW_RESTART if send.needs_restart(last) else NEW_DONE
+                quiet, words = False, NEW_RESTART if last.get("restart") else NEW_DONE
         except (send.SendError, OSError, ValueError) as error:
             words = said(f"Floor: {in_words(error)}.")
         except JobBusy as error:
@@ -383,11 +383,11 @@ def _said(last: dict) -> str:
     if kind == "status":
         return ""
     if kind == "done":
-        return "Everything is on your Floor." + (" Turn it off and on once to see the new pictures." if module("floor_send").needs_restart(last) else "")
+        return "Everything is on your Floor." + (" Turn it off and on once to see what is new." if last.get("restart") else "")
     if kind == "look":
         if last.get("missing") is not None:
             return "The look is on your Floor, but some captures keep their old pictures. Update your Floor puts every picture there."
-        return "The look is on your Floor." + (" Restart it to see the look." if "restart" in (last.get("ram"), last.get("icons_ram")) else "")
+        return "The look is on your Floor." + (" Turn it off and on once to see what is new." if last.get("restart") else "")
     if kind == "cancelled":
         return "The send stopped. Update your Floor goes on where it stopped."
     log.warning("the Floor tool: %s", {name: last.get(name) for name in ("event", "message", "why", "code") if name in last})

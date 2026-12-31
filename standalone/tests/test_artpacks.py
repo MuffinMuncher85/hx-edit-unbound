@@ -68,7 +68,7 @@ def tools(tmp_path, monkeypatch):
             'status_command': lambda record, settings=None: ['status'], 'tools_current': lambda settings=None: True,
             'tools_root': lambda settings=None: None, 'hx_edit_res': lambda: tmp_path, 'fresh_numbers': lambda *a, **k: {}, 'capture_art': lambda settings=None: tmp_path,
             'write_store': lambda *a, **k: (tmp_path / 's', {'backgrounds': {'assign': {'stored': {}}}}),
-            'mark_applied': lambda store, folder: (Path(folder) / 'floor-look.json').write_text('{"look": "x"}'),
+            'mark_applied': lambda store, folder, whole=False: (Path(folder) / 'floor-look.json').write_text('{"look": "x"}'),
             'ART_DIR': tools.art, 'CAPTURE_DIR': tmp_path / 'captures', '_open_asset': None}.items():
         monkeypatch.setattr(floor_send, name, stand_in)         # (_open_asset: nothing is ever downloaded)
     monkeypatch.setattr(area_library, 'ToolPipe', lambda transport: tools.pipe)
@@ -388,7 +388,31 @@ def test_the_floor_is_turned_off_only_when_it_has_to_be(page, tools, monkeypatch
     rig = page()
     with_new_captures(rig, tools, monkeypatch, tmp_path, True, MISSING, slots=['6'])
     assert jobs(rig, tools) == ['send'] and rig.notices() == [artpacks.NEW_RESTART if asked else artpacks.NEW_DONE]
-    assert ('off and on' in artpacks._said(done)) == asked == floor_send.restart_due(rig.folder)
+    assert asked == floor_send.restart_due(rig.folder)
+
+
+REAL_MARK_APPLIED = floor_send.mark_applied
+
+
+@pytest.mark.parametrize('action', ['send', 'apply'])
+def test_new_kinds_of_captures_need_the_floor_turned_off_and_on(page, tools, monkeypatch, tmp_path, action):
+    """The pictures show at once, but the Floor reads the kinds (its NAM list's tabs) only when it starts."""
+    store = {'nam': {'slots': {'6': None}, 'kinds': {'6': 2}}, 'backgrounds': {'assign': {'stored': {}}}}
+    monkeypatch.setattr(floor_send, 'mark_applied', REAL_MARK_APPLIED)
+    monkeypatch.setattr(floor_send, 'look_hash', lambda store, sent=None: 'x')
+    monkeypatch.setattr(floor_send, 'missing_slots', lambda event, store=None: None)
+    monkeypatch.setattr(floor_send, 'write_store', lambda *a, **k: (tmp_path / 's', store))
+    tools.answers['send'] = {'event': 'done', 'ram': 'live', 'icons_ram': 'live'}
+    rig = page()
+    rig.floor(action)
+    rig.until(lambda: any('off and on' in text for text in rig.notices()))
+    rig.idle()
+    assert json.loads((rig.folder / 'floor-look.json').read_text())['kinds'] == {'6': 2} and floor_send.restart_due(rig.folder)
+    floor_send.floor_restarted(rig.folder)
+    rig.floor(action)                                   # (the same kinds again: nothing to restart for)
+    rig.until(lambda: len(rig.notices()) > 1)
+    rig.idle()
+    assert 'off and on' not in rig.notices()[-1] and not floor_send.restart_due(rig.folder)
 
 
 MISSING = {'key': 'pictures-behind', 'scenes': 0}
@@ -528,7 +552,7 @@ def test_a_look_that_lacks_pictures_on_the_floor_says_so(page, tools, monkeypatc
 
 
 @pytest.mark.parametrize('answer, words', [
-    ({'event': 'look', 'ram': 'restart'}, 'Restart it to see the look'), ({'event': 'error', 'message': 'no room'}, 'Not finished: no room'),
+    ({'event': 'look', 'ram': 'restart'}, 'Turn it off and on once to see what is new'), ({'event': 'error', 'message': 'no room'}, 'Not finished: no room'),
     ({'event': 'error', 'code': 3, 'message': 'Not on the Floor yet: volcanic. Send to Floor first.'},
      'Not on the Floor yet: volcanic. Press Update your Floor')])
 def test_what_became_of_a_look_is_said(page, tools, answer, words):

@@ -423,6 +423,29 @@ class LiveTests(unittest.TestCase):
         self.answer(live, event='live', look=self.hash_of(a), ram='live', saving=True, missing_captures=[])
         self.assertFalse(Path(asks[2]['input']).exists())
 
+    def test_a_changed_capture_kind_alone_goes_live_and_is_a_restart(self):
+        """nam.kinds (hx-unbound-floor CONTRACT 9, in the file only for tools that write it: floor_send.store_contents):
+        a kind changed with nothing else is a look the live look sends; once saved, Art packs says to restart the Floor,
+        which reads the kinds once at start-up."""
+        self.store = dict(self.store, nam=dict(self.store['nam'], kinds={'5': 1}))
+        live = self.live()
+        live.start()
+        self.answer(live, event='state', ram='live', icons_ram='live')
+        self.assertTrue(live.change())
+        self.answer(live, event='live', look=self.look(), ram='live', saving=False, missing_captures=[], kinds={'5': 1})
+        self.assertEqual(self.applied()['kinds'], {'5': 1})
+        self.assertTrue(floor_send.restart_due(self.folder))
+        floor_send.floor_restarted(self.folder)
+        self.assertFalse(live.pending())
+        self.store = dict(self.store, nam=dict(self.store['nam'], kinds={'5': 3}))     # (the same picture, another kind)
+        self.assertTrue(live.pending())
+        self.assertTrue(live.change())
+        self.assertEqual(len([a for a in self.workers[0].asks if a['do'] == 'look']), 2)
+        self.answer(live, event='live', look=self.look(), ram='live', saving=False, missing_captures=[], kinds={'5': 3})
+        self.assertEqual(self.applied(), {'look': self.hash_of(self.store), 'kinds': {'5': 3}})
+        self.assertTrue(floor_send.restart_due(self.folder))
+        self.assertFalse(live.pending())
+
     def test_a_look_noted_missing_is_not_sent_again(self):
         """2026-12-09: a look with a capture picture the Floor lacks was answered (noted "missing"), then sent again at
         every click that left it as it was (nine times, 0 requests each)."""

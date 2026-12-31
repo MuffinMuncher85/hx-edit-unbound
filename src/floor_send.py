@@ -202,6 +202,16 @@ DRAFTS_CONTRACT = 6
 # "blk" in feat, with art packs: firmware.blocks). Anything else: shown in HX Edit only, and the panel says so. The
 # firmware's ver says nothing of it: an optional feature names itself in feat, never by a version number.
 BLOCKS_CONTRACT = 7
+# The Floor's NAM list tabs (hx-unbound-floor CONTRACT 9: nam.kinds, one kind byte a capture slot in the icon store
+# header): the file carries each capture slot's kind (floor_store.slot_kinds) only for tools that write it, so with older
+# tools a look's hash is what it was and nothing shows as waiting to be sent forever.
+KINDS_CONTRACT = 9
+
+
+def kinds_on(settings=None):
+    """The capture slots' kinds go to the Floor: Floor tools that write nam.kinds (KINDS_CONTRACT)."""
+    root = tools_root(settings)
+    return bool(root) and tools_contract(root) >= KINDS_CONTRACT
 
 
 def blocks_on(settings=None, seen=None):
@@ -667,6 +677,13 @@ def store_contents(library, memory, settings=None, models=None):
     named = store['nam']['slots']
     for slot in (range(1, 129) if by_store and listed is not None else () if by_store else slots):
         named.setdefault(str(slot), None)
+    if kinds_on(settings):
+        # The Floor's NAM list tabs (CONTRACT 9): each listed slot's kind, by the same rule as its picture: a slot the
+        # look lists without a capture (null) is 0, so an emptied slot leaves its tab; a slot not listed keeps its kind
+        # on the Floor (a look changes only the slots listed; a send writes 0 there).
+        kinds = floor_store.slot_kinds(slots, payloads)
+        store['nam']['kinds'] = {str(k): kinds.get(k, floor_store.KIND_UNKNOWN)
+                                 for k in sorted({int(k) for k in named} | set(kinds))}
     backgrounds = store.get('backgrounds')
     if not backgrounds:
         raise SendError('This editor has no backgrounds folder (src/focus_backgrounds).')
@@ -745,6 +762,11 @@ def look_hash(store, sent=None):
         part['map'] = slot_shas(store)
         if by_store_number(store):
             part['keys'] = 'store'
+    # (the capture slots' kinds, CONTRACT 9: only a file for tools that write them has any, so a look applied before
+    # them, or with older tools, keeps its hash; the first look with them is one ordinary look, never a send)
+    kinds = (store.get('nam') or {}).get('kinds')
+    if isinstance(kinds, dict):
+        part['kinds'] = kinds
     return hashlib.sha256(json.dumps(part, sort_keys=True).encode()).hexdigest()[:16]
 
 
@@ -779,11 +801,33 @@ def _read(path):
     return found if isinstance(found, dict) else None
 
 
-def mark_applied(store, folder=None):
-    """The look now on the Floor (floor-look.json): its hash."""
+def mark_applied(store, folder=None, whole=False):
+    """The look now on the Floor (floor-look.json): its hash, and the capture slots' kinds it wrote (note_kinds; whole: a
+    send, which writes every slot)."""
     _, sent_path, look_path = paths(folder)
     entry = {'look': look_hash(store, _read(sent_path))}
+    kinds = note_kinds(store, _read(look_path), folder, whole)
+    if kinds is not None:
+        entry['kinds'] = kinds
     look_path.write_text(json.dumps(entry) + '\n', encoding='utf-8')
+
+
+def note_kinds(store, told=None, folder=None, whole=False):
+    """The capture slots' kinds on the Floor once this file's look (or send: whole) went on: {"<slot>": kind}, only the
+    slots that are not 0. The Floor reads them once at start-up (hx-unbound-floor docs/PICTURE_STORE.md "The capture
+    kinds"), so a change to them is a restart for Art packs to say (note_restart), as new pictures are. told: floor-look.json
+    as it was (its "kinds": what an earlier look wrote; none: zeros, as tools before CONTRACT 9 left them). None when the
+    file has no kinds (tools before CONTRACT 9): then what the Floor holds is not known here and nothing is said."""
+    kinds = (store.get('nam') or {}).get('kinds') if isinstance(store, dict) else None
+    if not isinstance(kinds, dict):
+        return (told or {}).get('kinds') if isinstance((told or {}).get('kinds'), dict) else None
+    before = (told or {}).get('kinds') if isinstance((told or {}).get('kinds'), dict) else {}
+    after = {} if whole else dict(before)
+    after.update({str(k): v for k, v in kinds.items()})
+    after = {k: v for k, v in sorted(after.items(), key=lambda kv: int(kv[0])) if v}
+    if after != before:
+        note_restart(folder)
+    return after
 
 
 DRAFT_FILE = 'floor-look-draft.json'
@@ -834,6 +878,11 @@ def note_missing(store, folder, event):
     _, sent_path, look_path = paths(folder)
     entry = _read(look_path) or {}
     entry['missing'] = {'hash': look_hash(store, _read(sent_path)), 'slots': missing_slots(event, store) or []}
+    if isinstance(event, dict) and event.get('event') == 'look':
+        # (the rest of the look went on, the capture slots' kinds with it: an error wrote nothing)
+        kinds = note_kinds(store, entry, folder)
+        if kinds is not None:
+            entry['kinds'] = kinds
     look_path.write_text(json.dumps(entry) + '\n', encoding='utf-8')
 
 

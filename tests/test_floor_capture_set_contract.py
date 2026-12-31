@@ -246,3 +246,40 @@ def test_a_picture_that_needs_a_send_does_not_hold_back_a_background_change(stan
     assert stand_in[0].sectors(bg_store.STORED_SEC, 2) != before, f"the background change did not reach the Floor: {line}"
     assert tables(stand_in) == ({5, 21}, {5, 21})
     assert floor_send.missing_slots(line, three) == ['30']
+
+
+# ---- the capture kinds (hx-unbound-floor CONTRACT 9: nam.kinds, the Floor's NAM list tabs) ----------------------------
+
+def test_the_capture_kinds_reach_the_icon_header_through_these_tools(stand_in, monkeypatch):
+    """This editor's kinds (floor_store.slot_kinds, as store_contents adds them for tools of CONTRACT 9) through the Floor
+    tool's own reader, send and look: a send writes every slot (one left out 0), a look only the slots it lists."""
+    if store_input.CONTRACT < floor_send.KINDS_CONTRACT:
+        pytest.skip('these Floor tools are older than nam.kinds (CONTRACT 9)')
+    kind_at = fl.ICON_KINDS
+
+    def icons_with_kinds(size, nam=None, kinds=None):                  # (the stand-in's icon store, with the kind bytes)
+        hdr, data, spp = floor_tests.fake_icons(size, nam)
+        hdr = bytearray(hdr)
+        hdr[kind_at:kind_at + 128] = fl.fea.kinds_bytes(kinds)
+        return bytes(hdr), data, spp
+    monkeypatch.setattr(fl.fea, 'icons_build', icons_with_kinds)
+
+    def on_floor():
+        return list(stand_in[0].sectors(fl.fea.ICON_STORE, fl.fea.ICON_HDR)[kind_at:kind_at + 128])
+
+    memory = {21: {'name': 'capture 21', 'contentId': 'c21'}, 5: {'name': 'capture 5', 'contentId': 'c5'},
+              9: {'name': 'Room IR', 'contentId': None}}
+    payloads = {'c21': {'gear': 'amp-cab'}, 'c5': {'gear': 'pedal'}}
+    kinds = {str(k): v for k, v in floor_store.slot_kinds(memory, payloads).items()}
+    store = store_of(stand_in, {21: 'small_blackface_combo', 5: 'u_00000000000000a1'})
+    store['nam']['kinds'] = kinds
+    assert store_input.normalize(json.loads(json.dumps(store)))['nam_kinds'] == {21: 2, 5: 3, 9: 0}
+    line = run(stand_in, 'send', store, 'send')
+    assert line['event'] == 'done' and line['kinds'] == {'5': 3, '9': 0, '21': 2}, line
+    got = on_floor()
+    assert (got[20], got[4]) == (2, 3) and sum(got) == 5
+    look = floor_send.look_store(dict(store, nam=dict(store['nam'], kinds={'21': 1, '5': 0})), record(stand_in))
+    line = run(stand_in, 'look', look, 'look')
+    assert line['event'] == 'look' and line['kinds'] == {'5': 0, '21': 1}, line
+    got = on_floor()
+    assert (got[20], got[4]) == (1, 0) and sum(got) == 1

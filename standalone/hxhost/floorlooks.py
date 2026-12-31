@@ -276,7 +276,8 @@ class FloorLooks:
                 send.note_look(last, folder)
             if last.get("event") in ("done", "look"):
                 if last.get("missing") is None:
-                    send.mark_applied(store, folder)
+                    send.mark_applied(store, folder, whole=last.get("event") == "done")
+                last = {**last, "restart": send.restart_due(folder)}    # (for its pictures or for its captures' kinds: the Floor's NAM tabs)
                 send.note_draft(folder, None)
                 self.guard.in_step()
             return last

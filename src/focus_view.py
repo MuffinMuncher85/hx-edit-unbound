@@ -117,10 +117,9 @@ def set_snapshot_edits(view):
 
 
 NAM_TINT = (0xB0, 0x70, 0xE0)          # nam_catalog.NAM_CATEGORY_COLOR: HX Edit shows NAM blocks in this colour
-# The kinds of NAM capture, as the block picker's NAM categories file them by a capture's gear (tone_view.js
-# captureGroup; the names are nam_catalog.NAM_CATEGORY_GROUPS). A gear in none of them is "NAM Other".
-NAM_KINDS = (('NAM Amp', ('amp', 'preamp')), ('NAM Amp + cab', ('amp-cab', 'amp-pedal-cab')), ('NAM Cab', ('cab',)),
-             ('NAM Pedal', ('pedal', 'pedal-amp')), ('NAM Other', ()))
+# The kinds of NAM capture, as the block picker's NAM categories file them by a capture's gear (capture_icons.NAM_KINDS:
+# the Floor's NAM list tabs come from the same table, floor_store.slot_kinds).
+NAM_KINDS = capture_icons.NAM_KINDS
 NEUTRAL = (0x98, 0x98, 0x98)
 # A block's own switches that the page shows another way (bypass is the stomp switch) or not at all.
 HIDDEN = ('@enabled', '@stereo', '@bypassvolume', '@type', '@model', '@position', '@path')
