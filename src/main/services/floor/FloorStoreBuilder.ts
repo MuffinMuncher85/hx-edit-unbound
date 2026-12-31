@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 
-import { gearChoice, chosenGearArt } from "../../../domain/backend/catalog/namCatalog";
+import { gearChoice } from "../../../domain/backend/catalog/namCatalog";
 import { presetLooks } from "../../../domain/backend/session/look";
 import { DEFAULT_ASSIGN, assignment } from "../../../domain/backend/live/floorStore";
 import type { FloorLookSettings } from "../../../domain/backend/live/floor/types";
@@ -16,6 +16,7 @@ import { CaptureStoreWorkerAdapter } from "./CaptureStoreWorkerAdapter";
 import { capabilitiesForEditor } from "./FirmwareBlockService";
 import { buildModelFolder, modelFolderFor } from "./FloorModelFolder";
 import { captureIds, captureSetOf, slotsOf, storeSlotsOf } from "./FloorCaptureStore";
+import { realGearArtFolder } from "../RealGearArt";
 
 export interface FloorAssetFolders {
   captures?: string;
@@ -51,17 +52,8 @@ export interface FloorStoreResult {
 }
 
 /** Implements the `gearFolder` helper in the floor store builder module. */
-function gearFolder(options: FloorStoreOptions, choice: string): string | null {
-  const chosen = chosenGearArt(options.settings, options.env);
-  let folder = chosen?.folder ?? null;
-  const variant = chosen?.variant ?? (choice.startsWith("real-") ? choice.slice(5) : null);
-  if (folder && variant && existsSync(path.join(folder, variant))) folder = path.join(folder, variant);
-  if (folder && existsSync(folder)) return folder;
-  if (choice === "real-named" || choice === "real-plain") {
-    const folder = path.join(options.dataFolder, "art", "real-gear", choice.slice(5));
-    return existsSync(folder) && pngFiles(folder).length > 0 ? folder : null;
-  }
-  return null;
+function gearFolder(options: FloorStoreOptions): string | null {
+  return realGearArtFolder(options.settings, options.env, options.dataFolder);
 }
 
 /** Implements the `scenesOf` helper in the floor store builder module. */
@@ -220,7 +212,7 @@ function storePacks(packsNow: Record<string, unknown>, hasSet: boolean): Record<
 export function buildFloorStore(options: FloorStoreOptions): FloorStoreResult {
   const look = options.settings.floorLook ?? {};
   const choice = gearChoice(options.settings, options.env);
-  const gear = gearFolder(options, choice);
+  const gear = gearFolder(options);
   const ids = captureIds(options.folders.captures);
   const full = options.folders.capturesfull ?? defaultCaptureFull(options.dataFolder);
   const set = captureSetOf(full, ids);

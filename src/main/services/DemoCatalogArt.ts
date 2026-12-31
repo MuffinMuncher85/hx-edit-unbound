@@ -5,9 +5,10 @@ import path from "node:path";
 import fs from "node:fs/promises";
 import type { FileHandle } from "node:fs/promises";
 
-import { chosenGearArt, isRecord, pictureUrl, SMALL_SCENE } from "../../domain/backend/catalog";
+import { isRecord, pictureUrl, SMALL_SCENE } from "../../domain/backend/catalog";
 import type { FocusHost, UnknownRecord } from "../../domain/backend/catalog";
-import { firstDirectory, isDirectory, readJsonOptional } from "./DemoCatalogFiles";
+import { firstDirectory, isDirectory, listFiles, readJsonOptional } from "./DemoCatalogFiles";
+import { realGearArtFolder } from "./RealGearArt";
 import type { DemoCatalogInput } from "./DemoCatalogTypes";
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -38,14 +39,53 @@ export interface ArtCandidates {
   gearArt: string | null;
 }
 
-/** Chooses the art folders. */
-export async function chooseArtFolders(input: DemoCatalogInput, images: string, focus: string): Promise<ArtCandidates> {
+/** Returns the first candidate folder that holds every required capture picture. */
+async function firstCompleteCaptureFolder(
+  candidates: readonly unknown[],
+  ids: readonly string[],
+): Promise<string | null> {
+  for (const candidate of candidates) {
+    if (typeof candidate !== "string" || !candidate || !(await isDirectory(candidate))) continue;
+    const files = new Set(await listFiles(candidate));
+    if (ids.every((id) => files.has(`${id}.png`))) return candidate;
+  }
+  return null;
+}
+
+/** Builds the full-size capture picture candidates in the order the reference app searches them. */
+function captureCandidateFolders(
+  input: DemoCatalogInput,
+  art: UnknownRecord,
+  gearArt: string | null,
+  pack: string,
+  dataFolder: string,
+  home: string,
+): unknown[] {
+  const look = isRecord(input.settings) && isRecord(input.settings.floorLook) ? input.settings.floorLook : {};
+  return [
+    art.captures,
+    typeof look.gearArt === "string" ? look.gearArt : undefined,
+    gearArt,
+    pack && path.join(pack, "nam-gear-art", "full"),
+    path.join(dataFolder, "art", "nam-gear-art", "full"),
+    path.join(home, "HX Edit NAM", "art", "nam-gear-art", "full"),
+  ];
+}
+
+/** Builds every art-folder candidate group and the resolved real-gear folder. */
+function gearCandidateGroups(
+  input: DemoCatalogInput,
+  images: string,
+  focus: string,
+  art: UnknownRecord,
+): { groups: [FocusHost, unknown[]][]; gearArt: string | null } {
   const env = input.env ?? {};
-  const art = focusArt(input.settings, env);
   const pack = input.backendRoot ? path.join(input.backendRoot, "art") : "";
-  const local = path.join(env.LOCALAPPDATA || env.HOME || os.homedir(), "HX Edit NAM", "art");
-  const gearArt = chosenGearArt(input.settings ?? {}, env)?.folder ?? null;
-  const candidateGroups: [FocusHost, unknown[]][] = [
+  const home = env.LOCALAPPDATA || env.HOME || os.homedir();
+  const dataFolder = input.dataFolder ?? path.join(home, "HX Edit NAM");
+  const gearArt = realGearArtFolder(input.settings ?? {}, env, dataFolder);
+  const captures = captureCandidateFolders(input, art, gearArt, pack, dataFolder, home);
+  const groups: [FocusHost, unknown[]][] = [
     ["app", [input.rendererRoot]],
     ["models", [path.join(images, "helix_model_icons", "hxedit")]],
     ["captures", [path.join(images, "nam_capture_icons")]],
@@ -55,20 +95,27 @@ export async function chooseArtFolders(input: DemoCatalogInput, images: string, 
       "full",
       [art.models, path.join(images, "helix_model_icons", "full"), pack && path.join(pack, "helix-gear-art", "full")],
     ],
-    [
-      "capturesfull",
-      [
-        art.captures,
-        gearArt,
-        pack && path.join(pack, "nam-gear-art", "full"),
-        path.join(local, "nam-gear-art", "full"),
-      ],
-    ],
+    ["capturesfull", captures],
     ["plates", [art.scenes, path.join(focus, "plates"), pack && path.join(pack, "focus-backgrounds", "sources")]],
   ];
+  return { groups, gearArt };
+}
+
+/** Chooses the art folders. */
+export async function chooseArtFolders(
+  input: DemoCatalogInput,
+  images: string,
+  focus: string,
+  captureIds: readonly string[] = [],
+): Promise<ArtCandidates> {
+  const art = focusArt(input.settings, input.env ?? {});
+  const { groups, gearArt } = gearCandidateGroups(input, images, focus, art);
   const folder: Partial<Record<FocusHost, string>> = {};
-  for (const [host, candidates] of candidateGroups) {
-    const found = await firstDirectory(candidates);
+  for (const [host, candidates] of groups) {
+    const found =
+      host === "capturesfull"
+        ? await firstCompleteCaptureFolder(candidates, captureIds)
+        : await firstDirectory(candidates);
     if (found) folder[host] = found;
   }
   return { folder, focus: art, gearArt };

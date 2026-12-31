@@ -10,6 +10,8 @@ export interface DemoCatalogInput {
   rendererRoot: string;
   /** The backend folder, for an optional art pack beside it. */
   backendRoot?: string;
+  /** The application's data folder, which holds downloaded art packs. */
+  dataFolder?: string;
   settings?: unknown;
   env?: NodeJS.ProcessEnv;
 }

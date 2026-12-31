@@ -2,7 +2,7 @@
 
 import { dirname, join } from "node:path";
 
-import { GEAR_CHOICES } from "../../../domain/backend/catalog/namCatalog";
+import { GEAR_CHOICES, gearChoice } from "../../../domain/backend/catalog/namCatalog";
 import { lookView } from "../../../domain/backend/session/look";
 import { notice } from "../../../domain/backend/session/messages";
 import type { FloorPackState, FloorReadiness, FloorTransfer } from "../../../domain/backend/live/floor/types";
@@ -146,7 +146,16 @@ export function downloadCompleted(
 ): string | null {
   if (state.running || state.error || state.cancelled || state.variant === "captures" || !state.count) return null;
   if (last === state.variant) return null;
+  if (state.variant !== "named" && state.variant !== "plain") return null;
+  if (options.settings.showGearAs === undefined) {
+    const choice = gearChoice(options.settings);
+    options.settings.showGearAs = choice;
+    options.settings.realNames = choice !== "helix-3d";
+  }
+  const current = options.settings.realGearArt;
+  const kept = current && typeof current === "object" && (current as { variant?: unknown }).variant;
+  const variant = kept === "named" || kept === "plain" ? kept : state.variant;
   const folder = state.folder ?? join(options.dataFolder, "art", "real-gear", state.variant);
-  options.settings.realGearArt = { folder: dirname(folder), variant: state.variant };
+  options.settings.realGearArt = { folder: dirname(folder), variant };
   return state.variant;
 }

@@ -90,7 +90,13 @@ const controls = {
   footswitchLED: { format: ["Red", "Blue"] },
 };
 
-function fixture(): { resources: string; renderer: string; realGear: string; env: NodeJS.ProcessEnv } {
+function fixture(): {
+  resources: string;
+  renderer: string;
+  realGear: string;
+  env: NodeJS.ProcessEnv;
+  settings: { showGearAs: string; realNames: boolean };
+} {
   const root = workspace();
   const resources = path.join(root, "res");
   const renderer = path.join(root, "renderer");
@@ -129,13 +135,19 @@ function fixture(): { resources: string; renderer: string; realGear: string; env
   );
   write(path.join(renderer, "static", "img", "focus_backgrounds", "backgrounds", "stage.png"), png(800, 480));
   write(path.join(renderer, "static", "img", "focus_backgrounds", "plates", "stage.png"), png(1024, 640));
-  return { resources, renderer, realGear, env: { HX_EDIT_REAL_GEAR_ART: realGear } };
+  return {
+    resources,
+    renderer,
+    realGear,
+    env: { HX_EDIT_REAL_GEAR_ART: realGear },
+    settings: { showGearAs: "real-named", realNames: true },
+  };
 }
 
 describe("loadDemoCatalog", () => {
   it("builds the demo catalog from HX Edit files and the renderer picture folders", async () => {
-    const { resources, renderer, env } = fixture();
-    const loaded = await loadDemoCatalog({ resources, rendererRoot: renderer, env });
+    const { resources, renderer, env, settings } = fixture();
+    const loaded = await loadDemoCatalog({ resources, rendererRoot: renderer, env, settings });
     const amp = loaded.catalog.models?.["HD2_AmpTest"];
     expect(amp).toMatchObject({ name: "US Deluxe", category: "Amp", key: "amp" });
     expect(amp?.params?.map((param) => param.id)).toEqual(["Drive", "Whole"]);
@@ -155,6 +167,81 @@ describe("loadDemoCatalog", () => {
     const controls = loaded.catalog.controls as Record<string, unknown>;
     expect(controls["drive"]).toMatchObject({ format: ["0", "10"], isDiscrete: true });
     expect(loaded.catalog.pictures).toHaveProperty("model:amp.png");
+  });
+
+  it("uses the recorded real-gear variant subfolder instead of the shared parent", async () => {
+    const { resources, renderer, realGear, env } = fixture();
+    delete env.HX_EDIT_REAL_GEAR_ART;
+    const shared = path.join(path.dirname(realGear), "art", "real-gear");
+    write(path.join(shared, "named", "amp_render.png"), png(450, 450));
+    write(path.join(shared, "plain", "amp_render.png"), png(450, 450));
+    for (const choice of ["real-named", "real-plain"] as const) {
+      const loaded = await loadDemoCatalog({
+        resources,
+        rendererRoot: renderer,
+        env,
+        settings: {
+          showGearAs: choice,
+          realNames: true,
+          realGearArt: { folder: shared, variant: choice === "real-named" ? "plain" : "named" },
+        },
+      });
+      expect(loaded.folders.realgear).toBe(path.join(shared, choice === "real-named" ? "named" : "plain"));
+      expect(loaded.catalog.models?.["HD2_AmpTest"]?.pictures).toContain("/assets/realgear/amp_render.png");
+    }
+  });
+
+  it("does not expose the downloaded real-gear folder for a 3D display choice", async () => {
+    const { resources, renderer, realGear, env } = fixture();
+    delete env.HX_EDIT_REAL_GEAR_ART;
+    const shared = path.join(path.dirname(realGear), "art", "real-gear");
+    write(path.join(shared, "named", "amp_render.png"), png(450, 450));
+    const settings = {
+      showGearAs: "real-3d",
+      realNames: true,
+      realGearArt: { folder: shared, variant: "named" },
+    };
+    const loaded = await loadDemoCatalog({ resources, rendererRoot: renderer, env, settings });
+    expect(loaded.folders.realgear).toBeUndefined();
+    expect(loaded.catalog.models?.["HD2_AmpTest"]?.pictures).not.toContain("/assets/realgear/amp_render.png");
+    expect(loaded.catalog.models?.["HD2_AmpTest"]?.pictures).toContain("/assets/models/amp.png");
+  });
+
+  it("falls back per model when the chosen pack lacks that render, and accepts a direct custom folder", async () => {
+    const { resources, renderer, realGear, env } = fixture();
+    delete env.HX_EDIT_REAL_GEAR_ART;
+    const shared = path.join(path.dirname(realGear), "art", "real-gear");
+    write(path.join(shared, "named", "some_other_render.png"), png(450, 450));
+    const missing = await loadDemoCatalog({
+      resources,
+      rendererRoot: renderer,
+      env,
+      settings: { showGearAs: "real-named", realNames: true, realGearArt: { folder: shared, variant: "named" } },
+    });
+    expect(missing.folders.realgear).toBe(path.join(shared, "named"));
+    expect(missing.catalog.models?.["HD2_AmpTest"]?.pictures).not.toContain("/assets/realgear/amp_render.png");
+    const custom = await loadDemoCatalog({
+      resources,
+      rendererRoot: renderer,
+      env,
+      settings: { showGearAs: "real-named", realNames: true, realGearArt: realGear },
+    });
+    expect(custom.folders.realgear).toBe(realGear);
+    expect(custom.catalog.models?.["HD2_AmpTest"]?.pictures).toContain("/assets/realgear/amp_render.png");
+  });
+
+  it("finds a complete downloaded capture picture set in the application data folder", async () => {
+    const { resources, renderer, realGear, env } = fixture();
+    const dataFolder = path.join(path.dirname(realGear), "data");
+    const full = path.join(dataFolder, "art", "nam-gear-art", "full");
+    write(path.join(full, "amp_icon.png"), png(450, 450));
+    const complete = await loadDemoCatalog({ resources, rendererRoot: renderer, env, dataFolder });
+    expect(complete.folders.capturesfull).toBe(full);
+
+    fs.rmSync(path.join(full, "amp_icon.png"));
+    const incomplete = await loadDemoCatalog({ resources, rendererRoot: renderer, env, dataFolder });
+    expect(incomplete.folders.capturesfull).toBeUndefined();
+    expect(incomplete.folders.captures).toBe(path.join(renderer, "static", "img", "nam_capture_icons"));
   });
 
   it("builds scenes with optional plates and keeps the local asset URLs", async () => {

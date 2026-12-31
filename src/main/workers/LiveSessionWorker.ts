@@ -174,13 +174,13 @@ export class LiveSessionWorker {
     this.hlxAvailable = options.hlx !== false;
     this.floorArtAvailable = options.floorArt !== false;
     const env = toEnv(options.env);
-    const dataFolder = path.dirname(liveLibraryFolder(env));
     this.settingsStore = new LiveSettingsStore(settingsFile(env));
     const settings = (this.settings = this.settingsStore.load());
     const loaded = await loadDemoCatalog({
       resources: options.resources,
       rendererRoot: options.rendererRoot,
       ...(options.backendRoot ? { backendRoot: options.backendRoot } : {}),
+      dataFolder: path.dirname(liveLibraryFolder(env)),
       settings,
       env,
     });
@@ -193,7 +193,7 @@ export class LiveSessionWorker {
     const tone = liveToneHost(library, options, converter, this.browser);
     this.trayBinding = new LiveToneTrayBinding((this.tone = tone));
     try {
-      this.floor = this.createFloorService(options, loaded, settings, dataFolder);
+      this.floor = this.createFloorService(options, loaded, settings, path.dirname(liveLibraryFolder(env)));
       return await this.startHardware();
     } catch (error) {
       await this.close();

@@ -3,6 +3,16 @@
 This changelog describes the behaviour of the Electron desktop app in this repository. Earlier releases were
 script-based macOS/Windows launchers; those are retired and their old manuals are no longer shipped.
 
+## Downloaded Art Packs used by the editor
+
+- The editor catalog now resolves the selected real-gear Art Pack's `named`/`plain` variant folder and only shows
+  real-gear photos while "Show gear as" selects that option; a 3D-render choice keeps the 3D/stock fallback. The Floor
+  store uses the same resolver, so the editor and the Floor agree.
+- Downloaded full-size capture pictures are found in the application data folder on macOS as well as Windows, and only
+  a complete picture set is accepted; an incomplete set falls back to the smaller icons.
+- Downloading the other real-gear variant no longer replaces a valid recorded variant or a missing "Show gear as"
+  choice.
+
 ## Drawer inventory at startup and capture deletion
 
 - The first live session state now reads the Floor's User IR slot and capture-store inventories before it is

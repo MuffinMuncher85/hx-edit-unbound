@@ -10,6 +10,7 @@ import type { LiveHost } from "../../src/domain/backend/live/liveTypes";
 import { LiveLibraryService } from "../../src/main/services/LiveLibraryService";
 import type { PythonRuntime } from "../../src/main/services/PythonRuntimeLocator";
 import { LiveFloorService, type LiveFloorServiceOptions } from "../../src/main/services/floor/LiveFloorService";
+import { downloadCompleted } from "../../src/main/services/floor/FloorServiceSession";
 import type { FloorAssetFolders } from "../../src/main/services/floor/FloorStoreBuilder";
 
 const folders: string[] = [];
@@ -140,6 +141,55 @@ async function waitFor(check: () => boolean, timeout = 5000): Promise<void> {
   while (Date.now() < deadline && !check()) await new Promise((resolve) => setTimeout(resolve, 20));
   if (!check()) throw new Error("timed out waiting for the fake Floor tool");
 }
+
+describe("downloadCompleted", () => {
+  function options(settings: FloorLookSettings): LiveFloorServiceOptions {
+    return { settings, dataFolder: "/data" } as unknown as LiveFloorServiceOptions;
+  }
+
+  it("preserves a valid recorded variant when another variant finishes downloading", () => {
+    const realGear = join("/data", "art", "real-gear");
+    const settings: FloorLookSettings = {
+      showGearAs: "real-named",
+      realNames: true,
+      realGearArt: { folder: realGear, variant: "named" },
+    };
+    const done = downloadCompleted(
+      options(settings),
+      { variant: "plain", running: false, count: 2, folder: join(realGear, "plain") },
+      null,
+    );
+    expect(done).toBe("plain");
+    expect(settings.showGearAs).toBe("real-named");
+    expect(settings.realGearArt).toEqual({ folder: realGear, variant: "named" });
+  });
+
+  it("records the downloaded variant when no valid variant was recorded", () => {
+    const realGear = join("/data", "art", "real-gear");
+    const settings: FloorLookSettings = { showGearAs: "real-named", realNames: true };
+    downloadCompleted(
+      options(settings),
+      { variant: "plain", running: false, count: 2, folder: join(realGear, "plain") },
+      null,
+    );
+    expect(settings.realGearArt).toEqual({ folder: realGear, variant: "plain" });
+  });
+
+  it("materializes an absent display choice before rewriting the art record", () => {
+    const realGear = join("/data", "art", "real-gear");
+    const settings: FloorLookSettings = {
+      realNames: true,
+      realGearArt: { folder: realGear, variant: "named" },
+    };
+    downloadCompleted(
+      options(settings),
+      { variant: "plain", running: false, count: 2, folder: join(realGear, "plain") },
+      null,
+    );
+    expect(settings.showGearAs).toBe("real-named");
+    expect(settings.realGearArt).toEqual({ folder: realGear, variant: "named" });
+  });
+});
 
 describe("LiveFloorService", () => {
   it("persists the gear choice and saves a look store even before the first send", async () => {

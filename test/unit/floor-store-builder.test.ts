@@ -170,6 +170,31 @@ describe("Floor store builder", () => {
     expect(storeJson.pictures.models_dir).toBe(store.modelFolder);
   });
 
+  it("does not select the recorded real-gear folder for a 3D display choice", async () => {
+    const folder = await workspace();
+    const { folders: art, data } = await assets(folder);
+    const real = join(data, "art", "real-gear", "named");
+    await mkdir(real, { recursive: true });
+    await writeFile(join(real, "bass_agua51.png"), "real");
+    const store = buildFloorStore({
+      host: host([]),
+      library: library(folder),
+      settings: {
+        showGearAs: "real-3d",
+        realNames: true,
+        realGearArt: { folder: join(data, "art", "real-gear"), variant: "named" },
+      },
+      env: {},
+      rendererRoot: folder,
+      dataFolder: data,
+      folders: art,
+      withModels: true,
+    });
+    expect(store.choice).toBe("real-3d");
+    expect(store.gearFolder).toBeNull();
+    expect(store.packsNow).toMatchObject({ gear: { overlay: null } });
+  });
+
   it("uses store Model numbers for pictures when the current firmware reports a store", async () => {
     const folder = await workspace();
     const { folders: art, data } = await assets(folder);

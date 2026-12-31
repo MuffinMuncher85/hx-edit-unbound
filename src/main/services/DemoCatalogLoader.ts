@@ -132,9 +132,10 @@ export async function loadDemoCatalog(input: DemoCatalogInput): Promise<LoadedDe
   const images = path.join(rendererRoot, "static", "img");
   const focus = path.join(images, "focus_backgrounds");
   const { definitions, tree, controls } = await readCatalogResources(resources);
-  const art = await chooseArtFolders(input, images, focus);
-  const assets = await modelAssets(art.folder, rendererRoot);
   const captureManifest = await readJsonOptional(path.join(images, "nam_capture_icons", "icons.json"));
+  const captureIcons = captureIconIds(captureManifest);
+  const art = await chooseArtFolders(input, images, focus, captureIcons);
+  const assets = await modelAssets(art.folder, rendererRoot);
   const scenes = await buildScenes(focus, art.folder);
   const built = focusCatalog({
     definitions,
@@ -147,7 +148,7 @@ export async function loadDemoCatalog(input: DemoCatalogInput): Promise<LoadedDe
     fullPictures: assets.fullPictures,
     realGearPictures: assets.realGearPictures,
     scenes,
-    captureIcons: captureIconIds(captureManifest),
+    captureIcons,
   });
   return {
     catalog: assembleCatalog(built, definitions, controls),
