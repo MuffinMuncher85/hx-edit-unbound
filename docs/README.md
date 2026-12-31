@@ -6,21 +6,22 @@ HX Edit injection tools are retired.
 
 ## Start here
 
-| If you want to…                             | Read                                                                                                                                                                           |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Install and use the app on macOS            | [HX Edit Unbound on macOS](README-MACOS.md)                                                                                                                                    |
-| Install and use the app on Windows          | [HX Edit Unbound on Windows](README-WINDOWS.md)                                                                                                                                |
-| Read the full user manual                   | [Manual — English](guide/manual-en.html) · [PDF](guide/HX-Edit-Unbound-Manual-EN.pdf) · [Manuel — français](guide/manual-fr.html) · [PDF](guide/HX-Edit-Unbound-Manual-FR.pdf) |
-| Connect a Helix Floor over USB              | [Floor setup](FLOOR-SETUP.md)                                                                                                                                                  |
-| See what the app still takes from HX Edit   | [HX Edit dependencies](DEPENDENCY.md)                                                                                                                                          |
-| Edit the preset that is on the Floor        | [Live Workbench workflow](FLOOR-WORKFLOW.md)                                                                                                                                   |
-| See what changed in this version            | [Changes](CHANGES.md)                                                                                                                                                          |
-| Understand the product direction            | [Product vision](PRODUCT-VISION.md)                                                                                                                                            |
-| Know how optimization and A/B work now      | [Optimization and A/B](OPTIMIZE-AB.md)                                                                                                                                         |
-| Understand the codebase architecture        | [Architecture](ARCHITECTURE.md)                                                                                                                                                |
-| Build from source or work on the repository | [README](../README.md#build-the-desktop-app-with-npm) · [Electron app guide](FRONTEND.md) · [AGENTS.md](../AGENTS.md)                                                          |
-| Read the upstream project history           | [Upstream projects](README_UPSTREAM.md)                                                                                                                                        |
-| Read the French packaging note              | [Notes sur le runtime Python](NOTES-portable-runtime-fr.md)                                                                                                                    |
+| If you want to…                             | Read                                                                                                                  |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Install and use the app on macOS            | [HX Edit Unbound on macOS](README-MACOS.md)                                                                           |
+| Install and use the app on Windows          | [HX Edit Unbound on Windows](README-WINDOWS.md)                                                                       |
+| Install and use the app on Linux            | [HX Edit Unbound on Linux](README-LINUX.md)                                                                           |
+| Read the full user manual                   | [Manual](guide/manual-en.html) · [PDF](guide/HX-Edit-Unbound-Manual-EN.pdf)                                           |
+| Connect a Helix Floor over USB              | [Floor setup](FLOOR-SETUP.md)                                                                                         |
+| See what the app still takes from HX Edit   | [HX Edit dependencies](DEPENDENCY.md)                                                                                 |
+| Edit the preset that is on the Floor        | [Live Workbench workflow](FLOOR-WORKFLOW.md)                                                                          |
+| See what changed in this version            | [Changes](CHANGES.md)                                                                                                 |
+| Understand the product direction            | [Product vision](PRODUCT-VISION.md)                                                                                   |
+| Know how optimization and A/B work now      | [Optimization and A/B](OPTIMIZE-AB.md)                                                                                |
+| Understand the codebase architecture        | [Architecture](ARCHITECTURE.md)                                                                                       |
+| Build from source or work on the repository | [README](../README.md#build-the-desktop-app-with-npm) · [Electron app guide](FRONTEND.md) · [AGENTS.md](../AGENTS.md) |
+| Read the upstream project history           | [Upstream projects](README_UPSTREAM.md)                                                                               |
+| Read the gear-picture usage terms           | [Using the gear pictures](GEAR-PICTURES.md)                                                                           |
 
 ## What the current build does
 
@@ -75,10 +76,8 @@ withholds Levels, A/B Hear and the optimizer/training jobs.
 
 ## Guides and generated files
 
-- `guide/manual-en.html` and `guide/manual-fr.html` are the source manuals.
-- `guide/HX-Edit-Unbound-Manual-EN.pdf` and `guide/HX-Edit-Unbound-Manual-FR.pdf` are generated from those pages.
-- The former macOS-only manuals have been folded into the two platform-neutral manuals; one app now runs on both
-  systems.
+- `guide/manual-en.html` is the source manual and `guide/HX-Edit-Unbound-Manual-EN.pdf` is generated from it.
+- The documentation is English-only for now; the former French manual and French runtime note were removed.
 - `screenshots/` is an archive of pictures from earlier builds. They are not used by the current manual and may show
   tools this build does not have. See [screenshots/README.md](screenshots/README.md).
 

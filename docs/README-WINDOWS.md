@@ -63,8 +63,8 @@ Catalog…** shows the active profile and per-capability readiness and can impor
   `.live.json` developer file is still required for a transfer; the page says what is missing. No separate send window
   or app relaunch is involved.
 
-The full controls, current limitations and data locations are in the [English manual](guide/manual-en.html) or
-[French manual](guide/manual-fr.html). The live-session boundary is in [FLOOR-WORKFLOW.md](FLOOR-WORKFLOW.md).
+The full controls, current limitations and data locations are in the [manual](guide/manual-en.html). The live-session
+boundary is in [FLOOR-WORKFLOW.md](FLOOR-WORKFLOW.md).
 
 Windows live USB uses the bundled `pyusb` and the `libusb-package` DLL. If those are missing, the app can still run
 the offline demo but cannot edit a connected Floor.
@@ -130,6 +130,5 @@ demo's in-memory copy.
 ## Manuals and further reading
 
 - [Manual — English](guide/manual-en.html) · [PDF](guide/HX-Edit-Unbound-Manual-EN.pdf)
-- [Manuel — français](guide/manual-fr.html) · [PDF](guide/HX-Edit-Unbound-Manual-FR.pdf)
 - [Floor setup](FLOOR-SETUP.md) and [live workflow](FLOOR-WORKFLOW.md)
 - [What's new](CHANGES.md) and [project README](../README.md)

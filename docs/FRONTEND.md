@@ -5,7 +5,7 @@ The hosts are TypeScript: the offline demo when no editable Helix is on USB, and
 when one is. The only Python runtime is the slim NAM/audio sidecar (`../sidecar/nam/`) plus the pinned HX Unbound Floor
 tools (`../lib/hx-unbound-floor/`); the packaged app carries its own Python runtime for those, so a player needs nothing
 but the app and Line 6 HX Edit 3.82's catalog files. The retired Python session/HTTP backend has been removed. The same
-Electron app runs on both platforms.
+Electron app runs on macOS, Windows and Linux.
 
 With HX Edit closed and a Helix Floor on USB, the Workbench shows the unit's preset and writes edits to its edit
 buffer. With HX Edit running (it holds the same USB interface) or no unit answering, the app falls back to the offline
@@ -153,7 +153,7 @@ not source. In a packaged app it is copied as `Resources/renderer`; Python still
 ```
 build/backend/
   runtime/           python-build-standalone 3.13.7 (installed with uv) + msgpack, Pillow, pyusb,
-                     libusb-package, numpy, sounddevice and soundfile; bin/python3.13 on macOS,
+                     libusb-package, numpy, sounddevice and soundfile; bin/python3.13 on macOS/Linux,
                      python.exe on Windows
   sidecar/nam/       the self-contained NAM/audio stdio worker (server.py, its modules, requirements and the
                      vendored converter under vendor/helix-lt-nam/)
@@ -222,9 +222,9 @@ standard suites never start a Python session/HTTP backend; the only Python they 
 
 At this checkout the suites report 68 Node tests passing with 3 skips, 630 Vitest tests passing and 36 sidecar pytest
 tests passing. Refresh these counts after adding tests; the final verification record owns the exact numbers. Pushing a
-`v*` tag runs `.github/workflows/release.yml`, which calls the macOS and Windows build
-workflows and publishes the `.dmg` and `.exe` on the GitHub Release. The two build workflows can also be run by hand
-from the Actions tab.
+`v*` tag runs `.github/workflows/release.yml`, which calls the macOS, Windows and Linux build workflows and publishes
+the `.dmg`, `.exe`, AppImage and `.deb` on the GitHub Release. All three build workflows can also be run by hand from
+the Actions tab.
 
 ## Build the self-contained macOS app
 
@@ -287,15 +287,33 @@ calls `bundle-backend.py --arch x64`). The result is `dist\HX-Edit-Unbound-<vers
 The live
 Workbench over USB uses the `libusb-package` DLL bundled beside the app.
 
+## Linux
+
+Linux runs the same Electron app, with the Workbench, live USB sessions and the bundled Floor tools. The AppImage and
+`.deb` carry the app's own Linux Python runtime (x64 in CI; the build script also accepts arm64 on an arm64 host).
+
+```bash
+npm install                 # from the repository root: npm + sidecar dependencies
+npm run dist:linux          # bundles the Linux runtime, then the AppImage and .deb
+```
+
+It needs Linux x86_64 (glibc), Node.js 22+, npm, uv and Python 3.10+ to run the bundler (`scripts/build-linux.sh`).
+The result is `dist/HX-Edit-Unbound-<version>-linux-x64.AppImage` and the matching `.deb`;
+`HX_UNBOUND_SKIP_BACKEND=1` reuses an existing `build/backend`. `bundle-backend.py --skip-runtime` remains
+available for a build that uses the checkout `.venv` or an explicit Python. The live USB link uses the bundled
+`pyusb` and `libusb-package` libraries.
+
 ## Where things are kept
 
 - `~/Library/Application Support/HX Edit Unbound/` — the app's own `desktop.json` (saved `res` folder) and
-  `logs/desktop.log` (startup, sidecar/tool and fatal-error details). `%APPDATA%\HX Edit Unbound\` on Windows. `src/main/main.ts`
+  `logs/desktop.log` (startup, sidecar/tool and fatal-error details). `%APPDATA%\HX Edit Unbound\` on Windows and
+  `~/.config/HX Edit Unbound/` on Linux. `src/main/main.ts`
   writes through `src/main/services/DesktopLogger.ts`: the file record is written first, and terminal mirroring stops quietly if the
   launching terminal's stdout pipe has closed.
 - `~/Library/Application Support/HX Edit NAM/` — the shared data folder: the saved TONE3000 Publishable Key,
   `NAM Library/` (`catalog.json` and captures), `train-venv/` for the optional optimizer tools, the Levels guitar
-  recordings/preferences and the converted payload/renders cache. `%LOCALAPPDATA%\HX Edit NAM\` on Windows.
+  recordings/preferences and the converted payload/renders cache. `%LOCALAPPDATA%\HX Edit NAM\` on Windows and
+  `~/HX Edit NAM/` on Linux.
 
 The live session's NAM library is persistent; its capture files and the conversions are written there. The demo's
 seeded capture library and demo edits are in memory and are not written to either folder.

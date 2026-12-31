@@ -3,6 +3,17 @@
 This changelog describes the behaviour of the Electron desktop app in this repository. Earlier releases were
 script-based macOS/Windows launchers; those are retired and their old manuals are no longer shipped.
 
+## Linux runtime, English-only docs and README updates
+
+- The Linux AppImage/.deb build now bundles the same standalone Python runtime as the macOS and Windows builds, so a
+  packaged Linux build does not need a system Python. `scripts/build-linux.sh` and `bundle-backend.py` support Linux
+  x64/arm64, and the Linux packaging workflow checks that the bundle manifest records a runtime.
+- Removed the French guide (`manual-fr.html` and `HX-Edit-Unbound-Manual-FR.pdf`) and the French runtime note. The
+  documentation is English-only for now.
+- Added a Linux guide and expanded the README with test status, firmware/capture-store compatibility, IR slot 128
+  and Levels safety notes, data locations, credits and legal notices, gear-picture terms and Linux build steps. Made
+  Linux a first-class build target in the build instructions and requirements.
+
 ## Downloaded Art Packs used by the editor
 
 - The editor catalog now resolves the selected real-gear Art Pack's `named`/`plain` variant folder and only shows
@@ -370,7 +381,7 @@ implementation lives under `src/domain/backend/live/`, `src/main/services/` and 
 ## Documentation refresh
 
 - Rewrote the user documentation around the current Electron app: platform guides, the Floor setup and live
-  workflow, product status and the English/French manuals.
+  workflow, product status and the English manual.
 - The separate macOS manuals were folded into the platform-neutral manuals. The manuals no longer describe the
   retired `setup-macos.sh`, `setup.ps1`, `start.ps1` or HX Edit-injection workflow.
 - Documented the wired live library/slot/assignment/Levels/optimization/TONE3000 tools and the remaining boundary:

@@ -10,7 +10,7 @@ optimizer/version training with the training-tools download, Levels, A/B Hear an
 Python processes are the slim NAM/audio sidecar and the pinned Floor tool; there is no Python session/HTTP backend.
 
 Setup (HX Edit data, firmware, libusb/driver) is in [FLOOR-SETUP.md](FLOOR-SETUP.md). The user interface is covered in
-the [English manual](guide/manual-en.html) and [French manual](guide/manual-fr.html).
+the [manual](guide/manual-en.html).
 
 ## Starting and staying in sync
 

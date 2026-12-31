@@ -6,8 +6,8 @@ local, focused editing instrument: choose a model or a NAM capture, hear and sha
 deliberately. It is not a replacement for Line 6 HX Edit as a brand product and it is not affiliated with Line 6 or
 Yamaha Guitar Group.
 
-The project is now **one Electron desktop app** on macOS and Windows. The old script launchers, the patched local copy
-of HX Edit and all injection/native-platform code are retired. HX Edit 3.82 supplies local model data only.
+The project is now **one Electron desktop app** on macOS, Windows and Linux. The old script launchers, the patched
+local copy of HX Edit and all injection/native-platform code are retired. HX Edit 3.82 supplies local model data only.
 
 ## Product principles
 

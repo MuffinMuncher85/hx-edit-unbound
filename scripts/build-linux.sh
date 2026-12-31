@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Build the Linux desktop app: build/backend (the NAM sidecar, converter and Floor tools), the React renderer and
-# electron-builder's AppImage + .deb installers in dist. Run on the Linux architecture the app is for.
+# Build the Linux desktop app: build/backend (the NAM sidecar, converter, Floor tools and the app's own Python runtime),
+# the React renderer and electron-builder's AppImage + .deb installers in dist. Run on the Linux architecture the app is
+# for.
 #
 #   bash scripts/build-linux.sh                       # the host's architecture
 #   HX_UNBOUND_ARCH=arm64 bash scripts/build-linux.sh # an explicit one
@@ -24,8 +25,9 @@ case "$ARCH" in
 esac
 
 if [ "${HX_UNBOUND_SKIP_BACKEND:-0}" != "1" ]; then
-  # Linux has no bundled Python runtime: bundle the worker and Floor tools and use HX_EDIT_NAM_PYTHON or .venv.
-  python3 "$HERE/bundle-backend.py" --arch "$ARCH" --skip-runtime "$@"
+  # Bundle the NAM sidecar, the Floor tools and the app's own Linux Python runtime. --skip-runtime is still
+  # available as an explicit bundler option.
+  python3 "$HERE/bundle-backend.py" --arch "$ARCH" "$@"
 fi
 
 cd "$REPO"

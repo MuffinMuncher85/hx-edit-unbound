@@ -101,4 +101,4 @@ The top-bar Save button in this Electron build runs preset-JSON export instead.
 | The app exits at startup                         | Read the last lines of `logs/desktop.log` in the app's data folder                                             |
 
 More detail on which live actions are implemented is in [FLOOR-WORKFLOW.md](FLOOR-WORKFLOW.md). Installation and the
-full UI are covered in the [English manual](guide/manual-en.html) and [French manual](guide/manual-fr.html).
+full UI are covered in the [manual](guide/manual-en.html).

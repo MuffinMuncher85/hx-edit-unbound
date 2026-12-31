@@ -55,10 +55,11 @@
       </p>
 
       <p>
-        The project is now one Electron application for Windows and macOS, with TypeScript demo/live session hosts and a
-        slim Python NAM/audio sidecar plus the pinned HX Unbound Floor tools. There is no Python session/HTTP backend.
-        At launch it reads Line 6's model catalog from an installed <strong>HX Edit 3.82</strong>. It does not start HX
-        Edit, patch a copy of it or inject a page into it. HX Edit is a data dependency, not the editor you are using.
+        The project is now one Electron application for macOS, Windows and Linux, with TypeScript demo/live session
+        hosts and a slim Python NAM/audio sidecar plus the pinned HX Unbound Floor tools. There is no Python
+        session/HTTP backend. At launch it reads Line 6's model catalog from an installed <strong>HX Edit 3.82</strong>.
+        It does not start HX Edit, patch a copy of it or inject a page into it. HX Edit is a data dependency, not the
+        editor you are using.
       </p>
 
       <p>
@@ -89,6 +90,10 @@
           <td>64-bit Windows 10 or 11</td>
         </tr>
         <tr>
+          <td>Linux</td>
+          <td>Linux x86_64 with glibc (the release packages are x64)</td>
+        </tr>
+        <tr>
           <td>HX Edit data</td>
           <td>
             Official Line 6 <strong>HX Edit 3.82</strong> installed, but not running while HX Edit Unbound uses USB
@@ -102,7 +107,7 @@
           <td>USB driver</td>
           <td>
             On Windows, the Line 6 USB driver installed with HX Edit; on macOS, HX Edit's
-            <code>libusb-1.0.0.dylib</code>
+            <code>libusb-1.0.0.dylib</code>; on Linux, the app's bundled <code>libusb-package</code>
           </td>
         </tr>
         <tr>
@@ -154,6 +159,19 @@
         <li>If SmartScreen appears on an unsigned build, choose <strong>More info → Run anyway</strong>.</li>
       </ol>
 
+      <h3>Linux</h3>
+      <ol>
+        <li>
+          Copy the <code>res</code> folder from an official <strong>HX Edit 3.82</strong> installation you are entitled
+          to use. There is no default Linux location for it.
+        </li>
+        <li>
+          Download <code>HX-Edit-Unbound-&lt;version&gt;-linux-x64.AppImage</code> and run it, or install
+          <code>HX-Edit-Unbound-&lt;version&gt;-linux-x64.deb</code> with your package manager.
+        </li>
+        <li>Start <strong>HX Edit Unbound</strong> and choose the copied <code>res</code> folder when asked.</li>
+      </ol>
+
       <h2 id="first-run">4. First launch and the HX Edit catalog</h2>
       <p>
         The app needs three files from HX Edit's <code>res</code> folder: <code>HelixModelDefs.bin</code>,
@@ -172,6 +190,7 @@
           Windows: <code>C:\Program Files (x86)\Line6\HX Edit\res</code> or
           <code>C:\Program Files\Line6\HX Edit\res</code>
         </li>
+        <li>Linux: no default location; choose the <code>res</code> folder you copied.</li>
       </ul>
 
       <p>
@@ -405,10 +424,10 @@
 
       <h2 id="tuner">11. Tuner and DSP display</h2>
       <p>
-        The <strong>Tuner</strong> button, or <strong>Workbench → Tuner</strong> (Ctrl+T on Windows, ⌘T on macOS), opens
-        a pitch display. It listens to an audio input offered by the operating system and shows a note and cents. Select
-        the input in the tuner's list; the Helix's USB audio input appears when the PC exposes it. On macOS, allow
-        microphone access when the system asks. The tuner is independent of the preset and does not change it.
+        The <strong>Tuner</strong> button, or <strong>Workbench → Tuner</strong> (Ctrl+T on Windows/Linux, ⌘T on macOS),
+        opens a pitch display. It listens to an audio input offered by the operating system and shows a note and cents.
+        Select the input in the tuner's list; the Helix's USB audio input appears when the PC exposes it. On macOS,
+        allow microphone access when the system asks. The tuner is independent of the preset and does not change it.
       </p>
 
       <p>
@@ -561,46 +580,55 @@
           <th>Item</th>
           <th>macOS</th>
           <th>Windows</th>
+          <th>Linux</th>
         </tr>
         <tr>
           <td>App settings, remembered HX Edit catalog folder</td>
           <td><code>~/Library/Application Support/HX Edit Unbound/desktop.json</code></td>
           <td><code>%APPDATA%\HX Edit Unbound\desktop.json</code></td>
+          <td><code>~/.config/HX Edit Unbound/desktop.json</code></td>
         </tr>
         <tr>
           <td>Backend/startup log</td>
           <td><code>~/Library/Application Support/HX Edit Unbound/logs/desktop.log</code></td>
           <td><code>%APPDATA%\HX Edit Unbound\logs\desktop.log</code></td>
+          <td><code>~/.config/HX Edit Unbound/logs/desktop.log</code></td>
         </tr>
         <tr>
           <td>TONE3000 Publishable Key</td>
           <td><code>~/Library/Application Support/HX Edit NAM/tone3000-publishable-key</code></td>
           <td><code>%LOCALAPPDATA%\HX Edit NAM\tone3000-publishable-key</code></td>
+          <td><code>~/HX Edit NAM/tone3000-publishable-key</code></td>
         </tr>
         <tr>
           <td>Persistent NAM library (live session)</td>
           <td><code>~/Library/Application Support/HX Edit NAM/NAM Library/</code></td>
           <td><code>%LOCALAPPDATA%\HX Edit NAM\NAM Library\</code></td>
+          <td><code>~/HX Edit NAM/NAM Library/</code></td>
         </tr>
         <tr>
           <td>Optional optimizer Python environment</td>
           <td><code>~/Library/Application Support/HX Edit NAM/train-venv/</code></td>
           <td><code>%LOCALAPPDATA%\HX Edit NAM\train-venv\</code></td>
+          <td><code>~/HX Edit NAM/train-venv/</code></td>
         </tr>
         <tr>
           <td>Converted payloads, A/B renders and work files</td>
           <td><code>~/Library/Application Support/HX Edit NAM/workbench/</code></td>
           <td><code>%LOCALAPPDATA%\HX Edit NAM\workbench\</code></td>
+          <td><code>~/HX Edit NAM/workbench/</code></td>
         </tr>
         <tr>
           <td>Floor look and Show gear as settings</td>
           <td><code>~/Library/Application Support/HX Edit NAM/settings.json</code></td>
           <td><code>%LOCALAPPDATA%\HX Edit NAM\settings.json</code></td>
+          <td><code>~/HX Edit NAM/settings.json</code></td>
         </tr>
         <tr>
           <td>Levels preferences</td>
           <td><code>~/Library/Application Support/HX Edit NAM/workbench-prefs.json</code></td>
           <td><code>%LOCALAPPDATA%\HX Edit NAM\workbench-prefs.json</code></td>
+          <td><code>~/HX Edit NAM/workbench-prefs.json</code></td>
         </tr>
       </table>
 
@@ -798,14 +826,15 @@ npm start
 npm test
 .venv/bin/python -m pytest -q
 bash scripts/build-macos.sh          # on macOS
-python scripts/build-windows.py      # on Windows x64</pre>
+python scripts/build-windows.py      # on Windows x64
+bash scripts/build-linux.sh          # on Linux x86_64</pre>
       <p>
         The build bundles the Python runtime, the slim NAM/audio sidecar, the NAM converter and the pinned HX Unbound
         Floor tools; there is no legacy Python session/HTTP tree. electron-builder then writes the installer. Pushing a
-        <code>v*</code> tag runs the macOS and Windows workflows and publishes the <code>.dmg</code> and
-        <code>.exe</code> on the GitHub Release. The Python suite is configured for <code>sidecar/nam/tests</code>; the
-        frontend uses <code>node --test</code> and Vitest. At this checkout the suites report 36 passed (Python), 68
-        passed / 3 skipped (Node) and 630 Vitest tests passed.
+        <code>v*</code> tag runs the macOS, Windows and Linux workflows and publishes the <code>.dmg</code>,
+        <code>.exe</code>, AppImage and <code>.deb</code> on the GitHub Release. The Python suite is configured for
+        <code>sidecar/nam/tests</code>; the frontend uses <code>node --test</code> and Vitest. At this checkout the
+        suites report 36 passed (Python), 68 passed / 3 skipped (Node) and 630 Vitest tests passed.
       </p>
 
       <h2 id="credits">22. Credits and legal notices</h2>

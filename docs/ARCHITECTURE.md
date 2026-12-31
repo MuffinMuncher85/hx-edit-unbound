@@ -226,5 +226,6 @@ Optional training packages (`torch`, `scipy`, `neural-amp-modeler`) are not bund
 
 The user-imported catalog is never a release asset: generations live under the per-user data root, and the
 release-artifact check rejects packaging configuration that would bundle Line 6 catalog members or HX Edit reference
-data. Linux is a required test and packaging target (Ubuntu CI, `scripts/build-linux.sh`, AppImage/.deb); its packaged
-smoke imports a synthetic fixture, removes the source and restarts the app under a virtual display.
+data. Linux is a fully supported test and packaging target (Ubuntu CI, `scripts/build-linux.sh`, AppImage/.deb) and
+its package carries the same bundled Python runtime; its packaged smoke imports a synthetic fixture, removes the source
+and restarts the app under a virtual display.

@@ -22,6 +22,7 @@ test("root manifest wires the setup commands and is the one Electron manifest", 
   assert.equal(manifest.scripts.postinstall, "node scripts/setup-dependencies.mjs --backend-only");
   assert.equal(manifest.scripts["install:frontend"], "node scripts/setup-dependencies.mjs --frontend-only");
   assert.equal(manifest.scripts["install:backend"], "node scripts/setup-dependencies.mjs --backend-only");
+  assert.equal(manifest.scripts["dist:linux"], "bash scripts/build-linux.sh");
   for (const name of ["build", "start", "devtools", "test"])
     assert.equal(typeof manifest.scripts[name], "string", name);
   assert.match(manifest.scripts.start, /npm run build && electron \./);
@@ -70,7 +71,7 @@ test("the process TypeScript and Vitest configs live under config and are wired 
 });
 
 test("the build scripts, Vite config and electron-builder config are wired", () => {
-  for (const name of ["after-pack.js", "build-macos.sh", "build-windows.py", "bundle-backend.py"]) {
+  for (const name of ["after-pack.js", "build-macos.sh", "build-windows.py", "build-linux.sh", "bundle-backend.py"]) {
     assert.ok(fs.existsSync(path.join(ROOT, "scripts", name)), name);
   }
   assert.ok(fs.existsSync(path.join(ROOT, "vite.config.ts")));
@@ -84,6 +85,10 @@ test("the build scripts, Vite config and electron-builder config are wired", () 
   assert.match(
     fs.readFileSync(path.join(ROOT, "scripts", "build-windows.py"), "utf8"),
     /REPO \/ "config" \/ "electron-builder\.config\.cjs"/,
+  );
+  assert.match(
+    fs.readFileSync(path.join(ROOT, "scripts", "build-linux.sh"), "utf8"),
+    /bundle-backend\.py" --arch "\$ARCH" "\$@"/,
   );
 
   const builderConfig = require(path.join(ROOT, "config", "electron-builder.config.cjs"));

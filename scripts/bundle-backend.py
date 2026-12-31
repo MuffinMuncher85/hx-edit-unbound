@@ -145,8 +145,8 @@ def install_runtime(output: Path, arch: str) -> Path:
         raise SystemExit("uv was not found: it installs the self-contained Python runtime.\n"
                          "Install it (curl -LsSf https://astral.sh/uv/install.sh | sh) or pass --skip-runtime to bundle\n"
                          "the worker and Floor tools only (the checkout must then provide HX_EDIT_NAM_PYTHON or .venv).")
-    if sys.platform not in ("darwin", "win32"):
-        raise SystemExit("bundle-backend.py builds a macOS or Windows runtime; use --skip-runtime on other systems.")
+    if sys.platform not in ("darwin", "win32", "linux"):
+        raise SystemExit("bundle-backend.py builds a macOS, Windows or Linux runtime; use --skip-runtime on other systems.")
     host = "arm64" if default_arch() == "arm64" else "x64"
     if arch != host:
         raise SystemExit(f"uv installs a runtime for this machine ({host}); build the {arch} app on a {arch} machine.")
@@ -157,6 +157,8 @@ def install_runtime(output: Path, arch: str) -> Path:
     run(uv, "python", "install", PYTHON_VERSION, "--install-dir", str(cache))
     if sys.platform == "win32":
         return _install_windows_runtime(output, cache)
+    if sys.platform == "linux":
+        return _install_linux_runtime(output, cache, host)
     machine = "aarch64" if host == "arm64" else "x86_64"
     source = cache / f"cpython-{PYTHON_VERSION}-macos-{machine}-none"
     if not source.is_dir():
@@ -205,6 +207,28 @@ def _install_windows_runtime(output: Path, cache: Path) -> Path:
     run(python, "-c", "import msgpack, PIL, usb, libusb_package")
     say(f"runtime: {python} (Python {PYTHON_VERSION}, x64)")
     return python
+
+
+def _install_linux_runtime(output: Path, cache: Path, arch: str) -> Path:
+    """uv's Linux Python (python-build-standalone) as the app's own runtime, with the Workbench's packages."""
+    machine = "aarch64" if arch == "arm64" else "x86_64"
+    source = cache / f"cpython-{PYTHON_VERSION}-linux-{machine}-gnu"
+    if not source.is_dir():
+        raise SystemExit(f"The uv Linux runtime was not found at {source}.")
+    runtime = output / "runtime"
+    shutil.copytree(source, runtime, symlinks=True)
+    binary = next(path for path in sorted((runtime / "bin").glob("python3*")) if path.is_file() and not path.is_symlink())
+    for package in RUNTIME_PACKAGES:
+        try:
+            run(binary, "-m", "pip", "install", "--disable-pip-version-check", "--only-binary=:all:", "--retries", "0",
+                "--no-compile", "--break-system-packages", package)
+        except subprocess.CalledProcessError:
+            if package.startswith(("msgpack", "pillow")):
+                raise
+                warn(f"{package} could not be installed; the NAM worker or the Floor tool may not start.")
+    run(binary, "-c", "import msgpack, PIL, usb, libusb_package")
+    say(f"runtime: {binary} (Python {PYTHON_VERSION}, {arch})")
+    return binary
 
 
 def git_revision(folder: Path) -> str | None:

@@ -47,6 +47,7 @@ npm run build              # tsc (main + preload) + Vite (renderer)
 
 - macOS `.dmg`: `npm run dist:mac` (`scripts/build-macos.sh`)
 - Windows NSIS `.exe`: `npm run dist:win` (`scripts/build-windows.py`)
+- Linux AppImage and `.deb`: `npm run dist:linux` (`scripts/build-linux.sh`)
 - Backend bundle only: `npm run bundle:backend` (pass `--skip-runtime` to omit `uv` Python runtime)
 
 ## Code Style & Standards
@@ -83,7 +84,7 @@ npm run build              # tsc (main + preload) + Vite (renderer)
 - `sidecar/nam/` — JSON-RPC stdio NAM/audio worker, its `tests/`, and vendored converter (`vendor/helix-lt-nam/`).
 - `lib/hx-unbound-floor/` — Pinned git submodule for Floor look/Art-pack transfers (`floor_look.py`).
 - `config/` — Per-process `tsconfig.*.json`, `vitest.config.ts`, `shape-baseline.json`, `electron-builder.config.cjs`.
-- `scripts/` — Setup, backend bundler, macOS/Windows packagers, `audit-shape.mjs`.
+- `scripts/` — Setup, backend bundler, macOS/Windows/Linux packagers, `audit-shape.mjs`.
 - `test/` — Node wiring/smoke tests (`test/*.test.js`), Vitest unit tests (`test/unit/`), frozen parity fixtures.
 
 ## Code Patterns
@@ -153,7 +154,7 @@ npm run build              # tsc (main + preload) + Vite (renderer)
 ## Finishing a Change
 
 1. Update matching docs if behavior or layout changed (`docs/ARCHITECTURE.md`, `README.md`, `docs/*.md`, and regenerate
-   EN/FR manual PDFs when `docs/guide/manual-*.html` changes).
+   the English manual PDF when `docs/guide/manual-en.html` changes).
 2. Run the relevant verification commands and `git diff --check`.
 3. Remove scratch files and `__pycache__`/`.pytest_cache` artifacts.
 4. When blocked or if tests fail repeatedly on an unclear contract, stop and ask a clarifying question.
