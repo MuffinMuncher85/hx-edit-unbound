@@ -33,6 +33,31 @@ describe("worker firmware host", () => {
     expect(response).toMatchObject({ ok: true, result: "refused" });
   });
 
+  it("reports absent settings and metronome support instead of leaving the page pending", async () => {
+    const identity = new Map<unknown, unknown>([
+      ["fmt", 1],
+      ["blocks", [[380, 3250]]],
+    ]);
+    const settings = await answerFirmwareAsk(fakeSession(identity), {
+      id: 7,
+      method: "settings",
+      params: { action: "read" },
+    });
+    expect(settings.find((message) => message.type === "floorSettingsReading")).toMatchObject({
+      type: "floorSettingsReading",
+      reading: { status: "unavailable", reason: "This firmware has no readable settings table.", groups: [] },
+    });
+    const metronome = await answerFirmwareAsk(fakeSession(identity), {
+      id: 8,
+      method: "metronome",
+      params: { action: "read", presetId: "0:1", loadContext: "load-1" },
+    });
+    expect(metronome.find((message) => message.type === "metronomeChange")).toMatchObject({
+      type: "metronomeChange",
+      outcome: { result: "refused", state: { source: "unsupported", status: "unavailable" } },
+    });
+  });
+
   it("turns a typed capability ask into the renderer's operation and capability messages", async () => {
     const identity = new Map<unknown, unknown>([
       ["fmt", 1],

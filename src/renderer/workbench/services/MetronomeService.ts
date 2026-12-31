@@ -5,6 +5,7 @@ import type { ServerMessage } from "../../../shared/protocol/messages";
 import type { MetronomeOutcome, MetronomeState } from "../../../shared/types/metronome";
 import type { PresetState } from "../../../shared/types/preset";
 import type { FirmwareAskBridge } from "./CaptureStoreService";
+import { takeFirmwareRequestId } from "./FirmwareRequestIds";
 
 export interface MetronomeContext {
   presetId: string;
@@ -73,8 +74,6 @@ export const metronomeView = new MetronomeView();
 
 /** Sends context-bound metronome asks over the existing typed firmware bridge. */
 export class MetronomeService {
-  private nextId = 1;
-
   constructor(
     private readonly bridge: FirmwareAskBridge,
     private readonly view = metronomeView,
@@ -101,7 +100,7 @@ export class MetronomeService {
   /** Adds the mandatory context and a fresh request id to one firmware ask. */
   private send(action: "read" | "change", context: MetronomeContext, extra: Record<string, unknown> = {}): void {
     this.bridge.ask("firmware", {
-      id: this.nextId++,
+      id: takeFirmwareRequestId(),
       method: "metronome",
       params: { action, ...context, ...extra },
     });

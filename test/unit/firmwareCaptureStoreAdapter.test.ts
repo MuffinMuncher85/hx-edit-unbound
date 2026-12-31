@@ -95,6 +95,18 @@ function storeChannel(): LiveEditorChannel {
         return reply([]);
       }
       if (op === 6) {
+        const index = Number(map.get(11));
+        const storedEntry = stored.get(index);
+        const storedCid = storedEntry?.get(9);
+        const sentCid = map.get(9);
+        if (
+          map.get(13) !== 1 &&
+          (!(sentCid instanceof Uint8Array) ||
+            !(storedCid instanceof Uint8Array) ||
+            sentCid.length !== storedCid.length ||
+            sentCid.some((byte, offset) => byte !== storedCid[offset]))
+        )
+          throw new Error("DELETE needs the capture identity");
         stored.delete(Number(map.get(11)));
         payloads.delete(Number(map.get(11)));
         return reply([]);

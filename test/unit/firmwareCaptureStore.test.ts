@@ -48,6 +48,68 @@ describe("capture-store codec", () => {
     ).toBe(false);
   });
 
+  it("reads the live numeric INFO flags and recognizes a blank store", () => {
+    const blank = decodeStoreInfo(
+      map([
+        [1, null],
+        [2, 128],
+        [3, 48556],
+        [4, 960],
+        [5, 0],
+        [6, 0],
+        [14, 0],
+        [35, 2],
+      ]),
+    );
+    expect(blank).toEqual({
+      ok: true,
+      value: {
+        format: null,
+        slots: 128,
+        fileMax: 48556,
+        putMax: 960,
+        mounted: false,
+        blank: true,
+        free: 0,
+        armed: false,
+      },
+    });
+    const formatted = decodeStoreInfo(
+      map([
+        [1, 2],
+        [2, 128],
+        [3, 48556],
+        [4, 960],
+        [5, 1],
+        [6, 127],
+        [14, 0],
+        [35, 5],
+      ]),
+    );
+    expect(formatted).toMatchObject({ ok: true, value: { format: 2, mounted: true, blank: false, free: 127 } });
+  });
+
+  it("decodes the live numeric damaged marker on a listed entry", () => {
+    const value = map([
+      [1, 1],
+      [
+        2,
+        [
+          map([
+            [11, 4],
+            [5, 2],
+            [8, ""],
+            [9, new Uint8Array(16)],
+            [16, 1],
+          ]),
+        ],
+      ],
+    ]);
+    const decoded = decodeStoreList(value);
+    expect(decoded.ok).toBe(true);
+    if (decoded.ok) expect(decoded.value.entries[0]).toMatchObject({ number: 4, damaged: true });
+  });
+
   it("maps versions to their kind word and decodes a complete store list", () => {
     expect(storeKindOf("light16")).toEqual({ kind: 2, layers: 16 });
     const value = map([

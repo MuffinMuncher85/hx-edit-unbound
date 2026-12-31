@@ -7,17 +7,16 @@ import {
   supportsLevels,
 } from "../../../domain/backend/firmware/deviceScope";
 import type { FirmwareAskBridge } from "./CaptureStoreService";
+import { takeFirmwareRequestId } from "./FirmwareRequestIds";
 
 /** Reads the current connection's scope without inventing support from a local preference. */
 export class FirmwareCapabilityService {
-  private nextId = 0x7a000000;
-
   constructor(private readonly bridge?: FirmwareAskBridge) {}
 
   /** Requests one fresh identify-based capability reading for the current connection. */
   request(): void {
     if (!this.bridge) return;
-    this.bridge.ask("firmware", { id: this.nextId++, method: "capabilities" });
+    this.bridge.ask("firmware", { id: takeFirmwareRequestId(), method: "capabilities" });
   }
 
   /** Whether capture placement is available for this connection. */

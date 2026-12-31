@@ -427,7 +427,8 @@
   border-radius: 8px;
   padding: 5px 8px;
 }
-.icon.tuner-btn {
+.icon.tuner-btn,
+.icon.settings-btn {
   width: auto;
   padding: 0 10px;
   display: inline-flex;

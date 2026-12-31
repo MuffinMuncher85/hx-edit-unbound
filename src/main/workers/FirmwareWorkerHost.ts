@@ -1,5 +1,5 @@
-// Worker-side entry for typed firmware operations. The current read path turns the identify reply into capabilities;
-// other families are explicitly refused until their device adapters are wired through this same serialized queue.
+// Worker-side entry for typed firmware operations. It serializes capability, store, settings and metronome requests;
+// missing adapters and firmware that reports no support return explicit typed outcomes rather than hanging a page.
 
 import { capabilitiesFromFloorIdentity } from "../../domain/backend/firmware/capabilities";
 import type { FirmwareWorkerRequest, FirmwareWorkerResponse } from "../../domain/backend/firmware/workerProtocol";
@@ -16,6 +16,62 @@ import type { FloorMetronomePort } from "../services/floor/FloorMetronomeWorker"
 import { FloorSettingsService } from "../services/floor/FloorSettingsService";
 import type { FloorSettingsPort } from "../services/floor/FloorSettingsWorker";
 import { FirmwareOperationQueue } from "./FirmwareOperationQueue";
+
+/** Gives an operation with no live session its shared worker response. */
+function noSessionResponse(id: number): FirmwareWorkerResponse {
+  return { id, ok: false, error: { code: "NO_SESSION", message: "No live session is open." } };
+}
+
+/** Gives an operation without a matching hardware adapter its honest refusal. */
+function unwiredResponse(id: number): FirmwareWorkerResponse {
+  return { id, ok: true, result: "refused", detail: "This firmware operation is not wired yet." };
+}
+
+/** Builds the unavailable settings reading/outcome for firmware that reports no settings table. */
+function unsupportedSettingsResponse(
+  request: Extract<FirmwareWorkerRequest, { method: "settings" }>,
+  connectionId: string,
+): FirmwareWorkerResponse {
+  const reason = "This firmware has no readable settings table.";
+  const reading: SettingsReading = {
+    connectionId,
+    readAt: new Date().toISOString(),
+    groups: [],
+    status: "unavailable",
+    reason,
+  };
+  const value =
+    request.params.action === "read"
+      ? reading
+      : ({
+          settingId: request.params.settingId ?? "",
+          requestedValue: request.params.value,
+          status: "refused",
+          reading,
+          reason,
+        } satisfies SettingsChangeOutcome);
+  return { id: request.id, ok: true, result: "refused", value, detail: reason };
+}
+
+/** Builds the unavailable metronome state for firmware that reports no preset support. */
+function unsupportedMetronomeResponse(
+  request: Extract<FirmwareWorkerRequest, { method: "metronome" }>,
+): FirmwareWorkerResponse {
+  const reason = "This Floor does not report preset metronome values.";
+  const outcome: MetronomeOutcome = {
+    result: "refused",
+    state: {
+      presetId: request.params.presetId,
+      loadContext: request.params.loadContext,
+      source: "unsupported",
+      beats: null,
+      accent: null,
+      status: "unavailable",
+    },
+    reason,
+  };
+  return { id: request.id, ok: true, result: "refused", value: outcome, detail: reason };
+}
 
 /** Maps a worker request family to its UI operation kind. */
 function operationKind(request: FirmwareWorkerRequest): DeviceOperationKind {
@@ -36,7 +92,7 @@ export class FirmwareWorkerHost {
     this.metronome = ports.metronome ? new FloorMetronomeService(ports.metronome) : null;
   }
 
-  /** Runs one request; only a read-back capability result is currently implemented. */
+  /** Runs one serialized request and returns the verified operation result. */
   async handle(session: LiveSessionService | null, request: FirmwareWorkerRequest): Promise<FirmwareWorkerResponse> {
     let value: unknown;
     const operation = await this.queue.run(
@@ -71,7 +127,7 @@ export class FirmwareWorkerHost {
     return answerFirmwareAsk(session, raw, this);
   }
 
-  /** Performs the capabilities read; unsupported families are refused until their adapters exist. */
+  /** Routes each firmware family and reads the current connection's capabilities from identify. */
   private async response(
     session: LiveSessionService | null,
     request: FirmwareWorkerRequest,
@@ -81,23 +137,31 @@ export class FirmwareWorkerHost {
     if (request.method === "metronome") return this.metronomeResponse(session, request);
     if (session === null)
       return { id: request.id, ok: false, error: { code: "NO_SESSION", message: "No live session is open." } };
-    const state = capabilitiesFromFloorIdentity(textKeys(session.editor.info()), {
+    const state = this.capabilityState(session);
+    return { id: request.id, ok: true, result: "confirmed", value: state };
+  }
+
+  /** Reads the current connection's capability record from the Floor's identify answer. */
+  private capabilityState(session: LiveSessionService) {
+    return capabilitiesFromFloorIdentity(textKeys(session.editor.info()), {
       connectionId: session.syncEpoch,
       floorModel: session.editor.port?.link?.product === 0x424a ? "helix-lt" : "helix-floor",
       capturedAt: new Date().toISOString(),
     });
-    return { id: request.id, ok: true, result: "confirmed", value: state };
   }
 
-  /** Runs one settings operation through the injected device port; an unwired Floor is refused honestly. */
+  /** Runs settings through the injected port, or reports an absent table or missing adapter truthfully. */
   private async settingsResponse(
     session: LiveSessionService | null,
     request: Extract<FirmwareWorkerRequest, { method: "settings" }>,
   ): Promise<FirmwareWorkerResponse> {
-    if (session === null)
-      return { id: request.id, ok: false, error: { code: "NO_SESSION", message: "No live session is open." } };
-    if (!this.settings)
-      return { id: request.id, ok: true, result: "refused", detail: "This firmware operation is not wired yet." };
+    if (session === null) return noSessionResponse(request.id);
+    if (!this.settings) {
+      const state = this.capabilityState(session);
+      if (state.status !== "current") return unwiredResponse(request.id);
+      if (state.capabilities.settingsTable.state !== "absent") return unwiredResponse(request.id);
+      return unsupportedSettingsResponse(request, state.capabilities.connectionId);
+    }
     const result =
       request.params.action === "read" ? await this.settings.read() : await this.settings.change(request.params);
     const value = request.params.action === "read" ? result.reading : result.outcome;
@@ -110,15 +174,17 @@ export class FirmwareWorkerHost {
     };
   }
 
-  /** Runs one guarded metronome operation through the injected port, preserving its context-bound state. */
+  /** Runs a guarded metronome request, or reports the missing port/support with its context-bound state. */
   private async metronomeResponse(
     session: LiveSessionService | null,
     request: Extract<FirmwareWorkerRequest, { method: "metronome" }>,
   ): Promise<FirmwareWorkerResponse> {
-    if (session === null)
-      return { id: request.id, ok: false, error: { code: "NO_SESSION", message: "No live session is open." } };
-    if (!this.metronome)
-      return { id: request.id, ok: true, result: "refused", detail: "This firmware operation is not wired yet." };
+    if (session === null) return noSessionResponse(request.id);
+    if (!this.metronome) {
+      const state = this.capabilityState(session);
+      if (state.status !== "current" || state.capabilities.metronome) return unwiredResponse(request.id);
+      return unsupportedMetronomeResponse(request);
+    }
     const result =
       request.params.action === "read"
         ? await this.metronome.refresh(request.params)
@@ -132,7 +198,7 @@ export class FirmwareWorkerHost {
     };
   }
 
-  /** Reads store state/list pages; mutation actions stay visibly refused until their transaction is implemented. */
+  /** Routes store state/list reads and verified upload, replace, preview and delete actions. */
   private storeResponse(
     session: LiveSessionService | null,
     request: Extract<FirmwareWorkerRequest, { method: "capture-store" }>,

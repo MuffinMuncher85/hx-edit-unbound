@@ -7,6 +7,7 @@ import type { CaptureKind } from "../../../shared/types/floorFirmware";
 import { requiredCaptureStorage } from "../../../domain/backend/firmware/capturePlacement";
 import { firmwareOperationView } from "./FirmwareOperationService";
 import { captureStorageAction } from "./CaptureLibraryModels";
+import { takeFirmwareRequestId } from "./FirmwareRequestIds";
 
 export interface FirmwareAskBridge {
   ask(name: string, value?: unknown): void;
@@ -14,8 +15,6 @@ export interface FirmwareAskBridge {
 
 /** Sends small capture-store actions over the existing Workbench bridge. */
 export class CaptureStoreService {
-  private nextId = 1;
-
   constructor(
     private readonly bridge: FirmwareAskBridge,
     private readonly view = firmwareOperationView,
@@ -60,7 +59,7 @@ export class CaptureStoreService {
     number?: number;
     expectedIdentity?: string;
   }): DeviceOperation {
-    const id = this.nextId++;
+    const id = takeFirmwareRequestId();
     this.bridge.ask("firmware", { id, method: "capture-store", params });
     const pending: DeviceOperation = {
       id,

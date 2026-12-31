@@ -26,11 +26,12 @@ const OPERATIONS: Readonly<Record<StoreOperation, number>> = {
 };
 
 export interface StoreInfo {
-  format: number;
+  format: number | null;
   slots: number;
   fileMax: number;
   putMax: number;
   mounted: boolean;
+  blank: boolean;
   free: number;
   armed: boolean;
 }
@@ -67,18 +68,33 @@ export function decodeStoreInfo(value: unknown): StoreDecodeResult<StoreInfo> {
   const mounted = storeField(map, 5, "mounted");
   const free = storeField(map, 6, "free");
   const armed = storeField(map, 14, "armed");
+  const idle = storeField(map, 35, "idle_st");
+  const mountedFlag = boolFlag(mounted);
+  const armedFlag = boolFlag(armed);
   if (
-    typeof format !== "number" ||
+    (format !== null && typeof format !== "number") ||
     typeof slots !== "number" ||
     typeof fileMax !== "number" ||
     typeof putMax !== "number" ||
-    typeof mounted !== "boolean" ||
+    mountedFlag === null ||
     typeof free !== "number" ||
-    typeof armed !== "number"
+    armedFlag === null
   ) {
     return { ok: false, reason: "The Floor's capture-store state could not be read." };
   }
-  return { ok: true, value: { format, slots, fileMax, putMax, mounted, free, armed: armed === 1 } };
+  const blank = mounted === 0 && typeof idle === "number" && (idle & 0xff) === 2;
+  return {
+    ok: true,
+    value: { format, slots, fileMax, putMax, mounted: mountedFlag, blank, free, armed: armedFlag },
+  };
+}
+
+/** Reads the 0/1 flag the Floor sends, while keeping boolean fixtures readable. */
+function boolFlag(value: unknown): boolean | null {
+  if (typeof value === "boolean") return value;
+  if (value === 0) return false;
+  if (value === 1) return true;
+  return null;
 }
 
 /** Maps the editor's version name to the firmware store kind and layer byte. */
@@ -119,6 +135,7 @@ function decodeStoreEntry(value: UsbValue | undefined): StoreEntry | null {
   const identity = storeField(map, 9, "cid");
   const length = storeField(map, 6, "length");
   const crc = storeField(map, 7, "crc");
+  const state = storeField(map, 16, "state");
   if (typeof number !== "number" || number < 1 || number > 128 || typeof kindWord !== "number") return null;
   if (typeof name !== "string" && !(name instanceof Uint8Array)) return null;
   if (!(identity instanceof Uint8Array) || identity.length === 0) return null;
@@ -133,6 +150,7 @@ function decodeStoreEntry(value: UsbValue | undefined): StoreEntry | null {
     identity: unsignedHex(identity),
     ...(typeof length === "number" && length > 0 ? { length } : {}),
     ...(typeof crc === "number" ? { crc: crc >>> 0 } : {}),
+    ...(state === 1 ? { damaged: true } : {}),
   };
 }
 

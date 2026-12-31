@@ -4,6 +4,7 @@
 import type { ServerMessage } from "../../../shared/protocol/messages";
 import type { SettingsChangeOutcome, SettingsReading, SettingsRow } from "../../../shared/types/floorSettings";
 import type { FirmwareAskBridge } from "./CaptureStoreService";
+import { takeFirmwareRequestId } from "./FirmwareRequestIds";
 
 export interface FloorSettingsSnapshot {
   reading: SettingsReading | null;
@@ -62,8 +63,6 @@ export const floorSettingsView = new FloorSettingsView();
 
 /** Sends settings reads and single-row changes through the existing firmware ask bridge. */
 export class FloorSettingsService {
-  private nextId = 1;
-
   constructor(
     private readonly bridge: FirmwareAskBridge,
     private readonly view = floorSettingsView,
@@ -72,7 +71,11 @@ export class FloorSettingsService {
   /** Requests a fresh complete settings reading; opening the page never writes anything. */
   load(): void {
     this.view.begin("read");
-    this.bridge.ask("firmware", { id: this.nextId++, method: "settings", params: { action: "read" } });
+    this.bridge.ask("firmware", {
+      id: takeFirmwareRequestId(),
+      method: "settings",
+      params: { action: "read" },
+    });
   }
 
   /** Requests a change to one row while carrying the exact value the player saw. */
@@ -81,7 +84,7 @@ export class FloorSettingsService {
     if (row.permission === "missing" || row.permission === "invalid") return;
     this.view.begin("change");
     this.bridge.ask("firmware", {
-      id: this.nextId++,
+      id: takeFirmwareRequestId(),
       method: "settings",
       params: { action: "change", settingId: row.identifier, value, expectedValue: row.rawValue },
     });

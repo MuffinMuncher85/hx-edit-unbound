@@ -228,10 +228,9 @@ test("Workbench state and page shell are React modules with the target feature f
   assert.match(hard, /id="menuButton"/);
   assert.match(hard, /<svg className="mark" viewBox="0 0 32 32"/);
   assert.ok(!hard.includes('<svg className="app"'));
-  assert.match(
-    fs.readFileSync(path.join(RENDERER, "static", "css", "topbar.css"), "utf8"),
-    /\.logo \.mark \{[^}]*width: 28px;\s*height: 28px;/,
-  );
+  const topbarCss = fs.readFileSync(path.join(RENDERER, "static", "css", "topbar.css"), "utf8");
+  assert.match(topbarCss, /\.logo \.mark \{[^}]*width: 28px;\s*height: 28px;/);
+  assert.match(topbarCss, /\.icon\.tuner-btn,\s*\.icon\.settings-btn \{[^}]*width: auto;/);
   assert.match(hard, /id="save"/);
   assert.match(hard, /id="tuner"/);
   assert.match(hard, /<Toast text=\{toast\}/);

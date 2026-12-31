@@ -21,7 +21,7 @@ import type { FirmwareWorkerRequest } from "../../../domain/backend/firmware/wor
 import type { LiveEditorChannel } from "../../../domain/backend/live/liveTypes";
 import type { StoreList } from "../../../shared/types/floorCapture";
 import type { CaptureKind } from "../../../shared/types/floorFirmware";
-import type { UsbMap } from "../../../domain/backend/usb/types";
+import type { UsbMap, UsbValue } from "../../../domain/backend/usb/types";
 
 export type CaptureStoreWriteResult =
   { ok: true; number: number } | { ok: false; outcome: "refused" | "unknown"; reason: string };
@@ -127,7 +127,10 @@ export class CaptureStoreWorkerAdapter {
     if (!this.arm(true)) return refused("The Floor's capture-store write gate did not open.");
     let sent = false;
     try {
-      this.channel.request(STORE_COMMAND, encodeStoreRequest("DELETE", { 11: number, 13: found.damaged ? 1 : 0 }));
+      const target: Record<number, UsbValue> = found.damaged
+        ? { 11: number, 13: 1 }
+        : { 11: number, 9: Buffer.from(found.identity, "hex") };
+      this.channel.request(STORE_COMMAND, encodeStoreRequest("DELETE", target));
       sent = true;
       const after = this.list("delete-check");
       if (!after.ok) return { ok: false, outcome: "unknown", reason: after.reason };
