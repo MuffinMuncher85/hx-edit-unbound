@@ -52,6 +52,8 @@ class Pace:
     told: float = 3.0                                   # a written buffer's own notice comes within this time (0.7 was seen)
     late: float = 0.7                                   # from a command to what the Floor changes after it (0.6 was seen)
     show: float = 0.05                                  # between two views while more is waiting
+    drag: float = 0.1                                   # and while a value is dragged here: the page shows its own meanwhile
+    held: float = 1.0                                   # a drag without a move for this long rests
     turn: float = 1.0                                   # a value turned at the unit is one step until it rests this long
     end: float = 1.0                                    # for the worker to finish at close()
 
@@ -84,6 +86,9 @@ class Session:
         self._shown_at = 0.0
         self._drag: Optional[tuple] = None              # (block, half, value) and a number of its own
         self._drags = 0
+        self._dragged_at = 0.0                          # when its last value was asked for
+        self.on_drag: Callable[[bool], None] = lambda on: None      # a drag begins, or it ends or rests; on the worker
+        self._told_drag = False
         self._settling = 0.0                            # until when AFTER_LOAD lasts
         self._due: Optional[float] = None               # when the buffer is to be read again
         self._again: Optional[float] = None             # when to read once more after a written buffer
@@ -153,6 +158,11 @@ class Session:
         self._inbox.tell(show)
 
     @property
+    def dragging(self) -> bool:
+        """A value is being dragged here: what can wait waits. From any thread."""
+        return self._drag is not None and time.monotonic() - self._dragged_at < self._pace.held
+
+    @property
     def unsaved(self) -> bool:
         """The loaded preset has changes that a load would lose."""
         return self._view.changed or any(ask() for ask in self.hooks.unsaved)
@@ -212,6 +222,7 @@ class Session:
             self._drag = (key, self._drags)
         else:
             self._drag = None
+        self._dragged_at = time.monotonic()
         token = self._drag
         if phase == "end":
             self._drag = None
@@ -989,9 +1000,17 @@ class Session:
     def _show(self) -> None:
         self._know_undo()
         self._shown_at = time.monotonic()
-        if any(_differ(getattr(self._view, f.name), getattr(self._shown, f.name)) for f in fields(SessionView)):
-            self._shown = self._view
+        before, self._shown = self._shown, self._view
+        if any(_differ(getattr(self._view, f.name), getattr(before, f.name)) for f in fields(SessionView)):
             self._on_change(self._view)
+
+    def _show_in(self) -> Optional[float]:
+        """Seconds until the view is shown again; None where the last one shown is still so."""
+        self._know_undo()
+        if self._view is self._shown:
+            return None
+        rest = self._pace.drag if self._drag is not None else 0.0 if self._inbox.empty else self._pace.show
+        return max(0.0, self._shown_at + rest - time.monotonic())
 
     # -- the worker
     def _run(self) -> None:
@@ -1000,12 +1019,15 @@ class Session:
         self._guard(self._client.close)
 
     def _turn(self) -> None:
+        if self._told_drag != (on := self.dragging):
+            self._told_drag = on
+            self.on_drag(on)
         if not self._view.connected:
             if not self._connect():
                 self._show()
                 self._stop.wait(self._pace.retry)
             return
-        if self._due is None and (self._inbox.empty or time.monotonic() - self._shown_at >= self._pace.show):
+        if self._due is None and self._show_in() == 0:
             self._show()
         if self._due is None and self._again is not None and time.monotonic() >= self._again:
             self._due, self._cause = self._again, "own"
@@ -1015,7 +1037,9 @@ class Session:
             return
         until = self._again if self._due is None else self._due
         waiting = None if until is None else max(0.0, until - time.monotonic())
-        waiting = lists if waiting is None or lists is not None and lists < waiting else waiting
+        shown = self._show_in() if self._due is None else None
+        rests = max(0.0, self._dragged_at + self._pace.held - time.monotonic()) if self._told_drag else None
+        waiting = min((left for left in (waiting, lists, shown, rests) if left is not None), default=None)
         job = self._inbox.take(asks=self._due is None, timeout=waiting)
         if job:
             job()

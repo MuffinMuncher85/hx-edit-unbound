@@ -20,13 +20,13 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from .client import EMPTY_NAME, FloorClient
+from .client import FloorClient
 from .errors import FloorError, LinkLost
 from .floorjobs import FloorJobs, JobBusy
 from .irslots import hash_of
 from .players import numbers_played
 from .preset import Preset
-from .presetkeep import FILES, Copy, PresetKeep, Sum, numbers_of, total
+from .presetkeep import FILES, Copy, Known, PresetKeep, Sum, known_places, numbers_of, total
 from .presetstore import damaged
 from .protocol import PRESETS_PER_SETLIST
 
@@ -39,6 +39,7 @@ SHORT = 0.15                                            # s: after a longer read
 TELL = 0.5                                              # s between two words about how far it is
 TRIES = 3                                               # then a place that cannot be read is left, and told as that
 STUCK = 40.0                                            # s without another preset read until nobody waits for it any more
+EVERYWHERE = frozenset(divmod(number, PRESETS_PER_SETLIST) for number in range(FILES))
 AGAIN = 1.0                                             # s until a list that could not be read is asked for again
 
 
@@ -98,7 +99,8 @@ class IrUse:
         self._copies: dict[int, Copy] = {}              # by file number: those that are as the sums say
         self._same: dict[tuple, bytes] = {}             # by (length, sum): of the copies; many a preset is stored in several places
         self._unkept: set = set()                       # setlists with copies the file on this PC does not have yet
-        self._written: set = set()                      # places written, or perhaps, since the connection began: no copy stands for them
+        self._written: dict[tuple, int] = {}            # places written, or perhaps, since the connection began: no copy stands for them
+        self._writes = 0                                # each has the count of its last one
         self._hurry = False
         self._awaited = 0                               # how many jobs wait in every()
         self._stirred = self._told_at = 0.0
@@ -127,7 +129,7 @@ class IrUse:
     def stored(self, setlist: int, number: int) -> None:
         """That place was written, or is about to be."""
         with self._changed:
-            self._written.add((setlist, number))
+            self._wrote([(setlist, number)])
             if not self._total:
                 return
             self._mark((setlist, number))
@@ -136,7 +138,7 @@ class IrUse:
     def restart(self) -> None:
         """Anything may have changed."""
         with self._changed:
-            self._written.update(divmod(number, PRESETS_PER_SETLIST) for number in range(FILES))
+            self._wrote(EVERYWHERE)
             for spot in self._places():
                 self._mark(spot)
         self._tell()
@@ -161,7 +163,7 @@ class IrUse:
                 for number in range(PRESETS_PER_SETLIST):
                     if now[number:number + 1] != before[number:number + 1]:
                         if before:                      # (else the list was not read yet)
-                            self._written.add((setlist, number))
+                            self._wrote([(setlist, number)])
                         self._mark((setlist, number))
         self._tell()
         return self.complete
@@ -192,6 +194,35 @@ class IrUse:
                     seen, since = self._done(), time.monotonic()
                 self._changed.wait(0.1)
         return None
+
+    def _wrote(self, spots: Any) -> None:
+        self._writes += 1
+        self._written.update(dict.fromkeys(spots, self._writes))
+
+    def known(self, client: FloorClient, stop: threading.Event) -> Optional[Known]:
+        """What a reader of the whole Floor need not read, by what the Floor says now; None: nothing. stop: it is not wanted any more."""
+        if self._keep is None:
+            return None
+        with self._changed:
+            gone, seen = self._gone, self._writes
+
+        def written() -> set:
+            nonlocal gone, seen
+            with self._changed:
+                if self._gone is not gone or gone.is_set():     # (another connection: what was written meanwhile was not told)
+                    gone, seen = self._gone, self._writes
+                    return set(EVERYWHERE)
+                before, seen = seen, self._writes
+                return {spot for spot, count in self._written.items() if count > before}
+        try:
+            if not (sums := self._ask_sums(client, _Until(stop, gone.is_set))):
+                return None
+            return Known(sums, {number: copy for number, copy in self._keep.read().items() if copy.summed() == sums[number]}, written)
+        except LinkLost:
+            raise
+        except Exception as error:
+            log.warning("the presets kept here are not used: %s", type(error).__name__)
+            return None
 
     def _mark(self, spot: tuple) -> None:
         if self._total:
@@ -336,6 +367,7 @@ class IrUse:
         """The copies on this PC by file number, each with its own sum and the IRs it names. over: nobody waits for them any more."""
         found: dict = {}
         for number, copy in self._keep.read().items():
+            self._jobs.give_way(_Until(over, lambda: self._awaited > 0))        # (to take one apart keeps every other thread waiting)
             if over.is_set():
                 break
             try:
@@ -350,13 +382,8 @@ class IrUse:
         self._read_names(client, setlist, gone)
         with self._changed:
             names = self._names.get(setlist, ())
-        numbers, taken = numbers_of(setlist, (own for own, _ in names)) or (), {}
-        for place, number in enumerate(numbers):
-            if self._sums[number] is None:              # (under a name it is in doubt, and read)
-                if names[place][1] in ("", EMPTY_NAME):
-                    taken[setlist, place] = None, None
-            elif number in kept:
-                taken[setlist, place] = kept[number][0].blob, kept[number][1]
+        taken = {(setlist, place): (None, None) if number is None else (kept[number][0].blob, kept[number][1])
+                 for place, number in known_places(setlist, names, self._sums, kept).items()}
         with self._changed:
             if gone.is_set():
                 return True

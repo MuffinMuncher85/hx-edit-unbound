@@ -10,7 +10,7 @@ import floor_live_doubles as doubles
 import pytest
 from editor_doubles import no_local_captures, no_real_links, no_user_settings  # noqa: F401  (guards)
 from fakefloor.floor import StoredPreset
-from hxhost import floorlooks, iruse
+from hxhost import area_library, floorlooks, iruse
 from hxhost.area_library import LibraryArea
 from hxhost.floorlooks import FloorLooks
 from hxhost.presetkeep import FILES, Copy, PresetKeep, Sum, numbers_of, sums_of, total
@@ -429,13 +429,14 @@ def looks(tmp_path, monkeypatch):
     monkeypatch.setenv('HX_UNBOUND_FLOOR', str(folder))
     made = object.__new__(FloorLooks)
     made._transport, made._pipe, made._turn, made.choices = None, doubles.Pipe(), threading.Lock(), SimpleNamespace(settings={})
-    made.live = SimpleNamespace(let_go=lambda: None)
+    made.live, made._arrival = SimpleNamespace(let_go=lambda: None, waiting=lambda: None), None
+    made.guard, made.library = SimpleNamespace(forget=lambda: None), SimpleNamespace(folder=tmp_path)
     made.does = lambda text: script.write_text('import json, os, sys, time\n' + textwrap.dedent(text))
     made.script = script
     return made
 
 
-GOOD = "json.dump({'presets': [[5, 6, 7]] + [None] * 1023}, open(sys.argv[1], 'w'))\n"
+GOOD = "json.dump({'presets': [[5, 6, 7]] + [None] * 1023}, open(sys.argv[-1], 'w'))\n"
 
 
 def test_the_tool_is_run_through_the_pipe(looks):
@@ -460,6 +461,114 @@ def test_a_slow_tool_and_one_whose_floor_went(looks, monkeypatch):
     monkeypatch.setattr(floorlooks, 'SUMS_TIME', 60)
     gone.set()
     assert looks.preset_sums(gone) is None and time.monotonic() - begun < 20
+
+
+# -- the first run of a connection: the sums and what the Floor holds in one
+STATUS = '''print(json.dumps({'event': 'status', 'store': False, 'presets': 1, 'presets_why': ''}))
+'''
+
+
+@pytest.fixture
+def both(looks, monkeypatch):
+    """looks, with tools whose status knows --presets. holds(text): what it does; runs: what was run and how often; kept: the readings."""
+    looks.does("open(os.path.join(os.path.dirname(__file__), 'runs'), 'a').write('sums ')\n" + GOOD)
+    look, runs = looks.script.parent / 'floor_look.py', looks.script.parent / 'runs'
+
+    def holds(text, known='--presets'):
+        look.write_text(f"# {known}\nimport json, os, sys, time\nboth = '--presets' in sys.argv\n"
+                        "open(os.path.join(os.path.dirname(__file__), 'runs'), 'a').write('both ' if both else 'status ')\n"
+                        "sys.argv += [] if both else [os.devnull]\n" + textwrap.dedent(text))
+    looks.holds, looks.runs, looks.kept = holds, lambda: runs.read_text().split() if runs.exists() else [], []
+    monkeypatch.setattr(floorlooks.module('floor_send'), 'keep_reading', lambda event, folder=None: looks.kept.append(event))
+    holds(GOOD + STATUS)
+    return looks
+
+
+def test_the_first_run_brings_both(both):
+    both.sums_come()
+    assert both.preset_sums(threading.Event())[0] == Sum(5, 6, 7)
+    said = both.read(arrived=True)
+    assert both.runs() == ['both'] and said == {'event': 'status', 'store': False} and both.kept == [said]
+    assert both.preset_sums(threading.Event())[0] == Sum(5, 6, 7) and both.runs() == ['both', 'sums']     # (a backup asks anew)
+    both.read(arrived=True)                             # (it was taken)
+    both.read()
+    assert both.runs() == ['both', 'sums', 'status', 'status']
+
+
+def test_the_reading_waits_for_the_sums_that_are_to_come(both):
+    both.sums_come()
+    said = []
+    reader = threading.Thread(target=lambda: said.append(both.read(arrived=True)))
+    reader.start()
+    time.sleep(0.2)
+    assert both.runs() == [] and not both._turn.locked()
+    assert both.preset_sums(threading.Event())
+    reader.join(20)
+    assert said[0]['event'] == 'status' and both.runs() == ['both']
+
+
+def test_sums_that_never_come_do_not_keep_the_reading(both, monkeypatch):
+    monkeypatch.setattr(floorlooks, 'FIRST_WAIT', 0.05)
+    both.sums_come()
+    assert both.read(arrived=True)['event'] == 'status' and both.runs() == ['status']
+
+
+def test_a_floor_that_goes_ends_the_wait_and_its_reading_is_not_the_next_ones(both):
+    both.sums_come()
+    assert both.preset_sums(threading.Event())
+    old = both._arrival
+    both.gone()
+    assert old.over.is_set() and both._arrival is None
+    both.read(arrived=True)
+    assert both.runs() == ['both', 'status']
+
+
+@pytest.mark.parametrize('does, sums, runs', [
+    (GOOD + "print(json.dumps({'event': 'error', 'message': 'no'}))\nsys.exit(1)", True, ['both', 'status']),
+    ("print(json.dumps({'event': 'status', 'presets': None, 'presets_why': 'error -5'}))", False, ['both']),
+    (GOOD.replace('1023', '1022') + STATUS, False, ['both']),
+    ("print('nothing')\nsys.exit(1)", False, ['both', 'status']),
+], ids=['no reading', 'no sums', 'sums not understood', 'neither'])
+def test_one_part_that_fails_leaves_the_other(both, does, sums, runs):
+    both.holds(does)
+    both.sums_come()
+    assert (both.preset_sums(threading.Event()) is not None) == sums
+    both.holds(does.replace("sys.exit(1)", ""))
+    both.read(arrived=True)
+    assert both.runs() == runs
+
+
+def test_tools_without_the_option_are_asked_twice(both):
+    both.holds(STATUS, known='')
+    look = both.script.parent / 'floor_look.py'
+    look.write_text(look.read_text().replace('--presets', '--more'))
+    both.sums_come()
+    assert both.preset_sums(threading.Event())[0] == Sum(5, 6, 7)
+    both.read(arrived=True)
+    assert both.runs() == ['sums', 'status']
+
+
+@pytest.mark.parametrize('known, runs', [('--presets', ['both']), ('', ['sums', 'status'])], ids=['tools of today', 'older tools'])
+def test_a_connection_asks_the_floor_once(rigs, both, monkeypatch, known, runs):
+    """The library's own way from a Floor that came to the presets and the page of the packs."""
+    if not known:
+        look = both.script.parent / 'floor_look.py'
+        look.write_text(look.read_text().replace('--presets', '--more'))
+    pipes = []
+    monkeypatch.setattr(area_library, 'ToolPipe', lambda transport: pipes.append(doubles.Pipe()) or pipes[-1])
+    monkeypatch.setattr(floorlooks.module('floor_send'), 'can_read', lambda settings=None: True)
+    rig = rigs(presets=PRESETS, reads=True)
+    rig.until(lambda: both.kept and rig.area._settled and rig.area._art._work is None)
+    answers(rig)
+    time.sleep(0.2)
+    assert both.runs() == runs and len(both.kept) == 1 and pipes[0].starts == len(runs) and not pipes[0].up
+    rig.end()
+
+
+def test_a_reading_that_cannot_be_kept_costs_no_sums(both, monkeypatch):
+    monkeypatch.setattr(floorlooks.module('floor_send'), 'keep_reading', lambda event, folder=None: 1 / 0)
+    both.sums_come()
+    assert both.preset_sums(threading.Event()) and both._arrival.reading is None
 
 
 def test_nobody_waits_for_a_send_or_another_program(looks, monkeypatch):

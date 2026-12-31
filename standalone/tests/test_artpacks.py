@@ -690,7 +690,7 @@ def test_how_a_download_ended_is_there_after_the_reading_that_ran_beside_it(page
     art, reads, go = rig.area._art, threading.Event(), threading.Event()
     rig.until(lambda: art._work is None)
     real = art._looks.read
-    monkeypatch.setattr(art._looks, 'read', lambda *asked: (reads.set(), go.wait(20), real(*asked))[2])
+    monkeypatch.setattr(art._looks, 'read', lambda *asked, **more: (reads.set(), go.wait(20), real(*asked, **more))[2])
     art.arrived()
     assert reads.wait(20)
     rig.floor('artGet', variant='named')

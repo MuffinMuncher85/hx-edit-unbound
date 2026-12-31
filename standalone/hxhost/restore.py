@@ -87,6 +87,10 @@ def plan(wanted: hxbackup.Backup, now: hxbackup.Backup, parts: Parts, catalog: A
                 out.refused[spot] = "damaged in the backup"
             if preset is None:
                 continue
+            there = now.setlists[setlist].presets[number]
+            if there is not None and preset.whole_repr() == there.whole_repr():
+                out.same += 1                               # (word for word: made for the Floor both would be the same bytes)
+                continue
             try:
                 made, notes = preset.preset(catalog)
             except PresetError as error:

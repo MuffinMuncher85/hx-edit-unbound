@@ -4,7 +4,7 @@
 - `hxhost/otherdevices.py`: a preset of an HX Stomp, HX Stomp XL or HX Effects as a Floor's tone, and the sentence that tells of it. What is
   not known of their numbers is left out. `live/blocks1.py`: the blocks no preset at hand holds and a made-up HX Stomp preset, on a real Floor.
 - `placeword.py`: a preset's place in words, 001 or 01B as chosen in the Preferences: every text of the host uses it.
-- `presetstore.py`: one stored place: read, compare, write (0x08) with read-back. `floorbackup.py`: the whole Floor into a Backup. Both read the Floor itself, never the copies of `presetkeep.py`. Those copies were compared with all 1024 places of the real Floor (`live/kept1.py --compare`).
+- `presetstore.py`: one stored place: read, compare, write (0x08) with read-back. `floorbackup.py`: the whole Floor into a Backup. A place that is written is looked at on the Floor itself, before and after, and so are exports and imports. A whole backup, and with it what a restore compares with, asks the Floor anew for the sums of its presets and takes those that are as they were from `presetkeep.py`; what was written since then is read from the Floor once more. An IR is taken from `irkeep.py` when the hash worked out from the copy is the one in the list of IRs read for this backup; its name is the list's. Those copies were compared with all 1024 places of the real Floor (`live/kept1.py --compare`).
 - `area_files.py`: the menu's jobs and their questions (CONTRACT.md 1). `live/files1.py`: exports and backup; `--import` writes 7_124.
 - Real data for the tests: HXU_TEST_PRESETS, HX_EDIT_DIR, HXU_TEST_INSTALLER (HX Edit's installer), HXU_TEST_BUNDLE (.hlb), HXU_TEST_BACKUP (.hxb of the same day),
   HXU_TEST_BACKUPS (folder of .hxb), HXU_TEST_HLX (folder of .hlx),

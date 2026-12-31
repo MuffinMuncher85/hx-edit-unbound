@@ -206,6 +206,16 @@ def test_apply(rig):
     assert rig.runs == ['scenes', 'look', 'applied'] and rig.words == ['The look is on your Floor.'] and not rig.pipe.up
 
 
+def test_a_reading_from_before_a_write_is_not_taken_after_it(rig):
+    rig.looks.sums_come()
+    rig.looks._arrival.reading = {'event': 'status', 'message': 'old'}
+    rig.looks._arrival.over.set()
+    rig.art.ask('apply', None)
+    doubles.until(lambda: rig.words)
+    rig.idle()
+    assert rig.looks.read(arrived=True) == {'event': 'status', 'store': False} and rig.runs[-1] == 'status'
+
+
 def test_what_is_read_in_the_background_waits_for_a_write(rig, monkeypatch):
     jobs = FloorJobs(None)
     rig.looks.first = jobs.asked

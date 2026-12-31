@@ -302,7 +302,8 @@ class Pages:
 
     # -- on the session's worker
     def _asked(self, name: str, value: Any) -> None:
-        self._rules.state = self._state(self._session.view)[0]
+        if not (name == "set" and isinstance(value, dict) and value.get("phase") == "move" and self._session.dragging):      # (its begin was checked by a whole state)
+            self._rules.state = self._state(self._session.view)[0]
         if isinstance(value, dict) and "loads" in value and name != "remove:several":     # (that one says so itself)
             if value["loads"] != self._rules.state.get("loads"):
                 log.info("%s was asked for before another preset was loaded: not done", name)

@@ -11,11 +11,13 @@ import logging
 import operator
 import os
 import struct
-from collections.abc import Iterable, Mapping
+import threading
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional
 
+from .client import EMPTY_NAME
 from .protocol import PRESETS_PER_SETLIST
 
 log = logging.getLogger(__name__)
@@ -83,15 +85,42 @@ def numbers_of(setlist: int, owns: Iterable) -> Optional[tuple]:
     return numbers if whole and first + PRESETS_PER_SETLIST <= FILES else None
 
 
+def known_places(setlist: int, listed: Sequence[tuple], sums: tuple, copies: Mapping[int, Any]) -> dict[int, Optional[int]]:
+    """{place: the file number of its copy, or None for an empty place} of the places that need no reading. listed: (own, name) of each
+    place, read after the sums. copies: those that are as the sums say."""
+    found: dict = {}
+    for place, number in enumerate(numbers_of(setlist, (own for own, _ in listed)) or ()):
+        if sums[number] is None:
+            if listed[place][1] in ("", EMPTY_NAME):    # (under a name it is in doubt, and read)
+                found[place] = None
+        elif number in copies:
+            found[place] = number
+    return found
+
+
+@dataclass(frozen=True)
+class Known:
+    """For a reader of the whole Floor: what it need not read. written(): the places marked as written since the last call, or since
+    before the Floor was asked for the sums: they are to be read, whatever was found for them."""
+    sums: tuple
+    copies: Mapping[int, Copy]
+    written: Callable[[], set]
+
+    def places(self, setlist: int, listed: Sequence[tuple]) -> dict[int, Optional[bytes]]:
+        return {place: None if number is None else self.copies[number].blob
+                for place, number in known_places(setlist, listed, self.sums, self.copies).items()}
+
+
 class PresetKeep:
     """One file with all the copies. Without it, or with a damaged one, there are none, or fewer."""
 
     def __init__(self, file: Path):
-        self._file = Path(file)
+        self._file, self._lock = Path(file), threading.Lock()
 
     def read(self) -> dict[int, Copy]:
         try:
-            data = self._file.read_bytes()
+            with self._lock:                            # (Windows replaces no file that is open)
+                data = self._file.read_bytes()
         except FileNotFoundError:
             return {}
         except OSError as error:
@@ -116,8 +145,9 @@ class PresetKeep:
         for number, copy in sorted(copies.items()):
             data += [ENTRY.pack(number, copy.saves, len(copy.blob)), copy.blob]
         try:
-            self._file.parent.mkdir(parents=True, exist_ok=True)
-            part.write_bytes(b"".join(data))
-            os.replace(part, self._file)
+            with self._lock:
+                self._file.parent.mkdir(parents=True, exist_ok=True)
+                part.write_bytes(b"".join(data))
+                os.replace(part, self._file)
         except OSError as error:                        # (then they are read again next time)
             log.warning("the presets were not kept here: %s", error)

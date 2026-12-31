@@ -4,6 +4,7 @@ import os
 import shutil
 import sys
 import threading
+import types
 from dataclasses import replace
 
 import pytest
@@ -1148,3 +1149,22 @@ def test_a_file_whose_path_only_just_fits_is_written(tmp_path):
     try_place(file)
     write_file(file, b'whole')
     assert file.read_bytes() == b'whole' and [found.name for found in folder.iterdir()] == [file.name]
+
+
+def test_a_restore_makes_only_presets_that_are_not_word_for_word_the_same(monkeypatch):
+    cat = tone_models.catalog()
+    one = hxfiles.FilePreset.of('Same', tuned(0.5), cat)
+    moved = hxfiles.FilePreset.of('Same', tuned(0.6), cat)
+    kind = replace(one, tone=json.loads(json.dumps(one.tone).replace('0.5', 'true')))       # (1, 1.0 and True are equal in Python)
+    was = replace(one, tone=json.loads(json.dumps(one.tone).replace('0.5', '1')))
+    made, ordinary = [], hxfiles.FilePreset.preset
+    monkeypatch.setattr(hxfiles.FilePreset, 'preset', lambda self, known: made.append(self) or ordinary(self, known))
+
+    def backup(*presets):
+        whole = (*presets, *[None] * (hxfiles.PRESETS - len(presets)))
+        return hxbackup.Backup((hxfiles.FileSetlist('Mine', whole),), {}, {}, (), 0)
+    assert kind.tone == was.tone and kind.whole_repr() != was.whole_repr()
+    parts, store = restore.Parts((0,)), types.SimpleNamespace(same=lambda new, old: new == old)
+    plan = restore.plan(backup(one, moved, one), backup(one, one, None), parts, cat, store)
+    assert list(plan.presets) == [(0, 1), (0, 2)] and plan.same == 2                        # (the setlist's name is the same too)
+    assert one not in made[:1] and len(made) == 3                                           # (both of the second place, one of the third)

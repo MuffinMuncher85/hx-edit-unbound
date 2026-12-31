@@ -23,9 +23,11 @@ from .floorjobs import FloorJobs, JobBusy
 from .floornames import floor_name
 from .area_places import KEPT, NO_COPY, place_of
 from .hxfiles import FilePreset, FileProblem, FileSetlist, file_name, unused
+from .irkeep import IrKeep
 from .kept import Kept
 from .placeword import place_word
 from .preset import PresetError
+from .presetkeep import Known
 from .presetstore import LONGEST_NAME, WAIT, Held, PresetStore, Spot, damaged, ranges, spoken, where
 from .protocol import PRESETS_PER_SETLIST
 from .userdefaults import UserDefaults
@@ -46,13 +48,15 @@ OTHER = "Another {} was loaded while you chose the file. Nothing was exported."
 
 class FilesArea(Area):
     """catalog: catalog.Catalog, as it is now. data: our folder. kept: for copies of what an import replaces. stored(): the Floor's stored presets are others now.
-    defaults: the user defaults of models, which a backup holds too."""
+    defaults: the user defaults of models, which a backup holds too. known(stop, told): what a backup need not read (presetkeep.Known), or None.
+    irs: the copies of IRs on this PC, for a backup."""
 
     def __init__(self, jobs: FloorJobs, catalog: Any, facts: FloorFacts, data: Path, kept: Kept,
-                 stored: Callable[[], None] = lambda: None, defaults: Optional[UserDefaults] = None):
+                 stored: Callable[[], None] = lambda: None, defaults: Optional[UserDefaults] = None,
+                 known: Callable[[threading.Event, Callable[[str], None]], Optional[Known]] = lambda stop, told: None, irs: Optional[IrKeep] = None):
         super().__init__()
         self._jobs, self._catalog, self._facts, self._data, self._kept, self._stored = jobs, catalog, facts, Path(data), kept, stored
-        self._defaults = defaults
+        self._defaults, self._known, self._irs_kept = defaults, known, irs
         self._store = PresetStore(lambda: self.session.client, jobs, catalog)
         self._running, self._telling = threading.Lock(), threading.Lock()
         self._stop = threading.Event()
@@ -201,12 +205,13 @@ class FilesArea(Area):
             self._answer = value.get("button")
             self._answered.set()
 
-    def _reader(self) -> FloorReader:
-        return FloorReader(lambda: self.session.client, self._jobs, self._catalog, self._store, self.say, self._check)
+    def _reader(self, irs: Optional[IrKeep] = None) -> FloorReader:
+        return FloorReader(lambda: self.session.client, self._jobs, self._catalog, self._store, self.say, self._check,
+                           lambda: self._known(self._stop, self.say), irs)
 
-    def _everything(self) -> Taken:
-        """What a backup holds: the Floor, and the user defaults kept here."""
-        taken = self._reader().everything()
+    def _everything(self, irs: Optional[IrKeep]) -> Taken:
+        """What a backup holds: the Floor, and the user defaults kept here. irs: the copies that may stand for the Floor's IRs."""
+        taken = self._reader(irs).everything()
         if self._defaults:
             taken.backup = replace(taken.backup, defaults=self._defaults.all())
         return taken
@@ -316,7 +321,7 @@ class FilesArea(Area):
         self._place()
         self._whole()
         try_place(paths[0])
-        taken = self._everything()
+        taken = self._everything(self._irs_kept)
         save_backup(paths[0], taken.backup)
         count = sum(preset is not None for setlist in taken.backup.setlists for preset in setlist.presets)
         lost = f" IR slots that could not be read: {', '.join(str(slot + 1) for slot in taken.irs)}." if taken.irs else ""
@@ -546,7 +551,8 @@ class FilesArea(Area):
         own.parent.mkdir(parents=True, exist_ok=True)
         try_place(own)
         self.say("First a backup of the Floor as it is now ...")
-        taken = self._everything()
+        # (IRs that go onto the Floor: a slot that went bad must be seen, not taken for the copy here.)
+        taken = self._everything(None if parts.irs else self._irs_kept)
         save_backup(own, taken.backup)
         # Compared with the file on the disk, which is all there is to go back to.
         now = hxbackup.read(own.read_bytes())

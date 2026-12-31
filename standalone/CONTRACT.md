@@ -83,7 +83,7 @@ command page and the Workbench ask with `dragOut` `{do: "make" or "go", what: "i
 |---|---|---|
 | `exportPreset`, `exportSetlist`, `exportBundle` | save .hlx, .hls, .hlb | the loaded preset with its unsaved changes; the loaded setlist, all setlists as stored. The first two carry `seen: {setlist, number}`, what was loaded when the dialog opened: nothing is exported when that is another one by then |
 | `exportStored`, `exportSeveral` | save .hlx; a folder | asked by the preset list only: the presets picked there, `places: [{setlist, number}]`, as they are stored. In a folder no file is replaced |
-| `backup` | save .hxb | every preset, IR and named setting, and the favourites, all of each (FILES.md); read back from the disk |
+| `backup` | save .hxb | every preset, IR and named setting, and the favourites, all of each (FILES.md); presets the Floor says are as they were come from the copies on this PC; read back from the disk |
 | `extractBackup` | open .hxb, then a folder | all of it as files in a new folder there, the favourites as .fav |
 | `importPresets` | open .hlx, several | also those of an HX Stomp, HX Stomp XL and HX Effects (`hxhost/otherdevices.py`), with a sentence of what was changed or left out; a .pgp is refused in words. asks: from the loaded place on, or the setlist's first empty places. With `to: {setlist, number}` (the preset list: its button, or files dropped on a place) from that place on |
 | `importSetlist`, `importBundle` | open .hls, .hlb | asks: over the loaded setlist, over all. Empty places of the file change nothing: a place cannot be made empty. Where the file's names of the setlists are others, a button of the question takes them too |
@@ -166,7 +166,7 @@ A request the check refuses is dropped; some checks also send a `notice`. The ch
 | Name | Value | Check, notes |
 |---|---|---|
 | `select` | `{dsp, id}` | not a change |
-| `set` | `{dsp, id, key, value, phase}` | `checked_set`. `phase`: `single`, or `begin`, `move`..., `end`: one undo step for the drag. `key`: a param's id, its sync switch or note, or `@enabled` (bypass, a bool) |
+| `set` | `{dsp, id, key, value, phase}` | `checked_set`. `phase`: `single`, or `begin`, `move`..., `end`: one undo step for the drag, during which a state comes every 0.1 s at most: the page shows its own value. `key`: a param's id, its sync switch or note, or `@enabled` (bypass, a bool) |
 | `model` | `{dsp, id, symbol, cab?: true, form?}` | `checked_model`. `form`: one of `catalog.forms` for the symbol, or `"mono"` for the plain one of a model with a stereo form; without it a block stays mono or stereo |
 | `capture` | `{dsp, id, slot, engine?}` | `checked_capture`; `engine` W |
 | `version` W | `{dsp, id, slot, engine}` | `checked_version`; the knobs are kept |

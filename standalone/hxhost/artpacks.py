@@ -11,7 +11,7 @@ from typing import Any, Optional
 
 from .editor import module
 from .errors import in_words
-from .floorlooks import ARRIVED_TIME, READ_TIME, FloorLooks
+from .floorlooks import ARRIVED_TIME, FloorLooks
 from .toolfetch import FLOOR
 from .words import said, said_at
 from .work import JobBusy, Work
@@ -290,7 +290,7 @@ class ArtPacks:
             send.SHARED_WINDOW, send.SHARED_KIND, send.SHARED_STATE = work, "check", None
             self.show()
             if kind == "check":
-                words = _said(self._looks.read(ARRIVED_TIME if quiet else READ_TIME))
+                words = _said(self._looks.read(ARRIVED_TIME, arrived=True) if quiet else self._looks.read())
                 return
             why, found = self._looks.refusal(kind, agreed)
             if why:

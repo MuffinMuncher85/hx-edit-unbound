@@ -6,6 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from hxhost.client import FloorClient                       # noqa: E402
+from hxhost.main import quick                               # noqa: E402
 from hxhost.pages import Pages                              # noqa: E402
 from hxhost.session import Session                          # noqa: E402
 
@@ -30,6 +31,7 @@ class Desk:
         self.pages = Pages(shown, self.lines.append, areas)
         self.session = Session(self.client, self.pages.changed, self.pages.say, ask_firmware=ask_firmware)
         self.pages.attach(self.session)
+        self.session.on_drag = quick
 
     def start(self):
         self.session.start()

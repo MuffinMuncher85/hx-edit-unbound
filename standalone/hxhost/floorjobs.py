@@ -11,15 +11,19 @@ from .toollink import ToolLink
 from .transport import Transport
 from .work import JobBusy, Work
 
+DRAG = 3.0                                              # s a part of a job in the background waits for a drag at most
+
 
 class FloorJobs:
     """tools: the one ToolLink. lock: held for a whole job (a store session, a change of a setting, one IR); the editor's
-    own classes take it as their job_lock. work: what must not be cut off. users: set by who can tell which blocks play a store number."""
+    own classes take it as their job_lock. work: what must not be cut off. users: set by who can tell which blocks play a store number.
+    dragging: whether a value is being dragged; set by who has the session."""
 
     def __init__(self, transport: Transport):
         self.transport = transport
         self.lock, self.work = threading.Lock(), Work()
         self.users: Callable[[int, str], dict] = lambda number, variant: {"state": "unknown", "reason": "no-view"}
+        self.dragging: Callable[[], bool] = lambda: False
         self.tools = ToolLink(transport, busy=lambda: self._moving, pause=self._pause, closing=lambda: self.work.closing,
                               users=lambda number, variant: self.users(number, variant))
         self._moving = False                            # an IR job runs: no store request may come between its messages
@@ -58,9 +62,10 @@ class FloorJobs:
                 self._asked -= 1
 
     def give_way(self, stop: Any) -> None:
-        """Between two parts of a job in the background: lets what the user asked for, and a store session, go first.
+        """Between two parts of a job in the background: lets what the user asked for, a store session, and a drag go first.
         stop: a threading.Event, or what has its is_set() and wait()."""
-        while not stop.is_set() and (self._asked or time.monotonic() < self._paused_until):
+        end = time.monotonic() + DRAG
+        while not stop.is_set() and (self._asked or time.monotonic() < self._paused_until or time.monotonic() < end and self.dragging()):
             stop.wait(0.05)
 
     @contextmanager

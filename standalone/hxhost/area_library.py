@@ -32,7 +32,7 @@ from .placeword import place_word
 from .platforms import WINDOWS, open_file
 from .players import Players, nam_name, numbers_played
 from .preferences import ir_channel
-from .presetkeep import PresetKeep
+from .presetkeep import Known, PresetKeep
 from .presetstore import damaged, spoken
 from .protocol import K
 from .sendqueue import STORING, STORING_STOPS, SendQueue, Turn
@@ -78,6 +78,7 @@ FAR = 2.0                                               # s between two words on
 IMPORT, IMPORT_STOPS = "Captures are being added to your library.", "The captures added so far stay in it, the others are not added."
 MOST, MANY = 2000, 50                                   # .nam files of one import; a folder or more than MANY are a file job, with its stop
 QUIET = 10.0                                            # s that another program can have the captures' list open before the pages say so
+ASKING = "Asking the Floor which presets changed ..."
 CLOSING = 1.5                                           # s for a send under way when the program ends
 
 
@@ -158,6 +159,7 @@ class LibraryArea(Area):
         self._draw()
 
     def attached(self) -> None:
+        self._jobs.dragging = lambda: self.session.dragging
         self.session.hooks.stored.append(self._use.stored)
         self.session.hooks.notice.append(self._heard)
         self.session.hooks.asks_load.append(self._ask_load)
@@ -440,7 +442,7 @@ class LibraryArea(Area):
             self._draw()
             self._store.read(done=self._draw)
             started = True                              # (before the slots: a send waits for the presets, and the slots for the send)
-            self._use.arrive(self.session.client, gone)
+            self._ask_presets(gone)
             self._read_slots(view.irs, gone)
             if not gone.is_set():
                 self._settled = True
@@ -449,11 +451,20 @@ class LibraryArea(Area):
             log.info("the store and the IR slots were not read: %s", error)
         finally:
             if not started and not gone.is_set():
-                self._use.arrive(self.session.client, gone)
+                self._ask_presets(gone)
+
+    def _ask_presets(self, gone: threading.Event) -> None:
+        if self._says_sums():
+            self._looks.sums_come()
+        self._use.arrive(self.session.client, gone)
+
+    def _says_sums(self) -> bool:
+        """Only HX Unbound's firmware can say them, and only with tools that ask."""
+        return self._reads and self._store.firmware is not None and self._looks.says_sums()
 
     def _sums(self, client: Any, gone: threading.Event) -> Optional[tuple]:
-        """IrUse's sums: only HX Unbound's firmware can say them, and only with tools that ask."""
-        if not self._reads or self._store.firmware is None or not self._looks.says_sums():
+        """IrUse's sums."""
+        if not self._says_sums():
             return None
         while (left := client.rest()) > 0:
             if gone.wait(left):
@@ -461,8 +472,15 @@ class LibraryArea(Area):
         try:
             return self._looks.preset_sums(gone)
         finally:
-            if self._settled and not gone.is_set():     # (it ended the live look's tool; before that _arrive has a look yet to come)
+            if self._settled:                           # (it ended the live look's tool; before that _arrive has a look yet to come)
                 self._looks.waiting()
+
+    def presets_known(self, stop: threading.Event, told: Callable[[str], None]) -> Optional[Known]:
+        """FilesArea's known."""
+        if not self._says_sums():
+            return None
+        told(ASKING)
+        return self._use.known(self.session.client, stop)
 
     def _read_slots(self, irs: tuple, gone: threading.Event) -> None:
         self._slots.tell(irs)
