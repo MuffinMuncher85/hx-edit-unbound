@@ -8,6 +8,7 @@ import { IPC_CHANNELS } from "../shared/ipc/channels";
 import type { MenuAction } from "../shared/ipc/contracts";
 import type { MenuActionListener, WorkbenchApi } from "../shared/ipc/preload-api";
 import type { ServerMessage } from "../shared/protocol/messages";
+import type { SettingsFileDialogRequest, SettingsFileDialogResult } from "../shared/types/floorSettings";
 
 const pageOrigin = window.location.origin;
 const baseUrl = pageOrigin && pageOrigin !== "null" ? pageOrigin : "hxapp://app";
@@ -90,6 +91,9 @@ const api: WorkbenchApi = {
     return bridge.reloadBoot();
   },
   onMenuAction,
+  settingsFiles(request: SettingsFileDialogRequest) {
+    return ipcRenderer.invoke(IPC_CHANNELS.settingsFiles, request) as Promise<SettingsFileDialogResult>;
+  },
 };
 
 ipcRenderer.on(IPC_CHANNELS.messages, (_event, messages: unknown) => bridge.deliver(messages));

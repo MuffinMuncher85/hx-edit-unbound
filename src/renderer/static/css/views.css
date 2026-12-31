@@ -2248,3 +2248,89 @@
 .modal .guard .btnrow .sp {
   flex: 1;
 }
+
+.modal .guard.settings-guard {
+  width: min(1100px, calc(100% - 48px));
+  max-height: 90vh;
+  overflow: auto;
+  align-content: start;
+}
+.settings-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.settings-head small {
+  color: var(--dim);
+}
+.settings-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 16px;
+}
+.settings-page {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.settings-page h6 {
+  margin: 0 0 6px;
+  color: var(--dim);
+  font-weight: 500;
+}
+.settings-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(110px, auto);
+  gap: 4px 10px;
+  align-items: center;
+  padding: 5px 0;
+}
+.settings-name {
+  display: flex;
+  gap: 5px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.settings-name small {
+  color: var(--dim);
+}
+.settings-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f0c94a;
+}
+.settings-readonly {
+  color: var(--dim);
+}
+.settings-result,
+.settings-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--dim);
+  font-size: 12px;
+}
+.settings-row select,
+.settings-row input {
+  min-width: 0;
+  width: 100%;
+}
+.version-notice {
+  grid-column: 1 / -1;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--dim);
+  font-size: 12px;
+}
+.version-notice h5 {
+  margin: 0 0 4px;
+  color: var(--ink);
+}
+.version-notice p,
+.version-notice ul {
+  margin: 3px 0 0;
+}
+.version-notice .warn {
+  color: #f0c94a;
+}

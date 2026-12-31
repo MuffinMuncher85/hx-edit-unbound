@@ -2,6 +2,7 @@
 
 import FallbackImage from "../../../../shared/components/FallbackImage";
 import type { CSSProperties } from "react";
+import { useSyncExternalStore } from "react";
 import type { WorkbenchActions } from "../../../WorkbenchFacade";
 import type {
   LibraryAsk,
@@ -14,6 +15,8 @@ import type {
 import { dateOf, deleteCaptureMessage, fromWords, lightWords, pictureUrls } from "./libraryModel";
 import LibraryFloorActions from "./LibraryFloorActions";
 import LibraryVersions from "./LibraryVersions";
+import { firmwareOperationView } from "../../../services/FirmwareOperationService";
+import { captureStorageAction, defaultCaptureKind } from "../../../services/CaptureLibraryModels";
 
 /** Implements the `CaptureGearSelect` helper in the library capture detail module. */
 function CaptureGearSelect({
@@ -107,12 +110,20 @@ function CaptureFrom({ source, row, act }: { source: string; row: LibraryCapture
 
 /** Implements the `CaptureFloorPlace` helper in the library capture detail module. */
 function CaptureFloorPlace({ row }: { row: LibraryCaptureRow }) {
+  const capability = useSyncExternalStore(
+    firmwareOperationView.subscribe,
+    firmwareOperationView.capabilitySnapshot,
+    firmwareOperationView.capabilitySnapshot,
+  );
+  const storage = captureStorageAction(capability, defaultCaptureKind(row.defaultVersion || "original"));
+  const store = capability.status === "current" && storage.target === "store";
+  const placeWord = store ? "Store number" : "Slot";
   return (
     <dd>
       {(row.irSlots || []).length ? (
         <>
           <b style={{ fontWeight: 600 }}>
-            {((row.irSlots || []).length > 1 ? "Slots " : "Slot ") + row.irSlots.join(", ")}
+            {((row.irSlots || []).length > 1 ? placeWord + "s " : placeWord + " ") + row.irSlots.join(", ")}
           </b>
           {row.slotState && row.slotState !== "verified" ? (
             <span className="note2"> (being checked)</span>
@@ -122,8 +133,9 @@ function CaptureFloorPlace({ row }: { row: LibraryCaptureRow }) {
         </>
       ) : (
         <span className="note2">
+          {capability.status === "current" && !storage.available ? (storage.reason || "") + " " : ""}
           {(row.pendingSlots || []).length
-            ? "Going to slot " + row.pendingSlots.join(", ") + "…"
+            ? "Going to " + placeWord.toLowerCase() + " " + row.pendingSlots.join(", ") + "…"
             : "Not on the Floor yet"}
         </span>
       )}

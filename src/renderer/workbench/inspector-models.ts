@@ -155,6 +155,7 @@ export interface InspectorPickerChoice {
   mark: string;
   inUse: boolean;
   full: boolean;
+  unavailable?: boolean;
   words: string;
   share: string;
   why: string;

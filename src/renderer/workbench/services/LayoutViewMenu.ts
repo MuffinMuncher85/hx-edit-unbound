@@ -4,6 +4,7 @@ import { WORKBENCH_LAYOUTS } from "../../../domain/workbench";
 import { LAYOUT_NAMES } from "./LayoutViewAssets";
 import type { LayoutViewDeps } from "./LayoutViewTypes";
 import { modeWord } from "./LayoutViewWords";
+import { namePreferenceService } from "./NamePreferenceService";
 
 /** Builds the app menu. */
 export function buildAppMenu(
@@ -35,7 +36,7 @@ export function buildAppMenu(
     layouts,
     menuRow: !!deps.server.options.menuRow,
     menuBar: !!deps.server.options.menuBar,
-    realNames: !!deps.server.options.realNames,
+    realNames: namePreferenceService.effective(deps.server.options) === "real",
     checkLabel: modeWord(deps, "Check Floor slots", "Check Demo slots"),
   };
 }

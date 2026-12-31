@@ -7,6 +7,7 @@ import type {
   FirmwareCapabilityState,
   FirmwareNamBlock,
 } from "../../../src/shared/types/floorFirmware";
+import type { SettingsReading, SettingsRow } from "../../../src/shared/types/floorSettings";
 
 export type FirmwareProfileName =
   | "no-store"
@@ -79,15 +80,113 @@ export function profileState(name: FirmwareProfileName): FirmwareCapabilityState
   return { status: "current", capabilities: profileCapabilities(name) };
 }
 
+/** Builds the synthetic settings tables for the profiles that report a valid settings surface. */
+function settingsRows(): SettingsRow[] {
+  const row = (
+    identifier: string,
+    group: string,
+    page: string,
+    order: number,
+    label: string,
+    rawValue: unknown,
+    defaultValue: unknown,
+    permission: SettingsRow["permission"],
+    extra: Partial<SettingsRow> = {},
+  ): SettingsRow => ({
+    identifier,
+    group,
+    page,
+    order,
+    label,
+    rawValue,
+    displayValue: String(rawValue),
+    defaultValue,
+    changed: rawValue !== defaultValue,
+    permission,
+    ...extra,
+  });
+  return [
+    row("tap-tempo-led", "Preferences", "Page 1", 1, "Tap Tempo LED", false, true, "writable-choice", {
+      choices: [true, false],
+    }),
+    row("auto-impedance", "Preferences", "Page 1", 2, "Auto Impedance", 3, 1, "writable-number", {
+      range: { min: 1, max: 16 },
+    }),
+    row("preset-numbering", "MIDI/Tempo", "Page 1", 1, "Preset Numbering", "bank", "bank", "writable-choice", {
+      choices: ["bank", "program"],
+    }),
+    row("serial-number", "Preferences", "Page 2", 1, "Serial Number", "FLOOR-1", "FLOOR-1", "read-only"),
+    row("future-mode", "Preferences", "Page 2", 2, "Future Mode", 9, 9, "future"),
+    row("missing-row", "Preferences", "Page 2", 3, "Missing Row", null, null, "missing"),
+    row("per-preset", "Unbound", "Unbound: Interface", 1, "Per Preset Metronome", true, true, "writable-choice", {
+      choices: [true, false],
+    }),
+    row(
+      "0xE8",
+      "Unbound",
+      "Unbound: Interface",
+      2,
+      "Model Names",
+      0,
+      0,
+      "writable-choice",
+      { choices: [0, 1] },
+    ),
+  ];
+}
+
+/** Returns a mutable synthetic settings reading for a profile without inventing data for unsupported firmware. */
+export function profileSettingsReading(name: FirmwareProfileName): SettingsReading {
+  const readAt = "2026-12-30T12:00:00.000Z";
+  if (name === "settings-malformed") {
+    return {
+      connectionId: `sim-${name}`,
+      readAt,
+      groups: [],
+      status: "malformed",
+      reason: "The Floor's settings table could not be read.",
+    };
+  }
+  if (name === "settings-newer") {
+    return {
+      connectionId: `sim-${name}`,
+      readAt,
+      groups: [],
+      status: "newer",
+      reason: "Update HX Edit Unbound to read this Floor's settings.",
+    };
+  }
+  const current = ["settings-valid", "metronome", "helix-lt", "all-kinds-store"].includes(name);
+  if (!current) {
+    return {
+      connectionId: `sim-${name}`,
+      readAt,
+      groups: [],
+      status: "unavailable",
+      reason: "This firmware has no readable settings table.",
+    };
+  }
+  const rows = settingsRows();
+  const groups = [...new Set(rows.map((item) => item.group))].map((title) => ({
+    title,
+    pages: [...new Set(rows.filter((item) => item.group === title).map((item) => item.page))],
+    rows: rows.filter((item) => item.group === title),
+  }));
+  return { connectionId: `sim-${name}`, readAt, groups, status: "current" };
+}
+
 /** A tiny in-memory capture store for placement and failure-path tests. */
 export class FloorSimulator {
   readonly capabilities: FirmwareCapabilities;
   store = new Map<number, SimulatedStoreEntry>();
   listUnreadable = false;
   failNextWriteAsUnknown = false;
+  private settings: SettingsReading;
+  failNextSettingWriteAsUnknown = false;
 
   constructor(name: FirmwareProfileName) {
     this.capabilities = profileCapabilities(name);
+    this.settings = profileSettingsReading(name);
   }
 
   /** Returns null for an incomplete/unreadable listing, never an empty valid store. */
@@ -107,5 +206,35 @@ export class FloorSimulator {
       return { result: "unknown", number: entry.number };
     }
     return { result: "confirmed", number: entry.number };
+  }
+
+  /** Returns a fresh copy of the current synthetic settings reading. */
+  readSettings(): SettingsReading {
+    return structuredClone(this.settings);
+  }
+
+  /** Changes one row in the synthetic table, including marking the write as possibly landed. */
+  writeSetting(settingId: string, value: unknown): "confirmed" | "refused" | "unknown" {
+    if (this.settings.status !== "current") return "refused";
+    const row = this.settings.groups.flatMap((group) => group.rows).find((item) => item.identifier === settingId);
+    if (!row) return "refused";
+    row.rawValue = value;
+    row.displayValue = String(value);
+    row.changed = row.defaultValue !== undefined && value !== row.defaultValue;
+    if (this.failNextSettingWriteAsUnknown) {
+      this.failNextSettingWriteAsUnknown = false;
+      return "unknown";
+    }
+    return "confirmed";
+  }
+
+  /** Simulates a value changed on the Floor after the player's page was drawn. */
+  setSettingOnFloor(settingId: string, value: unknown): void {
+    if (this.settings.status !== "current") return;
+    const row = this.settings.groups.flatMap((group) => group.rows).find((item) => item.identifier === settingId);
+    if (!row) return;
+    row.rawValue = value;
+    row.displayValue = String(value);
+    row.changed = row.defaultValue !== undefined && value !== row.defaultValue;
   }
 }

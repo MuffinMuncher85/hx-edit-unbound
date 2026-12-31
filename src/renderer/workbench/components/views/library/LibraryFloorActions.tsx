@@ -1,8 +1,11 @@
 // The library detail's Floor actions: put the capture on the selected block, preview it, or pick a slot to replace.
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { WorkbenchActions } from "../../../WorkbenchFacade";
 import type { LibraryCaptureRow, LibraryDialogState, LibraryExpandedModel, LibraryReplaceEntry } from "./libraryTypes";
+import { firmwareOperationView } from "../../../services/FirmwareOperationService";
+import { captureStorageAction, defaultCaptureKind } from "../../../services/CaptureLibraryModels";
+import { toggleCapturePreview } from "../../../services/TonePreviewService";
 
 /** Implements the `ReplacePicker` helper in the library floor actions module. */
 function ReplacePicker({
@@ -81,6 +84,13 @@ export default function LibraryFloorActions({
   const fs = data.floorStatus || {};
   const busy = !!fs.busy,
     trial = fs.trial !== null && fs.trial !== undefined;
+  const capability = useSyncExternalStore(
+    firmwareOperationView.subscribe,
+    firmwareOperationView.capabilitySnapshot,
+    firmwareOperationView.capabilitySnapshot,
+  );
+  const storage = captureStorageAction(capability, defaultCaptureKind(row.defaultVersion || "original"));
+  const current = capability.status === "current";
   const verified = ["verified", "partial"].includes(row.slotState) && (row.irSlots || []).length;
   const pending = (row.pendingSlots || []).length > 0;
   if (!fs.navigation && data.session !== "open") {
@@ -104,7 +114,7 @@ export default function LibraryFloorActions({
       <div className="btnrow">
         <button
           className="btn pri"
-          disabled={busy || !fs.can_install || pending}
+          disabled={busy || !fs.can_install || pending || (current && !storage.available)}
           title={
             pending
               ? "It is still being checked on the Floor."
@@ -112,21 +122,25 @@ export default function LibraryFloorActions({
                 ? trial
                   ? "End the preview first."
                   : "Select a NAM block in the chain first (Back to the chain), then come back."
-                : verified
-                  ? "Put this capture (already in slot " +
-                    row.irSlots.join(", ") +
-                    ") on the selected NAM block. The preset is not saved."
-                  : "Load it into the lowest empty slot of the Floor and put it on the selected NAM block. The preset is not saved."
+                : current && !storage.available
+                  ? storage.reason || "This capture cannot be put on the Floor."
+                  : verified
+                    ? "Put this capture (already in slot " +
+                      row.irSlots.join(", ") +
+                      ") on the selected NAM block. The preset is not saved."
+                    : "Load it into the lowest empty slot of the Floor and put it on the selected NAM block. The preset is not saved."
           }
           onClick={() => act.libAsk?.("levels", { do: verified ? "use" : "load", arg: row.id })}
         >
-          {verified
-            ? data.demo
-              ? "Use on selected block"
-              : "Use on the selected block"
-            : data.demo
-              ? "Add to demo chain"
-              : "Put on the Floor"}
+          {current && storage.available && !verified
+            ? storage.label
+            : verified
+              ? data.demo
+                ? "Use on selected block"
+                : "Use on the selected block"
+              : data.demo
+                ? "Add to demo chain"
+                : "Put on the Floor"}
         </button>
         <button
           className="btn"
@@ -138,11 +152,14 @@ export default function LibraryFloorActions({
                 ? "Try it on the selected NAM block in User IR 128. Nothing is kept until you put it on the Floor."
                 : "Select a NAM block in the chain first."
           }
-          onClick={() => act.libAsk?.("levels", trial ? { do: "end" } : { do: "pick", arg: row.id })}
+          onClick={() => act.libAsk && toggleCapturePreview(act.libAsk, row.id, trial)}
         >
           {trial ? "End preview" : data.demo ? "Preview (no audio)" : "Preview"}
         </button>
       </div>
+      {!busy && !trial && current && !storage.available ? (
+        <span className="note2">{storage.reason || "This capture cannot be put on the Floor."}</span>
+      ) : null}
       {!busy && !trial && !fs.can_install && !fs.can_audition ? (
         <span className="note2">
           Put on the Floor and Preview work on the NAM block selected in the chain. Select one there (Back to the

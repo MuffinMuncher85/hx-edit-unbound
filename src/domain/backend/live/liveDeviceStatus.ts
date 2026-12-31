@@ -41,8 +41,13 @@ function pollUnit(host: LiveHost): boolean {
     current.name === host.currentPreset.name;
   if (!samePreset) return adoptExternal(host, current);
   const blob = host.editor.editBuffer();
-  if (!bytesEqual(blob, host.blob) || Boolean(current.modified) !== Boolean(host.currentPreset.modified)) {
+  const metronomeDirty = host.metronomeDirty === true;
+  if (
+    !bytesEqual(blob, host.blob) ||
+    (!metronomeDirty && Boolean(current.modified) !== Boolean(host.currentPreset.modified))
+  ) {
     host.currentPreset = current;
+    if (metronomeDirty) host.currentPreset.modified = true;
     host.adopt(blob);
     return true;
   }
@@ -54,6 +59,7 @@ function adoptExternal(host: LiveHost, current: CurrentPreset): boolean {
   host.undoBlobs.length = 0;
   host.redoBlobs.length = 0;
   host.currentPreset = current;
+  host.metronomeDirty = false;
   host.looking = null;
   host.adopt(host.editor.editBuffer());
   return true;

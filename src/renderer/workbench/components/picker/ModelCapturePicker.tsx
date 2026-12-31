@@ -1,9 +1,12 @@
 // Renders the model and capture picker for choosing blocks, captures, and IRs.
 
 import type { CSSProperties } from "react";
+import { useSyncExternalStore } from "react";
 import FallbackImage from "../../../shared/components/FallbackImage";
 import type { WorkbenchActions } from "../../WorkbenchFacade";
 import type { InspectorPickerChoice, InspectorPickerModel } from "../../models";
+import { firmwareOperationView } from "../../services/FirmwareOperationService";
+import { namBlockPickerRows } from "../../services/NamBlockPickerService";
 
 const SEARCH =
   '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>';
@@ -201,7 +204,28 @@ export function PickerHead({ picker, actions }: PickerProps) {
           {picker.space ? Math.max(0, Math.round((100 * picker.space.left) / picker.space.budget)) + "%" : "—"}
         </b>
       </span>
+      <NamBlockSummary />
     </>
+  );
+}
+
+/** Lists the live NAM blocks and costs the current identify reply reported, or nothing before that reply. */
+function NamBlockSummary() {
+  const state = useSyncExternalStore(
+    firmwareOperationView.subscribe,
+    firmwareOperationView.capabilitySnapshot,
+    firmwareOperationView.capabilitySnapshot,
+  );
+  const rows = namBlockPickerRows(state);
+  if (rows.length === 0) return null;
+  return (
+    <span className="nam-blocks" title="NAM blocks reported by this Floor, with their DSP cost">
+      {rows.map((row) => (
+        <small key={row.symbol}>
+          {row.name} · {row.load}
+        </small>
+      ))}
+    </span>
   );
 }
 
@@ -209,9 +233,16 @@ export function PickerHead({ picker, actions }: PickerProps) {
 function ChoiceCard({ choice, actions }: { choice: InspectorPickerChoice; actions: WorkbenchActions }) {
   return (
     <button
-      className={"mc" + (choice.inUse ? " on" : "") + (choice.full ? " full" : "") + (choice.selected ? " sel" : "")}
+      className={
+        "mc" +
+        (choice.inUse ? " on" : "") +
+        (choice.full ? " full" : "") +
+        (choice.unavailable ? " unavailable" : "") +
+        (choice.selected ? " sel" : "")
+      }
       style={{ "--c": choice.tintOf.join(" ") } as CSSProperties}
       title={choice.words}
+      disabled={choice.unavailable}
       onClick={() => actions.inspectorPick(choice.item, "click")}
       onDoubleClick={() => actions.inspectorPick(choice.item, "double")}
     >
@@ -257,8 +288,10 @@ export function PickerRows({ picker, actions }: PickerProps) {
               "mrow" +
               (entry.choice.inUse ? " on" : "") +
               (entry.choice.full ? " full" : "") +
+              (entry.choice.unavailable ? " unavailable" : "") +
               (entry.choice.selected ? " sel" : "")
             }
+            disabled={entry.choice.unavailable}
             style={{ "--c": entry.choice.tintOf.join(" ") } as CSSProperties}
             title={entry.choice.words}
             onClick={() => actions.inspectorPick(entry.choice.item, "click")}

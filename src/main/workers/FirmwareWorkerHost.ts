@@ -8,7 +8,13 @@ import type { LiveSessionService } from "../../domain/backend/live";
 import { textKeys } from "../../domain/backend/live/liveResources";
 import type { DeviceOperation, DeviceOperationKind } from "../../shared/types/firmwareOperation";
 import type { ServerMessage } from "../../shared/protocol/messages";
+import type { SettingsChangeOutcome, SettingsReading } from "../../shared/types/floorSettings";
+import type { MetronomeOutcome } from "../../shared/types/metronome";
 import { CaptureStoreWorkerAdapter } from "../services/floor/CaptureStoreWorkerAdapter";
+import { FloorMetronomeService } from "../services/floor/FloorMetronomeService";
+import type { FloorMetronomePort } from "../services/floor/FloorMetronomeWorker";
+import { FloorSettingsService } from "../services/floor/FloorSettingsService";
+import type { FloorSettingsPort } from "../services/floor/FloorSettingsWorker";
 import { FirmwareOperationQueue } from "./FirmwareOperationQueue";
 
 /** Maps a worker request family to its UI operation kind. */
@@ -22,6 +28,13 @@ function operationKind(request: FirmwareWorkerRequest): DeviceOperationKind {
 /** Serializes firmware work in the USB worker and translates it to the worker's response envelope. */
 export class FirmwareWorkerHost {
   private readonly queue = new FirmwareOperationQueue();
+  private readonly settings: FloorSettingsService | null;
+  private readonly metronome: FloorMetronomeService | null;
+
+  constructor(ports: { settings?: FloorSettingsPort; metronome?: FloorMetronomePort } = {}) {
+    this.settings = ports.settings ? new FloorSettingsService(ports.settings) : null;
+    this.metronome = ports.metronome ? new FloorMetronomeService(ports.metronome) : null;
+  }
 
   /** Runs one request; only a read-back capability result is currently implemented. */
   async handle(session: LiveSessionService | null, request: FirmwareWorkerRequest): Promise<FirmwareWorkerResponse> {
@@ -55,7 +68,7 @@ export class FirmwareWorkerHost {
 
   /** Answers a Workbench firmware ask with the renderer's typed messages. */
   async answerAsk(session: LiveSessionService | null, raw: unknown): Promise<ServerMessage[]> {
-    return answerFirmwareAsk(session, raw);
+    return answerFirmwareAsk(session, raw, this);
   }
 
   /** Performs the capabilities read; unsupported families are refused until their adapters exist. */
@@ -64,9 +77,8 @@ export class FirmwareWorkerHost {
     request: FirmwareWorkerRequest,
   ): Promise<FirmwareWorkerResponse> {
     if (request.method === "capture-store") return this.storeResponse(session, request);
-    if (request.method !== "capabilities") {
-      return { id: request.id, ok: true, result: "refused", detail: "This firmware operation is not wired yet." };
-    }
+    if (request.method === "settings") return this.settingsResponse(session, request);
+    if (request.method === "metronome") return this.metronomeResponse(session, request);
     if (session === null)
       return { id: request.id, ok: false, error: { code: "NO_SESSION", message: "No live session is open." } };
     const state = capabilitiesFromFloorIdentity(textKeys(session.editor.info()), {
@@ -75,6 +87,49 @@ export class FirmwareWorkerHost {
       capturedAt: new Date().toISOString(),
     });
     return { id: request.id, ok: true, result: "confirmed", value: state };
+  }
+
+  /** Runs one settings operation through the injected device port; an unwired Floor is refused honestly. */
+  private async settingsResponse(
+    session: LiveSessionService | null,
+    request: Extract<FirmwareWorkerRequest, { method: "settings" }>,
+  ): Promise<FirmwareWorkerResponse> {
+    if (session === null)
+      return { id: request.id, ok: false, error: { code: "NO_SESSION", message: "No live session is open." } };
+    if (!this.settings)
+      return { id: request.id, ok: true, result: "refused", detail: "This firmware operation is not wired yet." };
+    const result =
+      request.params.action === "read" ? await this.settings.read() : await this.settings.change(request.params);
+    const value = request.params.action === "read" ? result.reading : result.outcome;
+    return {
+      id: request.id,
+      ok: true,
+      result: result.status,
+      ...(value === undefined ? {} : { value }),
+      ...(result.detail === undefined ? {} : { detail: result.detail }),
+    };
+  }
+
+  /** Runs one guarded metronome operation through the injected port, preserving its context-bound state. */
+  private async metronomeResponse(
+    session: LiveSessionService | null,
+    request: Extract<FirmwareWorkerRequest, { method: "metronome" }>,
+  ): Promise<FirmwareWorkerResponse> {
+    if (session === null)
+      return { id: request.id, ok: false, error: { code: "NO_SESSION", message: "No live session is open." } };
+    if (!this.metronome)
+      return { id: request.id, ok: true, result: "refused", detail: "This firmware operation is not wired yet." };
+    const result =
+      request.params.action === "read"
+        ? await this.metronome.refresh(request.params)
+        : await this.metronome.change(request.params);
+    return {
+      id: request.id,
+      ok: true,
+      result: result.result,
+      value: result,
+      ...(result.reason === undefined ? {} : { detail: result.reason }),
+    };
   }
 
   /** Reads store state/list pages; mutation actions stay visibly refused until their transaction is implemented. */
@@ -141,10 +196,14 @@ export class FirmwareWorkerHost {
 export const firmwareWorkerHost = new FirmwareWorkerHost();
 
 /** Answers a Workbench firmware ask with the same operation/capability messages the other pages consume. */
-export async function answerFirmwareAsk(session: LiveSessionService | null, raw: unknown): Promise<ServerMessage[]> {
+export async function answerFirmwareAsk(
+  session: LiveSessionService | null,
+  raw: unknown,
+  host: FirmwareWorkerHost = firmwareWorkerHost,
+): Promise<ServerMessage[]> {
   const request = parseFirmwareWorkerRequest(raw);
   if (request === null) return [{ type: "notice", text: "The firmware request could not be read." }];
-  const response = await firmwareWorkerHost.handle(session, request);
+  const response = await host.handle(session, request);
   const operation: DeviceOperation = {
     id: request.id,
     kind: operationKind(request),
@@ -159,10 +218,54 @@ export async function answerFirmwareAsk(session: LiveSessionService | null, raw:
     ...(response.ok && response.value !== undefined ? { value: response.value } : {}),
   };
   const messages: ServerMessage[] = [{ type: "firmwareOperation", operation }];
+  appendFirmwareResultMessages(session, request, response, messages);
+  return messages;
+}
+
+/** Appends the family-specific typed messages after the common operation envelope. */
+function appendFirmwareResultMessages(
+  session: LiveSessionService | null,
+  request: FirmwareWorkerRequest,
+  response: FirmwareWorkerResponse,
+  messages: ServerMessage[],
+): void {
+  if (!response.ok) return;
   if (request.method === "capabilities" && response.ok && isCapabilityState(response.value)) {
     messages.push({ type: "firmwareCapabilities", state: response.value });
   }
-  return messages;
+  if (request.method === "settings" && response.ok) {
+    if (request.params.action === "read" && isSettingsReading(response.value))
+      messages.push({ type: "floorSettingsReading", reading: response.value });
+    if (request.params.action === "change" && isSettingsChangeOutcome(response.value))
+      messages.push({ type: "floorSettingsChange", outcome: response.value });
+  }
+  if (request.method === "metronome" && response.ok && isMetronomeOutcome(response.value)) {
+    const outcome = response.value;
+    if (outcome.state) messages.push({ type: "metronome", state: outcome.state });
+    messages.push({ type: "metronomeChange", outcome });
+    if (outcome.result === "confirmed" && session) session.markMetronomeChanged();
+  }
+}
+
+/** Checks the complete settings-reading envelope before publishing it to the page. */
+function isSettingsReading(value: unknown): value is SettingsReading {
+  if (!value || typeof value !== "object") return false;
+  const record = value as { status?: unknown; groups?: unknown; connectionId?: unknown };
+  return typeof record.connectionId === "string" && Array.isArray(record.groups) && typeof record.status === "string";
+}
+
+/** Checks the settings-change outcome envelope before publishing it to the page. */
+function isSettingsChangeOutcome(value: unknown): value is SettingsChangeOutcome {
+  if (!value || typeof value !== "object") return false;
+  const record = value as { settingId?: unknown; status?: unknown };
+  return typeof record.settingId === "string" && typeof record.status === "string";
+}
+
+/** Checks the context-bound metronome outcome envelope before publishing it to the page. */
+function isMetronomeOutcome(value: unknown): value is MetronomeOutcome {
+  if (!value || typeof value !== "object") return false;
+  const record = value as { result?: unknown; state?: unknown };
+  return typeof record.result === "string" && (record.state === undefined || typeof record.state === "object");
 }
 
 /** Validates the capability-state envelope before sending it to the renderer. */

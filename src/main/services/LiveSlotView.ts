@@ -57,6 +57,22 @@ function liveSlotReplaceList(slots: LiveSlotService): unknown[] {
 }
 
 /** Implements the `liveSlotEndPreview` helper in the live slot view module. */
+function removeStorePreview(slots: LiveSlotService, number: number): ServerMessage[] {
+  const removed = slots.storeAdapter()?.delete(number);
+  return removed?.ok ? [] : slots.notice(removed?.reason ?? "Could not remove the temporary store preview.");
+}
+
+/** Clears the IR preview slot only when this preview still owns its expected name. */
+function clearIrPreview(slots: LiveSlotService, name: string): ServerMessage[] {
+  try {
+    if (slots.device.nameOf(PREVIEW_SLOT) === name) slots.device.clearSlot(PREVIEW_SLOT);
+    return [];
+  } catch (error) {
+    return slots.notice(`Could not clear preview slot 128: ${errorText(error)}`);
+  }
+}
+
+/** Implements the `liveSlotEndPreview` helper in the live slot view module. */
 export function liveSlotEndPreview(slots: LiveSlotService): ServerMessage[] {
   const preview = slots.preview;
   slots.preview = null;
@@ -70,13 +86,9 @@ export function liveSlotEndPreview(slots: LiveSlotService): ServerMessage[] {
       messages.push(...slots.notice(`Could not put the block back: ${errorText(error)}`));
     }
   }
-  try {
-    if (slots.device.nameOf(PREVIEW_SLOT) === preview.name) {
-      slots.device.clearSlot(PREVIEW_SLOT);
-    }
-  } catch (error) {
-    messages.push(...slots.notice(`Could not clear preview slot 128: ${errorText(error)}`));
-  }
+  messages.push(
+    ...(preview.store ? removeStorePreview(slots, preview.store.number) : clearIrPreview(slots, preview.name)),
+  );
   slots.sync();
   slots.applyState();
   return messages;

@@ -7,6 +7,10 @@ import { useHostBridge } from "../shared/host/useHostBridge";
 import type { HostBridge } from "../shared/host/useHostBridge";
 import { createFocusStore } from "./store/focusStore";
 import type { FocusStore, FocusStoreApi } from "./store/focusStore";
+import type { ServerMessage } from "../../shared/protocol/messages";
+import { metronomeView } from "../workbench/services/MetronomeService";
+import { namePreferenceService } from "../workbench/services/NamePreferenceService";
+import type { SettingsReading } from "../../shared/types/floorSettings";
 
 export interface FocusRuntime {
   readonly store: FocusStoreApi;
@@ -50,7 +54,17 @@ export function FocusProvider({ children, store: given }: { children?: ReactNode
   const bridge = useHostBridge();
   const [fallback] = useState<FocusStoreApi>(createProviderStore);
   const store = given ?? fallback;
-  useEffect(() => bridge.setReceiver((message) => store.getState().applyFocusMessage(message)), [bridge, store]);
+  useEffect(
+    () =>
+      bridge.setReceiver((message) => {
+        metronomeView.receive(message as ServerMessage);
+        const input = message as { type?: unknown; reading?: unknown };
+        if (input.type === "floorSettingsReading" && input.reading)
+          store.getState().setModelNames(namePreferenceService.observe(input.reading as SettingsReading));
+        store.getState().applyFocusMessage(message);
+      }),
+    [bridge, store],
+  );
   useFocusToastTimer(store);
   const runtime = useMemo<FocusRuntime>(() => ({ store, ask: bridge.ask }), [store, bridge.ask]);
   return <FocusContext.Provider value={runtime}>{children}</FocusContext.Provider>;

@@ -57,6 +57,7 @@ export function presetAction(host: LiveHost, value: unknown): ServerMessage[] {
   host.undoBlobs.length = 0;
   host.redoBlobs.length = 0;
   host.currentPreset = host.editor.loadPreset(destination.number, destination.setlist, 0.8);
+  host.metronomeDirty = false;
   host.looking = null;
   host.adopt(host.editor.editBuffer());
   return host.messages();
@@ -113,6 +114,7 @@ export function saveAction(host: LiveHost, value: unknown): ServerMessage[] {
     return host.notice(`The unit did not save the preset: ${errorText(error)}`);
   }
   host.currentPreset.modified = false;
+  host.metronomeDirty = false;
   return host.messages();
 }
 

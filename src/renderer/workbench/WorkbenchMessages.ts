@@ -22,6 +22,13 @@ import type { WorkbenchPickState } from "./WorkbenchFacadeTypes";
 import type { WorkbenchStoreApi } from "./store/types";
 import { createServerReader } from "./store/workbenchStore";
 import { firmwareOperationView } from "./services/FirmwareOperationService";
+import { floorSettingsView } from "./services/FloorSettingsService";
+import { metronomeDirtyState } from "./services/MetronomeDirtyState";
+import { presetWordOf } from "./services/PresetNavigationHelpers";
+import { metronomeView } from "./services/MetronomeService";
+import { namePreferenceService } from "./services/NamePreferenceService";
+import { captureMigrationViewStore } from "./services/CaptureMigrationService";
+import { captureVersionView } from "./services/CaptureVersionService";
 
 interface FacadeMessage {
   type?: string;
@@ -108,9 +115,21 @@ export function createWorkbenchReceiver(deps: WorkbenchMessageDeps): (input: Ser
   return (input: ServerMessage) => {
     if (!input || typeof input !== "object") return;
     firmwareOperationView.receive(input);
+    floorSettingsView.receive(input);
+    metronomeView.receive(input);
+    captureMigrationViewStore.receive(input);
+    captureVersionView.receive(input);
+    if (input.type === "floorSettingsReading") namePreferenceService.observe(input.reading);
     const message = input as unknown as FacadeMessage;
     const priorState = store.getState().server.state;
     store.getState().applyServerMessage(input);
+    if (input.type === "metronomeChange") {
+      if (input.outcome.result === "confirmed" && priorState)
+        metronomeDirtyState.markConfirmed(presetWordOf(priorState));
+      presetService.drawBar();
+      render();
+      return;
+    }
     if (message.type === "catalog") {
       chainService.invalidate();
     } else if (message.type === "state") {
@@ -127,6 +146,7 @@ export function createWorkbenchReceiver(deps: WorkbenchMessageDeps): (input: Ser
       resolveLocalPick(deps);
       const settled = store.getState().server.state;
       const after = settled && settled.preset ? settled.preset.setlist + ":" + settled.preset.number : "";
+      if (before !== after) metronomeDirtyState.clear();
       presetService.handleState(before, after);
 
       // (values set in other snapshots are shown as set until HX Edit's own record agrees: forgotten on another preset

@@ -43,3 +43,28 @@ export interface RestorePlan {
   skip: readonly RestoreSkip[];
   currentReadingAt: string;
 }
+
+export interface SettingsBackup {
+  version: number;
+  exportedAt?: string;
+  values: Readonly<Record<string, unknown>>;
+}
+
+export type SettingsFileDialogRequest =
+  | { do: "backup"; reading: SettingsReading }
+  | { do: "restore"; reading: SettingsReading }
+  | { do: "recovery"; reading: SettingsReading };
+
+export type SettingsFileDialogResult =
+  { ok: true; backup?: SettingsBackup; plan?: RestorePlan } | { ok: false; reason: string };
+
+export type SettingsChangeResult = "confirmed" | "unchanged" | "refused" | "unknown";
+
+export interface SettingsChangeOutcome {
+  settingId: string;
+  requestedValue: unknown;
+  status: SettingsChangeResult;
+  row?: SettingsRow;
+  reading?: SettingsReading;
+  reason?: string;
+}

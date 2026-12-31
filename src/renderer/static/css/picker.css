@@ -352,3 +352,20 @@
 .mc.full > i {
   color: #e2483c;
 }
+.mc.unavailable,
+.mrow.unavailable {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.nam-blocks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  width: 100%;
+  color: var(--dim);
+}
+.nam-blocks small {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 1px 5px;
+}

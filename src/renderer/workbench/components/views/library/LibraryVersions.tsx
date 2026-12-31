@@ -21,6 +21,7 @@ import {
 import type { AskVersion, VersionContext, VersionFacts } from "./libraryVersionTypes";
 import VersionActions from "./LibraryVersionActions";
 import { VersionMakers, VersionTools } from "./LibraryVersionPanels";
+import VersionChangeNotice from "../../VersionChangeNotice";
 
 /** Implements the `factsForVersion` helper in the library versions module. */
 function factsForVersion(version: LibraryVersion, ctx: VersionContext): VersionFacts | null {
@@ -261,6 +262,7 @@ export default function LibraryVersions({
   };
   return (
     <div style={{ display: "grid", gap: 7 }}>
+      <VersionChangeNotice />
       <h5>Versions · {data.demo ? "demo uses the selected one" : "Put on the Floor uses the ticked one"}</h5>
       <div className="vers">
         {versions.map((version) => (

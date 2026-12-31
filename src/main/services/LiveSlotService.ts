@@ -24,6 +24,7 @@ import {
   type CaptureBlockApplication,
 } from "./floor/FirmwareBlockService";
 import { importCaptureAction, importIrAction } from "./LiveSlotImports";
+import { CaptureStoreWorkerAdapter } from "./floor/CaptureStoreWorkerAdapter";
 import { installPut as installSlotPut, installSlot as installSlotPayload } from "./LiveSlotInstall";
 import { createSlotLevels } from "./LiveSlotLevels";
 import { LiveSlotPayloads } from "./LiveSlotPayloads";
@@ -49,6 +50,7 @@ export interface SlotPreview {
   id: string;
   slot: number | null;
   name: string;
+  store?: { number: number };
 }
 
 export interface LiveSlotServiceOptions {
@@ -194,6 +196,12 @@ export class LiveSlotService implements LiveSlotsPort {
   captureBlock(kind: CaptureKind): CaptureBlockApplication {
     const state = capabilitiesForEditor(this.host.editor, this.host.syncEpoch ?? "live");
     return new FirmwareBlockService(() => state).application(kind);
+  }
+
+  /** Returns the librarian-backed capture-store adapter, or null when the channel is unavailable. */
+  storeAdapter(): CaptureStoreWorkerAdapter | null {
+    const channel = this.host.editor.librarian;
+    return channel ? new CaptureStoreWorkerAdapter(channel) : null;
   }
 
   /** Installs the put. */

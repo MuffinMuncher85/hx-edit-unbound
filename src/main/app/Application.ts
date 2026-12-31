@@ -18,8 +18,9 @@ import type { LiveSessionWorkerClient } from "../services/LiveSessionWorkerClien
 import type { DemoApiService } from "../services/DemoApiService";
 import type { ILibraryDialogService, LibraryOptions } from "../services/LibraryDialogService";
 import { LibraryDialogService } from "../services/LibraryDialogService";
-import { LibraryIpcController } from "../ipc/LibraryIpcController";
+import { registerSettingsIpc } from "../ipc/FloorSettingsIpcController";
 import { IpcRouter } from "../ipc/IpcRouter";
+import { LibraryIpcController } from "../ipc/LibraryIpcController";
 import { PresetIpcController } from "../ipc/PresetIpcController";
 import { SessionIpcController } from "../ipc/SessionIpcController";
 import { ToneKeyIpcController } from "../ipc/ToneKeyIpcController";
@@ -205,13 +206,9 @@ export class Application {
   private registerIpc(): void {
     this.router.register(new LibraryIpcController(() => this.library));
     this.router.register(new PresetIpcController(() => this.library));
-    this.router.register(
-      new SessionIpcController({
-        /** Returns the active local API handler. */
-        getLocalApi: () => this.localApi,
-      }),
-    );
+    this.router.register(new SessionIpcController({ getLocalApi: () => this.localApi }));
     this.router.register(new ToneKeyIpcController(this.options.toneKey));
+    registerSettingsIpc(this.router, this.windowManager, this.options);
   }
 
   /** Creates the workbench window. */

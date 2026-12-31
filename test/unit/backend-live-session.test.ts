@@ -508,6 +508,21 @@ describe("LiveSessionService presets, status and documents", () => {
     expect(session.currentPreset.modified).toBe(true);
   });
 
+  it("keeps a confirmed metronome change unsaved without an undo step until a save", () => {
+    const session = makeSession();
+    const undos = session.undoBlobs.length;
+    session.markMetronomeChanged();
+    expect(session.currentPreset.modified).toBe(true);
+    expect(session.undoBlobs).toHaveLength(undos);
+    expect(session.deviceStatus().modified).toBe(true);
+    expect(session.deviceStatus().changed).toBe(false);
+    ask(session, { name: "save", value: { confirm: true } });
+    expect(session.editor.saves).toEqual([[0, 0, "Test Preset"]]);
+    expect(session.currentPreset.modified).toBe(false);
+    expect(session.metronomeDirty).toBe(false);
+    expect(session.deviceStatus().modified).toBe(false);
+  });
+
   it("does not seed demo captures or IR slots and boots with an empty library", () => {
     const session = makeSession();
     expect(session.state.captures).toEqual([]);

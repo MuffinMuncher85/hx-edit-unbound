@@ -5,6 +5,7 @@ import { pendingHereOf, presetWordOf } from "./PresetNavigationHelpers";
 import type { PresetFlowContext } from "./PresetNavigationFlowTypes";
 import { flowNow } from "./PresetNavigationFlowTypes";
 import { SAVE_WAIT_MS } from "./PresetNavigationTypes";
+import { metronomeDirtyState } from "./MetronomeDirtyState";
 
 /** Implements the `presetLeaveAnswer` helper in the preset navigation leave save flow module. */
 export function presetLeaveAnswer(ctx: PresetFlowContext, answer: string | null | undefined): void {
@@ -118,6 +119,7 @@ function presetSaveNow(ctx: PresetFlowContext): void {
   const state = ctx.deps.server.state;
   if (state && state.preset && typeof state.undoAt === "number")
     ctx.state.savedMark = { key: presetWordOf(state), at: state.undoAt };
+  if (state) metronomeDirtyState.confirmSave(presetWordOf(state));
   ctx.deps.ask("save", { confirm: true });
   const pending = pendingHereOf(ctx.state.pendingName, presetWordOf(state));
   if (pending && state?.preset) {

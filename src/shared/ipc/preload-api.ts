@@ -3,6 +3,7 @@
 import type { MenuAction } from "./contracts";
 import type { ServerMessage } from "../protocol/messages";
 import type { BootConfig, LiveStatus } from "../types/app";
+import type { SettingsFileDialogRequest, SettingsFileDialogResult } from "../types/floorSettings";
 
 export interface HostMessageEvent {
   data: ServerMessage;
@@ -20,6 +21,7 @@ export interface WorkbenchApi {
   liveStatus(): Promise<LiveStatus>;
   reloadBoot(): Promise<ServerMessage[]>;
   onMenuAction(listener: MenuActionListener): () => void;
+  settingsFiles(request: SettingsFileDialogRequest): Promise<SettingsFileDialogResult>;
 }
 
 export interface ToneKeyApi {

@@ -2,6 +2,7 @@
 
 import type { ServerMessage } from "../../shared/protocol/messages";
 import { PREVIEW_PREFIX, PREVIEW_SLOT, previewName } from "../../domain/backend/live/liveSlots";
+import { wavFromSamples } from "../../domain/backend/ir";
 import type { SessionBlock } from "../../domain/backend/session/types";
 import type { LiveSlotService } from "./LiveSlotService";
 import { captureIdentity, errorText, numberSlots, wholeSlot } from "./LiveSlotActionSupport";
@@ -99,12 +100,82 @@ export function pickAction(slots: LiveSlotService, arg: unknown): ServerMessage[
   if (!block || !slots.canAudition()) return slots.notice("Select a NAM block in the chain first.");
   const identity = captureIdentity(slots, arg);
   if (!identity) return slots.notice("That capture is not in the NAM library.");
+  const application = slots.captureBlock("original");
+  if (application.ok && application.placement === "store") return storePick(slots, block, identity, application.symbol);
   const held = slots.device.nameOf(PREVIEW_SLOT);
   if (held !== undefined && !held.startsWith(PREVIEW_PREFIX)) {
     slots.pending = { kind: "preview", identity };
     return slots.sessionStatus();
   }
   return doPick(slots, block, identity, false);
+}
+
+/** Picks the lowest store number not occupied by a current capture entry. */
+function freeStoreNumber(entries: readonly { number: number }[]): number | null {
+  for (let number = 1; number <= 128; number += 1) if (!entries.some((entry) => entry.number === number)) return number;
+  return null;
+}
+
+/** Uses a temporary capture-store number for the preview instead of touching User IR slot 128. */
+async function storePick(
+  slots: LiveSlotService,
+  block: SessionBlock,
+  identity: string,
+  symbol: string,
+): Promise<ServerMessage[]> {
+  const adapter = slots.storeAdapter();
+  if (!adapter) return slots.notice("The Floor's librarian channel is unavailable.");
+  if (slots.preview) slots.endPreview();
+  const listed = adapter.list(slots.host.syncEpoch ?? "live");
+  if (!listed.ok) return slots.notice(listed.reason);
+  const number = freeStoreNumber(listed.value.entries);
+  if (number === null) return slots.notice("No free capture-store number is available for a preview.");
+  return installStorePreview(slots, block, identity, symbol, number, adapter);
+}
+
+/** Uploads one temporary store entry, puts the block on its number and remembers it for end-preview cleanup. */
+function rememberStorePreview(
+  slots: LiveSlotService,
+  block: SessionBlock,
+  original: number | null,
+  name: string,
+  number: number,
+): void {
+  slots.preview = { dsp: block.dsp, id: String(block.id), slot: original, name, store: { number } };
+  slots.sync();
+  slots.applyState();
+}
+
+/** Uploads one temporary store entry, puts the block on its number and remembers it for end-preview cleanup. */
+async function installStorePreview(
+  slots: LiveSlotService,
+  block: SessionBlock,
+  identity: string,
+  symbol: string,
+  number: number,
+  adapter: NonNullable<ReturnType<LiveSlotService["storeAdapter"]>>,
+): Promise<ServerMessage[]> {
+  try {
+    const payload = await slots.payloads.payloadFor(identity);
+    const uploaded = adapter.upload({
+      action: "preview",
+      kind: "original",
+      number,
+      name: previewName(payload.name),
+      data: wavFromSamples(payload.samples),
+    });
+    if (!uploaded.ok) return slots.notice(uploaded.reason);
+    const original = typeof block.slot === "number" ? block.slot : null;
+    const result = slots.putCapture(block, uploaded.number, symbol);
+    if (result[0]?.type === "notice") {
+      adapter.delete(uploaded.number);
+      return result;
+    }
+    rememberStorePreview(slots, block, original, payload.name, uploaded.number);
+    return [...result, ...slots.stateMessage(), ...slots.sessionStatus()];
+  } catch (error) {
+    return slots.failure(errorText(error));
+  }
 }
 
 /** Implements the `doPick` helper in the live slot capture actions module. */

@@ -9,6 +9,9 @@ import Toast from "../../../shared/components/Toast";
 import { useWorkbenchRuntime, useWorkbenchStore } from "../../WorkbenchContext";
 import type { TransportModel } from "../../models";
 import { useSaveFlow } from "../../hooks/useSaveFlow";
+import { useState } from "react";
+import FloorSettingsView from "../views/FloorSettingsView";
+import MetronomeTile from "./MetronomeTile";
 
 /** Renders the gradient logo mark of the menu button. */
 function MenuLogoMark() {
@@ -113,6 +116,7 @@ function HeaderToast() {
 export default function WorkbenchHeader() {
   traceRender("WorkbenchHeader");
   const { actions } = useWorkbenchRuntime();
+  const [settingsOpen, setSettingsOpen] = useState(false);
   useSaveFlow();
   const transport = useWorkbenchStore((state) => state.transport);
   const transportModel: TransportModel = transport || {
@@ -184,11 +188,21 @@ export default function WorkbenchHeader() {
         </button>
       </div>
       <span className="grow"></span>
+      <button
+        className="icon settings-btn"
+        id="floorSettings"
+        title="Floor settings"
+        aria-label="Floor settings"
+        onClick={() => setSettingsOpen(true)}
+      >
+        <span>Settings</span>
+      </button>
       <TunerButton />
       <div className="tempo num" id="tempo" title="The preset's tempo" hidden={transportModel.tempo === null}>
         <span id="tempoValue">{transportModel.tempo ?? ""}</span>
         <small>bpm</small>
       </div>
+      <MetronomeTile />
       <div className="view" role="group" aria-label="View">
         <button className="on" aria-pressed="true">
           Editor
@@ -205,6 +219,7 @@ export default function WorkbenchHeader() {
       <PresetDropdown />
       <AppMenu />
       <HeaderToast />
+      {settingsOpen ? <FloorSettingsView onClose={() => setSettingsOpen(false)} /> : null}
     </header>
   );
 }

@@ -1,14 +1,8 @@
 // Parse and filter user-selected Unbound settings backups without writing any Floor value.
 // A restore plan contains only current, writable rows; invalid or unsupported entries are reported as skipped.
 
-import type { RestorePlan, RestoreSkip, SettingsReading } from "../../../shared/types/floorSettings";
+import type { RestorePlan, RestoreSkip, SettingsBackup, SettingsReading } from "../../../shared/types/floorSettings";
 import { checkSettingValue } from "./settingsChange";
-
-export interface SettingsBackup {
-  version: number;
-  exportedAt?: string;
-  values: Readonly<Record<string, unknown>>;
-}
 
 export type BackupParseResult = { ok: true; backup: SettingsBackup } | { ok: false; reason: "invalid" | "newer" };
 

@@ -3,6 +3,7 @@
 
 import { cloneValue, isRecord, recordText, type UnknownRecord } from "./catalogRecord";
 import type { FirmwareCapabilityState } from "../../../shared/types/floorFirmware";
+import type { SettingsReading } from "../../../shared/types/floorSettings";
 
 export interface NamModelSpec {
   readonly symbol: string;
@@ -107,6 +108,28 @@ export function gearChoice(settings: unknown, env: Readonly<Record<string, strin
   const art = chosenGearArt(settings, env);
   if (!art || !art.folder) return "real-3d";
   return `real-${art.variant ?? REAL_GEAR_VARIANTS[0]}`;
+}
+
+export type ModelNameChoice = "helix" | "real";
+
+const MODEL_NAMES_ID = "0xe8";
+
+/** Reads the Floor's Model Names value (0 = Line 6/default, 1 = real) only from a current complete reading. */
+export function floorModelNameChoice(reading: SettingsReading | null): ModelNameChoice | null {
+  if (!reading || reading.status !== "current") return null;
+  const row = reading.groups
+    .flatMap((group) => group.rows)
+    .find((item) => item.identifier.toLowerCase() === MODEL_NAMES_ID || item.identifier === "232");
+  if (!row || row.permission === "unknown" || row.permission === "missing" || row.permission === "invalid") return null;
+  if (row.rawValue === 1) return "real";
+  if (row.rawValue === 0) return "helix";
+  return null;
+}
+
+/** Uses the current Floor name choice first; local settings are only the fallback when no valid reading is known. */
+export function modelNameChoice(settings: unknown, floorChoice: ModelNameChoice | null = null): ModelNameChoice {
+  if (floorChoice) return floorChoice;
+  return isRecord(settings) && settings[REAL_NAMES_KEY] === true ? "real" : "helix";
 }
 
 /** Implements the `namPedal` helper in the NAM catalog module. */

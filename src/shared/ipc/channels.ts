@@ -14,6 +14,7 @@ export const IPC_CHANNELS = Object.freeze({
   keySave: "hx:key-save",
   keyRemove: "hx:key-remove",
   keyClose: "hx:key-close",
+  settingsFiles: "hx:settings-files",
 } as const);
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];
@@ -28,6 +29,7 @@ export type IpcInvokeChannel =
   | typeof IPC_CHANNELS.keyStatus
   | typeof IPC_CHANNELS.keySave
   | typeof IPC_CHANNELS.keyRemove
-  | typeof IPC_CHANNELS.keyClose;
+  | typeof IPC_CHANNELS.keyClose
+  | typeof IPC_CHANNELS.settingsFiles;
 
 export type IpcEventChannel = typeof IPC_CHANNELS.messages | typeof IPC_CHANNELS.action;

@@ -4,6 +4,7 @@ import type { PendingName } from "../../../domain/workbench/presets/names";
 import type { SavedMark } from "../../../domain/workbench/presets/save-state";
 import { workbenchSetlistName, workbenchUnsaved } from "../../../domain/workbench";
 import type { ServerSnapshot } from "./ServerSnapshotStore";
+import { metronomeDirtyState } from "./MetronomeDirtyState";
 
 type State = ServerSnapshot["state"];
 type LoadedNames = { setlist: number | null; names: unknown[] | null };
@@ -88,7 +89,7 @@ export function namesInOf(
 
 /** Implements the `unsavedOf` helper in the preset navigation helpers module. */
 export function unsavedOf(state: State, word: string, savedMark: SavedMark): boolean {
-  return !!state && workbenchUnsaved(state.undoAt, word, savedMark);
+  return (!!state && workbenchUnsaved(state.undoAt, word, savedMark)) || metronomeDirtyState.isDirty(word);
 }
 
 /** Implements the `changedHereOf` helper in the preset navigation helpers module. */

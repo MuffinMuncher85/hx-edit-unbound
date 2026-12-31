@@ -10,6 +10,7 @@ import type { WorkbenchActions } from "./WorkbenchFacade";
 import { selectOverlayOpen } from "./store/overlaySlice";
 import { createWorkbenchStore } from "./store/workbenchStore";
 import type { WorkbenchStore, WorkbenchStoreApi } from "./store/types";
+import { FirmwareCapabilityService } from "./services/FirmwareCapabilityService";
 
 export interface WorkbenchRuntime {
   readonly store: WorkbenchStoreApi;
@@ -104,6 +105,9 @@ export function WorkbenchProvider({ children, store: given }: { children?: React
     engineStarted.current = true;
     startWorkbenchEngine(bridge, confirm, actions, store);
   }, [bridge, confirm, actions, store]);
+  useEffect(() => {
+    new FirmwareCapabilityService(bridge).request();
+  }, [bridge]);
   useOverlaySync(store, actions);
   useToastTimer(store);
   const runtime = useMemo<WorkbenchRuntime>(

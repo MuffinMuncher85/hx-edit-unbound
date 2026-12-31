@@ -5,6 +5,8 @@ import { NAM_TINT, NEUTRAL } from "./BlockFactsService";
 import type { BlockFactsService, CaptureFacts, ModelFacts } from "./BlockFactsService";
 import type { CatalogWithLists, InspectorPickItem, InspectorViewContext, PickSpace } from "./InspectorTypes";
 import { itemVersion } from "./InspectorLookups";
+import { firmwareOperationView } from "./FirmwareOperationService";
+import { namBlockPickBlocker } from "./NamBlockPickerService";
 
 /** Returns the share text. */
 function shareText(space: PickSpace | null, cost: number): string {
@@ -24,6 +26,13 @@ function needNote(block: Block, space: PickSpace | null, need: number): string {
   );
 }
 
+/** Builds the picker card's words, keeping the unavailable reason distinct from a full-DSP reason. */
+function symbolWords(name: string, stereo: boolean, unavailable: boolean, full: boolean, why: string): string {
+  return (
+    name + (stereo ? " (stereo)" : "") + (unavailable ? ": " + why : full ? ": not enough room (" + why + ")" : "")
+  );
+}
+
 /** Implements the `symbolChoiceFacts` helper in the inspector choice facts module. */
 function symbolChoiceFacts(
   block: Block,
@@ -40,11 +49,12 @@ function symbolChoiceFacts(
   const need = facts.admitOf(symbol, stereo);
   const inUse = symbol === block.model && (version === null || version === facts.stereoBlock(block));
   const full = !inUse && !!space && Number.isFinite(need) && need > space.left + 1e-6;
+  const unavailableWhy = namBlockPickBlocker(firmwareOperationView.capabilitySnapshot(), symbol);
+  const unavailable = !inUse && !!unavailableWhy;
   const name = String(model?.name || symbol);
   const share = shareText(space, cost);
-  const why = full ? needNote(block, space, need) : "";
-  const words =
-    name + (stereo && facts.stereoSwitch(symbol) ? " (stereo)" : "") + (full ? ": not enough room (" + why + ")" : "");
+  const why = unavailable ? (unavailableWhy ?? "") : full ? needNote(block, space, need) : "";
+  const words = symbolWords(name, stereo && facts.stereoSwitch(symbol), unavailable, full, why);
   return {
     pics: model?.pictures || [],
     tintOf: model?.tint || NEUTRAL,
@@ -52,6 +62,7 @@ function symbolChoiceFacts(
     mark: inUse ? "in use" : share,
     inUse,
     full,
+    ...(unavailable ? { unavailable: true } : {}),
     words,
     share,
     why,

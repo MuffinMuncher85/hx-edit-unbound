@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { CaptureKind } from "../../src/shared/types/floorFirmware";
-import { captureStorageAction } from "../../src/renderer/workbench/services/CaptureLibraryModels";
+import { captureStorageAction, defaultCaptureKind } from "../../src/renderer/workbench/services/CaptureLibraryModels";
 import { CaptureStoreService } from "../../src/renderer/workbench/services/CaptureStoreService";
 import { FirmwareOperationView } from "../../src/renderer/workbench/services/FirmwareOperationService";
 import { profileState, type FirmwareProfileName } from "../fixtures/floor-firmware/FloorSimulator";
@@ -77,6 +77,19 @@ describe("capture-store renderer view", () => {
     expect(asks).toHaveLength(1);
     expect(service.storeAllowed(historical, "original")).toBe(false);
     expect(service.storeAllowed(profileState("unsupported-store"), "light16")).toBe(false);
+  });
+
+  it("uses the selected default version to choose the capability-driven placement label", () => {
+    expect(defaultCaptureKind("full")).toBe("full");
+    expect(defaultCaptureKind("light14")).toBe("light14");
+    expect(defaultCaptureKind("original")).toBe("original");
+    expect(captureStorageAction(profileState("full-only-store"), defaultCaptureKind("full")).target).toBe("store");
+    expect(captureStorageAction(profileState("full-only-store"), defaultCaptureKind("original")).target).toBe(
+      "ir-slot",
+    );
+    expect(captureStorageAction(profileState("unsupported-store"), defaultCaptureKind("light16")).available).toBe(
+      false,
+    );
   });
 });
 

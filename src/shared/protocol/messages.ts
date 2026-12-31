@@ -9,8 +9,15 @@ import type { LevelsState } from "../types/levels";
 import type { ToneTrayState } from "../types/tone3000";
 import type { DeviceOperation } from "../types/firmwareOperation";
 import type { FirmwareCapabilityState } from "../types/floorFirmware";
-import type { CaptureMigrationView } from "../types/floorCaptureIdentity";
+import type {
+  CaptureMigrationView,
+  VersionChangePlan,
+  VersionChangeProgress,
+  VersionChangeResult,
+} from "../types/floorCaptureIdentity";
 import type { SnapshotAmpProgress, SnapshotAmpResult } from "../types/snapshotAmps";
+import type { SettingsChangeOutcome, SettingsReading } from "../types/floorSettings";
+import type { MetronomeOutcome, MetronomeState } from "../types/metronome";
 
 interface NoticeMessage {
   type: "notice";
@@ -108,6 +115,34 @@ interface SnapshotAmpProgressMessage {
   type: "snapshotAmpProgress";
   progress: SnapshotAmpProgress;
 }
+interface FloorSettingsReadingMessage {
+  type: "floorSettingsReading";
+  reading: SettingsReading;
+}
+interface FloorSettingsChangeMessage {
+  type: "floorSettingsChange";
+  outcome: SettingsChangeOutcome;
+}
+interface MetronomeMessage {
+  type: "metronome";
+  state: MetronomeState;
+}
+interface MetronomeChangeMessage {
+  type: "metronomeChange";
+  outcome: MetronomeOutcome;
+}
+interface VersionChangeMessage {
+  type: "versionChange";
+  result: VersionChangeResult;
+}
+interface VersionChangeProgressMessage {
+  type: "versionChangeProgress";
+  progress: VersionChangeProgress;
+}
+interface VersionChangePlanMessage {
+  type: "versionChangePlan";
+  plan: VersionChangePlan;
+}
 
 export type ServerMessage =
   | NoticeMessage
@@ -133,6 +168,13 @@ export type ServerMessage =
   | FirmwareOperationMessage
   | CaptureMigrationMessage
   | SnapshotAmpMessage
-  | SnapshotAmpProgressMessage;
+  | SnapshotAmpProgressMessage
+  | FloorSettingsReadingMessage
+  | FloorSettingsChangeMessage
+  | MetronomeMessage
+  | MetronomeChangeMessage
+  | VersionChangeMessage
+  | VersionChangeProgressMessage
+  | VersionChangePlanMessage;
 
 /** The static boot configuration the app injects as /api/boot.js. */

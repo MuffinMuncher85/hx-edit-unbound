@@ -129,7 +129,11 @@ function parseCaptureParams(value: unknown): CaptureStoreWorkerParams | null {
 function parseSettingsParams(value: unknown): SettingsWorkerParams | null {
   if (!isRecord(value) || !SETTINGS_ACTIONS.includes(value.action as SettingsAction)) return null;
   if (!optionalText(value.settingId)) return null;
-  if (value.action === "change" && (typeof value.settingId !== "string" || value.value === undefined)) return null;
+  if (
+    value.action === "change" &&
+    (typeof value.settingId !== "string" || value.value === undefined || value.expectedValue === undefined)
+  )
+    return null;
   if (value.value !== undefined && !isSettingScalar(value.value)) return null;
   if (value.expectedValue !== undefined && !isSettingScalar(value.expectedValue)) return null;
   return {

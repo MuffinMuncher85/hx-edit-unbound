@@ -12,3 +12,11 @@ export interface MetronomeState {
   status: MetronomeStatus;
   pendingChange?: { beats: number; accent: boolean };
 }
+
+type MetronomeResult = "confirmed" | "unchanged" | "refused" | "unknown" | "cancelled";
+
+export interface MetronomeOutcome {
+  result: MetronomeResult;
+  state?: MetronomeState;
+  reason?: string;
+}

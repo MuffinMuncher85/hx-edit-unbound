@@ -54,3 +54,33 @@ export interface VersionChangePlan {
   expectedRevision: string;
   expectedLoadContext: string;
 }
+
+export interface VersionChangeStep {
+  target: "version" | "snapshot" | "controller" | "restore";
+  id: string;
+  state: "confirmed" | "unchanged" | "refused" | "unknown" | "cancelled";
+  detail?: string;
+  previous?: string | number;
+  requested?: string | number;
+}
+
+export interface VersionChangePutBack {
+  version: CaptureKind;
+  snapshots: readonly { snapshotId: string; ampNumber: number }[];
+  controllers: readonly { kind: string; ampNumber: number }[];
+}
+
+export interface VersionChangeResult {
+  outcomes: readonly VersionChangeStep[];
+  putBack: VersionChangePutBack;
+  restored: boolean;
+  multiStep: boolean;
+  canPutBack: boolean;
+  undoNotice: string;
+}
+
+export interface VersionChangeProgress {
+  phase: "preparing" | "writing" | "verifying" | "restored";
+  done: number;
+  total: number;
+}

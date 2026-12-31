@@ -70,6 +70,7 @@ export class LiveSessionService extends SessionBase implements LiveHost {
   sections: WireMap = new Map();
   blob: Uint8Array = new Uint8Array(0);
   currentPreset: CurrentPreset = { setlist: 0, preset: 0, name: "", modified: false };
+  metronomeDirty = false;
   presetRename: LivePresetRename | null = null;
   setlistNames: string[] | null = null;
   looking: LiveLooking | null = null;
@@ -191,6 +192,12 @@ export class LiveSessionService extends SessionBase implements LiveHost {
     this.adopt(blob);
     this.currentPreset.modified = true;
     return this.messages();
+  }
+
+  /** Marks a confirmed metronome change as pending without adding an undo entry or writing the preset. */
+  markMetronomeChanged(): void {
+    this.currentPreset.modified = true;
+    this.metronomeDirty = true;
   }
 
   /** Returns the device state. */

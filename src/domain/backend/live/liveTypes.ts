@@ -230,6 +230,8 @@ export interface LiveHost {
   state: LivePresetState;
   snapshotValues: SnapshotValueRecord[];
   currentPreset: CurrentPreset;
+  /** Whether a confirmed metronome change keeps this preset unsaved after the edit buffer's own flag is cleared. */
+  metronomeDirty?: boolean;
   presetRename: LivePresetRename | null;
   setlistNames: string[] | null;
   looking: LiveLooking | null;

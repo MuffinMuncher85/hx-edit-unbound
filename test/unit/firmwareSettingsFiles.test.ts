@@ -174,4 +174,47 @@ describe("settings backup and restore planning", () => {
       await rm(folder, { recursive: true, force: true });
     }
   });
+
+  it("offers a startup recovery plan, applies only chosen rows and stops on an uncertain write", async () => {
+    const folder = await mkdtemp(path.join(tmpdir(), "hx-settings-"));
+    try {
+      const files = new FloorSettingsFiles();
+      const keptPath = path.join(folder, "floor-settings.json");
+      await files.writeKept(keptPath, {
+        format: 1,
+        capturedAt: "2026-12-30",
+        sourceFirmware: "f",
+        userOwned: [],
+        values: { custom: 3, second: 2 },
+      });
+      const resetReading: SettingsReading = {
+        ...reading,
+        groups: groupSettings([
+          row("custom", { rawValue: 0, defaultValue: 0, changed: false }),
+          row("second", { rawValue: 0, defaultValue: 0, changed: false }),
+        ]),
+      };
+      const service = new FloorSettingsRecoveryService(files);
+      expect((await service.startup(keptPath, async () => resetReading)).status).toBe("reset");
+      expect(service.pendingQuestion()?.toWrite).toHaveLength(2);
+      const calls: string[] = [];
+      const applied = await service.restoreChosen(["custom"], async (identifier) => {
+        calls.push(identifier);
+        return "confirmed";
+      });
+      expect(applied.results).toEqual([{ identifier: "custom", status: "confirmed" }]);
+      expect(calls).toEqual(["custom"]);
+      const stopped = await service.restoreChosen(["custom", "second"], async (identifier) => {
+        calls.push(identifier);
+        return identifier === "custom" ? "unknown" : "confirmed";
+      });
+      expect(stopped.stoppedAt).toBe("custom");
+      expect(stopped.results).toHaveLength(1);
+      expect(calls).toEqual(["custom", "custom"]);
+      service.dismiss();
+      expect(service.pendingQuestion()).toBeNull();
+    } finally {
+      await rm(folder, { recursive: true, force: true });
+    }
+  });
 });

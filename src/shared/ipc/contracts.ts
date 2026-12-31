@@ -3,6 +3,7 @@
 import type { IPC_CHANNELS } from "./channels";
 import type { ServerMessage } from "../protocol/messages";
 import type { LiveStatus } from "../types/app";
+import type { SettingsFileDialogRequest, SettingsFileDialogResult } from "../types/floorSettings";
 
 type LibraryChooseKind = "nam" | "namFolder" | "picture" | "export" | "open";
 export type DropKind = "captures" | "irs";
@@ -45,6 +46,7 @@ interface IpcInvokeMap {
   [IPC_CHANNELS.keySave]: { request: string; response: ToneKeyResult };
   [IPC_CHANNELS.keyRemove]: { request: void; response: ToneKeyResult };
   [IPC_CHANNELS.keyClose]: { request: void; response: boolean };
+  [IPC_CHANNELS.settingsFiles]: { request: SettingsFileDialogRequest; response: SettingsFileDialogResult };
 }
 
 export type InvokeChannel = keyof IpcInvokeMap;

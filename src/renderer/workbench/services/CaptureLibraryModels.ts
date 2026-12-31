@@ -16,3 +16,10 @@ export function captureStorageAction(
     ? { available: true, target: "store", label: "Put on Floor" }
     : { available: true, target: "ir-slot", label: "Load on Floor" };
 }
+
+/** Maps the selected default version to the capture kind used for its Floor placement label. */
+export function defaultCaptureKind(version: string): CaptureKind {
+  return version === "full" || version === "pedal" || version === "light16" || version === "light14"
+    ? version
+    : "original";
+}

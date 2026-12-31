@@ -131,6 +131,7 @@ export class LiveLevelsSession {
     try {
       this.host.editor.savePreset(setlist, number, name);
       this.host.currentPreset.modified = false;
+      this.host.metronomeDirty = false;
       return null;
     } catch (error) {
       return `The unit did not save the preset: ${errorText(error)}`;

@@ -6,6 +6,7 @@ import Toast from "../../shared/components/Toast";
 import { useFocusRuntime, useFocusStore } from "../FocusContext";
 import { useFocusLook } from "../hooks/useFocusLook";
 import FocusChainStrip from "./FocusChainStrip";
+import MetronomeTile from "./MetronomeTile";
 
 /** Implements the `FocusHeader` helper in the focus header module. */
 export default function FocusHeader() {
@@ -222,6 +223,7 @@ export default function FocusHeader() {
               </svg>
             </button>
           </div>
+          <MetronomeTile />
           <div className="dsp" id="dsp" aria-label="DSP load">
             {(dsp || []).map((item, index) =>
               !item || typeof item.used !== "number" ? (

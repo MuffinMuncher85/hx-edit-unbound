@@ -17,6 +17,8 @@ import type { PicturePickerModel } from "../models";
 import type { LibraryDragModel } from "../models";
 import { CaptureSelectionService } from "./CaptureSelectionService";
 import type { CaptureSelectionModifiers } from "./CaptureSelectionService";
+import { firmwareOperationView } from "./FirmwareOperationService";
+import { namBlockPickBlocker } from "./NamBlockPickerService";
 
 export type { LibraryDragTarget, LibraryKind, LibraryRow } from "./LibraryTypes";
 
@@ -163,6 +165,8 @@ export class LibraryService {
 
   /** Implements the `dragInfo` helper in the library service module. */
   dragInfo(which: string, kind: LibraryKind, capture: LibraryRow): LibraryDragModel {
+    const model = kind.model();
+    const unavailable = !!namBlockPickBlocker(firmwareOperationView.capabilitySnapshot(), model);
     return {
       which,
       dragClass: kind.drag,
@@ -170,7 +174,9 @@ export class LibraryService {
       slot: capture.slot,
       pictureUrls: which === "captures" ? this.deps.blockFacts.captureUrls(capture) : [],
       irIcon: which === "irs" ? this.deps.irIcon() : "",
-      allowed: [0, 1].filter((dsp) => this.deps.chainService.fitsOn({ model: kind.model(), dsp: -1 } as Block, dsp)),
+      allowed: unavailable
+        ? []
+        : [0, 1].filter((dsp) => this.deps.chainService.fitsOn({ model, dsp: -1 } as Block, dsp)),
     };
   }
 
