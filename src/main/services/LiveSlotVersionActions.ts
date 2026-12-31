@@ -3,8 +3,9 @@
 import type { ServerMessage } from "../../shared/protocol/messages";
 import type { CatalogEntry } from "../../domain/backend/library";
 import type { SessionBlock } from "../../domain/backend/session/types";
+import type { CaptureKind } from "../../shared/types/floorFirmware";
 import type { LiveSlotService } from "./LiveSlotService";
-import { blockSlots, captureIdentity, errorText, numberSlots, versionChoice } from "./LiveSlotActionSupport";
+import { blockSlots, captureIdentity, errorText, numberSlots, versionChoice, wholeSlot } from "./LiveSlotActionSupport";
 import { clearSlots } from "./LiveSlotClearActions";
 import { captureKindForVersionKey } from "./floor/FirmwareBlockService";
 import {
@@ -18,6 +19,13 @@ interface VersionTarget {
   identity: string;
   key: string;
   entry: CatalogEntry;
+}
+
+const CAPTURE_KINDS: ReadonlySet<string> = new Set(["original", "light16", "light14", "pedal", "full"]);
+
+/** Returns a validated capture kind for a store-row removal. */
+function captureKindValue(value: unknown): CaptureKind | null {
+  return typeof value === "string" && CAPTURE_KINDS.has(value) ? (value as CaptureKind) : null;
 }
 
 /** Resolves the version. */
@@ -209,4 +217,38 @@ export async function floorRemoveAction(
   const used = blockSlots(slots.host.state);
   if (places.some((slot) => used.has(slot))) return slots.notice("The loaded preset still uses that version.");
   return clearSlots(slots, places);
+}
+
+/** Removes one capture-store entry the drawer showed, without requiring a matching local library row. */
+export async function storeRemoveAction(
+  slots: LiveSlotService,
+  value: Record<string, unknown>,
+): Promise<ServerMessage[]> {
+  const number = value.arg;
+  const identity = typeof value.key === "string" ? value.key : "";
+  const version = captureKindValue(value.version);
+  if (!wholeSlot(number) || !identity || !version)
+    return slots.notice("That capture is no longer in the Floor's capture store.");
+  const ampId = typeof value.ampId === "string" && value.ampId ? value.ampId : undefined;
+  const capture = {
+    captureId: typeof value.id === "string" && value.id ? value.id : identity,
+    version,
+    contentIdentity: identity,
+    ...(ampId ? { ampId } : {}),
+  };
+  const outcome = await slots.permanentCapture(
+    permanentRequest(slots, "library", capture, "remove", {
+      chosenAddress: { storage: "store", number },
+      expectedIdentity: identity,
+    }),
+  );
+  slots.sync();
+  slots.applyState();
+  const name = typeof value.name === "string" && value.name ? value.name : "Capture";
+  return [
+    ...permanentOutcomeMessages(slots, outcome, `“${name}”`),
+    ...slots.stateMessage(),
+    ...slots.libraryMessages(),
+    ...slots.sessionStatus(),
+  ];
 }

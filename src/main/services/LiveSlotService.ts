@@ -304,6 +304,7 @@ export class LiveSlotService implements LiveSlotsPort {
 
   /** Returns the boot messages. */
   bootMessages(): ServerMessage[] {
+    if (this.sync()) this.applyState();
     return [prefsMessage({ ...this.prefs })];
   }
 

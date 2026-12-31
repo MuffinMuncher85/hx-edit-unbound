@@ -394,6 +394,7 @@ test("Workbench state and page shell are React modules with the target feature f
   assert.match(layoutModels, /word\(\s*"Drop \.nam captures here/);
   assert.match(layoutModels, /word\(\s*"Drop \.wav IRs here/);
   assert.match(actionBindings, /actions\.drawerDelete = \(which, item\)/);
+  assert.match(actionBindings, /do: "storeRemove"/);
   assert.match(actionBindings, /ask\("clear", \{ slots: \[item\.slot\] \}\)/);
   const libraryDrawer = fs.readFileSync(
     path.join(RENDERER, "workbench", "components", "drawers", "LibraryDrawer.tsx"),

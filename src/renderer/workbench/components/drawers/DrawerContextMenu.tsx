@@ -68,7 +68,9 @@ export default function DrawerContextMenu({
     <div className="ctxmenu" ref={ref} role="menu" style={at} onContextMenu={(event) => event.preventDefault()}>
       <div className="cmhead">
         <b>{menu.name}</b>
-        <small>User IR slot {menu.item.slot}</small>
+        <small>
+          {menu.item.storage === "store" ? "Store number" : "User IR slot"} {menu.item.slot}
+        </small>
       </div>
       <button className="cmdelete" role="menuitem" title={note} onClick={() => onDelete(menu)}>
         <span aria-hidden="true" dangerouslySetInnerHTML={{ __html: TRASH }} />

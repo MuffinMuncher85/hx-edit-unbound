@@ -27,6 +27,8 @@ function storeCaptureRow(
     icon: local?.icon || (entry.name ? slots.library.autoIcon(entry.name) : ""),
     variant: entry.version ?? entry.kind,
     storage: "store",
+    storeIdentity: entry.identity,
+    ...(entry.ampId ? { storeAmpId: entry.ampId } : {}),
     ...(entry.damaged ? { damaged: true } : {}),
   };
 }

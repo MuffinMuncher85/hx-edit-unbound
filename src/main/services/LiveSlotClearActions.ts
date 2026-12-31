@@ -19,6 +19,7 @@ export function clearSlots(slots: LiveSlotService, requested: unknown[]): Server
   if (blocked !== undefined) {
     return slots.notice(`Slot ${String(blocked)} is used by the loaded preset and cannot be cleared.`);
   }
+  if (!slots.synced) slots.sync();
   slots.busy = true;
   try {
     for (const slot of requested) clearOneSlot(slots, slot);

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -15,6 +15,8 @@ import type { NamConverterPort } from "../../src/domain/backend/session/types";
 import type { LibraryRepository } from "../../src/main/services/LibraryRepository";
 import { LiveLibraryService } from "../../src/main/services/LiveLibraryService";
 import { LiveSlotService } from "../../src/main/services/LiveSlotService";
+import { storeRemoveAction } from "../../src/main/services/LiveSlotVersionActions";
+import type { PermanentCaptureRequest } from "../../src/shared/types/floorCapture";
 
 const roots: string[] = [];
 
@@ -301,6 +303,58 @@ describe("the live User IR slots and capture installs", () => {
     );
     expect(h.session.state.irCaptures).toEqual([]);
     expect(h.session.state.irs).toEqual([]);
+  });
+
+  it("reads the Floor's slots and capture-store list into the first boot state", () => {
+    const h = harness(new StoreIrEditor());
+    h.editor.irs.set(4, { name: "Vintage IR", samples: [0.4, 0.2, 0.1] });
+    const state = h.session.bootMessages().find((message) => message.type === "state")?.state as {
+      captures?: unknown[];
+      irs?: unknown[];
+    };
+    expect(state.captures).toContainEqual(
+      expect.objectContaining({ slot: 1, name: "Plexi", storage: "store", variant: "original" }),
+    );
+    expect(state.irs).toContainEqual({ slot: 5, name: "Vintage IR" });
+  });
+
+  it("removes a store capture the drawer showed and reports a refreshed state", async () => {
+    const requests: PermanentCaptureRequest[] = [];
+    const slots = {
+      host: { syncEpoch: "live-test" },
+      sync: vi.fn(),
+      applyState: vi.fn(),
+      permanentCapture: vi.fn(async (request: PermanentCaptureRequest) => {
+        requests.push(request);
+        return {
+          operationId: 1,
+          requestId: request.requestId,
+          capture: request.capture,
+          state: "confirmed",
+          address: { storage: "store", number: 3 },
+        };
+      }),
+      notice: (text: string) => [{ type: "notice", text }],
+      stateMessage: () => [{ type: "state" }],
+      libraryMessages: () => [],
+      sessionStatus: () => [],
+    } as unknown as LiveSlotService;
+    const answer = await storeRemoveAction(slots, {
+      arg: 3,
+      key: "a".repeat(32),
+      version: "original",
+      name: "Plexi",
+    });
+    expect(requests[0]).toMatchObject({
+      mode: "remove",
+      source: "library",
+      chosenAddress: { storage: "store", number: 3 },
+      expectedIdentity: "a".repeat(32),
+      capture: { version: "original", contentIdentity: "a".repeat(32) },
+    });
+    expect(answer.some((message) => message.type === "state")).toBe(true);
+    expect(slots.sync).toHaveBeenCalled();
+    expect(slots.applyState).toHaveBeenCalled();
   });
 
   it("installs an imported capture with conversion, read-back and state", async () => {

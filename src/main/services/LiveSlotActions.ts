@@ -8,6 +8,7 @@ import type { LiveSlotService } from "./LiveSlotService";
 import { loadAction, loadManyAction, pickAction, replaceAction, useAction } from "./LiveSlotCaptureActions";
 import {
   floorRemoveAction,
+  storeRemoveAction,
   useVersionAction,
   versionDefaultAction,
   versionRemoveAction,
@@ -91,6 +92,8 @@ function captureSlotAction(
       return useVersionAction(slots, arg, key);
     case "floorRemove":
       return floorRemoveAction(slots, arg, key);
+    case "storeRemove":
+      return storeRemoveAction(slots, value);
     default:
       return null;
   }

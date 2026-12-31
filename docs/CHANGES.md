@@ -3,6 +3,14 @@
 This changelog describes the behaviour of the Electron desktop app in this repository. Earlier releases were
 script-based macOS/Windows launchers; those are retired and their old manuals are no longer shipped.
 
+## Drawer inventory at startup and capture deletion
+
+- The first live session state now reads the Floor's User IR slot and capture-store inventories before it is
+  published, so the Captures and IR drawers show what the Floor already holds when the app opens.
+- Deleting a capture from the Captures drawer now removes the capture-store entry the row shows (with its version),
+  or clears the User IR slot for older slot-backed captures, and the drawer is redrawn from the returned state. The
+  context menu labels a stored capture by its store number instead of its IR slot.
+
 ## Physical Floor drop validation
 
 - The opt-in native desktop-drop regression now drives the real Workbench page and preload against a physical Helix

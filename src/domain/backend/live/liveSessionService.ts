@@ -253,12 +253,14 @@ export class LiveSessionService extends SessionBase implements LiveHost {
   /** Returns the boot messages. */
   override bootMessages(): ServerMessage[] {
     this.markRevision();
+    // Read the slot and capture-store inventory before the state clone below is taken.
+    const extra = [...(this.ports.library?.bootMessages?.() ?? []), ...(this.ports.bootMessages?.() ?? [])];
     const messages = super
       .bootMessages()
       .map((message) =>
         message.type === "options" ? { ...message, options: { ...message.options, level: true } } : message,
       );
-    return [...messages, ...(this.ports.library?.bootMessages?.() ?? []), ...(this.ports.bootMessages?.() ?? [])];
+    return [...messages, ...extra];
   }
 
   /** Implements the `messages` helper in the live session service module. */

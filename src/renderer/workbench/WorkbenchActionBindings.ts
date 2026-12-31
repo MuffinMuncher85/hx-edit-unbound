@@ -154,6 +154,18 @@ export function bindWorkbenchActions(deps: WorkbenchActionBindingDeps): void {
   };
   actions.drawerDelete = (which, item) => {
     if (!["captures", "irs"].includes(which) || !item || !Number.isInteger(item.slot)) return;
+    if (which === "captures" && item.storage === "store" && typeof item.storeIdentity === "string") {
+      ask("levels", {
+        do: "storeRemove",
+        arg: item.slot,
+        key: item.storeIdentity,
+        version: item.variant,
+        ...(typeof item.storeAmpId === "string" ? { ampId: item.storeAmpId } : {}),
+        ...(typeof item.id === "string" ? { id: item.id } : {}),
+        name: item.name,
+      });
+      return;
+    }
     ask("clear", { slots: [item.slot] });
   };
   actions.floorAsk = (doing, more) => ask("floor", { do: doing, ...(more || {}) });
