@@ -48,8 +48,9 @@ export function buildSlotFacts(
   setlistOf: () => number | null,
 ): LibrarySlotFact[] {
   if (!state) return [];
+  const captures = (state as { irCaptures?: unknown }).irCaptures ?? state.captures;
   const rows = workbenchSlotRows(
-    state.captures,
+    captures,
     state.irs,
     (state as { otherCaptures?: unknown }).otherCaptures,
   ) as LibrarySlotFact[];

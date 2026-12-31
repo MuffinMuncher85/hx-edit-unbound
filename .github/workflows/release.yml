@@ -17,8 +17,11 @@ jobs:
   build-windows:
     uses: ./.github/workflows/build-windows.yml
 
+  build-linux:
+    uses: ./.github/workflows/build-linux.yml
+
   publish:
-    needs: [build-macos, build-windows]
+    needs: [build-macos, build-windows, build-linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -40,3 +43,5 @@ jobs:
           files: |
             release/*.dmg
             release/*.exe
+            release/*.AppImage
+            release/*.deb

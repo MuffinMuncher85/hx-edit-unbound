@@ -1,0 +1,74 @@
+name: Build Linux App
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: App version
+        required: true
+        default: "1.2.0"
+  workflow_call:
+
+jobs:
+  build-linux-desktop:
+    # The self-contained Electron app for Linux: the Workbench, live USB sessions and the bundled Floor tools,
+    # packaged as AppImage and .deb installers. Linux uses the system Python/uv runtime rather than a bundled one.
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install Linux build and display dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb fakeroot dpkg libgtk-3-0 libnss3 libgbm1 libportaudio2 libsndfile1 pulseaudio
+          sudo apt-get install -y build-essential libudev-dev libusb-1.0-0-dev
+          sudo apt-get install -y libasound2t64 || sudo apt-get install -y libasound2
+          python -m pip install uv
+          pulseaudio --daemonize=yes --exit-idle-time=-1 || true
+
+      - name: Determine version
+        id: ver
+        run: |
+          if [ -n "${{ github.event.inputs.version }}" ]; then
+            echo "version=${{ github.event.inputs.version }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install the desktop app's dependencies
+        run: |
+          npm install --no-audit --no-fund
+          npm version "${{ steps.ver.outputs.version }}" --no-git-tag-version --allow-same-version
+
+      - name: Run the desktop app's tests
+        run: xvfb-run --auto-servernum npm test
+
+      - name: Build the Linux desktop app (AppImage and .deb, bundled Floor tools)
+        run: bash scripts/build-linux.sh
+        env:
+          HX_UNBOUND_ARCH: x64
+
+      - name: Confirm the Linux installers exist
+        run: ls -l dist/HX-Edit-Unbound-*.AppImage dist/HX-Edit-Unbound-*.deb
+
+      - name: Upload the desktop app artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: hx-edit-unbound-desktop-linux-x64-${{ steps.ver.outputs.version }}
+          path: |
+            dist/HX-Edit-Unbound-*.AppImage
+            dist/HX-Edit-Unbound-*.deb

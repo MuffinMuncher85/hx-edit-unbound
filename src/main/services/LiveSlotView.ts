@@ -3,17 +3,59 @@
 import type { ServerMessage } from "../../shared/protocol/messages";
 import { putCaptureAction } from "../../domain/backend/live/liveBlockActions";
 import { PREVIEW_SLOT, slotStateFields, type SlotStateFields } from "../../domain/backend/live/liveSlots";
+import type { LibraryRow } from "../../domain/backend/library";
+import type { StoreEntry } from "../../shared/types/floorCapture";
 import { clone } from "../../domain/backend/session/bytes";
 import { sessionMessage, stateMessage } from "../../domain/backend/session/messages";
+import { capabilitiesForEditor } from "./floor/FirmwareBlockService";
 import type { LiveSlotService } from "./LiveSlotService";
 import { errorText } from "./LiveSlotActionSupport";
 import { CapturePreviewService } from "./floor/CapturePreviewService";
 
+/** Builds one drawer row from a confirmed store entry and its local library row when it is known here. */
+function storeCaptureRow(
+  slots: LiveSlotService,
+  rows: readonly LibraryRow[],
+  entry: StoreEntry,
+): Record<string, unknown> {
+  const local = rows.find((row) => row.aliases.includes(entry.name) || row.name === entry.name);
+  return {
+    slot: entry.number,
+    ...(local ? { id: local.id } : {}),
+    name: local?.name || entry.name || "Store number " + entry.number,
+    gear: local?.gear || "",
+    icon: local?.icon || (entry.name ? slots.library.autoIcon(entry.name) : ""),
+    variant: entry.version ?? entry.kind,
+    storage: "store",
+    ...(entry.damaged ? { damaged: true } : {}),
+  };
+}
+
+/** Reads the capture store's own capture list on a Lite-store Floor; null means use the legacy IR-slot list. */
+function liveStoreCaptureRows(
+  slots: LiveSlotService,
+  rows: readonly LibraryRow[],
+): Array<Record<string, unknown>> | null {
+  const state = capabilitiesForEditor(slots.host.editor, slots.host.syncEpoch ?? "live");
+  if (state.status !== "current" || state.capabilities.captureStore.mode !== "all-kinds") return null;
+  const adapter = slots.storeAdapter();
+  if (!adapter) return null;
+  let listed;
+  try {
+    listed = adapter.list(state.capabilities.connectionId, state.capabilities.captureStore.versionRegion === true);
+  } catch {
+    return null;
+  }
+  if (!listed.ok) return null;
+  return listed.value.entries.map((entry) => storeCaptureRow(slots, rows, entry));
+}
+
 /** Implements the `liveSlotStateFields` helper in the live slot view module. */
 export function liveSlotStateFields(slots: LiveSlotService): Record<string, unknown> {
   const entries = slots.library.repository.entries();
+  const rows = slots.library.view().rows;
   const icons = new Map<string, string>();
-  for (const row of slots.library.view().rows) icons.set(row.id, row.icon ?? "");
+  for (const row of rows) icons.set(row.id, row.icon ?? "");
   const fields: SlotStateFields = slotStateFields({
     entries,
     names: slots.device.names,
@@ -22,6 +64,8 @@ export function liveSlotStateFields(slots: LiveSlotService): Record<string, unkn
     /** Implements the `versionSlots` helper in the live slot view module. */
     versionSlots: (identity, key) => slots.payloads.versionSlots(identity, key, slots.device.content),
   });
+  const storeCaptures = liveStoreCaptureRows(slots, rows);
+  if (storeCaptures !== null) return { ...fields, irCaptures: fields.captures, captures: storeCaptures };
   return { ...fields };
 }
 

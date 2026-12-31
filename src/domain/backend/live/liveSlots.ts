@@ -21,6 +21,9 @@ interface SlotCaptureRow {
   name: string;
   gear: string;
   icon: string;
+  storage?: "store" | "ir-slot";
+  variant?: string;
+  damaged?: boolean;
 }
 
 interface SlotIrRow {

@@ -74,7 +74,7 @@ export class LayoutDrawerService {
     const inUse = now && kind.fits(now) ? now.slot : null;
     const key = JSON.stringify([
       drawer,
-      all.map((item) => [item.slot, item.name, item.icon, item.gear]),
+      all.map((item) => [item.slot, item.name, item.icon, item.gear, item.variant, item.storage]),
       this.capKind,
       this.capQuery,
       this.capQueryText,

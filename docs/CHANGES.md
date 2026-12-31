@@ -14,6 +14,15 @@ script-based macOS/Windows launchers; those are retired and their old manuals ar
   the fixed 32-byte NUL-padded field.
 - The drop fixtures now contain a convertible A2 Lite NAM capture and a 1,024-sample WAV accepted by the Floor.
 
+## Linux build workflow and store capture list
+
+- Added a reusable GitHub workflow that builds Linux AppImage and `.deb` installers and uploads them as artifacts; tagged
+  releases now include those Linux artifacts too.
+- The Captures drawer now reads the Floor's capture-store list when the firmware stores Lite-family captures there. It
+  shows each stored capture with its version and a store-number label, instead of leaving the drawer empty while the
+  old `state.captures` list only describes User IR slots. Older IR-slot inventory remains available to the Floor-slots
+  view for cleanup.
+
 ## Renderer assets grouped into css and img
 
 - Moved every renderer CSS file into `src/renderer/static/css/` and every file from `src/renderer/images/` into

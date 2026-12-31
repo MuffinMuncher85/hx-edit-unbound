@@ -45,13 +45,14 @@ function drawerRow(
   item: LibraryRow,
 ): Record<string, unknown> {
   const [name, sub] = kind.words(item);
+  const fromStore = item.storage === "store";
   return {
     item,
     name,
     sub,
     on: item.slot === inUse,
-    slotText: item.slot === inUse ? "in use" : "slot " + String(item.slot),
-    title: name + " (IR slot " + String(item.slot) + ")",
+    slotText: item.slot === inUse ? "in use" : (fromStore ? "store " : "slot ") + String(item.slot),
+    title: name + (fromStore ? " (Store number " : " (IR slot ") + String(item.slot) + ")",
     pictureUrls: drawer === "captures" ? deps.blockFacts.captureUrls(item) : [],
   };
 }

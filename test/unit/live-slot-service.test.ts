@@ -10,6 +10,7 @@ import type { SessionCatalog } from "../../src/domain/backend";
 import type { SymbolEntry } from "../../src/domain/backend/live";
 import { LiveSessionService } from "../../src/domain/backend/live";
 import { wavFromSamples } from "../../src/domain/backend/ir";
+import { usbMap } from "../../src/domain/backend/usb";
 import type { NamConverterPort } from "../../src/domain/backend/session/types";
 import type { LibraryRepository } from "../../src/main/services/LibraryRepository";
 import { LiveLibraryService } from "../../src/main/services/LiveLibraryService";
@@ -140,6 +141,44 @@ class NoIrEditor extends FakeIrEditor {
   }
 }
 
+class StoreIrEditor extends FakeIrEditor {
+  override info() {
+    return usbMap([
+      ["fmt", 1],
+      ["blocks", [[380, 3250]]],
+      [
+        "store",
+        usbMap([
+          ["fmt", 2],
+          ["kinds", [1, 2, 3]],
+          ["versions", 1],
+        ]),
+      ],
+    ]);
+  }
+
+  readonly librarian = {
+    request: () =>
+      usbMap([
+        [1, 1],
+        [
+          2,
+          [
+            usbMap([
+              [11, 1],
+              [5, 2],
+              [8, "Plexi"],
+              [9, new Uint8Array(16).fill(7)],
+              [16, 0],
+              [42, 1],
+              [43, 0x0a11ce01],
+            ]),
+          ],
+        ],
+      ]),
+  };
+}
+
 interface Harness {
   root: string;
   folder: string;
@@ -243,6 +282,25 @@ describe("the live User IR slots and capture installs", () => {
     expect(h.library.repository.entries()[identity]?.irSlots).toEqual([1]);
     expect(h.library.repository.entries()[identity]?.slotState).toBe("verified");
     expect(statusOf(opened)).toMatchObject({ navigation: true, can_install: true, can_audition: false });
+  });
+
+  it("shows the capture store list in the active Capture drawer state", () => {
+    const h = harness(new StoreIrEditor());
+    const { identity } = seedWav(h.library, namSamples(), "Plexi");
+    h.slots.sync();
+    h.slots.applyState();
+    expect(h.session.state.captures).toContainEqual(
+      expect.objectContaining({
+        slot: 1,
+        id: identity,
+        name: "Plexi",
+        gear: "amp",
+        storage: "store",
+        variant: "original",
+      }),
+    );
+    expect(h.session.state.irCaptures).toEqual([]);
+    expect(h.session.state.irs).toEqual([]);
   });
 
   it("installs an imported capture with conversion, read-back and state", async () => {

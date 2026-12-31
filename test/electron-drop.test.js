@@ -322,6 +322,16 @@ test("native desktop drops reach the IR and Capture drawers on a physical Floor"
     assert.ok(stored, "a fresh store read must show the dropped capture");
     assert.equal(stored.version ?? stored.kind, "original");
     assert.equal(stored.identity, confirmed.outcome.capture.contentIdentity.slice(0, 32));
+    const captureDisplayName = path.basename(captureName, ".nam");
+    const drawerRow = await waitFor(async () => {
+      const rows = await page.evaluate(`[...document.querySelectorAll("#drawer .caplist .caprow")].map((row) => ({
+        name: row.querySelector("b")?.textContent || "",
+        slot: row.querySelector("em")?.textContent || "",
+        sub: row.querySelector("small")?.textContent || "",
+      }))`);
+      return rows.find((row) => row.name === captureDisplayName) || null;
+    });
+    assert.equal(drawerRow.slot, "store " + captureSlot);
     assert.deepEqual(await readIrSlots(page.evaluate), baselineIr, "a capture-store drop must not consume an IR slot");
     t.diagnostic(`Confirmed Capture drop: Store number ${captureSlot} (${captureName})`);
     const removed = await removeStoreCapture(page.evaluate, captureId);

@@ -139,7 +139,7 @@ export default function LibraryDrawer({ data, actions }: { data?: DrawerModel; a
             {section.group ? <div className="grp">{section.group}</div> : null}
             {section.rows.map((row) => (
               <Row
-                key={row.item.slot}
+                key={`${String(row.item.storage ?? "ir-slot")}:${String(row.item.variant ?? "")}:${String(row.item.slot)}:${String(row.item.id ?? row.name)}`}
                 data={data}
                 row={row}
                 actions={act as WorkbenchActions}

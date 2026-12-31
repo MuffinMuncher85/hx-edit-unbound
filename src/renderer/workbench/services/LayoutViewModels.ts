@@ -13,6 +13,14 @@ export { buildGearClass, buildStagePictures, buildStageSizes } from "./LayoutVie
 
 type Word = (floor: string, demo: string) => string;
 
+const CAPTURE_VARIANT_NAMES: Readonly<Record<string, string>> = {
+  original: "A2 Lite",
+  light16: "Lite 16",
+  light14: "Lite 14",
+  pedal: "Pedal",
+  full: "Full",
+};
+
 /** Implements the `modeThings` helper in the layout view models module. */
 function modeThings(word: Word): Record<string, ThingInfo> {
   return {
@@ -61,6 +69,16 @@ export function createLayoutThings(deps: LayoutViewDeps): Record<string, ThingIn
   };
 }
 
+/** Builds the name and kind line for a captured row, including a stored version's block name. */
+function captureWords(deps: LayoutViewDeps, item: LibraryRow): [string, string] {
+  const kind = deps.blockFacts.namKind(item);
+  const variant = typeof item.variant === "string" ? CAPTURE_VARIANT_NAMES[item.variant] : "";
+  return [
+    item.name || (item.storage === "store" ? "Store number " : "IR slot ") + String(item.slot),
+    variant ? kind + " · " + variant : kind,
+  ];
+}
+
 /** Implements the `captureDrawer` helper in the layout view models module. */
 function captureDrawer(deps: LayoutViewDeps, word: Word): DrawerKind {
   return {
@@ -89,7 +107,7 @@ function captureDrawer(deps: LayoutViewDeps, word: Word): DrawerKind {
     /** Implements the `fits` helper in the layout view models module. */
     fits: (block) => deps.blockFacts.isNam(block),
     /** Implements the `words` helper in the layout view models module. */
-    words: (item) => [item.name || "IR slot " + String(item.slot), deps.blockFacts.namKind(item)],
+    words: (item) => captureWords(deps, item),
     kinds: true,
     /** Implements the `swap` operation. */
     swap: (block, item) => deps.ask("capture", { dsp: block.dsp, id: block.id, slot: item.slot }),

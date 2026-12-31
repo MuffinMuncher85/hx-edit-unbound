@@ -150,6 +150,48 @@ describe("layout things and drawers", () => {
     expect(demo.irs?.dropHint).toContain("demo");
   });
 
+  it("shows the store list and its version label in the Captures drawer", () => {
+    const h = harness({
+      selected: { dsp: 0, id: "block2" },
+      blocks: [namBlock],
+      captures: [
+        {
+          slot: 3,
+          id: "capture-id",
+          name: "My Capture",
+          icon: "abc",
+          gear: "amp",
+          storage: "store",
+          variant: "original",
+        },
+      ],
+    });
+    const kind = createLayoutDrawers(h.deps).captures as DrawerKind;
+    expect(kind.items()).toEqual([
+      expect.objectContaining({ slot: 3, name: "My Capture", storage: "store", variant: "original" }),
+    ]);
+    expect(kind.words({ slot: 3, name: "My Capture", gear: "amp", storage: "store", variant: "original" })).toEqual([
+      "My Capture",
+      "NAM Amp · A2 Lite",
+    ]);
+    const built = buildDrawerModel(h.deps, {
+      drawer: "captures",
+      kind,
+      all: kind.items(),
+      inUse: null,
+      capKind: "",
+      capQuery: "",
+      capQueryText: "",
+    });
+    const sections = built.data.rows as Array<{ group: string; rows: Array<Record<string, unknown>> }>;
+    expect(sections[0]?.rows[0]).toMatchObject({
+      name: "My Capture",
+      sub: "NAM Amp · A2 Lite",
+      slotText: "store 3",
+      title: "My Capture (Store number 3)",
+    });
+  });
+
   it("builds the app menu with ready layouts and thumbs", () => {
     const h = harness({ options: { menuRow: true, menuBar: true, realNames: true } });
     const menu = buildAppMenu(h.deps, "stage", (kind) => layoutThumb(kind));

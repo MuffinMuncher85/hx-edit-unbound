@@ -90,6 +90,7 @@ export interface DemoPresetState {
   tempo: number;
   topology: string[];
   captures: CaptureRow[];
+  irCaptures?: CaptureRow[];
   irs: IrRow[];
   versionCaptures: unknown[];
   undoAt: number;
