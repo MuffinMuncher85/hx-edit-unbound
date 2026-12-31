@@ -82,6 +82,15 @@ class NamKindTests(unittest.TestCase):
         self.assertTrue(set(capture_icons.GROUP_GEAR.values()) <= {g for _, gears in capture_icons.NAM_KINDS for g in gears})
 
 
+class GearOfNameTests(unittest.TestCase):
+    def test_cab_in_a_captures_name_is_an_amp_with_its_cab(self):
+        for name, gear in (('AATR SX3 Clean BAL3 CAB', 'amp-cab'), ('JCM800 2203 HG CAB', 'amp-cab'),
+                           ('Marshall 4x12 IR', 'cab'), ('Marshall 4x12 CAB', 'cab'), ('JCM800 no cab', 'amp'),
+                           ('Tube Screamer Gain=4', 'pedal')):
+            with self.subTest(name=name):
+                self.assertEqual(capture_icons.gear_of(name), gear)
+
+
 class ChosenPictureTests(unittest.TestCase):
     def test_a_chosen_picture_wins_and_an_unknown_one_is_ignored(self):
         entry = {'name': 'Ibanez TS9', 'gear': 'pedal'}

@@ -38,6 +38,11 @@ ALLOWED = {'pedal': {'pedal'}, 'amp': {'amp', 'rig', 'cab', 'other'}, 'rig': {'a
            'other': {'amp', 'rig', 'cab', 'pedal', 'other'}}
 UPLOADED = re.compile(r'u_[0-9a-f]{16}')
 CAB_CUE = re.compile(r'(?<![a-z0-9])(\dx\d\d?|cab|cabinet|ir|irs|impulse|speaker)(?![a-z])')
+# In a capture's name "CAB" says the amp was captured with its cab ("AATR SX3 Clean BAL3 CAB"), unless the name also says
+# that it is a cabinet alone (a size such as 4x12, or an IR).
+WITH_CAB = re.compile(r'(?<![a-z0-9])(cab|cabinet)(?![a-z])')
+CAB_ALONE = re.compile(r'(?<![a-z0-9])(\dx\d\d?|ir|irs|impulse|speaker)(?![a-z])')
+WITHOUT_CAB = re.compile(r'(?<![a-z0-9])(no|without) (cab|cabinet)(?![a-z])')
 
 
 def _words(text, camel=True):
@@ -80,9 +85,18 @@ GROUP_GEAR = {'amp': 'amp', 'rig': 'amp-cab', 'cab': 'cab', 'pedal': 'pedal'}
 @lru_cache(maxsize=8192)
 def gear_of(name):
     """The gear a capture known by its name only is (a store number no library capture holds), read from the same
-    pick as its picture: None when no word of the name matched (NAM Other)."""
+    pick as its picture: None when no word of the name matched (NAM Other). Where the pick is a cab, the name decides
+    whether that is a cab alone or an amp with its cab."""
     best = _best(name, None)
-    return GROUP_GEAR.get(best[2]) if best else None
+    if not best:
+        return None
+    if best[2] == 'cab':
+        text = _words(str(name or ''))
+        if WITHOUT_CAB.search(text):
+            return 'amp'
+        if WITH_CAB.search(text) and not CAB_ALONE.search(text):
+            return 'amp-cab'
+    return GROUP_GEAR.get(best[2])
 
 
 def _best(name, gear=None):
