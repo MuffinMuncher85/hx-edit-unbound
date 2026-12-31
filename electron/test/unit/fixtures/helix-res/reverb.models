@@ -1,0 +1,10 @@
+[
+  {
+    "symbolicID": "HD2_ReverbTest",
+    "name": "Test Reverb",
+    "params": [
+      {"symbolicID": "Time", "name": "Time", "valueType": 1, "min": 0, "max": 1, "default": 0.5},
+      {"symbolicID": "Mix", "name": "Mix", "valueType": 1, "min": 0, "max": 1, "default": 0.5}
+    ]
+  }
+]

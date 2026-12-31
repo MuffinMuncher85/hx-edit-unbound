@@ -1,0 +1,641 @@
+{
+  "lineBaseline": [],
+  "methodBaseline": [
+    {
+      "file": "src/domain/backend/catalog/dspCosts.ts",
+      "method": "adoptFirmware"
+    },
+    {
+      "file": "src/domain/backend/catalog/focusCatalog.ts",
+      "method": "modelEntry"
+    },
+    {
+      "file": "src/domain/backend/catalog/focusParameters.ts",
+      "method": "modelParameters"
+    },
+    {
+      "file": "src/domain/backend/catalog/namModelDefinitions.ts",
+      "method": "irParameters"
+    },
+    {
+      "file": "src/domain/backend/helix/helixAssignWrite.ts",
+      "method": "assignBypass"
+    },
+    {
+      "file": "src/domain/backend/helix/helixAssignWrite.ts",
+      "method": "setController"
+    },
+    {
+      "file": "src/domain/backend/helix/hlxExport.ts",
+      "method": "addSnapshots"
+    },
+    {
+      "file": "src/domain/backend/helix/hlxExport.ts",
+      "method": "exportHlx"
+    },
+    {
+      "file": "src/domain/backend/helix/hlxPlan.ts",
+      "method": "placeBlock"
+    },
+    {
+      "file": "src/domain/backend/helix/hlxPlan.ts",
+      "method": "planHlx"
+    },
+    {
+      "file": "src/domain/backend/helix/hlxPlan.ts",
+      "method": "valuesFor"
+    },
+    {
+      "file": "src/domain/backend/helix/hlxPreset.ts",
+      "method": "buildLayout"
+    },
+    {
+      "file": "src/domain/backend/helix/wireEncode.ts",
+      "method": "writeInteger"
+    },
+    {
+      "file": "src/domain/backend/helix/wireEncode.ts",
+      "method": "writePositiveInteger"
+    },
+    {
+      "file": "src/domain/backend/helix/wireEncode.ts",
+      "method": "writeString"
+    },
+    {
+      "file": "src/domain/backend/ir/irWav.ts",
+      "method": "readWav"
+    },
+    {
+      "file": "src/domain/backend/library/entries.ts",
+      "method": "decorateEntry"
+    },
+    {
+      "file": "src/domain/backend/library/icons.ts",
+      "method": "sha1Hex"
+    },
+    {
+      "file": "src/domain/backend/library/names.ts",
+      "method": "slotNames"
+    },
+    {
+      "file": "src/domain/backend/live/liveAssignmentWrites.ts",
+      "method": "setMidiBypass"
+    },
+    {
+      "file": "src/domain/backend/live/liveBlobRead.ts",
+      "method": "deviceBlocks"
+    },
+    {
+      "file": "src/domain/backend/live/liveBlockActions.ts",
+      "method": "applyValueKey"
+    },
+    {
+      "file": "src/domain/backend/live/livePresetActions.ts",
+      "method": "presetDestination"
+    },
+    {
+      "file": "src/domain/backend/live/liveRoutingActions.ts",
+      "method": "moveSplitAction"
+    },
+    {
+      "file": "src/domain/backend/live/liveWorkerProtocol.ts",
+      "method": "parseLiveWorkerRequest"
+    },
+    {
+      "file": "src/domain/backend/session/blockActions.ts",
+      "method": "applyValue"
+    },
+    {
+      "file": "src/domain/backend/session/blockActions.ts",
+      "method": "assignmentError"
+    },
+    {
+      "file": "src/domain/backend/session/chainActions.ts",
+      "method": "addChainBlock"
+    },
+    {
+      "file": "src/domain/backend/session/chainActions.ts",
+      "method": "routeAction"
+    },
+    {
+      "file": "src/domain/backend/session/demoJson.ts",
+      "method": "importDocument"
+    },
+    {
+      "file": "src/domain/backend/session/demoLibrary.ts",
+      "method": "importNamData"
+    },
+    {
+      "file": "src/domain/backend/session/demoSessionService.ts",
+      "method": "loadDemoPreset"
+    },
+    {
+      "file": "src/domain/backend/session/libraryActions.ts",
+      "method": "editLibraryAction"
+    },
+    {
+      "file": "src/domain/backend/session/settings.ts",
+      "method": "checkedFloor"
+    },
+    {
+      "file": "src/domain/backend/tone3000/session.ts",
+      "method": "runSelection"
+    },
+    {
+      "file": "src/domain/backend/usb/msgpackEncode.ts",
+      "method": "writeRawString"
+    },
+    {
+      "file": "src/domain/workbench/chain/chain.ts",
+      "method": "buildPath"
+    },
+    {
+      "file": "src/domain/workbench/chain/layout.ts",
+      "method": "railAction"
+    },
+    {
+      "file": "src/domain/workbench/chain/layout.ts",
+      "method": "workbenchView"
+    },
+    {
+      "file": "src/domain/workbench/history/pending.ts",
+      "method": "workbenchPending"
+    },
+    {
+      "file": "src/main/services/DemoApiService.ts",
+      "method": "postRouteUnchecked"
+    },
+    {
+      "file": "src/main/services/libraryFiles.ts",
+      "method": "collectNamFiles"
+    },
+    {
+      "file": "src/main/services/LiveLibraryService.ts",
+      "method": "applyEdit"
+    },
+    {
+      "file": "src/main/services/LiveLibraryService.ts",
+      "method": "libraryEdit"
+    },
+    {
+      "file": "src/main/services/LiveOptimizeService.ts",
+      "method": "constructor"
+    },
+    {
+      "file": "src/main/workers/LiveSessionWorker.ts",
+      "method": "close"
+    },
+    {
+      "file": "src/main/workers/LiveSessionWorker.ts",
+      "method": "dispatch"
+    },
+    {
+      "file": "src/preload/bridge.ts",
+      "method": "createBridge"
+    },
+    {
+      "file": "src/renderer/floor_packs/art-packs.ts",
+      "method": "act"
+    },
+    {
+      "file": "src/renderer/floor_packs/art-packs.ts",
+      "method": "ArtPacks"
+    },
+    {
+      "file": "src/renderer/floor_packs/art-packs.ts",
+      "method": "packRow"
+    },
+    {
+      "file": "src/renderer/floor_packs/cells.ts",
+      "method": "floorCell"
+    },
+    {
+      "file": "src/renderer/floor_packs/cells.ts",
+      "method": "pcCell"
+    },
+    {
+      "file": "src/renderer/floor_packs/chip-view.ts",
+      "method": "chipView"
+    },
+    {
+      "file": "src/renderer/floor_packs/connection.ts",
+      "method": "sheetView"
+    },
+    {
+      "file": "src/renderer/floor_packs/floor-chip.ts",
+      "method": "draw"
+    },
+    {
+      "file": "src/renderer/floor_packs/floor-chip.ts",
+      "method": "FloorChip"
+    },
+    {
+      "file": "src/renderer/floor_packs/packs-view.ts",
+      "method": "packsView"
+    },
+    {
+      "file": "src/renderer/focus/components/FocusChainStrip.tsx",
+      "method": "FocusChainStrip"
+    },
+    {
+      "file": "src/renderer/focus/components/FocusDeck.tsx",
+      "method": "FocusDeck"
+    },
+    {
+      "file": "src/renderer/focus/components/FocusFloorPreview.tsx",
+      "method": "FocusFloorPreview"
+    },
+    {
+      "file": "src/renderer/focus/components/FocusHeader.tsx",
+      "method": "FocusHeader"
+    },
+    {
+      "file": "src/renderer/focus/components/FocusLookPanel.tsx",
+      "method": "blockTab"
+    },
+    {
+      "file": "src/renderer/focus/components/FocusLookPanel.tsx",
+      "method": "defaultsTab"
+    },
+    {
+      "file": "src/renderer/focus/components/FocusLookPanel.tsx",
+      "method": "FocusLookPanel"
+    },
+    {
+      "file": "src/renderer/focus/components/FocusLookPanel.tsx",
+      "method": "presetTab"
+    },
+    {
+      "file": "src/renderer/focus/components/FocusPicker.tsx",
+      "method": "FocusPicker"
+    },
+    {
+      "file": "src/renderer/focus/components/FocusStage.tsx",
+      "method": "FocusStage"
+    },
+    {
+      "file": "src/renderer/focus/components/FocusStage.tsx",
+      "method": "place"
+    },
+    {
+      "file": "src/renderer/focus/FocusContext.tsx",
+      "method": "reducer"
+    },
+    {
+      "file": "src/renderer/focus/FocusPage.tsx",
+      "method": "FocusShell"
+    },
+    {
+      "file": "src/renderer/focus/hooks/useFocusLook.ts",
+      "method": "createFocusLook"
+    },
+    {
+      "file": "src/renderer/shared/components/ConfirmDialog.tsx",
+      "method": "ConfirmDialog"
+    },
+    {
+      "file": "src/renderer/shared/components/FloorPacks/ArtPacksView.tsx",
+      "method": "act"
+    },
+    {
+      "file": "src/renderer/shared/components/FloorPacks/ArtPacksView.tsx",
+      "method": "ArtPacksView"
+    },
+    {
+      "file": "src/renderer/shared/components/FloorPacks/FloorChip.tsx",
+      "method": "FloorChip"
+    },
+    {
+      "file": "src/renderer/shared/controls/ParamControl.tsx",
+      "method": "ParamControl"
+    },
+    {
+      "file": "src/renderer/shared/controls/useParamDrag.ts",
+      "method": "createParamTools"
+    },
+    {
+      "file": "src/renderer/shared/controls/useParamDrag.ts",
+      "method": "useParamDrag"
+    },
+    {
+      "file": "src/renderer/shared/controls/useParamDrag.ts",
+      "method": "wireControl"
+    },
+    {
+      "file": "src/renderer/shared/host/useHostBridge.ts",
+      "method": "createHostBridge"
+    },
+    {
+      "file": "src/renderer/shared/host/useLiveStatus.ts",
+      "method": "createLivePoller"
+    },
+    {
+      "file": "src/renderer/shared/host/useLiveStatus.ts",
+      "method": "loadState"
+    },
+    {
+      "file": "src/renderer/workbench/components/chain/StageScene.tsx",
+      "method": "StageScene"
+    },
+    {
+      "file": "src/renderer/workbench/components/chain/WorkbenchBoard.tsx",
+      "method": "PreviewBanner"
+    },
+    {
+      "file": "src/renderer/workbench/components/chain/WorkbenchBoard.tsx",
+      "method": "slot"
+    },
+    {
+      "file": "src/renderer/workbench/components/chain/WorkbenchBoard.tsx",
+      "method": "tile"
+    },
+    {
+      "file": "src/renderer/workbench/components/chain/WorkbenchBoard.tsx",
+      "method": "WorkbenchBoard"
+    },
+    {
+      "file": "src/renderer/workbench/components/drawers/DrawerContextMenu.tsx",
+      "method": "DrawerContextMenu"
+    },
+    {
+      "file": "src/renderer/workbench/components/drawers/LibraryDrawer.tsx",
+      "method": "LibraryDrawer"
+    },
+    {
+      "file": "src/renderer/workbench/components/drawers/PresetDrawer.tsx",
+      "method": "PresetDrawer"
+    },
+    {
+      "file": "src/renderer/workbench/components/drawers/WorkbenchSide.tsx",
+      "method": "WorkbenchSide"
+    },
+    {
+      "file": "src/renderer/workbench/components/inspector/BlockCard.tsx",
+      "method": "BlockCard"
+    },
+    {
+      "file": "src/renderer/workbench/components/inspector/BlockControls.tsx",
+      "method": "Dial"
+    },
+    {
+      "file": "src/renderer/workbench/components/inspector/BlockControls.tsx",
+      "method": "ParamSlider"
+    },
+    {
+      "file": "src/renderer/workbench/components/inspector/BypassTab.tsx",
+      "method": "BypassTab"
+    },
+    {
+      "file": "src/renderer/workbench/components/inspector/ClassicEditArea.tsx",
+      "method": "ClassicEditArea"
+    },
+    {
+      "file": "src/renderer/workbench/components/inspector/ClassicEditArea.tsx",
+      "method": "ParamsBox"
+    },
+    {
+      "file": "src/renderer/workbench/components/inspector/ClassicEditArea.tsx",
+      "method": "SwapLine"
+    },
+    {
+      "file": "src/renderer/workbench/components/inspector/EndpointPicker.tsx",
+      "method": "EndpointPicker"
+    },
+    {
+      "file": "src/renderer/workbench/components/inspector/SnapshotTab.tsx",
+      "method": "SnapshotTab"
+    },
+    {
+      "file": "src/renderer/workbench/components/inspector/WorkbenchInspector.tsx",
+      "method": "CapturePanel"
+    },
+    {
+      "file": "src/renderer/workbench/components/inspector/WorkbenchInspector.tsx",
+      "method": "contentFor"
+    },
+    {
+      "file": "src/renderer/workbench/components/picker/ModelCapturePicker.tsx",
+      "method": "ModelCapturePicker"
+    },
+    {
+      "file": "src/renderer/workbench/components/picker/ModelCapturePicker.tsx",
+      "method": "PickerCategories"
+    },
+    {
+      "file": "src/renderer/workbench/components/picker/ModelCapturePicker.tsx",
+      "method": "PickerHead"
+    },
+    {
+      "file": "src/renderer/workbench/components/picker/ModelCapturePicker.tsx",
+      "method": "SwapBox"
+    },
+    {
+      "file": "src/renderer/workbench/components/topbar/AppMenu.tsx",
+      "method": "AppMenu"
+    },
+    {
+      "file": "src/renderer/workbench/components/topbar/PresetBar.tsx",
+      "method": "PresetBar"
+    },
+    {
+      "file": "src/renderer/workbench/components/topbar/PresetDropdown.tsx",
+      "method": "PresetDropdown"
+    },
+    {
+      "file": "src/renderer/workbench/components/topbar/SnapshotBar.tsx",
+      "method": "SnapshotBar"
+    },
+    {
+      "file": "src/renderer/workbench/components/topbar/WorkbenchHeader.tsx",
+      "method": "WorkbenchHeader"
+    },
+    {
+      "file": "src/renderer/workbench/components/Tuner.tsx",
+      "method": "TunerPanel"
+    },
+    {
+      "file": "src/renderer/workbench/components/views/FloorLookView.tsx",
+      "method": "FloorLookView"
+    },
+    {
+      "file": "src/renderer/workbench/components/views/FloorLookView.tsx",
+      "method": "LookPanel"
+    },
+    {
+      "file": "src/renderer/workbench/components/views/LevelsView.tsx",
+      "method": "LevelsView"
+    },
+    {
+      "file": "src/renderer/workbench/components/views/library/LibraryCapturesTab.tsx",
+      "method": "CaptureList"
+    },
+    {
+      "file": "src/renderer/workbench/components/views/library/LibraryCapturesTab.tsx",
+      "method": "CaptureSidebar"
+    },
+    {
+      "file": "src/renderer/workbench/components/views/library/LibraryCapturesTab.tsx",
+      "method": "CaptureToolbar"
+    },
+    {
+      "file": "src/renderer/workbench/components/views/library/LibraryCapturesTab.tsx",
+      "method": "LibraryCapturesTab"
+    },
+    {
+      "file": "src/renderer/workbench/components/views/library/LibraryDialogs.tsx",
+      "method": "ClearRowsDialog"
+    },
+    {
+      "file": "src/renderer/workbench/components/views/library/LibraryDialogs.tsx",
+      "method": "ClearRowsUsers"
+    },
+    {
+      "file": "src/renderer/workbench/components/views/library/LibraryDialogs.tsx",
+      "method": "ClearUnusedDialog"
+    },
+    {
+      "file": "src/renderer/workbench/components/views/library/LibraryDialogs.tsx",
+      "method": "LayersDialog"
+    },
+    {
+      "file": "src/renderer/workbench/components/views/library/LibraryDialogs.tsx",
+      "method": "LibraryDialogHost"
+    },
+    {
+      "file": "src/renderer/workbench/components/views/library/LibraryFloorActions.tsx",
+      "method": "LibraryFloorActions"
+    },
+    {
+      "file": "src/renderer/workbench/components/views/library/LibraryFloorActions.tsx",
+      "method": "ReplacePicker"
+    },
+    {
+      "file": "src/renderer/workbench/components/views/library/libraryModel.ts",
+      "method": "buildLibrarySlotRows"
+    },
+    {
+      "file": "src/renderer/workbench/components/views/library/LibrarySlotsTab.tsx",
+      "method": "LibrarySlotsTab"
+    },
+    {
+      "file": "src/renderer/workbench/components/views/library/LibrarySlotsTab.tsx",
+      "method": "SlotFilters"
+    },
+    {
+      "file": "src/renderer/workbench/components/views/library/LibrarySlotsTab.tsx",
+      "method": "SlotHead"
+    },
+    {
+      "file": "src/renderer/workbench/components/views/library/LibrarySlotsTab.tsx",
+      "method": "SlotPreview"
+    },
+    {
+      "file": "src/renderer/workbench/components/views/library/LibraryVersions.tsx",
+      "method": "LibraryVersions"
+    },
+    {
+      "file": "src/renderer/workbench/components/views/library/LibraryVersions.tsx",
+      "method": "VersionNotes"
+    },
+    {
+      "file": "src/renderer/workbench/components/views/library/LibraryVersions.tsx",
+      "method": "VersionProgress"
+    },
+    {
+      "file": "src/renderer/workbench/components/views/library/LibraryVersions.tsx",
+      "method": "VersionRow"
+    },
+    {
+      "file": "src/renderer/workbench/components/views/LibraryView.tsx",
+      "method": "LibraryViewContent"
+    },
+    {
+      "file": "src/renderer/workbench/components/views/PresetGridView.tsx",
+      "method": "PresetGridView"
+    },
+    {
+      "file": "src/renderer/workbench/components/views/Tone3000View.tsx",
+      "method": "Tone3000View"
+    },
+    {
+      "file": "src/renderer/workbench/components/views/Tone3000View.tsx",
+      "method": "Tray"
+    },
+    {
+      "file": "src/renderer/workbench/components/WorkbenchConfirm.tsx",
+      "method": "WorkbenchConfirm"
+    },
+    {
+      "file": "src/renderer/workbench/components/WorkbenchLeaveDialog.tsx",
+      "method": "WorkbenchLeaveDialog"
+    },
+    {
+      "file": "src/renderer/workbench/components/WorkbenchPicturePicker.tsx",
+      "method": "WorkbenchPicturePicker"
+    },
+    {
+      "file": "src/renderer/workbench/components/WorkbenchView.tsx",
+      "method": "WorkbenchView"
+    },
+    {
+      "file": "src/renderer/workbench/hooks/useChainDrag.ts",
+      "method": "start"
+    },
+    {
+      "file": "src/renderer/workbench/hooks/useChainDrag.ts",
+      "method": "useChainDrag"
+    },
+    {
+      "file": "src/renderer/workbench/hooks/useTunerAudio.ts",
+      "method": "listen"
+    },
+    {
+      "file": "src/renderer/workbench/hooks/useTunerAudio.ts",
+      "method": "useTunerAudio"
+    },
+    {
+      "file": "src/renderer/workbench/services/ChainService.ts",
+      "method": "publish"
+    },
+    {
+      "file": "src/renderer/workbench/services/HistoryService.ts",
+      "method": "settleStep"
+    },
+    {
+      "file": "src/renderer/workbench/services/LayoutDrawerService.ts",
+      "method": "drawDrawer"
+    },
+    {
+      "file": "src/renderer/workbench/services/LayoutViewAssets.ts",
+      "method": "layoutThumb"
+    },
+    {
+      "file": "src/renderer/workbench/services/ServerSnapshotStore.ts",
+      "method": "apply"
+    },
+    {
+      "file": "src/renderer/workbench/services/Tone3000Service.ts",
+      "method": "buildTrayData"
+    },
+    {
+      "file": "src/renderer/workbench/WorkbenchActionBindings.ts",
+      "method": "bindWorkbenchActions"
+    },
+    {
+      "file": "src/renderer/workbench/WorkbenchContext.tsx",
+      "method": "WorkbenchProvider"
+    },
+    {
+      "file": "src/renderer/workbench/WorkbenchFacade.ts",
+      "method": "startWorkbenchEngine"
+    },
+    {
+      "file": "src/renderer/workbench/WorkbenchLibraryDrag.ts",
+      "method": "liftLibrary"
+    },
+    {
+      "file": "src/renderer/workbench/WorkbenchMessages.ts",
+      "method": "createWorkbenchReceiver"
+    }
+  ]
+}

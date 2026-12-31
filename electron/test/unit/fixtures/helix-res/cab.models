@@ -1,0 +1,10 @@
+[
+  {
+    "symbolicID": "HD2_CabTest",
+    "name": "Test Cab",
+    "params": [
+      {"symbolicID": "LowCut", "name": "Low Cut", "valueType": 1, "min": 20, "max": 20000, "default": 80},
+      {"symbolicID": "HighCut", "name": "High Cut", "valueType": 1, "min": 20, "max": 20000, "default": 8000}
+    ]
+  }
+]

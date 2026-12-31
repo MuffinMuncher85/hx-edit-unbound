@@ -1,0 +1,12 @@
+[
+  {"symbol": "HD2_AmpTest", "parameters": ["Gain", "Boost", "Mode"]},
+  {"symbol": "HD2_AmpTestStereo", "parameters": ["Gain", "Boost", "Mode"]},
+  {"symbol": "HD2_DelayTest", "parameters": ["Time", "Mix", "Feedback", "Enabled"]},
+  {"symbol": "HD2_CabTest", "parameters": ["LowCut", "HighCut"]},
+  {"symbol": "HD2_SendTest", "parameters": ["Level"]},
+  {"symbol": "HD2_ThreeNote", "parameters": ["Note1"]},
+  {"symbol": "HD2_ReverbTest", "parameters": ["Time", "Mix"]},
+  {"symbol": "HD2_AppDSPFlowSplitY", "parameters": []},
+  {"symbol": "HD2_AppDSPFlowJoin", "parameters": []},
+  {"symbol": "HD2_Unused", "parameters": []}
+]
