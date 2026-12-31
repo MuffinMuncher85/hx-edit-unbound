@@ -1581,12 +1581,21 @@ def adopt_floor_record(seen, folder=None):
     return record
 
 
+def needs_restart(event):
+    """A finished send ("done") whose pictures the Floor shows only after a restart: it said so, or the tool is an older one,
+    which says nothing of it. Else the Floor has read the new pictures by itself (hx-unbound-floor floor_refresh.py)."""
+    return not {event.get('ram'), event.get('icons_ram')} <= {'live', 'next-open', 'same'}
+
+
 def note_send(event, folder=None):
     """A send finished (the window's "done"): the Floor holds what was sent. Kept as a reading, with the manifest when
     the tool reported one."""
     if isinstance(event, dict) and event.get('event') == 'done':
         save_seen(seen_from_status(event), folder)
-        note_restart(folder)            # (the firmware reads the store's headers once: the new pictures show after a restart)
+        if needs_restart(event):
+            note_restart(folder)        # (the firmware reads the store's headers once: the new pictures show after a restart)
+        else:
+            floor_restarted(folder)     # (an earlier send's note is over too: the Floor shows what it holds)
 
 
 def _restart_path(folder=None):

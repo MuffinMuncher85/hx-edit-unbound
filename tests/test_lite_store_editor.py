@@ -382,6 +382,15 @@ class LibraryCardTests(unittest.TestCase):
         self.assertEqual((view['nextFree'], view['listRead']), (3, True))
         view = tone_preview.card_floor_store(floor, None, [SimpleNamespace(idx=n) for n in range(1, 129)])
         self.assertIsNone(view['nextFree'])
+        # (an empty store whose amps were not read is not a full one: the pages say full where listRead has no free number)
+        import floor_firmware
+        amps = floor_firmware.FloorFirmware(source='floor', pedal=True, store=floor_firmware.FloorStore(
+            fmt=1, n=128, lo=1, hi=128, layout=1, vmap=2, put_max=480, kinds=(1, 2, 3), versions=floor_firmware.VERSIONS_FMT))
+        for summary, says in ((None, (None, False)), ({}, (1, True))):
+            live = FakeLive()
+            live.summary = summary
+            view = tone_preview.card_floor_store(amps, live, [])
+            self.assertEqual((view['nextFree'], view['listRead']), says)
 
     def test_the_sidebar_rows_get_the_version_menu_only_on_such_a_floor(self):
         from nam_sidebar import sidebar_rows

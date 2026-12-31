@@ -171,7 +171,7 @@ def test_the_word_of_a_damaged_settings_file_outlives_an_hx_edit_that_cannot_be_
     (tmp_path / 'data' / 'settings.json').write_text('{bad')
     source, tried = main.source_of(tmp_path / 'data', tmp_path / 'HX Edit'), []
 
-    def make(files, firmware):
+    def make(files, firmware, names):
         tried.append(files.choices)
         if len(tried) == 1:
             raise ValueError('a damaged copy')

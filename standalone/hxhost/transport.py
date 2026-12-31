@@ -8,7 +8,7 @@ import time
 from collections import deque
 from collections.abc import Callable, Sequence
 from contextlib import AbstractContextManager, nullcontext
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Protocol
 
 from . import wire
@@ -72,6 +72,7 @@ class Timing:
     purge: float = 0.5          # throw away what an earlier program left
     read: float = 0.1
     close: float = 0.3
+    ahead: float = 5.0          # a link opened ahead that no connect() takes is let go: another program may want the Floor
     settle: float = 5.0         # no file of the Floor is opened for this long after a load or a changed setting (client.py)
     between: float = 0.03       # rest after a stored preset is read: without it a load meanwhile gives wrong data, or hangs the Floor
 
@@ -143,6 +144,7 @@ class StreamTransport:
         self._numbers = _Numbers()
         self._lock = threading.RLock()
         self._connection: _Connection | None = None
+        self._ahead: _Ahead | None = None
         self.asked_at = float("-inf")          # when a request of our own last began or ended (time.monotonic)
         self.on_notice: Callable[[object], None] = _ignore
         self.on_lost: Callable[[LinkLost], None] = _ignore
@@ -166,10 +168,20 @@ class StreamTransport:
         """Another one for each connection: a stream of an earlier one is not known to the Floor any more."""
         return self._connection
 
+    def ahead(self) -> None:
+        """Opens the link on a thread of its own, for a connect() that comes soon. Nothing is sent before that."""
+        with self._lock:
+            if self._ahead is None and self._connection is None:
+                self._ahead = _Ahead(self._open_link, self._timing)
+
     def connect(self) -> None:
         with self._lock:
+            ahead, self._ahead = self._ahead, None
+            link, timing = ahead.take() if ahead else None, self._timing
+            if link is not None:
+                timing = replace(timing, purge=0.0)     # (that is done)
             self.close()
-            connection = _Connection(self._open_link(), self._timing, self._ports, self._numbers,
+            connection = _Connection(link or self._open_link(), timing, self._ports, self._numbers,
                                      lambda notice: self.on_notice(notice), lambda error: self.on_lost(error),
                                      lambda frame: self.on_frame(frame))
             try:
@@ -200,8 +212,45 @@ class StreamTransport:
     def close(self) -> None:
         with self._lock:
             connection, self._connection = self._connection, None
+            ahead, self._ahead = self._ahead, None
             if connection is not None:
                 connection.close()
+            if ahead is not None and (link := ahead.take()) is not None:
+                link.close()
+
+
+class _Ahead:
+    """A link that is opened, and read empty of what an earlier program left, until it is taken."""
+
+    def __init__(self, open_link: Callable[[], ByteLink], timing: Timing):
+        self._open_link, self._timing = open_link, timing
+        self._link: ByteLink | None = None
+        self._taken = threading.Event()
+        self._thread = threading.Thread(target=self._run, name="floor-ahead", daemon=True)
+        self._thread.start()
+
+    def _run(self) -> None:
+        link = None
+        try:
+            link = self._open_link()
+            begun = time.monotonic()
+            while (gone := time.monotonic() - begun) < self._timing.purge or not self._taken.is_set():
+                if gone > self._timing.ahead:
+                    link.close()
+                    return
+                link.read(self._timing.read)
+        except Exception as error:                      # (connect() opens one itself, and says what is wrong)
+            log.info("the link was not opened ahead: %s", error)
+            if link is not None:
+                link.close()
+        else:
+            self._link = link
+
+    def take(self) -> ByteLink | None:
+        """The link, now the caller's to close; None: there is none."""
+        self._taken.set()
+        self._thread.join()
+        return self._link
 
 
 class _Connection:

@@ -84,7 +84,7 @@ def sent_words(last):
         scenes = last.get('backgrounds')
         what = f"{last['pictures']} pictures" + (f' and {scenes} scene' + ('' if scenes == 1 else 's') if scenes else '')
         return f'Sent and checked in {took(last["seconds"])}: {what}.'
-    return (last.get('message') or '').replace(' Restart the Floor to see them.', '')
+    return (last.get('message') or '').replace(' Restart the Floor to see them.', '').replace(' They show without a restart.', '')
 
 
 def minutes(seconds):
@@ -383,9 +383,12 @@ class Window:
             self.set_buttons(self.open_or_close())
         elif kind == 'done':
             self.bar['value'] = 1000
-            # (the firmware reads the pictures once, at start: the restart is the one thing left, said biggest)
-            self.title.config(text='Restart your Floor to see the new pictures')
-            self.line.config(text='Everything is on your Floor now. Turn it off and on once.')
+            if floor_send.needs_restart(last):  # (the one thing left, said biggest)
+                self.title.config(text='Restart your Floor to see the new pictures')
+                self.line.config(text='Everything is on your Floor now. Turn it off and on once.')
+            else:
+                self.title.config(text='Done')
+                self.line.config(text='Everything is on your Floor now, and it shows the new pictures.')
             self.detail.config(text=sent_words(last))
             self.set_buttons(*((('Close', self.close),) if self.reopen is None else
                                (('Open HX Edit Unbound', self.relaunch), ('Close', self.close))))

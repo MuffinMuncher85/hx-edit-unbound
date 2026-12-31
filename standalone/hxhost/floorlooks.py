@@ -194,16 +194,21 @@ class FloorLooks:
     def _there(self) -> bool:
         return self._transport is None or self._transport.connected
 
-    def refusal(self, kind: str, agreed: frozenset = frozenset()) -> tuple:
+    def refusal(self, kind: str, agreed: frozenset = frozenset(), unasked: bool = False) -> tuple:
         """Before a send ("send") or a look ("apply"), as (why, found). why: the words why it cannot be done, else None.
-        found: what the user has to say yes to first (question() words it), empty when all of it is agreed."""
+        found: what the user has to say yes to first (question() words it), empty when all of it is agreed.
+        unasked: a picture sent after its capture: like the live look it goes by what was read since the Floor came."""
         self._stop = False
 
         def ask() -> tuple:
             if kind == "send" and not self.record.is_file():
                 if (event := self._status()).get("event") != "status":   # (its answer brings the record of what is there)
                     return not_read(event), frozenset()
-            strange = self._strangers(agreed)
+            if unasked and kind == "send" and self.guard.sure:
+                self._numbers()
+                strange = None
+            else:
+                strange = self._strangers(agreed)
             if isinstance(strange, str):
                 return strange, frozenset()
             found = set(strange.found if strange else ())
