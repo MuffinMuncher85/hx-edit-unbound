@@ -4,9 +4,7 @@
 
 **Part of [HX Unbound](https://github.com/Suddl3/hx-unbound).**
 
-<p align="center">
-  ![HX Edit Unbound icon](docs/screenshots/hx-edit-unbound-icon.png)
-</p>
+![HX Edit Unbound icon](docs/screenshots/hx-edit-unbound-icon.png)
 
 HX Edit Unbound edits the preset that is on a Helix Floor over USB, without starting, patching or injecting into
 Line 6 HX Edit. It provides a signal-chain editor, block picker, parameter controls, snapshots, routing changes,
