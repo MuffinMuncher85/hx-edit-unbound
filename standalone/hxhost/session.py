@@ -408,7 +408,8 @@ class Session:
         self._show()
         try:
             self._client.rename_preset(setlist, number, name, lambda: self._client.still_on(setlist, number))
-            names = tuple(entry.name for entry in self._client.preset_names(setlist))
+            wanted = {number: (self._view.place.name, name)}
+            names = tuple(entry.name for entry in self._client.names_taken(setlist, wanted, lambda: self._client.still_on(setlist, number)))
         except LinkLost:
             told("failed")
             raise

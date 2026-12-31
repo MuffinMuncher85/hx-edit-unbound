@@ -69,6 +69,8 @@ class PresetStore:
         try:
             with self._jobs.irs(WAIT):
                 self._client().write_stored_preset(*spot, new.name, new.blob, still)
+                if was and was.name != new.name:
+                    self._client().names_taken(spot[0], {spot[1]: (was.name, new.name)})
         except _There:
             return
         if not self.same(self.read_all([spot])[spot], new):
