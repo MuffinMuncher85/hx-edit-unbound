@@ -1063,14 +1063,21 @@ function ampPickNumber(block, n, row) {
   if (Number.isInteger(block.slot) && block.slot === n) return;
   ask('capture', {dsp: block.dsp, id: block.id, slot: n, engine: block.model});
 }
-// The chain tile of a NAM block whose version is not at its number: said under its name
+// What the chain tile of a NAM block says when its version is not at its number, else ''. At another number than the amp's
+// own only the Floor's table (amps.held) tells what is there: until it is read nothing is said
+function ampTileWords(on, amps) {
+  if (!on || !on.missing || !on.amp) return '';
+  if (on.amp.num !== on.num && !(amps || {}).held) return '';
+  return on.state === 'damaged' || on.state === 'damagedx' ? 'Damaged' : 'No ' + AMP_NAMES[on.variant];
+}
+// (also part of what the chain is drawn anew for, chainNames: a table read later, or a version that arrives, changes it)
+const ampTileSays = block => ampTileWords(ampCapture(block), typeof lib !== 'undefined' && lib ? lib.amps : null);
+// Said under its name
 function ampTileMark(block, strip) {
-  const on = ampCapture(block);
-  if (!on || !on.missing || !on.amp) return;
-  const small = strip.querySelector('small');
-  if (small) { small.textContent = on.state === 'damaged' || on.state === 'damagedx' ? 'Damaged' : 'No ' + AMP_NAMES[on.variant]; small.classList.add('miss'); }
+  const words = ampTileSays(block), small = words && strip.querySelector('small');
+  if (small) { small.textContent = words; small.classList.add('miss'); }
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {ampStillTaken, ampThere, ampWhere, ampTake, ampFreeWords, ampSilentWords, ampVerdict, ampNothingWords, ampChipCounts, ampCap, ampSentence, AMP_VERSIONS, AMP_NAMES, ampsShown, ampRow, ampWaiting, ampButton, ampCell, ampMeterLines, ampAt, ampSum, ampUsersWords, ampOutcome, ampOnBlock, ampFloorList, ampFloorOnlyRow, ampVersionChoices};
+  module.exports = {ampTileWords, ampStillTaken, ampThere, ampWhere, ampTake, ampFreeWords, ampSilentWords, ampVerdict, ampNothingWords, ampChipCounts, ampCap, ampSentence, AMP_VERSIONS, AMP_NAMES, ampsShown, ampRow, ampWaiting, ampButton, ampCell, ampMeterLines, ampAt, ampSum, ampUsersWords, ampOutcome, ampOnBlock, ampFloorList, ampFloorOnlyRow, ampVersionChoices};
 }
