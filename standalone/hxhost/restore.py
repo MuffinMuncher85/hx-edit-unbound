@@ -7,7 +7,7 @@ two files and the parts, and what is done already is seen from the Floor itself.
 The user defaults of models are this PC's (userdefaults.py): theirs go into its settings, not onto the Floor.
 The favourites are a list, not places: the Floor's becomes the backup's, each number written alone, and those past its end are deleted.
 Never written: a place, an IR slot or a setting the backup has nothing for (what is there stays), the favourites when it has none,
-IR slot 128 (the editor's preview), the Floor's own user defaults, and every setting that neither the settings page nor the Global EQ's may change.
+IR slot 128 (the editor's preview), the Floor's own user defaults, and every setting that is not in globalsettings.RESTORED.
 """
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
 
-from . import favfile, hxbackup
+from . import favfile, globalsettings, hxbackup
 from .client import FloorClient
 from .errors import FloorError, LinkLost
 from .floorbackup import write_file
@@ -31,9 +31,9 @@ from .preset import PresetError
 from .presetstore import WAIT, Held, NotStored, PresetStore
 
 GOOD_NAME = re.compile(r"[\x20-\x7e]{0,15}[\x21-\x7e]")     # of a setlist
-EQ = frozenset(hxbackup.SETTINGS["EQ"].values())            # (floats, which a file may write as whole numbers)
-# Numbers of the stock settings in which HX Unbound keeps its own: a backup's value for them means something else.
-UNBOUND = frozenset({57, 58, 59, 60, 61, 62, 74})
+FIFTH = (2, 92)                                             # the tuner's offset of string 5, for which a backup has no name of its own
+# The tuner has some of its settings twice in a backup: {its own number: the one that is written}.
+TWICE = {(3, 3): (2, 86), (3, 4): (2, 87), (3, 5): (2, 88), (3, 6): (2, 89), (3, 7): (2, 90)}
 
 
 @dataclass(frozen=True)
@@ -61,7 +61,9 @@ class Plan:
     gone: list = field(default_factory=list)                # names of the Floor's favourites that are not in the backup
     same: int = 0
     refused: dict = field(default_factory=dict)             # {spot: why}: the Floor cannot have the backup's preset
-    by_hand: list = field(default_factory=list)             # names of settings that differ and are only set on the Floor
+    by_hand: dict = field(default_factory=dict)             # {number: HX Edit's name} of settings that differ and are only set on the Floor
+    left: list = field(default_factory=list)                # HX Edit's names of those that differ and are not set, here or by hand
+    unbound: bool = False                                   # the backup has settings of HX Unbound's own, and they differ
     others: int = 0                                         # user defaults of the Floor's own, in HX Edit's backup
     left_out: list = field(default_factory=list)            # (name, why) of favourites the Floor cannot have
 
@@ -75,9 +77,8 @@ class Result:
     failed: list = field(default_factory=list)              # (what, why)
 
 
-def plan(wanted: hxbackup.Backup, now: hxbackup.Backup, parts: Parts, catalog: Any, store: PresetStore,
-         may_set: Callable[[int, Any], bool]) -> Plan:
-    """What of `wanted` differs from `now`. may_set(number, value): whether this setting may be written."""
+def plan(wanted: hxbackup.Backup, now: hxbackup.Backup, parts: Parts, catalog: Any, store: PresetStore) -> Plan:
+    """What of `wanted` differs from `now`."""
     out = Plan()
     for setlist in parts.setlists:
         for number, preset in enumerate(wanted.setlists[setlist].presets):
@@ -85,6 +86,10 @@ def plan(wanted: hxbackup.Backup, now: hxbackup.Backup, parts: Parts, catalog: A
             if number in wanted.setlists[setlist].damaged:
                 out.refused[spot] = "damaged in the backup"
             if preset is None:
+                continue
+            there = now.setlists[setlist].presets[number]
+            if there is not None and preset.whole_repr() == there.whole_repr():
+                out.same += 1                               # (word for word: made for the Floor both would be the same bytes)
                 continue
             try:
                 made, notes = preset.preset(catalog)
@@ -100,7 +105,7 @@ def plan(wanted: hxbackup.Backup, now: hxbackup.Backup, parts: Parts, catalog: A
             if slot != PREVIEW - 1:
                 _sort(out, out.irs, slot, ir, now.irs.get(slot), lambda a, b: a == b)
     if parts.settings:
-        _settings(out, wanted, now, may_set)
+        _settings(out, wanted, now)
     for setlist in parts.setlists:
         name = wanted.setlists[setlist].name
         if GOOD_NAME.fullmatch(name):
@@ -152,19 +157,53 @@ def _sort(out: Plan, into: dict, key: Any, new: Any, old: Any, same: Callable[[A
         into[key] = new
 
 
-def _settings(out: Plan, wanted: hxbackup.Backup, now: hxbackup.Backup, may_set: Callable[[int, Any], bool]) -> None:
-    sure, held = hxbackup.settings_numbers(wanted.settings), hxbackup.settings_numbers(now.settings)
+def _settings(out: Plan, wanted: hxbackup.Backup, now: hxbackup.Backup) -> None:
+    sure, held = hxbackup.settings_numbers(wanted), hxbackup.settings_numbers(now)
     for part, names in hxbackup.SETTINGS.items():
         for name, place in names.items():
             value, old = (wanted.settings.get(part) or {}).get(name), (now.settings.get(part) or {}).get(name)
-            if value is None or old is None or name in ("LastActivePreset", "LastActiveSetlist"):
-                continue
-            if value == old and (type(value) is type(old) or place in EQ):
-                out.same += 1
-            elif place in sure and place in held and place[0] != 3 and place[1] not in UNBOUND and may_set(place[1], value):
-                out.settings[place[1]] = value              # (group 3 counts from 0 again)
-            else:
-                out.by_hand.append(name)
+            if name in hxbackup.MIXED_UP and None in (wanted.numbers, now.numbers):
+                if value and name.startswith("Tuner"):      # (0: at its default, whichever it is)
+                    out.left.append(f"{name} (not sure in an older backup of this editor)")
+            elif value is not None and old is not None and place not in TWICE:
+                known = place in sure and place in held
+                if place[1] in hxbackup.OFFSETS and place[0] == 2:
+                    name = f"TunerString{place[1] - 87}" if known else f"{name} (more than one string has this name)"
+                    value, old = (sure[place], held[place]) if known else (value, old)
+                _setting(out, place, name, value, old, known)
+    if FIFTH in sure and FIFTH in held:
+        _setting(out, FIFTH, "TunerString5", sure[FIFTH], held[FIFTH], True)
+    for own, place in TWICE.items():
+        name = next(name for name, there in hxbackup.SETTINGS["Tuner"].items() if there == own)
+        value, old = (wanted.settings.get("Tuner") or {}).get(name), (now.settings.get("Tuner") or {}).get(name)
+        if value is not None and old is not None and value != old and value != sure.get(place):
+            out.left.append(f"Tuner {name}")
+
+
+def _setting(out: Plan, place: tuple, name: str, value: Any, old: Any, sure: bool) -> None:
+    """One that both have. A setting is written only as what the Floor holds there now is of its kind too."""
+    group, number = place
+    if group in (0, 2) and number in globalsettings.NOT_THE_PLAYERS:
+        return
+    if group == 2 and number in globalsettings.UNBOUND:
+        out.unbound |= value != old and globalsettings.own(number, value)
+        return
+    fitting = globalsettings.fits(number, value) if sure and group != 3 else None
+    if globalsettings.same(value, old) or fitting is not None and globalsettings.same(fitting, old):
+        out.same += 1
+    elif fitting is not None and globalsettings.alike(number, old):
+        out.settings[number] = fitting
+    elif group in (0, 1, 2) and (number in globalsettings.ON_THE_FLOOR or number in globalsettings.RESTORED and number not in globalsettings.OTHERS):
+        out.by_hand[number] = name
+    else:
+        out.left.append(f"{'Tuner ' * (group == 3)}{name}")
+
+
+def settings_named(numbers: Iterable) -> dict[int, str]:
+    """{number: name} for the player."""
+    known = {number: name for names in hxbackup.SETTINGS.values() for name, (group, number) in names.items() if group != 3}
+    known.update({number: f"TunerString{number - 87}" for number in hxbackup.OFFSETS})
+    return globalsettings.names({number: known[number] for number in numbers})
 
 
 def held_in(backup: hxbackup.Backup, spot: tuple, catalog: Any) -> Optional[Held]:
@@ -192,9 +231,10 @@ class Restorer:
             self._one(result, f"IR {slot + 1}", lambda: self._ir(slot, ir, now.irs.get(slot)))
         for spot, new in sorted(plan.presets.items()):
             self._one(result, spot, lambda: self._store.write(spot, new, held_in(now, spot, self._catalog)))
-        held = {number: value for (group, number), value in hxbackup.settings_numbers(now.settings).items() if group != 3}
+        held = {number: value for (group, number), value in hxbackup.settings_numbers(now).items() if group != 3}
+        names = settings_named(plan.settings) if plan.settings else {}
         for number, value in sorted(plan.settings.items()):
-            self._one(result, f"setting {number}", lambda: self._wanted(self._set_setting(number, value, held[number])))
+            self._one(result, names[number], lambda: self._wanted(self._set_setting(number, value, held[number])))
         for setlist, name in sorted(plan.names.items()):
             self._one(result, f"the name of setlist {setlist + 1}", lambda: self.setlist(setlist, name, now.setlists[setlist].name))
         if plan.favourites:

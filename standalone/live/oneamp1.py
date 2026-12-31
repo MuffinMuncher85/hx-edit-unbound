@@ -27,10 +27,13 @@ REST = 6.0                                                  # (no stored place i
 class Run(rig.Run):
     def __init__(self, *given):
         self.done = []                                      # (what each send, move and removal came to)
+        self.questions = []
         super().__init__(*given)
 
     def _line(self, line):
         message = line.get("message") or {}
+        if line.get("type") == "ask":
+            self.questions.append(line)
         if message.get("type") == "session" and message.get("kind") == "ampDone":
             self.done.append(message["data"])
         super()._line(line)

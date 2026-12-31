@@ -72,7 +72,7 @@ class Meter:
 
 
 class Rig:
-    def __init__(self, folder, put=None, timing=FAST, system='win32', **versions):
+    def __init__(self, folder, put=None, timing=FAST, lacking=lambda: '', **versions):
         self.lines, self.fake, self.meter = [], floor(), Meter(self)
         self.fake.relabel_after = 0.02
         self.library = Library(folder / 'library')
@@ -82,7 +82,7 @@ class Rig:
         self.flow = {'meter_factory': self.meter, 'sleep': lambda s: time.sleep(s / 60), 'clock': lambda: time.monotonic() * 40,
                      'restore_file': folder / 'restore.json', 'records_file': folder / 'undo.json', 'guitar_file': folder / 'guitar.json',
                      'guitars_file': folder / 'guitars.json', 'history_file': folder / 'history.json', 'nam_input': lambda: None}
-        self.area = LevelsArea(self.library, lambda: None, flow=self.flow, versions=versions, put=put, system=system)
+        self.area = LevelsArea(self.library, lambda: None, flow=self.flow, versions=versions, put=put, lacking=lacking)
         self.pages = Pages(Shown(), self.lines.append, [self.area])
         self.session = Session(FloorClient(self.fake.transport(timing)), self.pages.changed, self.pages.say, PACE)
         self.pages.attach(self.session)
@@ -253,30 +253,56 @@ def test_a_cable_pulled_in_a_scan(rigs, ties):
 
 
 # -- the guitar's recordings
-@pytest.mark.parametrize('system', ['linux', 'darwin'])
-def test_where_nothing_can_be_measured_the_page_says_so_and_asks_nothing(rigs, system):
-    nam_level.save_guitars({'guitars': [], 'last': None}, (rig := rigs(system=system)).flow['guitars_file'])
+LACKS = 'Made-up library is missing.'
+SAID = LACKS + area_levels.YOURSELF
+
+
+def test_where_nothing_can_be_measured_the_page_says_so_and_asks_nothing(rigs):
+    nam_level.save_guitars({'guitars': [], 'last': None}, (rig := rigs(lacking=lambda: LACKS)).flow['guitars_file'])
     rig.ask('open', page='level')
-    rig.until(lambda: rig.status().get('text') == area_levels.NO_MEASURING)
-    assert 'only on Windows' in area_levels.NO_MEASURING
+    rig.until(lambda: rig.status().get('text') == SAID)
     said = [line['message']['data'] for line in list(rig.lines) if line['type'] == 'post' and line['message'].get('kind') == 'status']
     assert all(data['level'] is None and 'Scan' not in data['text'] for data in said)      # (the page is this text: no button to record or scan)
 
 
 @pytest.mark.parametrize('do', ['levelScan', 'levelGuitar'])
 def test_a_scan_or_a_recording_is_refused_there_before_it_begins(rigs, do):
-    rig = rigs(system='linux')
+    rig = rigs(lacking=lambda: LACKS)
     rig.ask('open', page='level')
-    rig.until(lambda: rig.level().get('message') == area_levels.NO_MEASURING)              # (it has a recording: the page is there to delete it)
+    rig.until(lambda: rig.level().get('message') == SAID)                                 # (it has a recording: the page is there to delete it)
     rig.area._say('')
     before = rig.fake.buffer
     rig.ask(do, json.dumps({'presets': [0, 1], 'snapshots': 4, 'signal': 'g1'}) if do == 'levelScan' else 'New')
-    rig.until(lambda: rig.area._text == area_levels.NO_MEASURING)
+    rig.until(lambda: rig.area._text == SAID)
     assert not rig.level()['running'] and not rig.meter.signals and not rig.meter.seen and rig.fake.buffer == before
 
 
+def test_what_the_measurer_says_this_system_lacks_is_on_the_page(rigs, monkeypatch):
+    measurer = area_levels.module('nam_level_measure')
+    monkeypatch.setattr(measurer, 'SYSTEM', 'linux')
+    monkeypatch.setattr(measurer, 'find_library', lambda name: None)
+    rig = rigs()
+    rig.area._lacking = LevelsArea(rig.library, lambda: None)._lacking
+    rig.ask('open', page='level')
+    rig.until(lambda: rig.level().get('message') == measurer.NO_PORTAUDIO + area_levels.YOURSELF)
+
+
+def test_the_page_measures_once_what_was_lacking_is_there(rigs):
+    lacks = [LACKS]
+    rig = rigs(lacking=lambda: lacks[0])
+    rig.ask('open', page='level')
+    rig.until(lambda: rig.level().get('message') == SAID)
+    rig.ask('close')
+    rig.until(lambda: rig.area._flow is None)
+    lacks[0] = ''
+    rig.open()
+    rig.scan()
+    rig.done('Measured')
+    assert rig.meter.seen
+
+
 def test_a_recording_is_deleted_there(rigs):
-    rig = rigs(system='linux')
+    rig = rigs(lacking=lambda: LACKS)
     rig.ask('open', page='level')
     rig.until(lambda: rig.level().get('guitars'))
     rig.ask('levelGuitarRemove', 'g1')
@@ -292,9 +318,9 @@ def test_an_apply_is_undone_there(rigs):
     assert gains(rig.preset) != was
     rig.ask('close')
     rig.until(lambda: rig.area._flow is None)
-    rig.area._measures = False
+    rig.area._lacking = lambda: LACKS
     rig.ask('open', page='level')
-    rig.until(lambda: rig.level().get('message') == area_levels.NO_MEASURING)
+    rig.until(lambda: rig.level().get('message') == SAID)
     rig.ask('levelUndo')
     rig.done('Undone')
     assert gains(rig.preset) == was
@@ -1040,15 +1066,14 @@ def test_a_version_is_made_kept_heard_and_removed(versions):
     rig.until(lambda: not rig.library.entries()[rig.one].get('versions'))
 
 
-def test_hearing_a_version_asks_for_a_recording_only_where_one_can_be_made(tmp_path, monkeypatch):
+def test_hearing_a_version_asks_for_a_recording(tmp_path, monkeypatch):
     monkeypatch.setattr(nam_ab, 'pick_source', lambda *a, **k: None)
     library, said = Library(tmp_path), []
     monkeypatch.setattr(library, 'entries', lambda: {'one': {'canTrain': True, 'versions': {'light16': {}}}})
-    for records in (True, False):
-        versions = area_levels.Versions(library, lambda: None, said.append, None, records=records)
-        monkeypatch.setattr(versions, '_ready_for', lambda *asked: True)
-        versions._listen('one', 'light16')
-    assert 'record yours on the Levels page' in said[0] and 'record' not in said[1] and all('input file in Downloads' in words for words in said)
+    versions = area_levels.Versions(library, lambda: None, said.append, None)
+    monkeypatch.setattr(versions, '_ready_for', lambda *asked: True)
+    versions._listen('one', 'light16')
+    assert 'record yours on the Levels page' in said[0] and 'input file in Downloads' in said[0]
 
 
 def test_a_version_that_fails_and_one_that_is_cancelled(versions):
@@ -1164,7 +1189,7 @@ def test_the_live_script(rigs, ties, monkeypatch, capsys):
         rig.until(lambda: rig.fake.presets != rig.stored)
     stored = dict(rig.fake.presets)
     rig.end()
-    area = LevelsArea(rig.library, lambda: None, flow=rig.flow, system='win32')
+    area = LevelsArea(rig.library, lambda: None, flow=rig.flow, lacking=lambda: '')
     good = levels1.run(rig.fake.transport(), Shown(), [area], SimpleNamespace(scan=False, save=(0, 1), slots=False), wait=5)
     said = capsys.readouterr().out
     assert good and 'FAIL' not in said, said

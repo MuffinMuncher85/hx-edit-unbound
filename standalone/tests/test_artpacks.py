@@ -340,6 +340,161 @@ def test_the_pictures_of_new_captures_are_linked_unasked(page, tools, monkeypatc
     assert [run for run in tools.runs if run == 'look'] == runs and not rig.notices()
 
 
+def with_new_captures(rig, tools, monkeypatch, tmp_path, single, headline, index='ab', ours=True, brought=True, same=True, **mine):
+    """The Floor's captures have changed, and this is what the page would show of their pictures. single: the tools send only what differs.
+    index: the Floor's own list of its pictures, without which every one is sent again. ours: the Floor's pictures were sent from here.
+    same: they were made of what is here now."""
+    monkeypatch.setattr(FloorLooks, 'artwork_sent', lambda self: same)
+    monkeypatch.setattr(floor_send, 'load_seen', lambda folder=None: {'matches_record': ours, 'manifest': {'index': index} if index else {}})
+    monkeypatch.setattr(artpacks, 'LINK_REST', 0.05)
+    rig.until(lambda: rig.area._art._work is None)
+    if single:
+        auto = tmp_path / 'tools' / 'helix-floor' / 'floor' / 'auto'
+        auto.mkdir(parents=True, exist_ok=True)
+        (auto / 'floor_index.py').write_text('')
+    monkeypatch.setattr(floor_send, 'tools_root', lambda settings=None: tmp_path / 'tools')
+    monkeypatch.setattr(floor_send.FloorActions, 'state', lambda self, fresh=True: {
+        'rows': [{'id': 'capture-set', 'floor': {'state': mine.pop('set_there', 'not-on')}, 'mine': {'count': 3, 'slots': [], 'links': [], **mine}}],
+        'headline': headline, 'captures_ready': True})
+    tools.runs.clear()
+    rig.area._art.captures_changed(brought)
+
+
+def jobs(rig, tools):
+    time.sleep(0.4)
+    rig.until(lambda: rig.area._art._work is None)
+    return [run for run in tools.runs if run in ('send', 'look')]
+
+
+@pytest.mark.parametrize('single, headline, mine, runs', [
+    (True, {'key': 'pictures-behind', 'scenes': 0}, {'slots': ['6']}, ['send']),
+    (True, {'key': 'needs-send'}, {'needs_send': ['6']}, ['send']),
+    (True, {'key': 'pictures-behind', 'scenes': 0}, {'slots': ['6'], 'links': ['7']}, ['send']),
+    (True, {'key': 'pictures-behind', 'scenes': 2}, {'slots': ['6']}, []),
+    (True, {'key': 'gear-behind', 'scenes': 0}, {'slots': ['6']}, []),
+    (False, {'key': 'pictures-behind', 'scenes': 0}, {'slots': ['6']}, []),
+    (False, {'key': 'pictures-behind', 'scenes': 0}, {'slots': ['6'], 'links': ['7']}, ['look'])],
+    ids=['one is missing', 'the Floor said so', 'one more only to link', 'backgrounds too', 'other gear pictures too', 'older tools', 'older tools, one to link'])
+def test_a_picture_the_floor_lacks_goes_with_its_capture(page, tools, monkeypatch, tmp_path, single, headline, mine, runs):
+    rig = page()
+    with_new_captures(rig, tools, monkeypatch, tmp_path, single, headline, **mine)
+    assert jobs(rig, tools) == runs and rig.area._questions == {}
+    assert rig.notices() == ([artpacks.NEW_DONE] if runs == ['send'] else [])
+
+
+MISSING = {'key': 'pictures-behind', 'scenes': 0}
+
+
+@pytest.mark.parametrize('more', [{'ours': False}, {'brought': False}, {'connected': False}], ids=['sent by another PC', 'a capture only went', 'no Floor'])
+def test_no_picture_is_sent_and_nothing_asked(page, tools, monkeypatch, tmp_path, more):
+    if not more.pop('connected', True):
+        monkeypatch.setattr(FloorLooks, 'connected', False)
+    rig = page()
+    with_new_captures(rig, tools, monkeypatch, tmp_path, True, MISSING, slots=['6'], **more)
+    assert jobs(rig, tools) == [] and rig.notices() == [] and not [line for line in rig.lines if line.get('type') == 'ask']
+
+
+def test_more_than_a_few_pictures_are_asked_about(page, tools, monkeypatch, tmp_path):
+    rig = page()
+    with_new_captures(rig, tools, monkeypatch, tmp_path, True, MISSING, slots=[str(n) for n in range(1, artpacks.FEW + 2)])
+    assert asked(rig)['title'] == 'Pictures for your captures' and jobs(rig, tools) == []
+
+
+def test_other_artwork_here_than_was_sent_is_asked_about(page, tools, monkeypatch, tmp_path):
+    rig = page()
+    with_new_captures(rig, tools, monkeypatch, tmp_path, True, MISSING, slots=['6'], same=False)
+    assert asked(rig)['title'] == 'Pictures for your captures' and jobs(rig, tools) == []
+
+
+def test_a_floor_with_all_pictures_is_not_asked_about_for_want_of_the_pack_here(page, tools, monkeypatch, tmp_path):
+    rig = page()
+    with_new_captures(rig, tools, monkeypatch, tmp_path, True, {'key': 'need-captures'}, set_there='on')
+    assert jobs(rig, tools) == [] and not [line for line in rig.lines if line.get('type') == 'ask']
+
+
+def test_an_unasked_send_that_was_stopped_does_not_begin_again(page, tools, monkeypatch, tmp_path):
+    rig = page()
+    tools.answers['send'] = {'event': 'cancelled'}
+    tools.hold.clear()
+    with_new_captures(rig, tools, monkeypatch, tmp_path, True, MISSING, slots=['6'])
+    rig.until(lambda: rig.area._art._work == 'send')
+    rig.floor('stop')
+    tools.hold.set()
+    rig.until(lambda: rig.area._art._work is None)
+    tools.runs.clear()
+    rig.area._art.captures_changed(True)
+    assert jobs(rig, tools) == []
+
+
+def test_an_unasked_send_that_broke_off_is_said(page, tools, monkeypatch, tmp_path):
+    rig = page()
+    tools.answers['send'] = {'event': 'error', 'message': 'the link is gone'}
+    with_new_captures(rig, tools, monkeypatch, tmp_path, True, MISSING, slots=['6'])
+    (rig.folder / 'floor-sent.json.partial').write_text('{}')
+    assert jobs(rig, tools) == ['send'] and any('the link is gone' in text for text in rig.notices())
+
+
+def test_a_capture_that_only_went_or_was_renamed_brings_nothing():
+    rows = lambda **ids: ({number: {'name': number + content, 'contentId': content} for number, content in ids.items()}, {})  # noqa: E731
+    brings = area_library._brings
+    assert brings(rows(a='x'), rows(a='x', b='y')) and brings(rows(a='x'), rows(a='z')) and brings(None, rows(a='x'))
+    assert not brings(rows(a='x', b='y'), rows(a='x'))
+    assert not brings(rows(a='x'), ({'a': {'name': 'another', 'contentId': 'x'}}, {}))
+
+
+def test_a_single_picture_that_did_not_go_is_left_to_the_page(page, tools, monkeypatch, tmp_path):
+    rig = page()
+    tools.answers['send'] = {'event': 'error', 'message': 'no room'}
+    with_new_captures(rig, tools, monkeypatch, tmp_path, True, {'key': 'pictures-behind', 'scenes': 0}, slots=['6'])
+    assert jobs(rig, tools) == ['send'] and rig.notices() == []
+
+
+@pytest.mark.parametrize('key, single, index', [('set-missing', False, 'ab'), ('no-store', False, None), ('pictures-behind', True, None)],
+                         ids=['none of them', 'no pictures at all', 'its pictures are not indexed'])
+def test_a_long_send_for_the_captures_pictures_is_asked_about_once(page, tools, monkeypatch, tmp_path, key, single, index):
+    rig = page()
+    with_new_captures(rig, tools, monkeypatch, tmp_path, single, {'key': key}, index, slots=['6'])
+    question = asked(rig)
+    assert question['title'] == 'Pictures for your captures' and '36 MB' not in question['detail'] and jobs(rig, tools) == []
+    rig.area._art.captures_changed(True)
+    assert jobs(rig, tools) == [] and len([line for line in rig.lines if line.get('type') == 'ask']) == 1
+    rig.ask('chosen', {'kind': 'answer', 'id': question['id'], 'button': 0})
+    rig.until(lambda: 'send' in tools.runs)
+
+
+@pytest.mark.parametrize('arrives', [True, False])
+def test_the_captures_pictures_are_downloaded_before_they_are_sent(page, tools, monkeypatch, tmp_path, arrives):
+    here = []
+    monkeypatch.setattr(floor_send, 'capture_art', lambda settings=None: tmp_path if here else None)
+
+    def download(progress, stop):
+        if not arrives:
+            raise floor_send.SendError('No internet.')
+        here.append(1)
+        return tmp_path, 108
+    monkeypatch.setattr(floor_send, 'download_captures', download)
+    rig = page()
+    with_new_captures(rig, tools, monkeypatch, tmp_path, False, {'key': 'need-captures'})
+    question = asked(rig)
+    assert '36 MB' in question['detail'] and not here
+    rig.ask('chosen', {'kind': 'answer', 'id': question['id'], 'button': 0})
+    if arrives:
+        rig.until(lambda: 'send' in tools.runs)
+    else:
+        assert jobs(rig, tools) == [] and rig.area._art._after_pack is False
+
+
+def test_a_yes_during_another_download_says_so_and_starts_nothing_later(page, tools, monkeypatch, tmp_path):
+    monkeypatch.setattr(floor_send, 'capture_art', lambda settings=None: None)
+    rig = page()
+    with_new_captures(rig, tools, monkeypatch, tmp_path, False, {'key': 'need-captures'})
+    question = asked(rig)
+    rig.area._art._actions().art = {'variant': 'named', 'running': True}
+    rig.ask('chosen', {'kind': 'answer', 'id': question['id'], 'button': 0})
+    rig.until(lambda: artpacks.OTHER_DOWNLOAD in rig.notices())
+    assert rig.area._art._after_pack is False
+
+
 def test_a_look_not_known_here_is_not_replaced_unasked(page, tools, monkeypatch):
     monkeypatch.setattr(artpacks, 'LINK_REST', 0.05)
     rig = page()
@@ -428,7 +583,8 @@ def test_only_a_developer_file_is_taken_for_one(tmp_path):
         assert is_developer_file(file) is taken, holds
 
 
-def test_a_developer_file_of_other_firmware_is_asked_for_anew(page, tools, tmp_path):
+def test_a_developer_file_of_other_firmware_is_asked_for_anew(page, tools, tmp_path, monkeypatch):
+    monkeypatch.setattr(floor_send, 'needs_live_json', lambda settings=None: True)            # (older Floor tools)
     old, new = tmp_path / 'old.live.json', tmp_path / 'new.live.json'
     old.write_text(json.dumps(DEVELOPER)), new.write_text(json.dumps(DEVELOPER))
     rig = page()
@@ -534,7 +690,7 @@ def test_how_a_download_ended_is_there_after_the_reading_that_ran_beside_it(page
     art, reads, go = rig.area._art, threading.Event(), threading.Event()
     rig.until(lambda: art._work is None)
     real = art._looks.read
-    monkeypatch.setattr(art._looks, 'read', lambda *asked: (reads.set(), go.wait(20), real(*asked))[2])
+    monkeypatch.setattr(art._looks, 'read', lambda *asked, **more: (reads.set(), go.wait(20), real(*asked, **more))[2])
     art.arrived()
     assert reads.wait(20)
     rig.floor('artGet', variant='named')

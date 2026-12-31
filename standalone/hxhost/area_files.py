@@ -14,7 +14,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
 
-from . import favfile, geq, hxbackup, hxfiles, irfile, restore
+from . import favfile, globalsettings, hxbackup, hxfiles, irfile, restore
 from .area import Area
 from .errors import FloorError, LinkLost, in_words
 from .floorbackup import FloorReader, Stopped, Taken, save_backup, try_place, write_file
@@ -23,12 +23,15 @@ from .floorjobs import FloorJobs, JobBusy
 from .floornames import floor_name
 from .area_places import KEPT, NO_COPY, place_of
 from .hxfiles import FilePreset, FileProblem, FileSetlist, file_name, unused
+from .irkeep import IrKeep
 from .kept import Kept
 from .placeword import place_word
 from .preset import PresetError
+from .presetkeep import Known
 from .presetstore import LONGEST_NAME, WAIT, Held, PresetStore, Spot, damaged, ranges, spoken, where
 from .protocol import PRESETS_PER_SETLIST
 from .userdefaults import UserDefaults
+from .view import SessionView
 from .whole import write_new
 
 log = logging.getLogger(__name__)
@@ -45,13 +48,15 @@ OTHER = "Another {} was loaded while you chose the file. Nothing was exported."
 
 class FilesArea(Area):
     """catalog: catalog.Catalog, as it is now. data: our folder. kept: for copies of what an import replaces. stored(): the Floor's stored presets are others now.
-    defaults: the user defaults of models, which a backup holds too."""
+    defaults: the user defaults of models, which a backup holds too. known(stop, told): what a backup need not read (presetkeep.Known), or None.
+    irs: the copies of IRs on this PC, for a backup."""
 
     def __init__(self, jobs: FloorJobs, catalog: Any, facts: FloorFacts, data: Path, kept: Kept,
-                 stored: Callable[[], None] = lambda: None, defaults: Optional[UserDefaults] = None):
+                 stored: Callable[[], None] = lambda: None, defaults: Optional[UserDefaults] = None,
+                 known: Callable[[threading.Event, Callable[[str], None]], Optional[Known]] = lambda stop, told: None, irs: Optional[IrKeep] = None):
         super().__init__()
         self._jobs, self._catalog, self._facts, self._data, self._kept, self._stored = jobs, catalog, facts, Path(data), kept, stored
-        self._defaults = defaults
+        self._defaults, self._known, self._irs_kept = defaults, known, irs
         self._store = PresetStore(lambda: self.session.client, jobs, catalog)
         self._running, self._telling = threading.Lock(), threading.Lock()
         self._stop = threading.Event()
@@ -68,6 +73,9 @@ class FilesArea(Area):
                              **dict.fromkeys(("exportStored", "exportSeveral"), self._with_paths(self._export_stored, "places"))})
         self.chooses["answer"] = self._hear
         self.chooses["dragPreset"] = self._drag
+
+    def state(self, view: SessionView) -> dict:
+        return {"canDragOut": True}                     # (the Workbench's lists of presets have a grip)
 
     def attached(self) -> None:
         self._tell_menu()
@@ -197,12 +205,13 @@ class FilesArea(Area):
             self._answer = value.get("button")
             self._answered.set()
 
-    def _reader(self) -> FloorReader:
-        return FloorReader(lambda: self.session.client, self._jobs, self._catalog, self._store, self.say, self._check)
+    def _reader(self, irs: Optional[IrKeep] = None) -> FloorReader:
+        return FloorReader(lambda: self.session.client, self._jobs, self._catalog, self._store, self.say, self._check,
+                           lambda: self._known(self._stop, self.say), irs)
 
-    def _everything(self) -> Taken:
-        """What a backup holds: the Floor, and the user defaults kept here."""
-        taken = self._reader().everything()
+    def _everything(self, irs: Optional[IrKeep]) -> Taken:
+        """What a backup holds: the Floor, and the user defaults kept here. irs: the copies that may stand for the Floor's IRs."""
+        taken = self._reader(irs).everything()
         if self._defaults:
             taken.backup = replace(taken.backup, defaults=self._defaults.all())
         return taken
@@ -312,7 +321,7 @@ class FilesArea(Area):
         self._place()
         self._whole()
         try_place(paths[0])
-        taken = self._everything()
+        taken = self._everything(self._irs_kept)
         save_backup(paths[0], taken.backup)
         count = sum(preset is not None for setlist in taken.backup.setlists for preset in setlist.presets)
         lost = f" IR slots that could not be read: {', '.join(str(slot + 1) for slot in taken.irs)}." if taken.irs else ""
@@ -542,7 +551,8 @@ class FilesArea(Area):
         own.parent.mkdir(parents=True, exist_ok=True)
         try_place(own)
         self.say("First a backup of the Floor as it is now ...")
-        taken = self._everything()
+        # (IRs that go onto the Floor: a slot that went bad must be seen, not taken for the copy here.)
+        taken = self._everything(None if parts.irs else self._irs_kept)
         save_backup(own, taken.backup)
         # Compared with the file on the disk, which is all there is to go back to.
         now = hxbackup.read(own.read_bytes())
@@ -570,7 +580,7 @@ class FilesArea(Area):
         self._run(self._plan(wanted, now, journal.parts), now, journal.own)
 
     def _plan(self, wanted: hxbackup.Backup, now: hxbackup.Backup, parts: restore.Parts) -> restore.Plan:
-        return restore.plan(wanted, now, parts, self._catalog, self._store, self._may_set)
+        return restore.plan(wanted, now, parts, self._catalog, self._store)
 
     def _run(self, plan: restore.Plan, now: hxbackup.Backup, own: str) -> None:
         result = restore.Result()
@@ -631,8 +641,8 @@ class FilesArea(Area):
         if plan.irs:
             lines.append("IR slots: " + ", ".join(str(slot + 1) for slot in sorted(plan.irs)))
         if plan.settings:
-            names = {number: "Global EQ " * (part == "EQ") + name for part, all in hxbackup.SETTINGS.items() for name, (group, number) in all.items() if group != 3}
-            lines.append("Settings: " + ", ".join(names[number] for number in sorted(plan.settings)))
+            names, held = restore.settings_named(plan.settings), {number: value for (group, number), value in hxbackup.settings_numbers(now).items() if group != 3}
+            lines.append("Settings: " + ", ".join(names[number] + globalsettings.becomes(number, held[number], value) for number, value in sorted(plan.settings.items())))
         if plan.defaults:
             lines.append("User defaults, kept on this PC: " + ", ".join(sorted({record["model"] for record in plan.defaults.values()})))
         if plan.names:
@@ -652,64 +662,28 @@ class FilesArea(Area):
             left = [f"{name} ({why})" for name, why in plan.left_out]
             out += f" Favourites that cannot be put on the Floor: {_some(left)}."
         if plan.by_hand:
-            out += f" {_count(len(plan.by_hand), 'setting')} can only be set on the Floor: {', '.join(plan.by_hand[:NAMED])}."
+            out += f" {_count(len(plan.by_hand), 'setting')} can only be set on the Floor: {_some(list(globalsettings.names(plan.by_hand).values()))}."
+        if plan.left:
+            out += f" Other settings that are left as the Floor has them: {_some(plan.left)}."
+        if plan.unbound:
+            out += " HX Unbound's own settings differ too: they have a backup of their own, on the Floor settings page."
         if plan.others:
             out += f" {_count(plan.others, 'user default')} of the Floor's own in this backup: they cannot be put back from here."
         return out
 
-    # -- settings, by the settings page's own rules and its own four steps
-    def _row(self, number: int, value: Any) -> Optional[tuple]:
-        changes = self._facts.changes
-        rule = _change_rules()
-        if changes is None or not isinstance(value, (bool, int)):
-            return None
-        row = changes.rows.get(number)
-        if not row or row.get("pack") is not None or number not in changes.shown or not rule.changeable(row) or not rule.of_type(row, value):
-            return None
-        return changes.checked({"id": number, "to": rule.number(value), "from": rule.number(changes.values.get(number))}) \
-            if number in changes.values else None
-
-    def _may_set(self, number: int, value: Any) -> bool:
-        return geq.fits(number, value, geq.RESTORED) is not None or self._row(number, value) is not None
-
     def _set(self, number: int, value: Any, was: Any) -> str:
-        """WRITES STORAGE: read, one write, read again (floor_settings_change). "" when the Floor has it."""
-        if number in geq.RESTORED:
-            return self._set_direct(number, geq.fits(number, value, geq.RESTORED), was)
-        changes = self._facts.changes
-        if changes is None:
-            return "the settings are not read"
-        if changes.values.get(number) == value and type(changes.values.get(number)) is type(value):
-            return ""                                       # (done before a stop)
-        if changes.values.get(number) != was:
-            return "it was changed in the meantime"
-        asked = self._row(number, value)
-        if asked is None or not changes._serial.acquire(timeout=5):
-            return "it cannot be changed now"
-        try:
-            changes.change(*asked)
-        finally:
-            changes._serial.release()
-            changes.changed()
-        return "" if changes.values.get(number) == value else "the Floor did not take it"
-
-
-    def _set_direct(self, number: int, value: Any, was: Any) -> str:
-        """As _set, for the Global EQ and the tuner, which are no part of the settings page (geq.py)."""
+        """WRITES STORAGE: read, one write, read again. "" when the Floor has it."""
         with self._jobs.turn(WAIT):
             client = self.session.client
             now = client.setting(number)
-            if geq.same(value, now):
-                return ""                                   # (done before a stop)
-            if not geq.same(was, now):
-                return "it was changed in the meantime"
-            client.write_setting(number, value)
-            return "" if geq.same(value, client.setting(number)) else "the Floor did not take it"
-
-
-def _change_rules() -> Any:
-    from .editor import module
-    return module("floor_settings_change")
+            if not globalsettings.same(value, now):         # (it is the same where a stop came after it)
+                if not globalsettings.same(was, now):
+                    return "it was changed in the meantime"
+                client.write_setting(number, value)
+                if not globalsettings.same(value, client.setting(number)):
+                    return "the Floor did not take it"
+        self._facts.wrote(number, value)
+        return ""
 
 
 def _same_place(seen: Any, place: Any, *what: str) -> bool:

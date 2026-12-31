@@ -5,7 +5,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from .client import FloorClient
+from .client import FloorClient, ListEntry
 from .errors import FloorError
 from .floorjobs import FloorJobs
 from .hxfiles import FilePreset
@@ -40,9 +40,12 @@ class PresetStore:
     def __init__(self, client: Callable[[], FloorClient], jobs: FloorJobs, catalog: Any):
         self._client, self._jobs, self._catalog = client, jobs, catalog
 
-    def names(self, setlist: int) -> dict[int, str]:
+    def listed(self, setlist: int) -> list[ListEntry]:
         with self._jobs.turn(WAIT):
-            return {entry.index: entry.name for entry in self._client().preset_names(setlist)}
+            return self._client().preset_names(setlist)
+
+    def names(self, setlist: int) -> dict[int, str]:
+        return {entry.index: entry.name for entry in self.listed(setlist)}
 
     def read(self, setlist: int, number: int, names: dict[int, str]) -> Optional[Held]:
         """None for an empty place. names: names(setlist)."""

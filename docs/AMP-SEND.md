@@ -476,7 +476,8 @@ The owner's decisions of 2026-12-20 to 22, as the Floor's Version knob has them 
   ("Number 9 has no Lite 16. Nothing was changed."). No lighter version a bigger block could play: an A2 Lite block is
   never given a number holding only a Lite 16 (this was allowed before, `AMP_PLAYS`).
 - **By name**: an amp picked for a new place or another block comes in as A2 Lite; a NAM Lite block keeps its type and
-  needs that version (`ampRulePick`).
+  needs that version (`ampRulePick`). So does an amp whose Full is on the Floor, which the store's list shows as a Full
+  row: it goes on as the Full where a Full can go, else as that A2 Lite, and the page says why (`workbenchFullAsAmp`).
 - **A version change** is refused when a snapshot's amp (all eight; the one playing by its live amp, and by its saved
   one too unless Snapshot Edits is Recall; not read: judged as Discard) or the Model's EXP 1, EXP 2 or footswitch min /
   max amp lacks it. Empty numbers never block. The words are the Floor's: "Snapshots 1, 3, 5-7 have no Lite 16", else

@@ -68,6 +68,9 @@ class HelperTests(unittest.TestCase):
         self.assertEqual(amp_js('ampUsersWords({state: "known", presets: ["031 Clean Verse", "044 Jangle Pop"]}, 7, "Copper Lead 50")'),
                          '2 presets play number 7 (031 Clean Verse, 044 Jangle Pop): they will play Copper Lead 50.')
         self.assertIn('Could not tell', amp_js('ampUsersWords({state: "unknown"}, 7, "X")'))
+        self.assertEqual(amp_js('ampUsersWords({state: "known", presets: []}, 7, "X")'), 'No preset opened in this editor plays number 7.')
+        self.assertEqual(amp_js('ampUsersWords({state: "known", presets: [], all: true}, 7, "X")'), 'No preset on the Floor plays number 7.')
+        self.assertNotIn('opened', amp_js('ampUsersWords({state: "unknown", all: true}, 7, "X")'))
         # a free number: said only when presets are known to play it
         self.assertIn('they will play X', amp_js('ampFreeWords({state: "known", presets: ["031 A", "044 B"]}, 7, "X")'))
         for answer in ('null', '{state: "unknown"}', '{state: "known", presets: []}'):

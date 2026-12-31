@@ -107,8 +107,9 @@ class ToolsFolder:
     def _use_rate(self, folder: Any) -> None:
         """The time that is named before a send is that of the tools in use."""
         from .editor import module
-        from .toolpipe import CHECK, CHECKED_RATE, READ_BACK_RATE
-        module("floor_send").SEND_RATE = CHECKED_RATE if folder and (Path(folder) / CHECK).is_file() else READ_BACK_RATE
+        from .toolpipe import CHECK, CHECKED_RATE, PACK, PACKED_RATE, READ_BACK_RATE
+        has = lambda file: folder and (Path(folder) / file).is_file()  # noqa: E731
+        module("floor_send").SEND_RATE = PACKED_RATE if has(PACK) else CHECKED_RATE if has(CHECK) else READ_BACK_RATE
 
     def _use_converter(self) -> None:
         from .editor import module

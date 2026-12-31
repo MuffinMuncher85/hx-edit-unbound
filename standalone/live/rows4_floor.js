@@ -501,4 +501,4 @@ module.exports = [
   ['S4-09', 'Capture versions', s409],
   ['S4-21', 'Level presets: record, scan, apply, cancel, undo', s421],
 ];
-Object.assign(module.exports, {sweep, tools: {detail, toChain, pickCard, freeNumber, takeOff, takeAllOff, dragNew, playsNumber}});
+Object.assign(module.exports, {sweep, tools: {detail, toChain, pickCard, freeNumber, takeOff, takeAllOff, dragNew, dragOnto, captureRow, playsNumber}});

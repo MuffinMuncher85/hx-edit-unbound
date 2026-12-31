@@ -3,9 +3,15 @@ pipe to our link, one after another. None writes before LooksGuard has found eve
 has said yes to replacing those that are not."""
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
+import subprocess
+import tempfile
 import threading
+import time
 from collections.abc import Callable
+from contextlib import AbstractContextManager, nullcontext
 from pathlib import Path
 from typing import Any, Optional
 
@@ -14,12 +20,19 @@ from .editor import module
 from .livelook import LiveLooks
 from .looksguard import LooksGuard, not_read
 from .placeword import place_word
+from .presetkeep import sums_of
 from .toollink import preset_lists
 from .words import said
 
 log = logging.getLogger(__name__)
 READ_TIME, LOOK_TIME = 90, 180                          # s
 ARRIVED_TIME = 20                                       # s for the reading when a Floor has come
+SUMS = "helix-floor/floor/auto/floor_presets.py"        # tools with it have the Floor say which stored presets are as they were
+LOOK = "helix-floor/floor/auto/floor_look.py"
+WITH_SUMS = "--presets"                                 # its status, where it knows this, says both in one answer of the Floor's memory
+SUMS_WAIT, SUMS_TIME = 6.0, 30.0                        # s for another tool to end, and for this one (16 s with a knob turned all the time): together less than iruse.STUCK
+FIRST_WAIT = 15.0                                       # s the reading of a Floor that came waits for the sums to be asked
+BUSY = "Another of the Floor tools is running."
 TAKEN = "Another program is using the Floor tools' link. Close HX Edit Unbound and try again."
 AWAY = "The Floor is not connected."
 # (title, text, detail, button) of the question before a look not known here is replaced
@@ -39,6 +52,31 @@ LIVE_FAILED = "The live look did not work. The editor's log says more."
 MOST = 200                                              # characters of a notice
 
 
+def artwork(store: dict) -> str:
+    """What the pictures and backgrounds of a send are made of: another one when a file of theirs is. store: floor_send.write_store's."""
+    pictures, drawn = store.get("pictures") or {}, hashlib.sha256()
+    folders = [pictures.get("models_dir"), (store.get("backgrounds") or {}).get("scenes_dir")]
+    files = [path for folder in folders if folder for path in sorted(Path(folder).rglob("*")) if path.is_file()]
+    files += [Path(path) for _, path in sorted(((store.get("nam") or {}).get("set") or {}).items())]
+    drawn.update(json.dumps([pictures.get("size"), store.get("icons")], sort_keys=True).encode())
+    for path in files:
+        drawn.update(path.name.encode() + hashlib.sha256(path.read_bytes()).digest())
+    return drawn.hexdigest()
+
+
+class _Arrival:
+    """A Floor that came. Its first run for the sums says what pictures it holds too."""
+
+    def __init__(self) -> None:
+        self.over = threading.Event()                   # that run is, or the Floor went
+        self.begun = False
+        self.reading: Optional[dict] = None             # until it is taken, or a write makes it old
+
+    def take(self) -> Optional[dict]:
+        reading, self.reading = self.reading, None
+        return reading
+
+
 class FloorLooks:
     """pipe: a ToolPipe. say(words) goes to the pages, from any thread."""
 
@@ -47,7 +85,9 @@ class FloorLooks:
         self.say: Callable[[str], None] = lambda words: None
         self.ask: Callable[[frozenset], None] = lambda found: self.say(self.question(found)[1])  # before a look is replaced
         self.setlist_names: Callable[[], tuple] = lambda: ()
+        self.first: Callable[[], AbstractContextManager] = nullcontext      # round a write: what is read in the background waits
         self._asked: Optional[frozenset] = None         # what the live look asked about, once
+        self._arrival: Optional[_Arrival] = None
         self._live_said: set = set()                    # why the live look stopped, each said once
         self._transport, self._pipe = transport, pipe
         self._turn, self._told, self._stop = threading.Lock(), None, False
@@ -70,6 +110,24 @@ class FloorLooks:
     def record(self) -> Path:
         return Path(module("floor_send").paths(self.library.folder)[1])
 
+    @property
+    def _artwork(self) -> Path:
+        return self.record.with_name("floor-artwork.json")
+
+    def artwork_sent(self) -> bool:
+        """Whether a send now would make its pictures and backgrounds of what the last finished one from here did."""
+        try:
+            kept = json.loads(self._artwork.read_text(encoding="utf-8"))
+            return kept == artwork(module("floor_send").write_store(self.library, self.memory(), self.choices.settings)[1])
+        except (OSError, ValueError):
+            return False
+
+    def _keep_artwork(self, drawn: str) -> None:
+        try:
+            self._artwork.write_text(json.dumps(drawn), encoding="utf-8")
+        except OSError as error:                        # (then the next one is asked about)
+            log.warning("what the pictures were made of was not kept: %s", error)
+
     def changed(self) -> None:
         """A look is another one now (LooksArea's changed). Does not wait."""
         self.live.changed()
@@ -84,8 +142,19 @@ class FloorLooks:
         store = module("floor_store")
         return store.capture_slots(self.library, self._memory, store.has_store(self.choices.settings))
 
+    @property
+    def connected(self) -> bool:
+        return self._there()
+
+    def sums_come(self) -> None:
+        """A Floor came whose sums are asked soon (preset_sums): they bring its first reading."""
+        self._arrival = _Arrival()
+
     def gone(self) -> None:
         """The Floor went, or came."""
+        if arrival := self._arrival:
+            self._arrival = None
+            arrival.over.set()
         self.guard.forget()
         self._told = None
 
@@ -107,14 +176,18 @@ class FloorLooks:
         Path(str(self.record) + ".cancel").write_text("cancel", encoding="utf-8")
 
     # -- the tools' runs
-    def read(self, seconds: float = READ_TIME) -> dict:
-        """The Floor says what it holds. An answer that says why it could not is kept too; none in time keeps the last one."""
+    def read(self, seconds: float = READ_TIME, arrived: bool = False) -> dict:
+        """The Floor says what it holds. An answer that says why it could not is kept too; none in time keeps the last one. arrived: the
+        first reading of a Floor that came: the one that came with the sums will do."""
         if not self._there():
             event = {"event": "error", "why": "not-connected", "message": AWAY}
             module("floor_send").keep_reading(event, self.library.folder)
             return event
+        arrival = self._arrival if arrived else None
+        if arrival:
+            arrival.over.wait(FIRST_WAIT)
         try:
-            return self._alone(lambda: self._status(seconds))
+            return arrival and arrival.take() or self._alone(lambda: arrival and arrival.take() or self._status(seconds))
         finally:
             self.waiting()                              # (only now: a reading ends the live look's tool)
 
@@ -182,11 +255,15 @@ class FloorLooks:
             path, store = send.write_store(self.library, self.memory(), settings, with_models=kind == "send")
             if self._stop:
                 return {"event": "cancelled"}
+            if self._arrival:
+                self._arrival.take()
             self.guard.writing(store["backgrounds"]["assign"].get("stored") or {})
+            drawn = artwork(store) if kind == "send" else None
             last = send.run_tool("look" if kind == "apply" else "send", path, self.record, on_event=heard, settings=settings,
                                  timeout=LOOK_TIME if kind == "apply" else None, link="pipe")
             if last.get("event") == "done":
                 send.note_send(last, folder)
+                self._keep_artwork(drawn)
             elif kind == "apply":
                 if (missing := send.missing_slots(last, store)) is not None:
                     send.note_missing(store, folder, last)
@@ -198,7 +275,8 @@ class FloorLooks:
                 send.note_draft(folder, None)
                 self.guard.in_step()
             return last
-        return self._alone(run)
+        with self.first():
+            return self._alone(run)
 
     def still(self, do: Callable[[], None]) -> None:
         """do() while none of the tools' programs runs."""
@@ -206,10 +284,80 @@ class FloorLooks:
             self.live.let_go()
             do()
 
-    def _alone(self, do: Callable[[], Any]) -> Any:
+    def says_sums(self) -> bool:
+        root = module("floor_send").tools_root(self.choices.settings)
+        return bool(root) and (root / SUMS).is_file()
+
+    def preset_sums(self, gone: threading.Event) -> Optional[tuple]:
+        """What the Floor says of its preset files (presetkeep.sums_of), or None. Reads only. gone: the tool is ended when it is set."""
+        arrival = self._arrival
+        try:
+            with tempfile.TemporaryDirectory(prefix="hxu-sums-", ignore_cleanup_errors=True) as folder:
+                out = Path(folder) / "presets.json"
+                why = self._alone(lambda: self._run_sums(out, gone, arrival), lambda: self._turn_soon(gone))
+                found = None if why else sums_of(json.loads(out.read_text(encoding="utf-8")))
+        except (module("floor_send").SendError, OSError, ValueError) as error:
+            why, found = str(error), None
+        finally:
+            if arrival:
+                arrival.over.set()
+        if found is None:
+            log.info("the Floor did not say which presets are as they were: %s", why or "not understood")
+        return found
+
+    def _turn_soon(self, gone: threading.Event) -> bool:
+        end = time.monotonic() + SUMS_WAIT
+        while not (got := self._turn.acquire(timeout=0.1)) and not gone.is_set() and time.monotonic() < end:
+            pass
+        return got
+
+    def _run_sums(self, out: Path, gone: threading.Event, arrival: Optional[_Arrival] = None) -> Optional[str]:
+        """None, or why there is no answer."""
+        send, settings = module("floor_send"), self.choices.settings
+        root = send.tools_root(settings)
+        if arrival and not arrival.begun and WITH_SUMS in (root / LOOK).read_text(encoding="utf-8"):
+            arrival.begun = True
+            return self._run_both(out, gone, arrival)
+        return self._ended([str(send.python()), str(root / SUMS), str(out)], gone)[0]
+
+    def _run_both(self, out: Path, gone: threading.Event, arrival: _Arrival) -> Optional[str]:
+        """_run_sums, and the Floor's reading with it. Either may fail alone."""
+        send = module("floor_send")
+        why, words = self._ended([*send.status_command(self.record, self.choices.settings), WITH_SUMS, str(out)], gone)
+        said = _last_event(words)
+        why = None if out.is_file() else said.pop("presets_why", None) or said.get("message") or why or "no answer"
+        if said.get("event") == "status":               # (else it is read by itself: read())
+            reading = {key: value for key, value in said.items() if not key.startswith("presets")}
+            try:
+                send.keep_reading(reading, self.library.folder)
+                arrival.reading = reading
+            except Exception as error:
+                log.warning("what the Floor holds was not kept: %s", type(error).__name__)
+        return why
+
+    def _ended(self, command: list, gone: threading.Event) -> tuple[Optional[str], str]:
+        """A tool run to its end: (None or why it failed, its words)."""
+        send = module("floor_send")
+        process = subprocess.Popen(command, stdin=subprocess.DEVNULL,
+                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
+                                   env=send.tool_env(self.choices.settings, "pipe"), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        end = time.monotonic() + SUMS_TIME
+        while True:
+            try:
+                words = process.communicate(timeout=0.2)[0].strip()
+                return f"code {process.returncode}: {words[-MOST:]}" if process.returncode else None, words
+            except subprocess.TimeoutExpired:
+                if gone.is_set() or time.monotonic() > end:
+                    process.kill()
+                    return "it was ended", process.communicate()[0].strip()
+
+    def _alone(self, do: Callable[[], Any], turn: Optional[Callable[[], bool]] = None) -> Any:
+        """turn: takes the turn, or gives up; without it another tool's end is waited for."""
         if not self._there():
             raise module("floor_send").SendError(AWAY)
-        with self._turn:
+        if not (turn or self._turn.acquire)():
+            raise module("floor_send").SendError(BUSY)
+        try:
             self.live.let_go()
             try:
                 self._pipe.start()
@@ -219,6 +367,8 @@ class FloorLooks:
                 return do()
             finally:
                 self._pipe.stop()
+        finally:
+            self._turn.release()
 
     def _status(self, seconds: float = READ_TIME) -> dict:
         send, settings = module("floor_send"), self.choices.settings
@@ -299,3 +449,14 @@ class FloorLooks:
         if settings.get(key) != before:
             self.choices.save({key: settings[key]})
         return numbers
+
+
+def _last_event(words: str) -> dict:
+    """The last line of a tool's --json, or {}."""
+    for line in reversed(words.splitlines()):
+        if line.startswith("{"):
+            try:
+                return json.loads(line)
+            except ValueError:
+                continue
+    return {}

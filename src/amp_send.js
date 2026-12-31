@@ -103,12 +103,12 @@ function ampSum(ticked, row) {
   return {sum: ticked.length ? ticked.length + (ticked.length === 1 ? ' version, ' : ' versions, ') + kb + ' KB' : 'No version ticked',
           later: later.length ? list(later) + ' can follow later, to the same number' : ''};
 }
-// The presets the launcher said play a number ({state, presets}), as the replace box says them
+// The presets the launcher said play a number ({state, presets, all: every stored preset was looked at}), as the replace box says them
 function ampUsersWords(answer, n, name) {
   if (!answer) return 'Looking for presets that play number ' + n + '…';
-  if (answer.state !== 'known') return 'Could not tell which presets play number ' + n + ': presets not opened in this editor are not known.';
+  if (answer.state !== 'known') return 'Could not tell which presets play number ' + n + (answer.all ? '.' : ': presets not opened in this editor are not known.');
   const p = answer.presets || [];
-  if (!p.length) return 'No preset opened in this editor plays number ' + n + '.';
+  if (!p.length) return (answer.all ? 'No preset on the Floor' : 'No preset opened in this editor') + ' plays number ' + n + '.';
   const shown = p.slice(0, 3).join(', ') + (p.length > 3 ? ' and ' + (p.length - 3) + ' more' : '');
   return (p.length === 1 ? '1 preset plays' : p.length + ' presets play') + ' number ' + n + ' (' + shown + '): ' + (p.length === 1 ? 'it' : 'they') + ' will play ' + name + '.';
 }
@@ -630,7 +630,7 @@ function ampDoneArrived(data) {
   if (ampDialog.draw) ampDialog.draw();
 }
 function ampUsersArrived(data) {
-  if (data && Number.isInteger(data.num)) ampUsers[data.num] = {state: data.state, presets: Array.isArray(data.presets) ? data.presets.map(String) : []};
+  if (data && Number.isInteger(data.num)) ampUsers[data.num] = {state: data.state, presets: Array.isArray(data.presets) ? data.presets.map(String) : [], all: data.all === true};
   if (ampDialog && ampDialog.draw) ampDialog.draw();
 }
 function ampShell(row, sub) {

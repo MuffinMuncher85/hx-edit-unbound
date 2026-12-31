@@ -14,6 +14,7 @@ from .floorfacts import FloorFacts
 from .notices import Notice, SettingChanged
 
 KEPT = "floor-settings.json"
+GLOBAL_BPM = 15                                         # (each tap changes it: only read at a connection)
 UNSAID = {"silent": "If it was just switched on, close the editor and open it again in a minute.",
           "strange": "Its answer was not understood: it may need a newer version of this editor."}
 
@@ -40,6 +41,7 @@ class SettingsArea(Area):
 
     def attached(self) -> None:
         self.session.hooks.notice.append(self._notice)
+        self.session.hooks.wrote.append(self._facts.wrote)
 
     # -- what the page shows
     def page(self) -> Optional[dict]:
@@ -90,6 +92,17 @@ class SettingsArea(Area):
     def _notice(self, notice: Notice) -> None:
         if isinstance(notice, SettingChanged):
             self._facts.heard(notice.setting, notice.value)
+            if self._keep is not None and notice.setting in self._keep.rows and notice.setting != GLOBAL_BPM:
+                self.session.ask(lambda: self._follow(notice.setting), merge=f"kept setting {notice.setting}")
+
+    def _follow(self, setting: int) -> None:
+        """A setting changed on the Floor itself is the player's own too, and goes into the kept copy. Not one that is at its default
+        now: a reset of all of them is told in the same way, and it must be noticed at the next connection."""
+        keep, changes = self._keep, self._facts.changes
+        if keep is None or changes is None or keep.asking or setting in module("floor_settings_keep").UNSURE_AFTER_RESET:
+            return
+        if not module("floor_settings_keep").at_default(keep.rows[setting], changes.values.get(setting)):
+            keep.done(setting, "changed")
 
     # -- from the page
     def _change(self, page: str, value: Any) -> None:

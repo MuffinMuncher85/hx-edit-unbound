@@ -158,8 +158,33 @@ test('our own file let go over the window is no import', async () => {
   assert.deepEqual(chosen()[before].paths, [elsewhere]);
 });
 
-test('favourites and IRs are dragged out by their grips', async () => {
+test('a preset is dragged out of the lists of the main window, and is not loaded', async () => {
   await sheet.locator('#cancel').click();
+  const loads = () => sent().filter(line => line.name === 'preset').length, before = loads();
+  const takes = async (handle, number) => {
+    const asked = await point(workbench, handle);
+    assert.deepEqual([asked.kind, asked.places], ['dragPreset', [{setlist: 0, number}]]);
+    await made(asked);
+    const found = await dragged(workbench, handle);
+    assert.deepEqual(found.files, asked.paths);
+    assert.ok(found.page.endsWith('/workbench.html'));
+    await handle.click();
+  };
+  await workbench.locator('#presetButton').click();
+  await takes(workbench.locator('#presetList button:has(.num)').nth(1).locator('.grip'), 1);
+  assert.equal(await workbench.locator('#presetList button:has(.num)').last().locator('.grip').count(), 0);     // (an empty place has no file)
+  assert.equal(await workbench.locator('#presetList').isVisible(), true);
+  await workbench.locator('#presetButton').click();
+  await workbench.evaluate(() => setView('open', 'presets'));
+  await takes(workbench.locator('.prows .prow').nth(0).locator('.grip'), 0);
+  assert.equal(loads(), before);
+});
+
+test('a page whose host makes no files has no grips', async () => {
+  assert.equal(await workbench.evaluate(() => { const was = state; state = {...state, canDragOut: undefined}; const n = presetGrip(1, 'One').length; state = was; return n; }), 0);
+});
+
+test('favourites and IRs are dragged out by their grips', async () => {
   await app.evaluate(({app: main}) => main.openCommandPage('favourites'));
   command = await until('command page', () => app.windows().find(p => p.url().endsWith('/command.html')));
   await until('ready', () => sent().some(line => line.type === 'ready' && line.page === 'command'));

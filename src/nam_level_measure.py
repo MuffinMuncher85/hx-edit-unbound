@@ -14,17 +14,40 @@ With --serve it stays running for a whole scan: each line on stdin is one measur
 ({"di": .., "start": .., "seconds": .., "peak": ..}) and each answer is one JSON line, so the start-up
 (numpy, the audio device) is paid once instead of once per snapshot.
 
+The sound goes through sounddevice (PortAudio) on every system. Windows: Line 6's driver, by its name.
+Linux: the ALSA card whose USB ID is the Floor's. macOS: the Core Audio device called Helix, while the
+Floor is the only Line 6 device on USB. Where that is not exactly one device nothing is played: the
+system's default output is never taken.
+
 usage: nam_level_measure.py --di DI.wav [--start 20] [--seconds 2] [--peak -6]
        nam_level_measure.py --serve
 """
 import argparse
+from ctypes.util import find_library
 import json
 import math
+from pathlib import Path
+import plistlib
+import re
+import subprocess
 import sys
 
 RATE = 48000
 DEVICE_IN = 'Digital Audio Interface (Line 6 Helix)'
 DEVICE_OUT = 'Line 6 Helix'
+SYSTEM = sys.platform                       # (a test names another)
+VENDOR, PRODUCT = 0x0e41, 0x4248            # the Helix Floor on USB
+CARDS = Path('/proc/asound')                # Linux: a folder card<n> for each sound card, with usbid in a USB one's
+USB_LIST = ['/usr/sbin/ioreg', '-a', '-l', '-r', '-d', '1', '-c', 'IOUSBHostDevice']      # macOS
+NO_PORTAUDIO = ('PortAudio, a library of the system, is missing. Install it (Ubuntu and Debian: sudo apt install '
+                'libportaudio2; Fedora: sudo dnf install portaudio; Arch: sudo pacman -S portaudio), then open Levels again.')
+NO_FLOOR = 'The Floor was not found as a sound device of this computer. Is its USB cable plugged in?'
+SEVERAL = 'More than one sound device could be the Floor, so nothing was played. Connect only the Floor, then try again.'
+OTHERS = 'Another Line 6 device is connected too, so nothing was played. Connect only the Floor, then try again.'
+IN_USE = ('The Floor\'s sound could not be opened. Another program may be using it: close programs that play or record, '
+          'choose another output than the Floor in the system\'s sound settings, then try again.')
+NOT_HEARD = ('No sound at all came from the Floor. macOS may not let this program record: allow it in System Settings > '
+             'Privacy & Security > Microphone, then try again.')
 
 
 def biquad(x, b, a):
@@ -89,7 +112,84 @@ def db(value):
     return 20 * math.log10(value) if value > 0 else float('-inf')
 
 
+def lacking():
+    """What this system has to be given before anything can be measured, for the player, or ''. Only Linux:
+    sounddevice brings PortAudio for the others."""
+    return NO_PORTAUDIO if SYSTEM.startswith('linux') and not find_library('portaudio') else ''
+
+
+def floor_cards():
+    """Linux: the numbers of the sound cards that are a Floor, by their USB ID."""
+    found = set()
+    for file in CARDS.glob('card*/usbid'):
+        try:
+            if file.read_text().strip().lower() == f'{VENDOR:04x}:{PRODUCT:04x}':
+                found.add(file.parent.name[4:])
+        except OSError:                     # (unplugged meanwhile)
+            pass
+    return found
+
+
+def line6_products():
+    """macOS: the product IDs of the Line 6 devices on USB."""
+    try:
+        listed = subprocess.run(USB_LIST, stdin=subprocess.DEVNULL, capture_output=True, timeout=10).stdout
+        return {device.get('idProduct') for device in plistlib.loads(listed) if device.get('idVendor') == VENDOR}
+    except Exception:                       # (whatever is wrong with the list: no Floor is known of)
+        return set()
+
+
+def find_floor():
+    """Linux and macOS: the one sound device, for input and output, that is surely the Floor."""
+    import sounddevice as sd
+    if SYSTEM == 'darwin':
+        products = line6_products()
+        if PRODUCT not in products:
+            raise RuntimeError(NO_FLOOR)
+        if len(products) > 1:
+            raise RuntimeError(OTHERS)
+        system = 'Core Audio'
+
+        def is_floor(name):
+            return 'helix' in name.lower()
+    else:
+        cards = floor_cards()
+        if not cards:
+            raise RuntimeError(NO_FLOOR)
+        system = 'ALSA'
+
+        def is_floor(name):                 # (PortAudio's: "Helix: USB Audio (hw:1,0)")
+            card = re.search(r'\(hw:(\d+),\d+\)$', name)
+            return bool(card) and card.group(1) in cards
+    found = [index for index, device in enumerate(sd.query_devices())
+             if sd.query_hostapis(device['hostapi'])['name'] == system and is_floor(device['name'])
+             and device['max_input_channels'] >= 8 and device['max_output_channels'] >= 8]
+    if len(found) > 1:
+        raise RuntimeError(SEVERAL)
+    if not found:                           # (PortAudio leaves out what another program has open)
+        raise RuntimeError(IN_USE)
+    return found[0]
+
+
+def in_words(error):
+    """What the player is told of an error."""
+    if SYSTEM != 'win32':
+        if type(error).__name__ == 'PortAudioError':
+            return IN_USE
+        if isinstance(error, OSError) and 'PortAudio library' in str(error):
+            return NO_PORTAUDIO
+    return str(error)
+
+
+def check_heard(recorded):
+    """macOS gives a program that may not record nothing but zeros, and no error."""
+    if SYSTEM == 'darwin' and not recorded.any():
+        raise RuntimeError(NOT_HEARD)
+
+
 def find_device(name, kind):
+    if SYSTEM != 'win32':
+        return find_floor()
     import sounddevice as sd
     for index, device in enumerate(sd.query_devices()):
         if (sd.query_hostapis(device['hostapi'])['name'] == 'Windows WDM-KS' and name in device['name']
@@ -120,6 +220,7 @@ def measure(di_path, start=20.0, seconds=2.0, peak=-6.0):
     devices = find_device(DEVICE_IN, 'input'), find_device(DEVICE_OUT, 'output')
     recorded = sd.playrec(out, samplerate=RATE, channels=8, device=devices, dtype='float32')
     sd.wait()
+    check_heard(recorded)
     body = recorded[len(lead):len(lead) + len(take)]
     main = recorded[:, :2]
     return {'ok': True, 'lufs': round(loudness(main), 2), 'peak': round(db(float(np.max(np.abs(body[:, :2])))), 2),
@@ -155,6 +256,7 @@ def guitar_level(seconds=10.0, keep=None, started=None):
         started()
     recorded = sd.rec(int(seconds * RATE), samplerate=RATE, channels=8, device=device, dtype='float32')
     sd.wait()
+    check_heard(recorded)
     guitar = recorded[:, 6].astype('float64')
     window = int(0.1 * RATE)
     count = len(guitar) // window
@@ -205,7 +307,7 @@ def serve(lines=sys.stdin, out=sys.stdout):
             result = checked(measure(request['di'], float(request.get('start', 20.0)),
                                      float(request.get('seconds', 2.0)), None if peak is None else float(peak)))
         except Exception as error:      # one line per request, never a traceback
-            result = {'ok': False, 'error': str(error)}
+            result = {'ok': False, 'error': in_words(error)}
         out.write(json.dumps(result) + '\n')
         out.flush()
 
@@ -226,7 +328,7 @@ def main(argv=None):
             raise RuntimeError('Give --di or --serve.')
         result = checked(measure(args.di, args.start, args.seconds, args.peak))
     except Exception as error:      # reported to the editor as one line, never a traceback
-        result = {'ok': False, 'error': str(error)}
+        result = {'ok': False, 'error': in_words(error)}
     print(json.dumps(result), flush=True)
     return 0 if result['ok'] else 1
 

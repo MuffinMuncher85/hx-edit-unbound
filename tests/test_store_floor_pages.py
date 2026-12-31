@@ -116,7 +116,7 @@ class StoreRowWordsTests(unittest.TestCase):
         piece = between(page(), 'function choiceFacts(block, space, item) {', '\nconst choiceKey')
         prelude = ('const isNam = () => true, costOf = () => 0, captureKey = () => "", admitOf = () => 0, captureUrls = () => [];\n'
                    'const catalog = {nam: ["HD2_AmpNAMLite"], models: {}, loads: {}}, NAM_TINT = [1, 2, 3], namKind = () => "NAM Amp";\n'
-                   'const lib = null, state = {blocks: [], selected: null}, same = (a, b) => !!a && !!b && a.dsp === b.dsp && a.id === b.id;\n' + piece)
+                   'const lib = null, state = {blocks: [], selected: null}, same = (a, b) => !!a && !!b && a.dsp === b.dsp && a.id === b.id, fullOrAmp = c => c;\n' + piece)
         return js(f'{json.dumps(items)}.map(c => {{ const f = choiceFacts({{dsp: 0, slot: 99}}, null, {{capture: c}}); return [f.name, f.mark, f.words]; }})',
                   prelude)
 
@@ -233,7 +233,7 @@ class EngineBadgeTests(unittest.TestCase):
         self.assertIn('const engineBadge = c => engineBadgeNode(c && c.variant, el);\nengineBadgeStyle(document);', text)
         for start, end, call in (
                 ('function libraryRow(kind, c, on) {', '\n}\n', 'badge = engineBadge(c)'),                     # Captures drawer
-                ('function pickChoice(block, s, item, shape) {', '\n}\n', 'engineBadge(item.capture)'),        # block picker
+                ('function pickChoice(block, s, item, shape) {', '\n}\n', 'engineBadge(fullOrAmp(item.capture, block))'),        # block picker
                 ('function capturePanel(block) {', '\n}\n', 'badge = engineBadge(taken)'),                     # block panel
                 ('function storeSlotRows(list) {', '\n}\n', "slot && ss.lite ? badged('b', '', slot.name || 'A capture with no name', [engineBadgeNode(slot.variant, el)]"),              # the store list
                 ('function libSide(row) {', '\n}\n', 'floor.prepend(...storeBadges(row))'),                    # "On the Floor"

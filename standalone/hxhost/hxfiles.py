@@ -53,6 +53,10 @@ class FilePreset:
         preset = Preset.decode(blob)
         return cls(name, tone_of(preset, catalog), str(preset.value((7, 37), '')).rstrip('\0'), preset.metronome)
 
+    def whole_repr(self) -> str:
+        """All of it, in which 1, 1.0 and True are not the same."""
+        return repr((self.name, self.tone, self.build, self.metronome, self.device))
+
     def preset(self, catalog: Catalog) -> tuple[Preset, list[str]]:
         """(the preset for the Floor, what the player should know). ToneError if the Floor cannot have it."""
         if type(self.device) is not int:

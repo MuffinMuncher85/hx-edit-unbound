@@ -54,16 +54,14 @@ def plain(state: dict) -> dict:
 class Versions:
     """All of it runs on one thread, the one later() leads to. say(text): the status line; the page then gets view(). firmware():
     the Floor's floor_firmware.FloorFirmware, or None. show(): the page gets view(), the line stays. settings: ours. work: what a close asks
-    about. need: ToolDesk's, for the converter that the making and the rendering use. jobs and player: stand-ins for tests, by name.
-    records: whether a guitar can be recorded on the Levels page."""
+    about. need: ToolDesk's, for the converter that the making and the rendering use. jobs and player: stand-ins for tests, by name."""
 
     def __init__(self, library: Any, firmware: Callable[[], Any], say: Callable[[str], None], later: Callable[..., None],
                  jobs: Optional[dict] = None, player: Any = None, settings: Optional[dict] = None,
-                 work: Optional[Work] = None, show: Callable[[], None] = lambda: None, need: Callable[..., bool] = lambda *asked: True,
-                 records: bool = True):
+                 work: Optional[Work] = None, show: Callable[[], None] = lambda: None, need: Callable[..., bool] = lambda *asked: True):
         self._library, self._firmware, self._say, self._later = library, firmware, say, later
         self._made_by, self._player, self._settings = jobs or {}, player, settings or {}
-        self._work, self._need, self._records = work or Work(), need, records
+        self._work, self._need = work or Work(), need
         self._maker = module("versionmaker").VersionMaker(library, SimpleNamespace(
             converter=self._converter, plan=self._plan, for_gear=module("nam_optimize").version_for, label=self._name,
             quality=lambda error: QUALITY.get(module("nam_library").version_quality(error), ".")), later, say, show, explain=plain)
@@ -163,8 +161,7 @@ class Versions:
             return
         source = self._source()
         if source is None:
-            self._say("Listen needs a guitar to play through both: " + "record yours on the Levels page, or " * self._records
-                      + "put NAM's v3 input file in Downloads.")
+            self._say("Listen needs a guitar to play through both: record yours on the Levels page, or put NAM's v3 input file in Downloads.")
             return
         capture, made = self._library.original_path(identity), self._library.version_path(identity, version)
         renders, key = pair.Renders(pair.RENDERS), pair.cache_key(source, capture, made)

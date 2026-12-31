@@ -84,7 +84,8 @@ def _copy_mac(dist: Path, root: Path, name: str, version: str) -> None:
     about = plistlib.loads(file.read_bytes())
     about.pop("ElectronAsarIntegrity", None)                # (of the asar that is not here)
     about.update(CFBundleExecutable=name, CFBundleName=name, CFBundleDisplayName=name, CFBundleIdentifier=IDENTIFIER,
-                 CFBundleIconFile="hx-unbound.icns", CFBundleShortVersionString=version, CFBundleVersion=version)
+                 CFBundleIconFile="hx-unbound.icns", CFBundleShortVersionString=version, CFBundleVersion=version,
+                 NSMicrophoneUsageDescription="Levels records what the Floor sends over USB, to measure how loud your presets are.")
     file.write_bytes(plistlib.dumps(about))
 
 

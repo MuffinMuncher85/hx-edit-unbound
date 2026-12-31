@@ -38,6 +38,7 @@ from hxhost.view import SessionView
 from hxhost.work import Work
 
 log = logging.getLogger("hxhost")
+USUAL, QUICK = sys.getswitchinterval(), 0.0005          # s a busy thread keeps Python from the others; QUICK: see quick()
 NO_USB = "The editor could not use USB on this PC. It tries again by itself; Help > Open Log Folder has the reason."
 
 
@@ -59,6 +60,12 @@ class Lines:
                 self._gone = True
 
 
+def quick(on: bool) -> None:
+    """While a value is dragged: a job that computes in the background holds up each answer of the Floor, on Windows by 15 ms at every
+    change of threads. Not always, as several busy threads then take up to five times as long."""
+    sys.setswitchinterval(QUICK if on else USUAL)
+
+
 def serve(transport: Transport, shown: Shown, lines: Iterable[str], out: TextIO, pace: Pace = Pace(),
           areas: Sequence[Area] = (), ask_firmware: Callable[[], Any] = lambda: None,
           work: Optional[Work] = None) -> None:
@@ -67,6 +74,7 @@ def serve(transport: Transport, shown: Shown, lines: Iterable[str], out: TextIO,
     work.send, pages = send, Pages(shown, send, areas)
     session = Session(FloorClient(transport), pages.changed, pages.say, pace, ask_firmware)
     pages.attach(session)
+    session.on_drag = quick
     session.start()
     try:
         for text in lines:
@@ -184,6 +192,7 @@ def make_areas(jobs: FloorJobs, facts: FloorFacts, files: Any, data: Path, libra
     from hxhost.bringlooks import bring_art, bring_choices, bring_looks
     from hxhost.editor import module
     from hxhost.floorlooks import FloorLooks
+    from hxhost.irkeep import IrKeep
     from hxhost.kept import Kept
     from hxhost.looksguard import LooksGuard
     from hxhost.preview import Preview
@@ -230,7 +239,7 @@ def make_areas(jobs: FloorJobs, facts: FloorFacts, files: Any, data: Path, libra
     levels = LevelsArea(captures, lambda: shelf.floor()[0], versions={"settings": choices.settings, "need": desk.need}, work=jobs.work,
                         put=CapturePut(shelf, edit.put_capture, previews), damaged=shelf.damaged)
     shelf.drawn.append(levels.looked)
-    backups = FilesArea(jobs, models, facts, data, kept, shelf.presets_written, defaults)
+    backups = FilesArea(jobs, models, facts, data, kept, shelf.presets_written, defaults, shelf.presets_known, IrKeep(data / "floor-irs.bin"))
     shelf.file_job = backups.beside
     return [edit, preferences, save, clip, DragArea(edit, clip), SeveralArea(edit), DefaultsArea(edit, defaults), EndsArea(),
             PlacesArea(kept, jobs, save.forget), AssignArea(), CommandArea(), GeqArea(), FavouritesArea(jobs, models, clip, choices, Kept(data / "replaced favourites")), SettingsArea(facts, choices), device,

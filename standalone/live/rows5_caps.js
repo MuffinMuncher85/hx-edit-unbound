@@ -5,7 +5,7 @@
 const path = require('path'), fs = require('fs');
 const lib = require('./rows4_rig.js');
 const {GUITARS} = require('./rows4_seed.js');
-const {detail, toChain, pickCard, takeAllOff, takeOff, freeNumber, dragNew, playsNumber} = require('./rows4_floor.js').tools;
+const {detail, toChain, pickCard, takeAllOff, takeOff, freeNumber, dragNew, dragOnto, captureRow, playsNumber} = require('./rows4_floor.js').tools;
 
 const real = run => {
   if (!run.REAL || !run.STORE) run.leave('needs --real --store and the made-up Floor');
@@ -80,7 +80,8 @@ async function pedal(run, part) {
     await held(run, 'Made Boost', ['original', 'pedal', 'full']);
   }, 50000);
   if (number) await part('the block\'s Version: Pedal and back, its number stays, one Undo each', async () => {
-    block = await dragNew(run, 'Made Boost', number);
+    block = await dragNew(run, 'Made Boost', number);              // (path 2 takes no Full: the A2 Lite of the same number)
+    await run.until('said why it is no Full', w, () => /goes on as its A2 Lite/.test(document.querySelector('#toast').textContent));
     const model = name => run.until('the block is ' + name, w, ([b, m]) => state.blocks.some(x => x.dsp === b.dsp && x.id === b.id && x.model === m), [block, name]);
     const was = await w.evaluate(b => state.blocks.find(x => x.dsp === b.dsp && x.id === b.id).model, block);
     const other = was === 'HD2_AmpNAMPedal' ? ['original', 'HD2_AmpNAMLite'] : ['pedal', 'HD2_AmpNAMPedal'];
@@ -90,6 +91,15 @@ async function pedal(run, part) {
     await run.undo();
     await model(was);
   }, 20000);
+  if (number && run.FAKE) await part('a number with a Full alone, let go on path 2: nothing is made, and why is said', async () => {
+    await run.drawer(lib.RAIL.captures);
+    const count = await run.count();
+    await w.evaluate(n => { lib.amps.held[n] = ['full']; }, number);     // (the page's own copy, until the next library message)
+    await dragOnto(run, captureRow(run, 'Made Boost'), w.locator('#board .slot.spot:not(.locked)[data-dsp="1"]').first());
+    await run.until('why', w, () => /engine on path 2$/.test(document.querySelector('#toast').textContent.trim()));    // (the last thing said: the A2 Lite's words end with a full stop)
+    await w.waitForTimeout(1500);                           // (a block asked for would be there by now)
+    run.sure(await run.count() === count, 'a block was made');
+  });
   await takeAllOff(run, part, sent);
   await part('the ticked version is kept, and the version deleted from this PC', async () => {
     await toChain(run);

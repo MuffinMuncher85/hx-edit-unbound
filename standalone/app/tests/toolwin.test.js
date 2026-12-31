@@ -122,6 +122,23 @@ test('the site\'s page gone while it is out: its window goes, and it opens again
   await openSite();
 });
 
+test('a site that crashes each time it opens is given up, and said', async () => {
+  const site = () => app.evaluate(({app: main}) => main.tone.view && main.tone.view.webContents.getOSProcessId());
+  let last = 0, times = 0;
+  const end = Date.now() + 20000;
+  if (!await frame().isVisible()) await rail().click();
+  while (!await workbench.getByText('keeps stopping').count()) {
+    assert.ok(Date.now() < end && times < 8, `given up after ${times} crashes`);
+    const pid = await site();
+    if (pid && pid !== last) { last = pid; times++; try { process.kill(pid, 'SIGKILL'); } catch (_) { /* gone */ } }
+    await new Promise(done => setTimeout(done, 20));
+  }
+  await gone();
+  await new Promise(done => setTimeout(done, 600));
+  assert.equal(await bounds(), null);
+  await openSite();
+});
+
 test('the host gone while it is out: its window goes with it', async () => {
   await popOut();
   await workbench.evaluate(() => window.chrome.webview.postMessage(JSON.stringify({name: 'die', value: null})));

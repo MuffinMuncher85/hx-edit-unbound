@@ -32,6 +32,7 @@ from .placeword import place_word
 from .platforms import WINDOWS, open_file
 from .players import Players, nam_name, numbers_played
 from .preferences import ir_channel
+from .presetkeep import Known, PresetKeep
 from .presetstore import damaged, spoken
 from .protocol import K
 from .sendqueue import STORING, STORING_STOPS, SendQueue, Turn
@@ -77,7 +78,21 @@ FAR = 2.0                                               # s between two words on
 IMPORT, IMPORT_STOPS = "Captures are being added to your library.", "The captures added so far stay in it, the others are not added."
 MOST, MANY = 2000, 50                                   # .nam files of one import; a folder or more than MANY are a file job, with its stop
 QUIET = 10.0                                            # s that another program can have the captures' list open before the pages say so
+ASKING = "Asking the Floor which presets changed ..."
 CLOSING = 1.5                                           # s for a send under way when the program ends
+
+
+def _brings(before: Any, now: tuple) -> bool:
+    """Whether a capture is where there was none, or another one: more than removed or named anew. (each: FloorLooks.captures)"""
+    held = {number: row.get("contentId") for number, row in (before[0] if before else {}).items()}
+    return any(held.get(number) != row.get("contentId") for number, row in now[0].items())
+
+
+def _stored(notice: Notice) -> Optional[list[tuple]]:
+    """The places of stored presets a notice says are others; []: something of them that is not known here; None: it is of something else."""
+    if isinstance(notice, (PresetStored, PresetNamed)):
+        return [(notice.setlist, notice.preset)]
+    return [] if type(notice) is Notice and isinstance(notice.data, dict) and notice.data.get(K.GROUP) == PRESETS else None
 
 
 class LibraryArea(Area):
@@ -98,9 +113,11 @@ class LibraryArea(Area):
         self.library = self._shelf = library
         self._jobs, self._catalog, self._data = jobs, catalog, Path(data)
         self._store = CaptureStore(jobs, library, choices.settings)
-        self._players = Players(lambda: self.session.view, lambda: self._store.firmware, catalog, lambda client, stop: self._use.every(client, stop))
+        self._players = Players(lambda: self.session.view, lambda: self._store.firmware, catalog, lambda client, stop: self._use.every(client, stop),
+                                lambda: self._use.changes)
         jobs.users = self._players.users
-        self._use = IrUse(jobs, catalog, self._plays_slot, lambda: self.session.view.irs, self._send_use)
+        self._use = IrUse(jobs, catalog, self._plays_slot, lambda: self.session.view.irs, self._send_use, self._sums,
+                          PresetKeep(self._data / "floor-presets.bin"))
         self._questions: dict[str, Callable[[], None]] = {}             # the open ones: {id: what is done after a yes}
         self._load: Optional[tuple] = None              # (id, setlist, number, what is loaded now) of the damaged preset the player is asked about
         self._told_of: set = set()                      # (place, bytes) of the damaged presets the player was told of
@@ -112,6 +129,7 @@ class LibraryArea(Area):
         self._looks = looks or FloorLooks(jobs.transport, ToolPipe(jobs.transport), library, choices, LooksGuard(self._data))
         self._looks.say = lambda text: self.say(text)
         self._looks.setlist_names = lambda: self.session.view.setlists
+        self._looks.first = jobs.asked
         self._slots = IrSlots(self._data / "ir-slots.json", library, jobs, self._looks.slots_hold)
         self._choices = choices
         self._art = ArtPacks(self._looks, self._post_floor, lambda text: self.say(text), self._followed,
@@ -148,16 +166,23 @@ class LibraryArea(Area):
         self._draw()
 
     def attached(self) -> None:
+        self._jobs.dragging = lambda: self.session.dragging
         self.session.hooks.stored.append(self._use.stored)
+        self.session.hooks.heard.append(self._heard_first)
         self.session.hooks.notice.append(self._heard)
         self.session.hooks.asks_load.append(self._ask_load)
 
+    def _heard_first(self, notice: Notice) -> None:
+        """On the client's thread: a backup does not wait for the session's worker, which may be busy."""
+        if (spots := _stored(notice)) is not None:
+            self._use.told(*spots)
+
     def _heard(self, notice: Notice) -> None:
         """What the Floor tells: a stored preset is another one, or somebody plays with a knob."""
-        if isinstance(notice, (PresetStored, PresetNamed)):
-            self._use.stored(notice.setlist, notice.preset)
-        elif type(notice) is Notice and isinstance(notice.data, dict) and notice.data.get(K.GROUP) == PRESETS:
-            self._use.restart()                         # (something of stored presets that is not known here)
+        if spots := _stored(notice):
+            self._use.stored(*spots[0])
+        elif spots is not None:
+            self._use.restart()
         if not isinstance(notice, Finished):
             self._use.stir()
 
@@ -321,10 +346,10 @@ class LibraryArea(Area):
             for hook in self.drawn:
                 hook()
         if (captures := self._looks.captures()) != self._captures:
-            self._captures = captures
+            before, self._captures = self._captures, captures
             if self._settled:
                 self._looks.waiting()
-                self._art.captures_changed()
+                self._art.captures_changed(_brings(before, captures))
 
     def _list_is_held(self) -> bool:
         """Whether the pages keep the library they have, as its list cannot be read for the moment. It is drawn again until it can."""
@@ -430,7 +455,7 @@ class LibraryArea(Area):
             self._draw()
             self._store.read(done=self._draw)
             started = True                              # (before the slots: a send waits for the presets, and the slots for the send)
-            self._use.arrive(self.session.client, gone)
+            self._ask_presets(gone)
             self._read_slots(view.irs, gone)
             if not gone.is_set():
                 self._settled = True
@@ -439,7 +464,36 @@ class LibraryArea(Area):
             log.info("the store and the IR slots were not read: %s", error)
         finally:
             if not started and not gone.is_set():
-                self._use.arrive(self.session.client, gone)
+                self._ask_presets(gone)
+
+    def _ask_presets(self, gone: threading.Event) -> None:
+        if self._says_sums():
+            self._looks.sums_come()
+        self._use.arrive(self.session.client, gone)
+
+    def _says_sums(self) -> bool:
+        """Only HX Unbound's firmware can say them, and only with tools that ask."""
+        return self._reads and self._store.firmware is not None and self._looks.says_sums()
+
+    def _sums(self, client: Any, gone: threading.Event) -> Optional[tuple]:
+        """IrUse's sums."""
+        if not self._says_sums():
+            return None
+        while (left := client.rest()) > 0:
+            if gone.wait(left):
+                return None
+        try:
+            return self._looks.preset_sums(gone)
+        finally:
+            if self._settled:                           # (it ended the live look's tool; before that _arrive has a look yet to come)
+                self._looks.waiting()
+
+    def presets_known(self, stop: threading.Event, told: Callable[[str], None]) -> Optional[Known]:
+        """FilesArea's known."""
+        if not self._says_sums():
+            return None
+        told(ASKING)
+        return self._use.known(self.session.client, stop)
 
     def _read_slots(self, irs: tuple, gone: threading.Event) -> None:
         self._slots.tell(irs)
@@ -684,7 +738,7 @@ class LibraryArea(Area):
 
             def users() -> None:
                 self._read_presets(fresh=FRESH)
-                self._session("ampUsers", {"num": request["num"], **sender.users(request["num"], firmware)})
+                self._session("ampUsers", {"num": request["num"], "all": True, **sender.users(request["num"], firmware)})
             self._start(self._bench, users)
             return
         asked = {**request, "do": {"ampSend": "send", "ampOff": "off", "ampMove": "move"}[do]}
@@ -768,10 +822,15 @@ class LibraryArea(Area):
             self._amp_over = self._sends.keys()[0]
             self._amp_ends(identity, asked, LOST)
             return
-        self._read_presets(amps.step_id(identity, "live"))
         said: list[dict] = []
         try:
-            module("floor_store_live").AmpSender(live).click(self._shelf, identity, asked, self._store.firmware, self._told, outcome=said.append).join()
+            code, own = module("floor_store_live"), amps.number_of(self._shelf.entries().get(identity) or {})
+            if code.moves(asked["do"], own, asked.get("num")):      # (only what leaves a number asks who plays it)
+                self._read_presets(amps.step_id(identity, "live"))
+            else:
+                with self._jobs.transport.between_loads():  # (a preset just loaded is settled first)
+                    pass
+            code.AmpSender(live).click(self._shelf, identity, asked, self._store.firmware, self._told, outcome=said.append).join()
             self._amp_over = self._sends.keys()[0]
             self._let_go(identity)
         except (OSError, ValueError, KeyError) as error:            # (the send window waits for an answer all the same)

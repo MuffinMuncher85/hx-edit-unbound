@@ -2,7 +2,7 @@
 
 The preset's tempo is a change of the edit buffer and a step of undo. Tempo Select is a setting of the Floor, for every
 preset: it is written after the player's yes, read back, and no step of undo. While one tempo stands for every preset, that
-one is shown and not changed here: which command sets it is not known.
+one is shown and not changed here: that writing its setting changes the tempo at once was not tried on a Floor.
 """
 from __future__ import annotations
 

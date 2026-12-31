@@ -11,7 +11,7 @@ from typing import Any, Optional
 
 from .editor import module
 from .errors import in_words
-from .floorlooks import ARRIVED_TIME, READ_TIME, FloorLooks
+from .floorlooks import ARRIVED_TIME, FloorLooks
 from .toolfetch import FLOOR
 from .words import said, said_at
 from .work import JobBusy, Work
@@ -23,12 +23,20 @@ CLOSING = {"send": ("Pictures are being sent to your Floor.", "Stopped now, Upda
            "apply": ("The look is being put on your Floor.", "It takes a moment and is finished first.")}      # what the app asks at a close
 NEEDS = {"send": "Sending pictures and looks to your Floor", "apply": "Putting the look on your Floor", "check": "Reading the pictures on your Floor"}
 STOPPING = "Stopping after this piece."
+NEW_PICTURES = "Sending the pictures of your new captures. Keep your Floor on."
+NEW_DONE = "The pictures of your new captures are on your Floor. Turn it off and on once to see them."
+FEW = 8                                                 # pictures that are sent unasked: about a minute
 LINK_REST = 3.0                                         # s after the last change of the Floor's captures, until their pictures are linked
 THEIRS = ("missing", "error", "headline.message", "art.error", "live_state.text")       # what floor_send and the tools say in the state
 # (title, text, detail, button) of what is asked before a job goes on
 OTHER_PICTURES = ("Update your Floor", "The pictures on your Floor were last sent by another program or another PC.",
                   "This editor sends its own first, and the look with them. Only what differs is sent: from a few minutes to about half an hour. "
                   "Keep the Floor on until it is done.", "Update your Floor")
+CAPTURE_PICTURES = ("Pictures for your captures", "Your Floor does not have all the pictures for your NAM captures yet.",
+                    "Sending them takes from a few minutes to about half an hour{first}. It is needed once: after that a new capture brings its "
+                    "picture by itself. Keep the Floor on until it is done.", "Send the pictures")
+FIRST_THE_PACK = ", after a download of 36 MB"
+OTHER_DOWNLOAD = "Another download is still running. Press Update your Floor once the capture pictures are here too."
 DEVELOPER_FILE = ("Developer file", "The editor needs the small .live.json file that was made together with your firmware.",
                   "You get it where you got the firmware: the firmware builder calls it \"Developer file (.live.json)\". Without it no pictures "
                   "can be sent. One in your Downloads folder is found by itself; new firmware comes with a new one.", "Choose the file")
@@ -67,6 +75,11 @@ class ArtPacks:
         looks.ask = self._ask_replace
         self._stopping = False
         self._linking: Optional[threading.Timer] = None
+        self._brought = False                           # a capture came whose picture is not seen to yet
+        self._unasked = False                           # the job that runs is one nobody asked for
+        self._declined = False                          # such a send was stopped: none in this run of the program again
+        self._offered = False                           # the pictures of the captures: asked once in a run of the program
+        self._after_pack = False                        # a send waits for the captures' pictures to be downloaded
         self._lock, self._showing = threading.Lock(), threading.Lock()
 
     def ask(self, do: str, choice: Optional[str]) -> None:
@@ -97,10 +110,12 @@ class ArtPacks:
         else:
             self._looks.waiting()
 
-    def captures_changed(self) -> None:
-        """The Floor holds other captures now. Pictures it has already are linked to them a moment later, unasked; does not wait.
-        What a look would replace unasked, or needs a send, stays for the page to offer."""
+    def captures_changed(self, brought: bool = False) -> None:
+        """The Floor holds other captures now. Their pictures follow a moment later; does not wait. Those the Floor has are linked,
+        a few it lacks are sent, both unasked. A long send is asked about, once. What another program or PC put there, and what a
+        look would replace unasked, stays for the page to offer. brought: a capture came; else some only went or have other names."""
         with self._lock:
+            self._brought = self._brought or brought
             if self._linking:
                 self._linking.cancel()
             self._linking = threading.Timer(LINK_REST, self._link)
@@ -108,21 +123,49 @@ class ArtPacks:
             self._linking.start()
 
     def _link(self) -> None:
-        if self._care.closing:
+        if self._care.closing or not self._looks.connected:
             return
         if self._work is not None or self._care.busy:       # (a send of captures, most often: once it is over)
             self.captures_changed()
             return
         try:
             send, settings = module("floor_send"), self._looks.choices.settings
-            if module("link_proxy").wanted(settings) or not self._looks.record.is_file() or not send.readiness(settings)[0]:
-                return                                      # (the live look brings them itself)
-            rows = self._actions().state(True).get("rows") or ()
-            mine = next((row["mine"] for row in rows if row.get("mine")), {})
-            if mine.get("links") and not mine.get("needs_send"):
-                self._start("apply", quiet=True)
+            if not send.readiness(settings)[0]:
+                return
+            brought, self._brought = self._brought, False
+            state = self._actions().state(True)
+            row = next((row for row in state.get("rows") or () if row.get("mine")), {})
+            mine = row.get("mine") or {}
+            head, known = state.get("headline") or {}, self._looks.record.is_file()
+            key, seen = head.get("key"), send.load_seen(self._looks.library.folder) or {}
+            missing = (mine.get("slots") or mine.get("needs_send") or ()) if key in ("pictures-behind", "needs-send") else ()
+            ours = brought and known and seen.get("matches_record") is True and not self._declined
+            single = ours and self._sends_single_ones() and not head.get("scenes")
+            lacks_set = key in ("set-missing", "no-store") or key == "need-captures" and (row.get("floor") or {}).get("state") == "not-on"
+            if missing and single and len(missing) <= FEW and _only_captures(state, seen) and self._looks.artwork_sent():
+                self._start("send", quiet=True)
+            elif mine.get("links") and not mine.get("needs_send") and known and not module("link_proxy").wanted(settings):
+                self._start("apply", quiet=True)            # (the live look brings them itself)
+            elif brought and mine.get("count") and (missing and single or lacks_set) and not self._offered:
+                self._offered = True
+                title, text, detail, button = CAPTURE_PICTURES
+                pack = send.capture_art(settings) is None
+                self._question(title, text, detail.format(first=FIRST_THE_PACK if pack else ""), button, self._with_pack if pack else lambda: self._go("send", frozenset()))
         except Exception:
             log.exception("the pictures of new captures")
+
+    def _sends_single_ones(self) -> bool:
+        """Whether the Floor tools here send only what differs: older ones send every picture again."""
+        root = module("floor_send").tools_root(self._looks.choices.settings)
+        return root is not None and (Path(root) / "helix-floor" / "floor" / "auto" / "floor_index.py").is_file()
+
+    def _with_pack(self) -> None:
+        """The user said yes: the captures' pictures are downloaded, then sent."""
+        self._after_pack = True
+        self.ask("artGet", "captures")
+        if (self._actions().art or {}).get("variant") != "captures":
+            self._after_pack = False
+            self._say(OTHER_DOWNLOAD)
 
     def show(self, fresh: bool = True) -> None:
         choices, send = self._looks.choices, module("floor_send")
@@ -163,6 +206,10 @@ class ArtPacks:
         if art.get("count") and variant in module("floor_send").ART_FILES:
             self._keep_pack(variant)
         self.show(fresh=not art.get("running"))
+        if not art.get("running") and self._after_pack and variant == "captures":
+            self._after_pack = False
+            if art.get("count"):
+                self._go("send", frozenset())
 
     def _keep_pack(self, variant: str) -> None:
         """Our choices name the folder of the download; Show gear as stays what it is."""
@@ -189,7 +236,7 @@ class ArtPacks:
                 elif not quiet:
                     self._say(self._said["text"])
                 return
-            self._work, self._stopping = kind, False
+            self._work, self._stopping, self._unasked = kind, False, quiet
             if not quiet:
                 self._of_download = ""
             self._status(WORDS["check"], True)
@@ -232,7 +279,7 @@ class ArtPacks:
 
     def _stop(self) -> None:
         if self._work == "send" and not self._stopping:
-            self._stopping = True
+            self._stopping, self._declined = True, self._declined or self._unasked
             self._looks.cancel()
             self._status(STOPPING, True)
 
@@ -243,7 +290,7 @@ class ArtPacks:
             send.SHARED_WINDOW, send.SHARED_KIND, send.SHARED_STATE = work, "check", None
             self.show()
             if kind == "check":
-                words = _said(self._looks.read(ARRIVED_TIME if quiet else READ_TIME))
+                words = _said(self._looks.read(ARRIVED_TIME, arrived=True) if quiet else self._looks.read())
                 return
             why, found = self._looks.refusal(kind, agreed)
             if why:
@@ -259,18 +306,20 @@ class ArtPacks:
             if self._stopping:
                 words = _said({"event": "cancelled"})
                 return
-            self._status(WORDS[kind], True)
+            self._status(NEW_PICTURES if quiet and kind == "send" else WORDS[kind], True)
             self.show()
             with self._care.doing(*CLOSING[kind], self._stop if kind == "send" else None):
                 last = self._looks.write(kind, lambda event: self._progress(kind, event), agreed)
             if kind == "apply" and "not the ones last sent from here" in str(last.get("message")):
                 question = (*OTHER_PICTURES, lambda: self._go("send", agreed | {("pictures",)}))
                 return
-            if last.get("event") == "error" and last.get("why") == "no-developer-file" and (used := send.live_json(self._looks.choices.settings)):
+            if last.get("event") == "error" and last.get("why") == "no-developer-file" and send.needs_live_json(self._looks.choices.settings) and (used := send.live_json(self._looks.choices.settings)):
                 title, text, detail, button = WRONG_FILE
                 question = (title, text.format(name=used.name), detail, button, lambda: self._need_file(kind, agreed))
                 return
             words = _said(last)
+            if quiet and kind == "send" and last.get("event") == "done":
+                quiet, words = False, NEW_DONE
         except (send.SendError, OSError, ValueError) as error:
             words = said(f"Floor: {in_words(error)}.")
         except JobBusy as error:
@@ -281,6 +330,8 @@ class ArtPacks:
         finally:
             if send.SHARED_WINDOW is work:
                 send.SHARED_WINDOW = None
+            if quiet and kind == "send" and Path(str(self._looks.record) + ".partial").is_file():
+                quiet = False                               # (it had begun: until it is finished the Floor may show no pictures)
             if quiet and words:
                 log.info("%s, unasked: %s", kind, words)
                 words = ""
@@ -309,6 +360,13 @@ class ArtPacks:
         if words != self._said["text"]:
             self._status(words, True)
             self.show(fresh=False)
+
+
+def _only_captures(state: dict, seen: dict) -> bool:
+    """Whether a send now takes the captures' pictures alone: the Floor has an index of its pictures, and the gear's of our version."""
+    manifest = seen.get("manifest") or {}
+    theirs = ((manifest.get("packs") or {}).get("gear") or {}).get("overlay") or {}
+    return bool(manifest.get("index")) and ((state.get("sends") or {}).get("overlay") or {}).get("version") == theirs.get("version")
 
 
 def is_developer_file(path: Path) -> bool:

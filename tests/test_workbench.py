@@ -1198,9 +1198,9 @@ class SplitMoveTests(unittest.TestCase):
         body = page[page.index('const DRAWERS = {'):page.index('// ---- everything together')]
         # onto an empty place: a block with it (checked_add with a slot; an IR with the IR block's model); onto a
         # block of the drawer's kind: its capture or its IR
-        self.assertIn("add: (place, c) => { if (fullEntry(c)) { putFull(place, c); return; } const v = captureVersion(c); if (v.slot !== null) chainAsk('add', {...place, slot: v.slot, engine: v.engine}); },", body)   # (the capture's default version since 2026-12-04: test_leftovers_capture_version)
+        self.assertIn("add: (place, c) => { c = fullOrAmp(c, place, true); if (fullEntry(c)) { putFull(place, c); return; } const v = captureVersion(c); if (v.slot !== null) chainAsk('add', {...place, slot: v.slot, engine: v.engine}); },", body)   # (the capture's default version since 2026-12-04: test_leftovers_capture_version)
         self.assertIn("add: (place, i) => chainAsk('add', {...place, symbol: IR_BLOCK, slot: i.slot}),", body)
-        self.assertIn("swap: (block, c) => { if (fullEntry(c)) { putFull(block, c); return; } const v = captureVersion(c, block.model); if (v.slot !== null) ask('capture', {dsp: block.dsp, id: block.id, slot: v.slot, engine: v.engine}); },", body)
+        self.assertIn("swap: (block, c) => { c = fullOrAmp(c, block); if (fullEntry(c)) { putFull(block, c); return; } const v = captureVersion(c, block.model); if (v.slot !== null) ask('capture', {dsp: block.dsp, id: block.id, slot: v.slot, engine: v.engine}); },", body)
         self.assertIn("swap: (block, i) => ask('ir', {dsp: block.dsp, id: block.id, slot: i.slot}),", body)
         self.assertIn("under.closest('.tile.' + look.tile)", body)                 # only blocks of its kind take a swap (a Full row: test_store_full_drag)
         self.assertIn('fitsOn(engine, Number(target.dataset.dsp))', body)          # a path without room is greyed
@@ -1756,7 +1756,8 @@ class WiringTests(unittest.TestCase):
         # ('fav': asked only where the host's state says canFavourites; the launcher does not)
         # ('menuEntry': asked only where the host's state says canMenu; the launcher does not)
         # ('presetName': asked only where the host's state has pendingName; the launcher's does not)
-        self.assertEqual(asked, {'presetName', 'tempo', 'toolPop', 'edit', 'resetBlock', 'menuEntry', 'fav', 'endSetting', 'tempoSelect', 'select', 'set', 'model', 'capture', 'snapshot', 'preset', 'undo', 'redo', 'save', 'menu', 'add', 'remove', 'move', 'moveSplit', 'route', 'assign', 'snapValue', 'splitType', 'ir', 'tool', 'toolPlace', 'toolClose', 'toolDock', 'toolFront', 'pin', 'export', 'look', 'levels', 'prefs', 'unsavedNote', 'library', 'choose', 'tray', 'menuBar', 'rename', 'snapColor', 'setlist', 'clear', 'layout', 'scenePin', 'drawerWidth', 'endpoint', 'floor', 'floorSetting', 'floorSettingsBack'})
+        # ('dragOut': asked only where the host's state says canDragOut; the launcher does not)
+        self.assertEqual(asked, {'dragOut', 'presetName', 'tempo', 'toolPop', 'edit', 'resetBlock', 'menuEntry', 'fav', 'endSetting', 'tempoSelect', 'select', 'set', 'model', 'capture', 'snapshot', 'preset', 'undo', 'redo', 'save', 'menu', 'add', 'remove', 'move', 'moveSplit', 'route', 'assign', 'snapValue', 'splitType', 'ir', 'tool', 'toolPlace', 'toolClose', 'toolDock', 'toolFront', 'pin', 'export', 'look', 'levels', 'prefs', 'unsavedNote', 'library', 'choose', 'tray', 'menuBar', 'rename', 'snapColor', 'setlist', 'clear', 'layout', 'scenePin', 'drawerWidth', 'endpoint', 'floor', 'floorSetting', 'floorSettingsBack'})
 
     def test_the_menu_is_the_logo_and_holds_the_layout_and_hx_edits_menu_bar(self):
         # Batch 1 (Nick, 2026-11-23): the app icon top left opens the menu, the "Unbound" button is gone, and the menu

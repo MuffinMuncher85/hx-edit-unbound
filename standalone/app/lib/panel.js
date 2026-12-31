@@ -4,7 +4,8 @@ const path = require('node:path');
 
 const HEIGHT = 72;
 
-function panel(WebContentsView) {
+// gone(reason): its page crashed; true when it is to be loaded again.
+function panel(WebContentsView, gone = () => true) {
   const view = new WebContentsView({webPreferences: {contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false}});
   let text = '', loaded = false;
   const draw = () => {
@@ -12,7 +13,12 @@ function panel(WebContentsView) {
     if (loaded) view.webContents.executeJavaScript(`document.getElementById('text').textContent = ${JSON.stringify(text)}`).catch(() => {});
   };
   view.webContents.on('dom-ready', () => { loaded = true; draw(); });
-  view.webContents.loadFile(path.join(__dirname, '..', 'status.html')).catch(() => {});
+  const load = () => view.webContents.loadFile(path.join(__dirname, '..', 'status.html')).catch(() => {});
+  view.webContents.on('render-process-gone', (_event, details) => {
+    loaded = false;
+    if (gone(details.reason) && !view.webContents.isDestroyed()) load();
+  });
+  load();
   draw();
   return {
     view,

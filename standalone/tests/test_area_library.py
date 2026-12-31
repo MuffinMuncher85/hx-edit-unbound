@@ -1,4 +1,5 @@
 """The library, the store and the IR slots, asked from the pages and answered by a FakeFloor with a store."""
+import contextlib
 import json
 import threading
 import time
@@ -22,10 +23,12 @@ from test_words import left, say
 from hxhost import area_library, irfile, iruse, pagestate
 from hxhost.area_files import FilesArea
 from hxhost.area_library import LibraryArea
+from hxhost.area_places import PlacesArea
 from hxhost.captureput import CapturePut
 from hxhost.choices import Choices
 from hxhost.client import FloorClient
 from hxhost.floorjobs import FloorJobs
+from hxhost.kept import Kept
 from hxhost.pages import Pages
 from hxhost.players import numbers_played
 from hxhost.preset import Preset
@@ -104,7 +107,8 @@ class Rig:
         self.area = LibraryArea(self.jobs, self.library, Models(), self.choices, folder / 'data', reads=reads, tools=self.desk)
         if desk:
             self.desk.changed.append(self.area.tools_came)
-        self.pages = Pages(Shown(), self.lines.append, [self.area, *([self.desk] if desk else [])])
+        self.places = PlacesArea(Kept(folder / 'kept'), self.jobs)
+        self.pages = Pages(Shown(), self.lines.append, [self.area, self.places, *([self.desk] if desk else [])])
         self.session = Session(FloorClient(transport), self.pages.changed, self.pages.say, Pace(retry=0.02, settle=0.02, done=0.3, show=0.0))
         self.pages.attach(self.session)
         self.session.start()
@@ -489,15 +493,43 @@ def test_an_amp_that_waits_and_is_removed_from_the_library_is_not_sent(rigs, amp
 
 
 def held_presets(rig, monkeypatch):
-    """The reading of the presets, which the first send waits for, goes on until the event is set, or the Floor or the test is gone."""
-    go, real = threading.Event(), rig.area._players.read
+    """What the first send waits for, the reading of the presets or a load that is to settle, goes on until the event is set, or the
+    Floor or the test is gone."""
+    go, real, gone_now = threading.Event(), rig.area._players.read, lambda: rig.area._gone.is_set()
 
     def read(client, gone, *more):
         while not go.wait(0.02) and not gone.is_set():
             pass
         real(client, gone, *more)
     monkeypatch.setattr(rig.area._players, 'read', read)
+    settled = rig.area._jobs.transport.between_loads
+
+    @contextlib.contextmanager
+    def between_loads(*given):
+        while not go.wait(0.02) and not gone_now():
+            pass
+        with settled(*given):
+            yield
+    monkeypatch.setattr(rig.area._jobs.transport, 'between_loads', between_loads)
     return go
+
+
+def test_a_send_to_a_free_number_does_not_wait_until_every_preset_is_read(rigs, amp_files, impatient, monkeypatch):
+    rig = rigs(amps=True)
+    [identity] = [add(rig.library, 1)]
+    drawn(rig, [identity])
+    settled, waited = rig.area._jobs.transport.between_loads, []
+
+    @contextlib.contextmanager
+    def between_loads(*given):
+        waited.append(True)
+        with settled(*given):
+            yield
+    monkeypatch.setattr(rig.area._jobs.transport, 'between_loads', between_loads)
+    monkeypatch.setattr(rig.area._players, 'read', lambda *given: pytest.fail('nothing leaves a number'))
+    sent_as_offered(rig, [identity])
+    rig.until(lambda: dones(rig, 'ampDone'))
+    assert dones(rig, 'ampDone')[0]['ok'] and waited
 
 
 def sent_as_offered(rig, ids):
@@ -766,10 +798,51 @@ def test_an_amp_that_is_played_stays(rigs, amp_files):
     rig.ask('library', {'do': 'ampSend', 'id': identity, 'value': {'num': 5, 'variants': ['full'], 'replace': False}})
     rig.until(lambda: dones(rig, 'ampDone'))
     rig.ask('library', {'do': 'ampUsers', 'value': {'num': 5}})
-    assert rig.until(lambda: dones(rig, 'ampUsers')) == [{'num': 5, 'state': 'known', 'presets': ['007 Preset 7']}]
+    assert rig.until(lambda: dones(rig, 'ampUsers')) == [{'num': 5, 'all': True, 'state': 'known', 'presets': ['007 Preset 7']}]
     rig.ask('library', {'do': 'ampOff', 'id': identity})
     rig.until(lambda: len(dones(rig, 'ampDone')) == 2)
     assert not dones(rig, 'ampDone')[1]['ok'] and '007 Preset 7' in dones(rig, 'ampDone')[1]['words'] and rig.held
+
+
+def paste_over(rig, source, target):
+    """A stored preset pasted over another, as in the page's list: copy, paste, yes."""
+    def last(what, **value):
+        before = len(rig.posts('places'))
+        rig.ask('places', {'what': what, **value})
+        return rig.until(lambda: [m for m in rig.posts('places')[before:] if m['what'] not in ('names', 'progress')])[-1]
+    last('copy', **{'from': [{'setlist': 0, 'number': source}]})
+    asked = last('paste', **{'from': [{'setlist': 0, 'number': source}], 'to': {'setlist': 0, 'number': target}})
+    assert last('go', ticket=asked['ticket'])['ok'], rig.posts('places')
+
+
+def test_a_capture_comes_off_once_the_preset_that_played_it_is_pasted_over(rigs):
+    rig = rigs(presets={(0, 0): preset((10, 1)), (0, 1): preset(), (0, 7): preset((FULL, 1))})
+    identity = add(rig.library, 1)
+    rig.listed()
+    rig.ask('library', {'do': 'storeSend', 'id': identity})
+    rig.until(lambda: rig.store.files and rig.row(identity)['floorModels'])
+    rig.ask('library', {'do': 'storeRemove', 'id': identity})
+    rig.until(lambda: any('007 Preset 7' in text for text in rig.notices()))
+    paste_over(rig, 1, 7)
+    rig.ask('library', {'do': 'storeRemove', 'id': identity})
+    rig.until(lambda: not rig.store.files)
+
+
+def test_who_plays_an_amp_is_told_anew_after_a_paste(rigs, amp_files):
+    rig = rigs(amps=True, presets={(0, 0): preset((10, 1)), (0, 1): preset(), (0, 7): preset((FULL, 5))})
+    identity = add(rig.library, 1)
+    rig.listed()
+    rig.ask('library', {'do': 'ampSend', 'id': identity, 'value': {'num': 5, 'variants': ['full'], 'replace': False}})
+    rig.until(lambda: dones(rig, 'ampDone'))
+    rig.ask('library', {'do': 'ampUsers', 'value': {'num': 5}})
+    assert rig.until(lambda: dones(rig, 'ampUsers'))[-1]['presets'] == ['007 Preset 7']
+    paste_over(rig, 1, 7)
+    rig.ask('library', {'do': 'ampUsers', 'value': {'num': 5}})
+    rig.until(lambda: len(dones(rig, 'ampUsers')) == 2)
+    assert dones(rig, 'ampUsers')[1] == {'num': 5, 'all': True, 'state': 'known', 'presets': []}
+    rig.ask('library', {'do': 'ampOff', 'id': identity})
+    rig.until(lambda: len(dones(rig, 'ampDone')) == 2)
+    assert dones(rig, 'ampDone')[1]['ok'] and not rig.held, dones(rig, 'ampDone')
 
 
 def test_what_is_asked_goes_before_the_first_reading_of_the_slots(rigs):

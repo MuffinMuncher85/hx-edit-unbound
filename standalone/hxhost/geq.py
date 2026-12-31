@@ -37,15 +37,6 @@ SETTINGS = {s.number: s for s in (
 FIRST = min(SETTINGS)
 
 
-# The tuner's settings a restore may write (live/settings2.py). Its offsets of strings 4 to 6 are 91, 92 and 93, but which names a
-# backup has for them is not sure.
-TUNER = {s.number: s for s in (Setting(86, 425.0, 455.0), Setting(87, 0, 1, switch=True), *(Setting(n, -25, 25, whole=True) for n in (88, 89, 90)),
-                               Setting(133, 0, 1, whole=True))}
-
-
-RESTORED = {**SETTINGS, **TUNER}
-
-
 def fits(number: Any, value: Any, settings: dict = SETTINGS) -> Optional[Any]:
     """The value as it is to be written, or None: no such setting, the wrong kind or out of its range."""
     setting = settings.get(number) if type(number) is int else None

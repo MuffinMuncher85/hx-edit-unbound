@@ -67,14 +67,14 @@ before as `editor.old.log`; Help > Open Log Folder shows them.
 | `chosen` `{kind: "irs", paths}`, `{kind: "irExport", slots, paths: [folder]}` | the command page's list of IRs | WAV files or folders into the lowest free IR slots, never 128, where captures are tried: a file that is no IR is left out and named, and so is an IR that is on the Floor already, by its hash (a second one is made with `irsInto` or `irCopy`); slots written as WAV files. A file made by an export, of an IR kept here or out of a backup goes in with the very bytes and the name it had; under another file name it takes that name |
 | `shown` | sent to the page at each show and hide | sent by Electron |
 
-**Dragging out into a folder.** A row of the preset list, a favourite and an IR of the command page have a grip. A drag needs its
+**Dragging out into a folder.** A row of the preset list, a row of the Workbench's own lists of presets, a favourite and an IR of the command page have a grip. A drag needs its
 file when it starts and only the host can make one, so the file is asked for when the pointer rests on the grip (or presses it), and Electron's `startDrag` gets it when the grip is dragged (`app/lib/dragout.js`); dragged too early, the player is told to
 drag again. The app sends `chosen` `{kind: "dragPreset", id, paths: [target], places}`, `{kind: "dragIr", id, paths, slots}` or
 `{kind: "dragFav", id, paths, picked: [[number, name]]}`; the host writes what the export writes (`.hlx`, `.wav`, `.fav`) and
 answers `{"type":"dragMade","id":I}`, whether or not it could make all. `target` is a file for one preset or favourite, under the
 name its save dialog offers, else a folder. The files are in `drag-out` of the app's own data folder; they are removed by the next
 ones, at the next start and at the end. A file of that folder dropped on the window is not imported. A page names no path: the
-command page asks with `dragOut` `{do: "make" or "go", what: "ir" or "fav", items, name}`, the preset list with `drag`.
+command page and the Workbench ask with `dragOut` `{do: "make" or "go", what: "ir", "fav" or "preset", items, name}`, the preset list with `drag`.
 
 `choose` kinds: `nam` (files), `namFolder`, `picture` (made a PNG of at most 256 px in the temp folder), `export` (a folder),
 `settingsSave`, `settingsOpen` (.json), `liveJson` (the firmware's .live.json; the host asks for it); and HX Edit's files, which no page asks for (the app's menu does):
@@ -83,11 +83,11 @@ command page asks with `dragOut` `{do: "make" or "go", what: "ir" or "fav", item
 |---|---|---|
 | `exportPreset`, `exportSetlist`, `exportBundle` | save .hlx, .hls, .hlb | the loaded preset with its unsaved changes; the loaded setlist, all setlists as stored. The first two carry `seen: {setlist, number}`, what was loaded when the dialog opened: nothing is exported when that is another one by then |
 | `exportStored`, `exportSeveral` | save .hlx; a folder | asked by the preset list only: the presets picked there, `places: [{setlist, number}]`, as they are stored. In a folder no file is replaced |
-| `backup` | save .hxb | every preset, IR and named setting, and the favourites, all of each (FILES.md); read back from the disk |
+| `backup` | save .hxb | every preset, IR and named setting, and the favourites, all of each (FILES.md); presets the Floor says are as they were come from the copies on this PC; read back from the disk |
 | `extractBackup` | open .hxb, then a folder | all of it as files in a new folder there, the favourites as .fav |
 | `importPresets` | open .hlx, several | also those of an HX Stomp, HX Stomp XL and HX Effects (`hxhost/otherdevices.py`), with a sentence of what was changed or left out; a .pgp is refused in words. asks: from the loaded place on, or the setlist's first empty places. With `to: {setlist, number}` (the preset list: its button, or files dropped on a place) from that place on |
 | `importSetlist`, `importBundle` | open .hls, .hlb | asks: over the loaded setlist, over all. Empty places of the file change nothing: a place cannot be made empty. Where the file's names of the setlists are others, a button of the question takes them too |
-| `restoreBackup` | open .hxb | asks which part (all, presets with the names of their setlists, IRs, settings with the Global EQ, favourites), makes a backup of now in `backups` of the data folder, asks again with every place named |
+| `restoreBackup` | open .hxb | asks which part (all, presets with the names of their setlists, IRs, settings with the Global EQ, favourites), makes a backup of now in `backups` of the data folder, asks again with every place and setting named, for a level, a pedal or the tempo also what becomes of it, and what is only set on the Floor |
 
 The actions `restoreContinue` (after a stop; the note is `restore.json` in the data folder) and `filesStop` (value null) have no dialog
 of their own: the File menu asks for them, and no page can. A job stops between two files, places or IR slots, never within one, and says what is done and what
@@ -122,7 +122,7 @@ Neither page draws before it has `catalog` and `state`.
 | `options` W | `options`: `{level, menuRow, menuBar, classic, layout: "workbench"/"classicplus"/"stage", firmwareNotice, realNames, namesFromFloor, namesNote, floorSettings, drawerWidth, scenePin}` | launcher `menu_options`; `classic` false: no card for HX Edit's own screen in the layout menu (without the field there is one); `firmwareNotice`: a line where the Floor did not say its firmware, else null; `floorSettings` null: no page (`floor_settings.page_view`) |
 | `pins` W | `pins`: ["setlist:number"] | `workbench.pinned` |
 | `prefs` W | `prefs`: `{levels: {metric, target, custom, snapshots, signal, offsets}, unsaved: {key, word} or null}` | `workbench.prefs` |
-| `usage` W | `usage`: [{setlist, preset, name, slots: [1..128]}]; `read`: `{state: "off"/"reading"/"read", done, of, unread: [{setlist, preset, name, damaged?: true}], version}`. Read from every stored preset after a connection, and a place again when it was written. Only with `read` may "no preset uses it" be said, but for the `unread`, which may; without the field `read` it is a record of presets seen | `hxhost/iruse.py`; without `read`: `workbench.usage_view` |
+| `usage` W | `usage`: [{setlist, preset, name, slots: [1..128]}]; `read`: `{state: "off"/"reading"/"read", done, of, unread: [{setlist, preset, name, damaged?: true}], version}`. Known from every stored preset after a connection (read, or a copy the Floor says is as it was), and a place again when it was written. Only with `read` may "no preset uses it" be said, but for the `unread`, which may; without the field `read` it is a record of presets seen | `hxhost/iruse.py`; without `read`: `workbench.usage_view` |
 | `previews` W | `previews`: [{name, when, onBlock}] | `workbench.previews_view`; here the one that plays, `hxhost/previewdesk.py` |
 | `library` W | `library`: `{rows, problem, pictures, groups, gears, instruments, floorStore, storeSlots, liteMigration?, amps?}` | `workbench.library_view` |
 | `dspCosts` W | `costs`: {model: load units} | `dsp_costs.DspCosts` |
@@ -166,7 +166,7 @@ A request the check refuses is dropped; some checks also send a `notice`. The ch
 | Name | Value | Check, notes |
 |---|---|---|
 | `select` | `{dsp, id}` | not a change |
-| `set` | `{dsp, id, key, value, phase}` | `checked_set`. `phase`: `single`, or `begin`, `move`..., `end`: one undo step for the drag. `key`: a param's id, its sync switch or note, or `@enabled` (bypass, a bool) |
+| `set` | `{dsp, id, key, value, phase}` | `checked_set`. `phase`: `single`, or `begin`, `move`..., `end`: one undo step for the drag, during which a state comes every 0.1 s at most: the page shows its own value. `key`: a param's id, its sync switch or note, or `@enabled` (bypass, a bool) |
 | `model` | `{dsp, id, symbol, cab?: true, form?}` | `checked_model`. `form`: one of `catalog.forms` for the symbol, or `"mono"` for the plain one of a model with a stereo form; without it a block stays mono or stereo |
 | `capture` | `{dsp, id, slot, engine?}` | `checked_capture`; `engine` W |
 | `version` W | `{dsp, id, slot, engine}` | `checked_version`; the knobs are kept |
@@ -301,6 +301,7 @@ Each true, or absent (as from HX Edit Unbound): the pages then offer nothing of 
 - `canInsert`: a block added between two
 - `canDragBetween`: a block dropped between two or on one, and copied with Ctrl (`move`)
 - `canPickSeveral`: several blocks chosen at once
+- `canDragOut`: a preset dragged from the Workbench's lists into a folder (`dragOut`)
 - `canReset`: "Reset block values"
 - `canPedalBypass`: a block turned on and off by EXP 1 to 3 or the toe switch
 - `canAssignHere`: what moves a control, and what turns a block on and off, from a right-click; Alt + click or S for the snapshots

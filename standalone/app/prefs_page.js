@@ -135,7 +135,7 @@ const contents = () => [
   ['Sending looks and pictures to the Floor', [
     ['Send look changes at once', 'A look you change shows on the Floor right away, and is stored there when you save it. Works once Art packs has sent to the Floor from here.',
      check(now => now.linkBridge, value => set('linkBridge', value)), now => now.linkBridge && !tool(now, 'hx-unbound-floor').from ? 'Off for now: it needs the Floor tools, which are not on this PC (below).' : ''],
-    ['Developer file', 'The .live.json file that came with your firmware.', place('prefFile', 'floorLiveJson', now => now.developerFile)],
+    ['Developer file', 'The .live.json file that came with your firmware. Only older Floor tools need it.', place('prefFile', 'floorLiveJson', now => now.developerFile)],
     ['Your own Floor tools', 'A folder hx-unbound-floor of yours. It goes before the downloaded one.', place('prefFolder', 'floorTools', now => now.tools)],
   ]],
   ['Tools of other projects', [

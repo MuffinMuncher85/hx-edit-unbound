@@ -425,6 +425,16 @@ test('a page that crashed is loaded again and gets everything anew', async () =>
   await until('said', async () => /stopped working/.test(await words()));
 });
 
+test('the strip that says so is there again after a crash of its own, with its words', async () => {
+  const strip = code => app.evaluate(({webContents}, run) => Promise.race([
+    webContents.getAllWebContents().find(c => c.getURL().endsWith('/status.html')).executeJavaScript(run),
+    new Promise(done => setTimeout(done, 300, ''))]).catch(() => ''), code);
+  const is = `document.getElementById('text').textContent`;
+  await strip('window.old = true');
+  await crash(app, '/status.html');
+  await until('it is back', async () => /stopped working/.test(await strip(`window.old ? '' : ${is}`)));
+});
+
 test('closing with changes that are not saved asks, and can be taken back', async () => {
   await answer('showMessageBox', {response: 1});
   const before = (await asked()).length;

@@ -250,6 +250,16 @@ def tools_current(settings=None):
     return bool(root) and tools_contract(root) >= TOOLS_CONTRACT
 
 
+# Floor tools that find on the Floor what the firmware's .live.json says: nobody is asked for that file.
+FINDS_CONTRACT = 10
+
+
+def needs_live_json(settings=None):
+    """The Floor tools are older ones, which need the firmware's .live.json."""
+    root = tools_root(settings)
+    return bool(root) and tools_contract(root) < FINDS_CONTRACT
+
+
 def live_json(settings=None):
     """The firmware's .live.json (the firmware builder's "Developer file"), or None."""
     settings = _settings() if settings is None else settings
@@ -290,7 +300,7 @@ def readiness(settings=None):
         missing.append('the Floor tools (hx-unbound-floor next to this editor: run setup.ps1 again)')
     elif tools_contract(root) < TOOLS_CONTRACT:
         missing.append('newer Floor tools (the hx-unbound-floor next to this editor is older than it: run setup.ps1 again)')
-    if not live_json(settings):
+    if needs_live_json(settings) and not live_json(settings):
         missing.append(LIVE_MISSING)
     if not hx_edit_res():
         missing.append('Line 6 HX Edit 3.82')
@@ -327,7 +337,8 @@ def tool_env(settings=None, link='usb'):
     "pipe" (through HX Edit's link, bridge_ready). Said every time, so a tool never picks the pipe by itself."""
     env = dict(os.environ)
     env['HX_LINK'] = 'pipe' if link == 'pipe' else 'usb'
-    live = live_json(settings)
+    # (a file kept from another build is not handed to tools that find it all on the Floor)
+    live = live_json(settings) if needs_live_json(settings) else None
     if live:
         env['HX_LIVE_JSON'] = str(live)
     res = hx_edit_res()
@@ -1893,7 +1904,7 @@ def packs_state(library, memory, settings=None, art=None, launched_at=None, live
                       'minutes_shared': send_minutes(send_bytes(store), BRIDGE_PACE)},
             # (the Floor tools can go through HX Edit's link now: Send to Floor and Apply now leave HX Edit open)
             'bridge': bridge_ready(settings),
-            'connection': {'tools': tools_current(settings),'live': bool(live_json(settings)), 'hx_edit': hx_edit_res() is not None,
+            'connection': {'tools': tools_current(settings),'live': bool(live_json(settings)) if needs_live_json(settings) else None, 'hx_edit': hx_edit_res() is not None,
                            'usb': not any('USB packages' in m for m in missing), 'can_read': can_read(settings),
                            'last': None if side['read_at'] is None else {'at': side['read_at'], 'why': side['why'],
                                                                          'via': (seen or {}).get('via'),

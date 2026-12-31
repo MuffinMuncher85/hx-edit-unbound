@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import math
 import re
-from typing import Any, Iterable, Iterator, Optional
+from typing import Any, Iterable, Iterator, NamedTuple, Optional
 
 from .blockids import BlockIds
 from .catalog import Catalog, Model, Param
@@ -37,7 +37,7 @@ def state(view: SessionView, catalog: Catalog, *, captures: Iterable = (), other
     version_captures: what the NAM library knows of the Floor's slots; their slots are left out of the plain IRs."""
     if not view.connected or view.preset is None:
         return {**EMPTY, 'blocks': [], 'values': {}, 'captures': [], 'snapshots': [], 'snapshotColors': []}
-    chain = _Chain(view, catalog)
+    chain, held = _Chain(view, catalog), _Held.of(view.preset)
     captures, others = list(captures), list(other_captures)
     chosen = chain.selected()
     return {
@@ -45,9 +45,9 @@ def state(view: SessionView, catalog: Catalog, *, captures: Iterable = (), other
         'topology': [_word(route.topology) for route in chain.routes],
         'selected': {'dsp': chosen.dsp, 'id': chosen.id} if chosen else None,
         'values': chosen.values() if chosen else {},
-        'assign': _assign(view.preset, chosen) if chosen else None,
-        'assignments': _assignments(view.preset, chain),
-        **_header(view), **_snapshots(view.preset), **_undo(view),
+        'assign': _assign(held, chosen) if chosen else None,
+        'assignments': _assignments(held, chain),
+        **_header(view), **_snapshots(view.preset, held.snapshots), **_undo(view),
         'captures': captures, 'otherCaptures': others, 'versionCaptures': list(version_captures),
         **_irs(view, {c.get('slot') for c in captures + others}),
         'endSettings': None, 'canSetTempo': False, 'tempoSelect': None,         # (their areas say more)
@@ -253,12 +253,23 @@ def _node(view: SessionView, dsp: int, id: str) -> tuple:
 
 # ------------------------------------------------------------------------------------------------- the chosen block
 
-def _assign(preset: Preset, node: _Node) -> dict:
+class _Held(NamedTuple):
+    """What is read once for all blocks: to read it is most of a state's work."""
+    switches: list
+    controllers: list
+    snapshots: list
+
+    @classmethod
+    def of(cls, preset: Preset) -> '_Held':
+        return cls(preset.switches(), preset.controllers(), preset.snapshots())
+
+
+def _assign(preset: _Held, node: _Node) -> dict:
     """What moves the chosen block's values and its bypass, and what each snapshot holds of it."""
     half = NODES.get(node.id, (0, 0))[1]                    # (1: lane B's own input or output, at the split's or the join's place)
     keys, value_ids = set(node.keys()), node.model.value_ids if node.model else ()
     controls, numbers, footswitch = {}, {}, {}
-    for switch in preset.switches():
+    for switch in preset.switches:
         if not half and switch.grid == node.grid and switch.kind == 'bypass':
             footswitch = {'index': switch.switch + 1, 'ledColor': switch.colour, 'momentary': bool(switch.momentary),
                           'enabled': bool(switch.lit)}
@@ -267,7 +278,7 @@ def _assign(preset: Preset, node: _Node) -> dict:
             if switch.own_colour is not None:
                 footswitch['color'] = switch.own_colour
             break
-    for held in preset.controllers():
+    for held in preset.controllers:
         if held.grid != node.grid:
             continue
         if held.param is None:
@@ -286,16 +297,16 @@ def _assign(preset: Preset, node: _Node) -> dict:
                              **({'cc': held.cc} if held.cc is not None else {}), **({'snapshotOff': True} if held.left_out else {})}
             numbers[held.number] = key
     snapshots = []
-    for snapshot in preset.snapshots():
+    for snapshot in preset.snapshots:
         on = {'on': bool(snapshot.bypass[node.grid])} if node.id not in ('inputA', 'outputA', 'join', *OWN_ENDS) else {}
         snapshots.append({**on, 'values': {key: snapshot.values[n] for n, key in numbers.items() if n in snapshot.values}})
     return {'dsp': node.dsp, 'id': node.id, 'controls': controls, 'footswitch': footswitch, 'snapshots': snapshots}
 
 
-def _assignments(preset: Preset, chain: _Chain) -> list:
+def _assignments(preset: _Held, chain: _Chain) -> list:
     """Every assignment of the preset's blocks, in the order of the chain: of an on and off without a key, then by value.
     {dsp, id, key?, controller | index, cc?, snapshotOff?}, the numbers as in assign."""
-    assigned = {held.grid for held in (*preset.switches(), *preset.controllers())}
+    assigned = {held.grid for held in (*preset.switches, *preset.controllers)}
     found = []
     for node in chain.nodes:
         if node.grid not in assigned:
@@ -329,8 +340,7 @@ def _header(view: SessionView) -> dict:
             'looking': look, 'tempo': tempo if isinstance(tempo, (int, float)) else None}
 
 
-def _snapshots(preset: Preset) -> dict:
-    found = preset.snapshots()
+def _snapshots(preset: Preset, found: list) -> dict:
     return {'snapshots': [s.name for s in found], 'snapshot': preset.current_snapshot,
             'snapshotColors': [s.colour if type(s.colour) is int and 0 <= s.colour <= 11 else None for s in found]}
 
