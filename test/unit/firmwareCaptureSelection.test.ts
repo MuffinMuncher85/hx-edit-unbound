@@ -111,9 +111,10 @@ describe("selected capture actions", () => {
   });
 
   it("places each selected capture separately and leaves success visible when another fails", async () => {
-    const occupied = new Set<number>();
     const notices: string[] = [];
+    let nextSlot = 1;
     const fake = {
+      host: { syncEpoch: "live" },
       entry: (id: string) =>
         id === "a"
           ? { name: "Alpha", irSlots: [] }
@@ -122,17 +123,19 @@ describe("selected capture actions", () => {
             : id === "c"
               ? { name: "Gamma", irSlots: [] }
               : null,
-      freeSlots: () => [1, 2, 3].filter((slot) => !occupied.has(slot)),
       payloads: {
         payloadFor: async (id: string) => {
           if (id === "b") throw new Error("conversion unavailable");
           return { name: id, samples: [], contentId: id };
         },
       },
-      installPut: (slot: number, _payload: unknown, put: () => unknown[]) => {
-        occupied.add(slot);
-        return put();
-      },
+      permanentCapture: async (request: { requestId: string; capture: unknown }) => ({
+        operationId: 1,
+        requestId: request.requestId,
+        capture: request.capture,
+        state: "confirmed",
+        address: { storage: "ir-slot", number: nextSlot++ },
+      }),
       notice: (text: string) => {
         notices.push(text);
         return [{ type: "notice", text }];
@@ -144,9 +147,9 @@ describe("selected capture actions", () => {
       applyState: () => undefined,
     };
     const result = await loadManyAction(fake as never, ["a", "b", "c"]);
-    expect(notices.join(" ")).toContain("Placed “Alpha” in User IR slot 1");
+    expect(notices.join(" ")).toContain("Placed “Alpha” is now in User IR slot 1");
     expect(notices.join(" ")).toContain("Could not place “Broken”: conversion unavailable");
-    expect(notices.join(" ")).toContain("Placed “Gamma” in User IR slot 2");
+    expect(notices.join(" ")).toContain("Placed “Gamma” is now in User IR slot 2");
     expect(result.some((message) => message.type === "notice")).toBe(true);
   });
 });

@@ -12,6 +12,7 @@ export interface OverlaySlice {
   leave: LeaveModel | null;
   picturePicker: PicturePickerModel | null;
   tunerOpen: boolean;
+  dropTransfers: DropTransferRow[];
   showToast(text: string): void;
   clearToast(): void;
   setSticky(text: string): void;
@@ -21,6 +22,27 @@ export interface OverlaySlice {
   setPicturePicker(picturePicker: PicturePickerModel | null): void;
   toggleTuner(): void;
   setTunerOpen(open: boolean): void;
+  setDropTransfers(rows: DropTransferRow[]): void;
+  updateDropTransfer(id: string, patch: Partial<DropTransferRow>): void;
+}
+
+export interface DropTransferRow {
+  id: string;
+  drawer: "captures" | "irs";
+  name: string;
+  state:
+    | "queued"
+    | "preparing"
+    | "writing"
+    | "verifying"
+    | "confirmed"
+    | "unchanged"
+    | "refused"
+    | "unknown"
+    | "cancelled"
+    | "failed";
+  label: string;
+  detail: string;
 }
 
 export const createOverlaySlice: WorkbenchSliceCreator<OverlaySlice> = (set, get) => ({
@@ -32,6 +54,7 @@ export const createOverlaySlice: WorkbenchSliceCreator<OverlaySlice> = (set, get
   leave: null,
   picturePicker: null,
   tunerOpen: false,
+  dropTransfers: [],
   /** Shows a short toast, refreshing its timer identity and closing any open confirmation. */
   showToast: (text) => set((state) => ({ toast: String(text || ""), toastId: state.toastId + 1, confirm: null })),
   /** Clears a visible toast; an already-empty toast is a no-op. */
@@ -53,6 +76,13 @@ export const createOverlaySlice: WorkbenchSliceCreator<OverlaySlice> = (set, get
   toggleTuner: () => set((state) => ({ tunerOpen: !state.tunerOpen })),
   /** Sets the tuner overlay visibility explicitly. */
   setTunerOpen: (open) => set({ tunerOpen: open }),
+  /** Replaces the visible rows for the latest desktop drop batch. */
+  setDropTransfers: (dropTransfers) => set({ dropTransfers }),
+  /** Updates one per-file row without touching another file's outcome. */
+  updateDropTransfer: (id, patch) =>
+    set((state) => ({
+      dropTransfers: state.dropTransfers.map((row) => (row.id === id ? { ...row, ...patch } : row)),
+    })),
 });
 
 /** Reports whether any overlay currently blocks the page. */

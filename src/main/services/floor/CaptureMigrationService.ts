@@ -41,6 +41,7 @@ export class CaptureMigrationService {
     readCapture: (row: MigrationRow) => Promise<MigrationCaptureData | null>,
   ): Promise<MigrationJobRecord> {
     if (this.running) throw new Error("A migration is already running.");
+    if (record.format !== 2) throw new Error("Re-plan this format-1 migration before executing it.");
     const abort = new AbortController();
     this.running = { id: record.id, abort };
     this.emit({ type: "captureMigration", job: captureMigrationView(record, true) });

@@ -8,7 +8,7 @@ import type { MigrationRow } from "../../../shared/types/floorCaptureIdentity";
 import { writeBytesAtomic, writeJsonAtomic } from "../AtomicFile";
 
 export interface MigrationJobRecord {
-  format: 1;
+  format: 1 | 2;
   id: string;
   connectionId: string;
   rows: readonly MigrationRow[];
@@ -55,7 +55,7 @@ function isMigrationJob(value: unknown): value is MigrationJobRecord {
   if (!value || typeof value !== "object") return false;
   const record = value as Record<string, unknown>;
   return (
-    record.format === 1 &&
+    (record.format === 1 || record.format === 2) &&
     typeof record.id === "string" &&
     typeof record.connectionId === "string" &&
     Array.isArray(record.rows)

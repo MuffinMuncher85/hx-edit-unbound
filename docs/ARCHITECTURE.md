@@ -173,16 +173,34 @@ Core principles:
   migration files/execution, settings files and recovery planning. The hardware worker accepts only typed firmware
   requests, and the renderer consumes explicit operation/capability messages rather than treating an ask
   acknowledgement as success.
-- **State**: Capture-store reads/writes, temporary previews (including the TONE3000 tray), store-number picture
-  projection, migration execution, capability parsing and the serialized worker request path are covered by synthetic
-  tests. The live bootstrap now reads the firmware-described Unbound settings and changes one verified pack-word field
-  at a time through the editor service. The Main operation coordinator, version-change execution, snapshot-amp
-  execution, per-preset metronome adapters and their Workbench/Focus UI are not all wired into the live bootstrap
-  yet. The live Workbench therefore still places permanent captures through User IR slots unless a wired path
-  explicitly says otherwise.
+- **State**: The shared `PermanentCaptureService` now owns permanent placement for drops, library actions and
+  TONE3000 Save/Replace. It reads the current capability and inventory, applies `planPermanentCapture`, and submits one
+  validated intent through `FirmwareOperationService`. The worker uses the version-aware store adapter when the
+  firmware reports a version region, the current Full layout for Full captures, or the existing User IR installer when
+  the capability matrix requires an IR slot. Version-aware lists, Full uploads and replacement/removal preserve
+  siblings and are confirmed only by a fresh read. Per-preset metronome support remains gated on the complete current
+  capability and is not invented for this firmware. Hardware evidence for the new store writes is recorded separately
+  in the feature verification file.
 - **Rationale**: Keeping capability decisions and state transitions pure makes no-store, Full-only and all-kinds
   firmware profiles repeatable without hardware, while typed queue boundaries preserve one Floor owner and prevent a
   stale or unverified result from becoming a success claim.
+
+### ADR-010: One Permanent Capture Path for Files, Library and Tray
+
+- **Decision**: Preload resolves desktop paths only. `LibraryDialogService` reads each offered file once and reports
+  unresolved paths as visible refusals instead of an empty success. Drop, library and TONE3000 entry points build a
+  `PermanentCaptureRequest`; Main's `PermanentCaptureService` makes the single storage/number decision and submits an
+  explicit worker intent. The worker accepts only bounded permanent/version/Full intents and checks the current
+  connection, capability, layout and observed occupant again before writing. The pure
+  [store/version and renderer contracts](../specs/003-complete-floor-transfers/contracts/store-version-and-full.md)
+  and [transfer boundaries](../specs/003-complete-floor-transfers/contracts/transfer-and-renderer-boundaries.md)
+  remain the normative details.
+- **Result**: Drop outcomes are attached per file, renderer views show in-progress/unknown destinations as
+  provisional, migration records use format 2, and an unknown transfer retains its attempted destination so a retry
+  reads before allocating. The TONE3000 tray freezes the audition, target block, preset context and separate preview
+  address; cleanup targets only that preview after the permanent placement is confirmed.
+- **Metronome boundary**: `FirmwareCapabilities.metronome` is true only with the complete preset-owned capability.
+  No per-preset wire encoding is added for the connected firmware.
 
 ## 5. Packaging & Runtime Boundary
 

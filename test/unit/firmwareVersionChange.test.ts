@@ -108,4 +108,23 @@ describe("version change preflight", () => {
     });
     expect(plan.blockers.some((blocker) => blocker.kind === "full-single-amp")).toBe(true);
   });
+
+  it("names a missing installed version and refuses the write before changing a block", () => {
+    const plan = buildVersionChangePlan({
+      ...base,
+      installedVersions: ["original", "light16"],
+      snapshots: [
+        {
+          snapshotId: "s1",
+          snapshotName: "Clean",
+          effectiveAmpNumber: 1,
+          targetVersionAvailable: true,
+          needsWrite: true,
+        },
+      ],
+      controllers: [],
+    });
+    expect(plan.writesAllowed).toBe(false);
+    expect(plan.blockers).toContainEqual({ kind: "missing-version", version: "light14" });
+  });
 });

@@ -7,11 +7,16 @@ type MigrationPreflight =
 type MigrationRowState = "pending" | "copying" | "verified" | "failed" | "stopped" | "skipped" | "blocked";
 
 export interface MigrationRow {
+  rowId?: string;
   captureId: string;
   version: CaptureKind;
+  ampId?: string;
+  sourceIdentity?: string;
   identity?: string;
   fromIrSlot?: number;
   toStoreNumber?: number;
+  targetPlace?: number;
+  backupFile?: string;
   preflight: MigrationPreflight;
   state: MigrationRowState;
   detail: string;
@@ -30,7 +35,8 @@ export type VersionBlocker =
   | { kind: "snapshot"; snapshotName: string; ampNumber: number; version: CaptureKind }
   | { kind: "controller"; controller: "exp-1" | "exp-2" | "footswitch"; ampNumber: number; version: CaptureKind }
   | { kind: "discard"; snapshots: readonly string[] }
-  | { kind: "full-single-amp" };
+  | { kind: "full-single-amp" }
+  | { kind: "missing-version"; version: CaptureKind };
 
 interface VersionSnapshotUse {
   snapshotId: string;

@@ -27,7 +27,7 @@ const row = (state: MigrationRow["state"], slot: number): MigrationRow => ({
 });
 
 function record(rows: MigrationRow[]) {
-  return { format: 1 as const, id: "job", connectionId: "floor", rows };
+  return { format: 2 as const, id: "job", connectionId: "floor", rows };
 }
 
 describe("resumable capture migration worker", () => {
@@ -108,5 +108,83 @@ describe("resumable capture migration worker", () => {
     expect(result.rows[0]?.detail).toContain("another capture");
     expect(reads).toBe(1);
     expect(uploads).toBe(0);
+  });
+
+  it("uploads one version with its amplifier identity, preserves siblings and cleans source only after read-back", async () => {
+    folder = await mkdtemp(path.join(tmpdir(), "hx-migration-worker-"));
+    const entries: StoreEntry[] = [
+      { number: 5, kind: "original", version: "original", place: 1, ampId: "0a11ce01", name: "Amp", identity: "base" },
+    ];
+    let versionUploads = 0;
+    let plainUploads = 0;
+    let cleanups = 0;
+    const worker = new CaptureMigrationWorker(new CaptureMigrationFiles(folder), {
+      list: async () => entries.map((entry) => ({ ...entry })),
+      upload: async () => {
+        plainUploads += 1;
+        return { ok: true, number: 5 };
+      },
+      uploadVersion: async (item) => {
+        versionUploads += 1;
+        entries.push({
+          number: 5,
+          kind: "light16",
+          version: "light16",
+          place: 2,
+          ampId: item.ampId,
+          name: "Amp",
+          identity: item.identity ?? "",
+        });
+        return { ok: true, number: 5 };
+      },
+      cleanupSource: async () => {
+        cleanups += 1;
+        return true;
+      },
+    });
+    const versionRow: MigrationRow = {
+      ...row("pending", 5),
+      rowId: "row-5-light16",
+      version: "light16",
+      ampId: "0a11ce01",
+      identity: "light-id",
+      targetPlace: 2,
+    };
+    const result = await worker.run(record([versionRow]), async () => ({
+      name: "Amp",
+      data: new Uint8Array([1]),
+    }));
+    expect(result.rows[0]?.state).toBe("verified");
+    expect(result.rows[0]?.backupFile).toBeTruthy();
+    expect(versionUploads).toBe(1);
+    expect(plainUploads).toBe(0);
+    expect(cleanups).toBe(1);
+    expect(entries.map((entry) => entry.version)).toEqual(["original", "light16"]);
+  });
+
+  it("keeps the source after an unknown version write and never claims confirmation", async () => {
+    folder = await mkdtemp(path.join(tmpdir(), "hx-migration-worker-"));
+    let cleanups = 0;
+    const worker = new CaptureMigrationWorker(new CaptureMigrationFiles(folder), {
+      list: async () => [],
+      upload: async () => ({ ok: true, number: 5 }),
+      uploadVersion: async () => ({ ok: false, outcome: "unknown", reason: "the reply was lost" }),
+      cleanupSource: async () => {
+        cleanups += 1;
+        return true;
+      },
+    });
+    const versionRow: MigrationRow = {
+      ...row("pending", 5),
+      ampId: "0a11ce01",
+      version: "light16",
+      targetPlace: 2,
+    };
+    const result = await worker.run(record([versionRow]), async () => ({
+      name: "Amp",
+      data: new Uint8Array([1]),
+    }));
+    expect(result.rows[0]?.state).toBe("failed");
+    expect(cleanups).toBe(0);
   });
 });

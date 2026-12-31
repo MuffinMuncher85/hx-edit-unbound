@@ -5,10 +5,13 @@ import type { StoreEntry } from "../../../shared/types/floorCapture";
 import type { MigrationRow } from "../../../shared/types/floorCaptureIdentity";
 import type { CaptureMigrationFiles, MigrationJobRecord } from "./CaptureMigrationFiles";
 import type { CaptureStoreWriteResult } from "./CaptureStoreWorkerAdapter";
+import { migrationVerified } from "../../../domain/backend/firmware/captureMigration";
 
 export interface MigrationStorePort {
   list(): Promise<readonly StoreEntry[] | null>;
   upload(row: MigrationRow, data: Uint8Array): Promise<CaptureStoreWriteResult>;
+  uploadVersion?(row: MigrationRow, data: Uint8Array): Promise<CaptureStoreWriteResult>;
+  cleanupSource?(row: MigrationRow): Promise<boolean>;
 }
 
 export interface MigrationCaptureData {
@@ -47,6 +50,28 @@ export class CaptureMigrationWorker {
     row: MigrationRow,
     readCapture: (row: MigrationRow) => Promise<MigrationCaptureData | null>,
   ): Promise<MigrationJobRecord> {
+    const stopped = await this.beforeWrite(record, row);
+    if (stopped) return stopped;
+    const source = await readCapture(row);
+    if (!source)
+      return replaceRow(record, row, { state: "failed", detail: "The capture copy is unavailable on this PC." });
+    const backupFile = await this.files.backupCapture(record.id, row.captureId, source.data);
+    const current = replaceRow(record, row, {
+      state: "copying",
+      detail: `Moving to Model ${row.toStoreNumber}.`,
+      backupFile,
+    });
+    await this.files.saveJob(current);
+    const write =
+      row.ampId && this.store.uploadVersion
+        ? await this.store.uploadVersion(row, source.data)
+        : await this.store.upload(row, source.data);
+    if (!write.ok) return replaceRow(current, row, { state: "failed", detail: write.reason });
+    return this.verifyWritten(current, row, write.number);
+  }
+
+  /** Returns a blocked/already-verified row, or null when the fresh inventory permits this row to write. */
+  private async beforeWrite(record: MigrationJobRecord, row: MigrationRow): Promise<MigrationJobRecord | null> {
     const entries = await this.store.list();
     if (entries === null)
       return replaceRow(record, row, { state: "blocked", detail: "The Floor's store could not be read; try again." });
@@ -54,17 +79,22 @@ export class CaptureMigrationWorker {
       return replaceRow(record, row, { state: "verified", detail: "Already at this number in the store." });
     const conflict = this.conflictFor(row, entries);
     if (conflict) return replaceRow(record, row, { state: "blocked", detail: conflict });
-    const source = await readCapture(row);
-    if (!source)
-      return replaceRow(record, row, { state: "failed", detail: "The capture copy is unavailable on this PC." });
-    await this.files.backupCapture(record.id, row.captureId, source.data);
-    let current = replaceRow(record, row, { state: "copying", detail: `Moving to Model ${row.toStoreNumber}.` });
-    await this.files.saveJob(current);
-    const write = await this.store.upload(row, source.data);
-    if (!write.ok) return replaceRow(current, row, { state: "failed", detail: write.reason });
+    return null;
+  }
+
+  /** Confirms the destination with a fresh read before considering source-slot cleanup. */
+  private async verifyWritten(
+    current: MigrationJobRecord,
+    row: MigrationRow,
+    number: number,
+  ): Promise<MigrationJobRecord> {
     const confirmed = await this.store.list();
     if (confirmed && this.isVerified(row, confirmed)) {
-      return replaceRow(current, row, { state: "verified", detail: `Model ${write.number}.` });
+      const cleaned = this.store.cleanupSource ? await this.store.cleanupSource(row) : true;
+      return replaceRow(current, row, {
+        state: "verified",
+        detail: cleaned ? `Model ${number}.` : `Model ${number}; the source slot is still present.`,
+      });
     }
     return replaceRow(current, row, {
       state: "failed",
@@ -74,16 +104,28 @@ export class CaptureMigrationWorker {
 
   /** Checks the row's preserved number, version and content identity against a fresh list. */
   private isVerified(row: MigrationRow, entries: readonly StoreEntry[]): boolean {
-    return entries.some(
-      (entry) => entry.number === row.toStoreNumber && entry.kind === row.version && entry.identity === row.identity,
-    );
+    return migrationVerified(row, entries);
   }
 
   /** Returns the reason a target cannot be written, or null when it is clear. */
   private conflictFor(row: MigrationRow, entries: readonly StoreEntry[]): string | null {
     const occupied = entries.find((entry) => entry.number === row.toStoreNumber);
-    if (occupied) return `Number ${occupied.number} holds another capture (${occupied.name}).`;
-    const duplicate = entries.find((entry) => entry.identity === row.identity);
+    if (occupied) {
+      const share =
+        !!row.ampId &&
+        occupied.ampId === row.ampId &&
+        occupied.version !== row.version &&
+        occupied.version !== "full" &&
+        row.version !== "full";
+      if (!share) return `Number ${occupied.number} holds another capture (${occupied.name}).`;
+    }
+    const duplicate = entries.find(
+      (entry) =>
+        entry.number !== row.toStoreNumber &&
+        entry.identity === row.identity &&
+        entry.version === row.version &&
+        (!row.ampId || entry.ampId === row.ampId),
+    );
     return duplicate ? `The same capture is already stored at Model ${duplicate.number}.` : null;
   }
 

@@ -29,7 +29,22 @@ The Electron app currently has two useful sessions and they do not offer the sam
 | `.hlx`/`.hls`/`.hlb` and preset JSON import/export                                                         | Preset JSON export/re-import (live export carries its edit-buffer blob), demo-format JSON import for placeable models, and `.hlx` export/import via the built-in TypeScript converter (the import uses a verified edit plan; paired-cab settings and unnamed trailing values stay at defaults); `.hls`/`.hlb` remain offline-demo only | Yes, in memory/conservative                                                                            |
 | Setlists                                                                                                   | Names browsed without loading; another setlist's preset can be loaded                                                                                                                                                                                                                                                                  | Demo has one list                                                                                      |
 | Floor settings                                                                                             | Firmware-described Unbound settings from identify, read through the editor service; one verified pack-word field at a time. The connected build's preset metronome is not supported.                                                                                                                                                   | No                                                                                                     |
-| Floor look / Art packs                                                                                     | Look settings persist in the local settings; downloads, readiness and Save/Send/Apply/Check use the pinned Floor tools under a hardware lease while the app stays open, and report missing requirements (the firmware developer file is still required for a transfer)                                                                 | No                                                                                                     |
+
+### Permanent capture state in the renderer
+
+- `src/renderer/workbench/services/CaptureTransferModels.ts` maps a typed `TransferOutcome` into the one renderer
+  observation: a `confirmedAddress` exists only for `confirmed` or `unchanged`; in-progress and unknown results carry
+  a proposed address and remain retryable.
+- The capture and IR drawers render one drop row per offered file. A queued/preparing/writing/verifying row is not a
+  location; a refused or unknown row names its reason and leaves any local-only library copy distinct from a Floor
+  placement.
+- The library destination model asks the shared `requiredCaptureStorage` rule for Store number, User IR slot or local
+  only availability. It never chooses storage or writes through a capture-store adapter. TONE3000 Save/Replace names
+  the same destination labels and disables stale actions while a commit is pending; Replace rows show Store number or
+  User IR slot rather than forcing an IR-slot choice.
+- The metronome tile is absent unless the current connection advertises the complete per-preset capability. Global
+  metronome rows remain settings and are never relabelled as preset-owned values.
+  | Floor look / Art packs | Look settings persist in the local settings; downloads, readiness and Save/Send/Apply/Check use the pinned Floor tools under a hardware lease while the app stays open, and report missing requirements (the firmware developer file is still required for a transfer) | No |
 
 All the live features in the table are implemented by the default TypeScript session: the edit buffer,
 save-after-confirm, snapshots, tempo, routing, undo/redo, setlists, preset JSON and `.hlx` import/export,

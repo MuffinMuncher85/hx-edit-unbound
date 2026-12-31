@@ -68,25 +68,27 @@ test("a selected local-capture removal reports each item and leaves the Floor al
 });
 
 test("placing selected captures keeps partial success visible when another item fails", async () => {
-  const occupied = new Set();
   const notices = [];
+  let nextSlot = 1;
   const slots = {
+    host: { syncEpoch: "live" },
     entry: (id) =>
       ({ a: { name: "Alpha", irSlots: [] }, b: { name: "Broken", irSlots: [] }, c: { name: "Gamma", irSlots: [] } })[
         id
       ] || null,
-    freeSlots: () => [1, 2, 3].filter((slot) => !occupied.has(slot)),
     payloads: {
       payloadFor: async (id) => {
         if (id === "b") throw new Error("conversion unavailable");
         return { name: id, samples: [], contentId: id };
       },
     },
-    installPut: (slot, payload, put) => {
-      void payload;
-      occupied.add(slot);
-      return put();
-    },
+    permanentCapture: async (request) => ({
+      operationId: 1,
+      requestId: request.requestId,
+      capture: request.capture,
+      state: "confirmed",
+      address: { storage: "ir-slot", number: nextSlot++ },
+    }),
     notice: (text) => {
       notices.push(text);
       return [{ type: "notice", text }];

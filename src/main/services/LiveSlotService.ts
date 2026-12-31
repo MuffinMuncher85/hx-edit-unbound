@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import type { ServerMessage } from "../../shared/protocol/messages";
 import { putCaptureAction } from "../../domain/backend/live/liveBlockActions";
 import { PREVIEW_SLOT } from "../../domain/backend/live/liveSlots";
+import type { PermanentCaptureRequest, TransferOutcome } from "../../shared/types/floorCapture";
 import type { LiveHost, LiveLibraryAction, LiveSlotsPort } from "../../domain/backend/live/liveTypes";
 import type { CaptureKind } from "../../shared/types/floorFirmware";
 import type { CatalogEntry } from "../../domain/backend/library";
@@ -39,6 +40,8 @@ import {
   liveSlotStateMessage,
   liveSlotStatus,
 } from "./LiveSlotView";
+import { firmwareWorkerHost } from "../workers/FirmwareWorkerHost";
+import { installPermanentSlot, permanentCaptureAction } from "./LiveSlotPermanentRunner";
 
 export type SlotPending =
   | { kind: "load"; identity: string }
@@ -124,6 +127,7 @@ export class LiveSlotService implements LiveSlotsPort {
     });
     this.levels = createSlotLevels(options, this);
     this.prefs = loadSlotPrefs(slotPrefsPath(this));
+    firmwareWorkerHost.attachSlots(this);
   }
 
   /** Returns the synced value. */
@@ -257,9 +261,26 @@ export class LiveSlotService implements LiveSlotsPort {
     return liveSlotStatus(this);
   }
 
+  /** Installs one already-validated capture into a User IR slot and confirms it with a fresh slot read. */
+  installPermanent(args: {
+    address: { storage: "store" | "ir-slot"; number: number };
+    kind: CaptureKind;
+    name: string;
+    data: Uint8Array;
+    expectedIdentity?: string;
+    ampId?: string;
+  }): { result: "confirmed" | "unchanged" | "refused" | "unknown"; number?: number; detail?: string } {
+    return installPermanentSlot(this, args);
+  }
+
+  /** Runs one permanent intent through Main's single placement coordinator and returns its terminal outcome. */
+  async permanentCapture(request: PermanentCaptureRequest): Promise<TransferOutcome> {
+    return permanentCaptureAction(this, request);
+  }
+
   /** Implements the `endPreview` helper in the live slot service module. */
-  endPreview(): ServerMessage[] {
-    return liveSlotEndPreview(this);
+  endPreview(keepBlock = false): ServerMessage[] {
+    return liveSlotEndPreview(this, keepBlock);
   }
 
   /** Implements the `handle` operation. */

@@ -13,6 +13,7 @@ import {
   DROPPED_FILES,
   MAX_DROP_FILES,
   MAX_HELIX_BYTES,
+  MAX_IMPORT_BYTES,
   MAX_NAM_FOLDER_FILES,
   messagesFrom,
   notice,
@@ -82,10 +83,35 @@ export class LibraryDialogService implements ILibraryDialogService {
     const drop = this.dropTarget(request);
     if (typeof drop === "string") return notice(drop);
     const files = Array.isArray(request?.paths) ? request.paths.filter((file) => typeof file === "string" && file) : [];
-    if (!files.length) return notice("No files were dropped.");
-    if (files.length > MAX_DROP_FILES)
+    const unresolved = Array.isArray(request?.unresolved)
+      ? request.unresolved.filter((file) => typeof file === "string" && file)
+      : [];
+    if (!files.length && !unresolved.length) return notice("No files were dropped.");
+    if (files.length + unresolved.length > MAX_DROP_FILES)
       return notice(`Too many files were dropped; add at most ${MAX_DROP_FILES} at a time.`);
-    return this.transport.uploadFiles(files, drop.route, drop.extension, drop.label);
+    const messages = unresolved.flatMap((name) =>
+      notice(`${name}: its desktop path could not be resolved, so it was not imported.`),
+    );
+    for (const file of files) messages.push(...(await this.importDroppedFile(file, drop)));
+    return messages;
+  }
+
+  /** Reads one desktop file once, validates its suffix/size, and sends those exact bytes to the drawer's route. */
+  private async importDroppedFile(
+    file: string,
+    drop: { route: string; extension: string; label: string },
+  ): Promise<ServerMessage[]> {
+    const name = path.basename(file);
+    if (path.extname(name).toLowerCase() !== drop.extension)
+      return notice(`${name}: only ${drop.label} can be imported here.`);
+    try {
+      const stat = await fsp.stat(file);
+      if (!stat.isFile() || stat.size === 0) return notice(`${name}: the file is empty or unreadable.`);
+      if (stat.size > MAX_IMPORT_BYTES) return notice(`${name}: the file is too large to import.`);
+      return await this.transport.uploadBytes(name, drop.route, await fsp.readFile(file));
+    } catch (error) {
+      return notice(`${name}: ${(error as Error).message}`);
+    }
   }
 
   /** Collects the NAM. */

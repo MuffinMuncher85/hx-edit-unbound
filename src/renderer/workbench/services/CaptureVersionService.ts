@@ -21,6 +21,7 @@ export function versionBlockerWords(blocker: VersionBlocker): string {
     return `The ${blocker.controller} controller range has no ${blocker.version} version.`;
   if (blocker.kind === "discard")
     return `Snapshot Edits is Discard: ${blocker.snapshots.join(", ")} would lose their settings.`;
+  if (blocker.kind === "missing-version") return `The Floor has no installed ${blocker.version} version for this amp.`;
   return "A NAM A2 Full holds only one amplifier; snapshots use different amps.";
 }
 

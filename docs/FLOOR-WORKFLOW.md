@@ -105,9 +105,10 @@ and which capture owns it are read directly over USB. The library is persistent:
 
 - **Import** adds `.nam` files to the library. Conversion to the A2 Lite payload is cached on this PC; a capture
   that the bundled converter cannot handle stays in the library and says why.
-- **Put on Floor** installs a capture into the lowest free slot 1–127 and switches the selected amp/preamp block to
-  the NAM A2 Lite model. A version (Pedal, Light 16, Light 14) goes to its own block model. The preset is an edit
-  buffer until you save it.
+- **Put on Floor** uses the current firmware's capability decision: a supported capture goes to the capture store (a
+  shared store number for compatible Lite versions, or its own number for Full), while no-store or Full-only Lite
+  firmware keeps the User IR slot path. A version (Pedal, Light 16, Light 14) goes to its own block model. The preset
+  is an edit buffer until you save it. A destination is shown only after the fresh Floor read confirms it.
 - **Preview** uploads a capture to slot 128 and puts it on the selected NAM block. Ending it restores the block's
   previous slot and clears slot 128. If slot 128 holds a capture that is not ours, the app asks before replacing it.
 - **Slots** lists all used slots, lets you clear one (except a slot the loaded preset still uses), and frees unused
@@ -119,6 +120,10 @@ and which capture owns it are read directly over USB. The library is persistent:
   and search, and still protects the loaded preset's slots from clearing.
 - A slot is matched to a capture by its content id, not by its name. A plain IR in a slot that is not in the NAM
   library appears as an IR, not as a capture.
+- **Desktop drops** show one row per offered file. Files with a valid suffix and readable bytes go through the same
+  placement path; wrong suffix, malformed content, unreadable paths and a second batch while one is pending are
+  visible refusals. A refused NAM capture may remain in the local library as local-only, never as an installed Floor
+  capture.
 
 The supported USB operations are list, descriptor, sample read, upload and clear. They implement the Line 6 editor
 protocol directly; the project's test suite uses a fake unit and not a physical Floor for these new commands.
@@ -161,7 +166,10 @@ sound. A/B Hear is live-only; the offline demo withholds it with an explanation.
 
 **TONE3000** opens TONE3000's choose-tone page in the default browser. After you sign in and pick a tone, the first
 compatible A2 model is downloaded into the NAM library and can be previewed on the selected NAM block; store-capable
-firmware uses a temporary store number. The app does not embed the TONE3000 catalogue or the site's audio.
+firmware uses a temporary store number. **Save on Floor** sends the frozen audition through the same permanent
+placement path and then cleans only the temporary preview. **Replace** lists occupied compatible destinations and
+requires the named occupant; it changes only that version. Changing the target block or preset invalidates a pending
+commit. The app does not embed the TONE3000 catalogue or the site's audio.
 
 ## Floor look and Art packs
 

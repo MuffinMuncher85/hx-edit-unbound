@@ -17,6 +17,11 @@ import { FloorSettingsService } from "../services/floor/FloorSettingsService";
 import type { FloorSettingsPort, FloorSettingsWorkerResult } from "../services/floor/FloorSettingsWorker";
 import { LiveFloorSettingsPort } from "../services/floor/LiveFloorSettingsPort";
 import { FirmwareOperationQueue } from "./FirmwareOperationQueue";
+import {
+  permanentCaptureResponse,
+  versionStoreResponse,
+  type PermanentCaptureSlotPort,
+} from "./PermanentCaptureWorker";
 
 /** Gives an operation with no live session its shared worker response. */
 function noSessionResponse(id: number): FirmwareWorkerResponse {
@@ -78,6 +83,7 @@ function unsupportedMetronomeResponse(
 function operationKind(request: FirmwareWorkerRequest): DeviceOperationKind {
   if (request.method === "capabilities") return "capability-read";
   if (request.method === "capture-store") return "capture";
+  if (request.method === "permanent-capture") return "capture";
   if (request.method === "settings") return "settings-change";
   return "metronome-change";
 }
@@ -87,10 +93,16 @@ export class FirmwareWorkerHost {
   private readonly queue = new FirmwareOperationQueue();
   private readonly settings: FloorSettingsService | null;
   private readonly metronome: FloorMetronomeService | null;
+  private slots: PermanentCaptureSlotPort | null = null;
 
   constructor(ports: { settings?: FloorSettingsPort; metronome?: FloorMetronomePort } = {}) {
     this.settings = ports.settings ? new FloorSettingsService(ports.settings) : null;
     this.metronome = ports.metronome ? new FloorMetronomeService(ports.metronome) : null;
+  }
+
+  /** Attaches the live User IR installer used by permanent captures whose destination is an IR slot. */
+  attachSlots(slots: PermanentCaptureSlotPort | null): void {
+    this.slots = slots;
   }
 
   /** Runs one serialized request and returns the verified operation result. */
@@ -134,6 +146,10 @@ export class FirmwareWorkerHost {
     request: FirmwareWorkerRequest,
   ): Promise<FirmwareWorkerResponse> {
     if (request.method === "capture-store") return this.storeResponse(session, request);
+    if (request.method === "permanent-capture") {
+      if (session === null) return noSessionResponse(request.id);
+      return permanentCaptureResponse(request.id, session, this.capabilityState(session), request.params, this.slots);
+    }
     if (request.method === "settings") return this.settingsResponse(session, request);
     if (request.method === "metronome") return this.metronomeResponse(session, request);
     if (session === null)
@@ -205,7 +221,7 @@ export class FirmwareWorkerHost {
     if (!channel)
       return { id: request.id, ok: true, result: "refused", detail: "The Floor's librarian channel is unavailable." };
     const adapter = new CaptureStoreWorkerAdapter(channel);
-    return this.storeActionResponse(request, adapter, session.syncEpoch);
+    return this.storeActionResponse(request, adapter, session.syncEpoch, this.capabilityState(session));
   }
 
   /** Dispatches one store action to the reader or its verified write transaction. */
@@ -213,7 +229,17 @@ export class FirmwareWorkerHost {
     request: Extract<FirmwareWorkerRequest, { method: "capture-store" }>,
     adapter: CaptureStoreWorkerAdapter,
     connectionId: string,
+    state: FirmwareCapabilityState,
   ): FirmwareWorkerResponse {
+    const action = request.params.action;
+    if (action === "version-list") {
+      const list = adapter.versions.list(connectionId);
+      return list.ok
+        ? { id: request.id, ok: true, result: "confirmed", value: list.value }
+        : { id: request.id, ok: true, result: "refused", detail: list.reason };
+    }
+    if (["version-upload", "version-replace", "full-upload", "full-replace", "version-delete"].includes(action))
+      return versionStoreResponse(request.id, adapter, request.params);
     if (["upload", "replace", "preview"].includes(request.params.action)) {
       const write = adapter.upload(request.params);
       return this.writeResponse(request.id, write);
@@ -225,6 +251,16 @@ export class FirmwareWorkerHost {
       const write = adapter.delete(request.params.number, request.params.expectedIdentity);
       return this.writeResponse(request.id, write);
     }
+    return this.storeReadResponse(request, adapter, connectionId, state);
+  }
+
+  /** Answers the bounded read-only store actions, including the version-aware list form. */
+  private storeReadResponse(
+    request: Extract<FirmwareWorkerRequest, { method: "capture-store" }>,
+    adapter: CaptureStoreWorkerAdapter,
+    connectionId: string,
+    state: FirmwareCapabilityState,
+  ): FirmwareWorkerResponse {
     if (request.params.action === "read") {
       if (request.params.number === undefined)
         return { id: request.id, ok: true, result: "refused", detail: "A read needs a number." };
@@ -236,7 +272,8 @@ export class FirmwareWorkerHost {
     if (request.params.action !== "info" && request.params.action !== "list") {
       return { id: request.id, ok: true, result: "refused", detail: "That capture-store action is not wired yet." };
     }
-    const result = request.params.action === "info" ? adapter.info() : adapter.list(connectionId);
+    const versionAware = state.status === "current" && state.capabilities.captureStore.versionRegion === true;
+    const result = request.params.action === "info" ? adapter.info() : adapter.list(connectionId, versionAware);
     return result.ok
       ? { id: request.id, ok: true, result: "confirmed", value: result.value }
       : { id: request.id, ok: true, result: "refused", detail: result.reason };
@@ -247,7 +284,7 @@ export class FirmwareWorkerHost {
     return {
       id,
       ok: true,
-      result: write.ok ? "confirmed" : write.outcome,
+      result: write.ok ? (write.unchanged ? "unchanged" : "confirmed") : write.outcome,
       ...(write.ok ? { value: write.number } : { detail: write.reason }),
     };
   }

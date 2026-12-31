@@ -13,6 +13,7 @@ import type { FloorLookService } from "./services/FloorLookService";
 import type { ChainService } from "./services/ChainService";
 import type { DrawerLiftEvent, WorkbenchActions } from "./WorkbenchFacadeTypes";
 import type { WorkbenchStoreApi } from "./store/types";
+import { beginDropBatch, failPendingDrops, settleDropMessages } from "./DropTransferView";
 
 export interface WorkbenchActionBindingDeps {
   actions: WorkbenchActions;
@@ -139,8 +140,14 @@ export function bindWorkbenchActions(deps: WorkbenchActionBindingDeps): void {
       return;
     }
     importingDrops = true;
+    const drawer = which === "irs" ? "irs" : "captures";
+    beginDropBatch(store, drawer, files);
     Promise.resolve(host.importDrop(which, files))
-      .catch((error) => toast("The dropped files could not be imported: " + error.message))
+      .then((messages) => settleDropMessages(store, messages))
+      .catch((error) => {
+        failPendingDrops(store, drawer, error.message);
+        toast("The dropped files could not be imported: " + error.message);
+      })
       .finally(() => {
         importingDrops = false;
       });

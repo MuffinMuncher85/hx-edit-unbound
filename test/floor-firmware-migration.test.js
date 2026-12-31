@@ -11,7 +11,7 @@ const { CaptureMigrationService, migrationCanResume } = require("../build/main/s
 
 function jobRecord() {
   return {
-    format: 1,
+    format: 2,
     id: "job-1",
     connectionId: "connection-1",
     rows: [1, 2, 3].map((number) => ({

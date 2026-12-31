@@ -158,6 +158,7 @@ export class Tone3000Service {
       said: t.said || "",
       busy: !!t.busy,
       replace: Array.isArray(t.replace) ? t.replace : [],
+      canSave: !!t.can_save,
       canRetry: !!t.can_retry,
       offerPreview: !!(tone && !playing && t.bound && !t.busy),
       offerPage: !!tone,

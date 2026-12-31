@@ -135,6 +135,15 @@ describe("version-change worker", () => {
     expect(fake.writes).not.toContain("snapshot:s1:1");
     expect(result.canPutBack).toBe(false);
   });
+
+  it("refuses before a write when the installed-version read lacks the target", () => {
+    const fake = fakePort();
+    fake.port.readInstalledVersions = () => ["original", "light16"];
+    const result = new VersionChangeWorker().run(makePlan(), true, fake.port);
+    expect(result.outcomes[0]).toMatchObject({ state: "refused" });
+    expect(result.outcomes[0]?.detail).toContain("blocked");
+    expect(fake.writes).toHaveLength(0);
+  });
 });
 
 describe("version-change coordinator", () => {

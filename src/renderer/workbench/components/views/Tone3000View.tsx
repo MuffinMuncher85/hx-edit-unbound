@@ -19,27 +19,37 @@ interface ToneTone {
 }
 
 /** Implements the `ReplaceRow` helper in the TONE3000 view module. */
+function chooseReplacement(
+  send: (name: string, value?: unknown) => void,
+  selected: [number, string, ("store" | "ir-slot")?, string?] | undefined,
+): void {
+  if (selected) send("tray", { do: "replace", slot: selected[0], storage: selected[2], identity: selected[3] });
+}
+
+/** Implements the `ReplaceRow` helper in the TONE3000 view module. */
 function ReplaceRow({
   replace,
   send,
 }: {
-  replace: Array<[number, string]>;
+  replace: Array<[number, string, ("store" | "ir-slot")?, string?]>;
   send: (name: string, value?: unknown) => void;
 }) {
-  const [slot, setSlot] = useState(String(replace[replace.length - 1]?.[0] ?? ""));
+  const [choice, setChoice] = useState(String(Math.max(0, replace.length - 1)));
+  const selected = replace[Number(choice)];
   return (
     <div className="row2">
-      <select value={slot} onChange={(event) => setSlot(event.target.value)}>
-        {replace.map(([number, name]) => (
-          <option key={number} value={String(number)}>
-            User IR {number} · {name}
+      <select value={choice} onChange={(event) => setChoice(event.target.value)}>
+        {replace.map(([number, name, storage], index) => (
+          <option key={`${storage}:${number}:${index}`} value={String(index)}>
+            {(storage === "store" ? "Store number " : "User IR slot ") + number} · {name}
           </option>
         ))}
       </select>
       <button
         className="btn sm"
-        title="Deletes the profile in that slot and auditions this one there"
-        onClick={() => send("tray", { do: "replace", slot: Number(slot) })}
+        title="Replaces only that observed occupant after confirmation"
+        disabled={!selected || !selected[2] || !selected[3]}
+        onClick={() => chooseReplacement(send, selected)}
       >
         Replace
       </button>
@@ -177,17 +187,11 @@ function Tray({
               <button
                 className="btn pri"
                 style={{ "--c": "176 112 224" } as CSSProperties}
-                disabled={!tray.freeSlots.length}
-                title={
-                  tray.freeSlots.length
-                    ? "Load it into slot " +
-                      tray.freeFirst +
-                      " (the lowest free one) and keep it on this block. The preset is not saved."
-                    : "No free slot on the Floor: free one in the NAM library first."
-                }
-                onClick={() => send("tray", { do: "save", trial: tray.trial, slot: tray.freeFirst })}
+                disabled={!tray.canSave}
+                title="Save the exact auditioned capture to the current firmware's permitted destination. The preset is not saved."
+                onClick={() => send("tray", { do: "save", trial: tray.trial })}
               >
-                {tray.freeSlots.length ? "Load on Floor · slot " + tray.freeFirst : "Load on Floor"}
+                Save on Floor
               </button>
               {!playing.kept ? (
                 <button

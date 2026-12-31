@@ -144,7 +144,8 @@ export interface ToneTrayModel {
   freeFirst?: number | string;
   said?: string;
   busy?: boolean;
-  replace: Array<[number, string]>;
+  replace: Array<[number, string, ("store" | "ir-slot")?, string?]>;
+  canSave?: boolean;
   canRetry?: boolean;
   offerPreview?: boolean;
   offerPage?: boolean;

@@ -13,6 +13,7 @@ import type {
   FirmwareWorkerRequest,
   FirmwareWorkerResponse,
   MetronomeWorkerParams,
+  PermanentCaptureWorkerParams,
   SettingsWorkerParams,
 } from "../../../domain/backend/firmware/workerProtocol";
 import { FirmwareOperationQueue } from "../../workers/FirmwareOperationQueue";
@@ -42,6 +43,11 @@ export class FirmwareOperationService {
   /** Sends one capture-store operation; the worker decides the protocol steps, not this coordinator. */
   async capture(params: CaptureStoreWorkerParams, target: DeviceOperationTarget = {}): Promise<DeviceOperation> {
     return this.run("capture-store", target, async (id) => ({ id, method: "capture-store", params }));
+  }
+
+  /** Sends one validated permanent capture intent through the same serialized worker path. */
+  async permanent(params: PermanentCaptureWorkerParams, target: DeviceOperationTarget = {}): Promise<DeviceOperation> {
+    return this.run("permanent-capture", target, async (id) => ({ id, method: "permanent-capture", params }));
   }
 
   /** Sends one settings read/change operation with its observed value. */
@@ -100,6 +106,7 @@ function isCapabilityState(value: unknown): value is FirmwareCapabilityState {
 function operationKind(method: FirmwareWorkerRequest["method"]): DeviceOperationKind {
   if (method === "capabilities") return "capability-read";
   if (method === "capture-store") return "capture";
+  if (method === "permanent-capture") return "capture";
   if (method === "settings") return "settings-change";
   return "metronome-change";
 }

@@ -24,6 +24,7 @@ export default function WorkbenchSide() {
   const drawer = useWorkbenchStore((state) => state.view?.drawer) || "";
   const presetDrawer = useWorkbenchStore((state) => state.presetDrawer);
   const drawerData = useWorkbenchStore((state) => state.drawer);
+  const dropRows = useWorkbenchStore((state) => state.dropTransfers);
   const [over, setOver] = useState(false);
   const depth = useRef(0);
   const accepts = FILE_DRAWERS.has(drawer);
@@ -67,6 +68,17 @@ export default function WorkbenchSide() {
       <Rail />
       <aside className="drawer" id="drawer" aria-label="On the Floor" hidden={!drawer} {...handlers}>
         {content}
+        {accepts && dropRows.length ? (
+          <div className="dropstatus" aria-live="polite">
+            {dropRows
+              .filter((row) => row.drawer === drawer)
+              .map((row) => (
+                <span key={row.id} data-state={row.state}>
+                  {row.name}: {row.label}
+                </span>
+              ))}
+          </div>
+        ) : null}
         {over && accepts && drawerData ? (
           <div className="dropveil" aria-hidden="true">
             {drawerData.dropHint}

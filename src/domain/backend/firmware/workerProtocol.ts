@@ -1,24 +1,21 @@
 // Runtime-validated firmware-operation requests between Main and the exclusive USB worker.
 // Worker payloads describe intent and context; they never expose arbitrary protocol commands to the renderer.
 
-import type { CaptureKind } from "../../../shared/types/floorFirmware";
 import type { DeviceOperationTarget } from "../../../shared/types/firmwareOperation";
 import { isRecord } from "../catalog/catalogRecord";
+import {
+  parseCaptureParams,
+  parsePermanentCaptureParams,
+  type CaptureStoreWorkerParams,
+  type PermanentCaptureWorkerParams,
+} from "./workerCaptureProtocol";
 
-type CaptureStoreAction = "info" | "list" | "read" | "upload" | "replace" | "delete" | "preview" | "end-preview";
 type SettingsAction = "read" | "change";
 
 /** Values accepted from a setting control, before the firmware's own validation. */
 type SettingScalar = string | number | boolean;
 
-export interface CaptureStoreWorkerParams {
-  action: CaptureStoreAction;
-  kind?: CaptureKind;
-  number?: number;
-  name?: string;
-  data?: Uint8Array;
-  expectedIdentity?: string;
-}
+export type { CaptureStoreWorkerParams, PermanentCaptureWorkerParams } from "./workerCaptureProtocol";
 
 export interface SettingsWorkerParams {
   action: SettingsAction;
@@ -53,6 +50,12 @@ interface CaptureStoreWorkerRequest extends WorkerBase {
   params: CaptureStoreWorkerParams;
 }
 
+/** A permanent intent names its exact version, connection and resolved address. */
+interface PermanentCaptureWorkerRequest extends WorkerBase {
+  method: "permanent-capture";
+  params: PermanentCaptureWorkerParams;
+}
+
 /** A settings operation carries the observed value for a compare-before-write change. */
 interface SettingsWorkerRequest extends WorkerBase {
   method: "settings";
@@ -66,7 +69,11 @@ interface MetronomeWorkerRequest extends WorkerBase {
 }
 
 export type FirmwareWorkerRequest =
-  CapabilitiesWorkerRequest | CaptureStoreWorkerRequest | SettingsWorkerRequest | MetronomeWorkerRequest;
+  | CapabilitiesWorkerRequest
+  | CaptureStoreWorkerRequest
+  | PermanentCaptureWorkerRequest
+  | SettingsWorkerRequest
+  | MetronomeWorkerRequest;
 
 /** The worker's response mirrors the request id and never invents success for an unknown result. */
 export type FirmwareWorkerResponse =
@@ -79,17 +86,6 @@ export type FirmwareWorkerResponse =
     }
   | { id: number; ok: false; error: { code: string; message: string } };
 
-const CAPTURE_ACTIONS: readonly CaptureStoreAction[] = [
-  "info",
-  "list",
-  "read",
-  "upload",
-  "replace",
-  "delete",
-  "preview",
-  "end-preview",
-];
-const CAPTURE_KINDS = ["original", "light16", "light14", "pedal", "full"];
 const SETTINGS_ACTIONS: readonly SettingsAction[] = ["read", "change"];
 
 /** Checks a positive integer identifier. */
@@ -100,29 +96,6 @@ function validId(value: unknown): value is number {
 /** Checks an optional non-empty context string. */
 function optionalText(value: unknown): value is string | undefined {
   return value === undefined || (typeof value === "string" && value.length > 0);
-}
-
-/** Checks one optional range-limited capture-store number. */
-function optionalNumber(value: unknown): value is number | undefined {
-  return value === undefined || (typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 128);
-}
-
-/** Validates a capture-store parameter object. */
-function parseCaptureParams(value: unknown): CaptureStoreWorkerParams | null {
-  if (!isRecord(value) || !CAPTURE_ACTIONS.includes(value.action as CaptureStoreAction)) return null;
-  if (value.kind !== undefined && !CAPTURE_KINDS.includes(value.kind as string)) return null;
-  if (!optionalNumber(value.number) || !optionalText(value.name) || !optionalText(value.expectedIdentity)) return null;
-  if (value.data !== undefined && !(value.data instanceof Uint8Array)) return null;
-  if ((value.action === "upload" || value.action === "replace") && !(value.data instanceof Uint8Array)) return null;
-  if (value.action === "replace" && value.number === undefined) return null;
-  return {
-    action: value.action as CaptureStoreAction,
-    ...(value.kind === undefined ? {} : { kind: value.kind as CaptureKind }),
-    ...(value.number === undefined ? {} : { number: value.number as number }),
-    ...(value.name === undefined ? {} : { name: value.name as string }),
-    ...(value.data instanceof Uint8Array ? { data: value.data } : {}),
-    ...(value.expectedIdentity === undefined ? {} : { expectedIdentity: value.expectedIdentity as string }),
-  };
 }
 
 /** Validates settings parameters without inventing a default for an absent row value. */
@@ -187,6 +160,10 @@ export function parseFirmwareWorkerRequest(value: unknown): FirmwareWorkerReques
   if (value.method === "capture-store") {
     const params = parseCaptureParams(value.params);
     return params === null ? null : { ...base, method: "capture-store", params };
+  }
+  if (value.method === "permanent-capture") {
+    const params = parsePermanentCaptureParams(value.params);
+    return params === null ? null : { ...base, method: "permanent-capture", params };
   }
   if (value.method === "settings") {
     const params = parseSettingsParams(value.params);

@@ -42,7 +42,7 @@ describe("capture migration coordinator", () => {
       },
       (message) => messages.push(message),
     );
-    const record = { format: 1 as const, id: "job", connectionId: "floor", rows: [jobRow("pending")] };
+    const record = { format: 2 as const, id: "job", connectionId: "floor", rows: [jobRow("pending")] };
     expect(migrationCanResume(record)).toBe(true);
     const result = await service.start(record, async () => ({ name: "Amp", data: new Uint8Array([1]) }));
     expect(result.rows[0]?.state).toBe("verified");
@@ -59,7 +59,7 @@ describe("capture migration coordinator", () => {
       list: async () => [],
       upload: async () => ({ ok: true, number: 2 }),
     });
-    const record = { format: 1 as const, id: "job", connectionId: "floor", rows: [jobRow("pending")] };
+    const record = { format: 2 as const, id: "job", connectionId: "floor", rows: [jobRow("pending")] };
     const first = service.start(record, async () => {
       await new Promise<void>((done) => {
         release = done;
@@ -70,5 +70,17 @@ describe("capture migration coordinator", () => {
     await expect(service.start(record, async () => null)).rejects.toThrow("already running");
     release?.();
     await first;
+  });
+
+  it("keeps a format-1 record readable but requires re-planning before execution", async () => {
+    folder = await mkdtemp(path.join(tmpdir(), "hx-migration-service-"));
+    const service = new CaptureMigrationService(new CaptureMigrationFiles(folder), {
+      list: async () => [],
+      upload: async () => ({ ok: true, number: 2 }),
+    });
+    const record = { format: 1 as const, id: "job", connectionId: "floor", rows: [jobRow("pending")] };
+    await expect(service.start(record, async () => ({ name: "Amp", data: new Uint8Array([1]) }))).rejects.toThrow(
+      "Re-plan",
+    );
   });
 });

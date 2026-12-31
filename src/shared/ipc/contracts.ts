@@ -16,6 +16,8 @@ export interface LibraryChoice {
 export interface DropRequest {
   kind: DropKind;
   paths: string[];
+  /** Files offered by the page whose desktop path could not be resolved by preload. */
+  unresolved?: string[];
 }
 
 interface ToneKeyStatus {

@@ -21,7 +21,7 @@ export interface HostBridge {
   action(request: unknown): Promise<ServerMessage[]>;
   boot(): Promise<ServerMessage[]>;
   deliver(messages: unknown): ServerMessage[];
-  dropFiles(kind: string, paths: unknown): Promise<ServerMessage[]>;
+  dropFiles(kind: string, paths: unknown, unresolved?: unknown): Promise<ServerMessage[]>;
   liveStatus(): Promise<LiveStatus>;
   reloadBoot(): Promise<ServerMessage[]>;
   webview: HostWebview;
@@ -108,11 +108,18 @@ export function createBridge({ baseUrl, invoke }: BridgeOptions): HostBridge {
   };
 
   /** Implements the `dropFiles` helper in the bridge module. */
-  const dropFiles = (kind: string, paths: unknown): Promise<ServerMessage[]> => {
+  const dropFiles = (kind: string, paths: unknown, unresolved?: unknown): Promise<ServerMessage[]> => {
     const list = Array.isArray(paths) ? paths.filter((file) => isString(file) && file) : [];
-    if (!list.length) return Promise.resolve([]);
+    const unresolvedNames = Array.isArray(unresolved) ? unresolved.filter((file) => isString(file) && file) : [];
+    if (!list.length && !unresolvedNames.length) return Promise.resolve([]);
     return Promise.resolve()
-      .then(() => invoke(IPC_CHANNELS.drop, { kind, paths: list }))
+      .then(() =>
+        invoke(IPC_CHANNELS.drop, {
+          kind,
+          paths: list,
+          ...(unresolvedNames.length ? { unresolved: unresolvedNames } : {}),
+        }),
+      )
       .then((messages) => {
         if (messages) deliver(messages);
         return messagesOf(messages);

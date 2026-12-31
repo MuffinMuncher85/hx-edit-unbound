@@ -1,12 +1,13 @@
 // The capture-store transport over the Floor's librarian channel. Reads are paged and validated; mutations
 // use the firmware write gate, upload transaction and a fresh LIST read-back before they may report success.
 
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 
 import {
   STORE_ARM_MAGIC,
   STORE_COMMAND,
   STORE_PAGE,
+  captureStoreIdentity,
   decodeStoreInfo,
   decodeStoreList,
   encodeStoreRequest,
@@ -22,14 +23,19 @@ import type { LiveEditorChannel } from "../../../domain/backend/live/liveTypes";
 import type { StoreList } from "../../../shared/types/floorCapture";
 import type { CaptureKind } from "../../../shared/types/floorFirmware";
 import type { UsbMap, UsbValue } from "../../../domain/backend/usb/types";
+import { CaptureStoreVersionAdapter } from "./CaptureStoreVersionAdapter";
 
 export type CaptureStoreWriteResult =
-  { ok: true; number: number } | { ok: false; outcome: "refused" | "unknown"; reason: string };
+  { ok: true; number: number; unchanged?: boolean } | { ok: false; outcome: "refused" | "unknown"; reason: string };
 export type CaptureStoreReadResult = { ok: true; data: Uint8Array } | { ok: false; reason: string };
 
 /** Reads and mutates the capture store through one raw Floor channel. */
 export class CaptureStoreWorkerAdapter {
-  constructor(private readonly channel: LiveEditorChannel) {}
+  readonly versions: CaptureStoreVersionAdapter;
+
+  constructor(private readonly channel: LiveEditorChannel) {
+    this.versions = new CaptureStoreVersionAdapter(channel);
+  }
 
   /** Reads INFO words; an unavailable channel or malformed answer never becomes a usable store. */
   info(): StoreDecodeResult<StoreInfo> {
@@ -37,7 +43,8 @@ export class CaptureStoreWorkerAdapter {
   }
 
   /** Reads every LIST page and rejects an incomplete list instead of presenting a partial inventory. */
-  list(connectionId: string): StoreDecodeResult<StoreList> {
+  list(connectionId: string, versionAware = false): StoreDecodeResult<StoreList> {
+    if (versionAware) return this.versions.list(connectionId);
     let expected: number | null = null;
     const entries: StoreListPage["entries"][number][] = [];
     for (let start = 0; ; start += STORE_PAGE) {
@@ -51,7 +58,7 @@ export class CaptureStoreWorkerAdapter {
       if (page.value.entries.length === 0) return invalidList();
     }
     if (expected === null || entries.length !== expected) return invalidList();
-    return { ok: true, value: { connectionId, entries } };
+    return { ok: true, value: { connectionId, entries, complete: true } };
   }
 
   /** Reads a stored capture's bytes and verifies the length/CRC from its LIST entry. */
@@ -84,19 +91,18 @@ export class CaptureStoreWorkerAdapter {
     if (!params.data || !params.name || !params.kind) return refused("The capture data is incomplete.");
     const kind = storeKindOf(params.kind);
     if (!kind) return refused("That capture version is not a store kind.");
-    if (params.kind === "full")
-      return refused("Full capture layout metadata is required before a store upload is safe.");
+    const preflight = this.uploadPreflight(params);
+    if (preflight) return preflight;
     const replacing = params.action === "replace";
-    if (replacing && params.number === undefined) return refused("A replacement needs a number.");
     const crc = crc32(params.data);
-    const identity = createHash("sha256").update(params.data).digest().subarray(0, 16);
+    const identity = captureStoreIdentity(params.data);
     if (!this.arm(true)) return refused("The Floor's capture-store write gate did not open.");
     let begun = false;
     let committed = false;
     let token: number | undefined;
     let number: number | undefined;
     try {
-      const begin = this.begin(params, kind, crc, identity, replacing);
+      const begin = this.begin(params, kind, crc, identity.cid, replacing);
       if (!begin.ok) return begin;
       begun = true;
       token = begin.token;
@@ -107,13 +113,40 @@ export class CaptureStoreWorkerAdapter {
         encodeStoreRequest("COMMIT", { 2: begin.token, 11: begin.number, 7: crc, 13: replacing ? 1 : 0 }),
       );
       committed = true;
-      return this.verifyUpload(begin.number, params.kind, identity.toString("hex"));
+      return this.verifyUpload(begin.number, params.kind, identity.identity);
     } catch (error) {
       if (begun && !committed && token !== undefined && number !== undefined) this.abort(token, number);
       return { ok: false, outcome: committed || begun ? "unknown" : "refused", reason: errorText(error) };
     } finally {
       this.arm(false);
     }
+  }
+
+  /** Checks Full layout authority and an explicit replacement's observed occupant before arming writes. */
+  private uploadPreflight(
+    params: Extract<FirmwareWorkerRequest, { method: "capture-store" }>["params"],
+  ): CaptureStoreWriteResult | null {
+    if (params.kind === "full" && (!params.layout || !params.versionMap))
+      return refused("Full capture layout metadata is required before a store upload is safe.");
+    if (params.kind === "full") {
+      const info = this.info();
+      if (
+        !info.ok ||
+        !info.value.mounted ||
+        params.layout !== info.value.layout ||
+        params.versionMap !== info.value.versionMap
+      )
+        return refused("The Floor's current Full-capture layout could not be confirmed.");
+    }
+    const replacing = params.action === "replace";
+    if (replacing && params.number === undefined) return refused("A replacement needs a number.");
+    if (replacing && params.expectedIdentity !== undefined) {
+      const before = this.list("write-check");
+      const occupied = before.ok ? before.value.entries.find((entry) => entry.number === params.number) : undefined;
+      if (!occupied || occupied.identity !== params.expectedIdentity)
+        return refused("The capture at that number is no longer the occupant you saw.");
+    }
+    return null;
   }
 
   /** Deletes a store number after checking its current identity, then verifies it is gone. */
@@ -153,20 +186,21 @@ export class CaptureStoreWorkerAdapter {
     replacing: boolean,
   ): { ok: true; token: number; number: number } | { ok: false; outcome: "refused"; reason: string } {
     const token = randomBytes(4).readUInt32LE(0);
-    const reply = this.channel.request(
-      STORE_COMMAND,
-      encodeStoreRequest("BEGIN", {
-        2: token,
-        5: kind.kind | (kind.layers << 8),
-        6: params.data?.length ?? 0,
-        7: crc,
-        8: params.name ?? "",
-        9: identity,
-        11: replacing ? (params.number ?? -1) : (params.number ?? -1),
-        13: replacing ? 1 : 0,
-      }),
-    );
-    const map = storeReplyMap(reply);
+    const fields: Record<number, UsbValue> = {
+      2: token,
+      5: kind.kind | (kind.layers << 8),
+      6: params.data?.length ?? 0,
+      7: crc,
+      8: params.name ?? "",
+      9: identity,
+      11: replacing ? (params.number ?? -1) : (params.number ?? -1),
+      13: replacing ? 1 : 0,
+    };
+    if (params.kind === "full") {
+      fields[10] = params.layout ?? "";
+      fields[14] = params.versionMap ?? "";
+    }
+    const map = storeReplyMap(this.channel.request(STORE_COMMAND, encodeStoreRequest("BEGIN", fields)));
     const number = map ? storeField(map, 11, "idx") : undefined;
     const putMax = map ? storeField(map, 4, "put_max") : undefined;
     if (typeof number !== "number" || !Number.isInteger(number) || number < 1 || number > 128)

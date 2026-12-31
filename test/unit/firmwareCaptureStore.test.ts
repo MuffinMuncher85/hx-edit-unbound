@@ -187,4 +187,109 @@ describe("capture-store codec", () => {
       ).ok,
     ).toBe(false);
   });
+
+  it("decodes current Full layout and version-region store information", () => {
+    const info = decodeStoreInfo(
+      map([
+        [1, 2],
+        [2, 128],
+        [3, 48556],
+        [4, 960],
+        [5, true],
+        [6, 127],
+        [10, "8c35131c"],
+        [14, 0],
+        [15, "8c35131c"],
+        [39, 1],
+        [40, 639],
+      ]),
+    );
+    expect(info).toMatchObject({
+      ok: true,
+      value: {
+        layout: "8c35131c",
+        versionMap: "8c35131c",
+        versionRegion: { format: 1, mounted: true, blank: false, free: 639 },
+      },
+    });
+    expect(
+      decodeStoreInfo(
+        map([
+          [1, 2],
+          [2, 128],
+          [3, 48556],
+          [4, 960],
+          [5, true],
+          [6, 127],
+          [39, "mounted"],
+        ]),
+      ).ok,
+    ).toBe(false);
+  });
+
+  it("decodes a version-aware list with a base, siblings, separate identities and a damaged slot", () => {
+    const value = map([
+      [1, 4],
+      [
+        2,
+        [
+          map([
+            [11, 3],
+            [5, 2],
+            [8, "Amp"],
+            [9, new Uint8Array([1])],
+            [42, 0],
+          ]),
+          map([
+            [11, 3],
+            [5, 2],
+            [8, "Amp"],
+            [9, new Uint8Array([2])],
+            [42, 1],
+            [43, 0x0a11ce01],
+          ]),
+          map([
+            [11, 3],
+            [5, (16 << 8) | 2],
+            [8, "Amp"],
+            [9, new Uint8Array([3])],
+            [42, 2],
+            [43, 0x0a11ce01],
+          ]),
+          map([
+            [11, 3],
+            [42, 3],
+            [16, 1],
+          ]),
+        ],
+      ],
+    ]);
+    const decoded = decodeStoreList(value, true);
+    expect(decoded.ok).toBe(true);
+    if (!decoded.ok) return;
+    expect(decoded.value.entries.map((entry) => [entry.version, entry.place])).toEqual([
+      ["original", 0],
+      ["original", 1],
+      ["light16", 2],
+      ["light14", 3],
+    ]);
+    expect(decoded.value.entries[1]).toMatchObject({ ampId: "0a11ce01", identity: "02" });
+    expect(decoded.value.entries[3]).toMatchObject({ damaged: true, identity: "", number: 3, place: 3 });
+    expect(decoded.value.entries[1]?.ampId).not.toBe(decoded.value.entries[1]?.identity);
+  });
+
+  it("rejects a version list with a missing amp, wrong place, or a short answer", () => {
+    const base = [11, 3] as [number, number];
+    const rank = (entries: [number, unknown][]) =>
+      decodeStoreList(
+        map([
+          [1, 2],
+          [2, [map(entries)]],
+        ]),
+        true,
+      ).ok;
+    expect(rank([base, [5, 2], [8, "Amp"], [9, new Uint8Array([1])], [42, 1]])).toBe(false);
+    expect(rank([base, [5, 2], [8, "Amp"], [9, new Uint8Array([1])], [42, 2], [43, 7]])).toBe(false);
+    expect(rank([base, [5, 2], [8, "Amp"], [9, new Uint8Array([1])], [42, 0]])).toBe(true);
+  });
 });

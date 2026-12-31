@@ -74,13 +74,13 @@ function clearIrPreview(slots: LiveSlotService, name: string): ServerMessage[] {
 }
 
 /** Implements the `liveSlotEndPreview` helper in the live slot view module. */
-export function liveSlotEndPreview(slots: LiveSlotService): ServerMessage[] {
+export function liveSlotEndPreview(slots: LiveSlotService, keepBlock = false): ServerMessage[] {
   const preview = slots.preview;
   slots.preview = null;
   if (!preview) return [];
   const messages: ServerMessage[] = [];
   const block = slots.host.state.blocks.find((item) => item.dsp === preview.dsp && item.id === preview.id) ?? null;
-  if (block && typeof preview.slot === "number") {
+  if (!keepBlock && block && typeof preview.slot === "number") {
     try {
       messages.push(...putCaptureAction(slots.host, block, preview.slot, preview.model));
     } catch (error) {

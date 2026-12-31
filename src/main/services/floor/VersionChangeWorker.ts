@@ -29,6 +29,7 @@ export interface VersionChangeDevicePort {
   readController(kind: "exp-1" | "exp-2" | "footswitch"): number | null;
   writeController(kind: "exp-1" | "exp-2" | "footswitch", ampNumber: number): VersionChangeWrite;
   recall(snapshotId: string): boolean;
+  readInstalledVersions?(): readonly CaptureKind[];
 }
 
 /** Executes one preflighted plan with read-back for the version, every target snapshot and every changed controller. */
@@ -41,6 +42,15 @@ export class VersionChangeWorker {
     signal?: AbortSignal,
     onProgress?: (progress: VersionChangeProgress) => void,
   ): VersionChangeResult {
-    return executeVersionChange(plan, confirmed, port, signal, onProgress);
+    const installed = port.readInstalledVersions?.();
+    const blocked =
+      installed !== undefined && !installed.includes(plan.targetVersion)
+        ? {
+            ...plan,
+            blockers: [...plan.blockers, { kind: "missing-version" as const, version: plan.targetVersion }],
+            writesAllowed: false,
+          }
+        : plan;
+    return executeVersionChange(blocked, confirmed, port, signal, onProgress);
   }
 }

@@ -8,18 +8,11 @@ import { contentIdOfSamples } from "../../domain/backend/live/liveSlots";
 import { asciiName, checkNam, fileStem, keepEnd } from "../../domain/backend/library";
 import { samplesFromWav } from "../../domain/backend/ir";
 import type { LiveSlotService } from "./LiveSlotService";
+import { captureVersionReference, permanentOutcomeMessages, permanentRequest } from "./LiveSlotPermanent";
 
 /** Returns the error text. */
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
-}
-
-/** Implements the `floorSlots` helper in the live slot imports module. */
-function floorSlots(value: unknown): number[] {
-  if (!Array.isArray(value)) return [];
-  return value.filter(
-    (slot): slot is number => typeof slot === "number" && Number.isInteger(slot) && slot >= 1 && slot <= 127,
-  );
 }
 
 /** Imports the capture action. */
@@ -49,39 +42,28 @@ export async function importCaptureAction(
   }
   const messages = slots.library.messages();
   const entry = slots.entry(identity) ?? {};
-  const installed = floorSlots(entry.irSlots);
-  if (installed.length) {
-    return [
-      ...messages,
-      ...slots.notice(`${String(entry.name || name)} is already on the Floor in User IR slot ${installed[0]}.`),
-    ];
-  }
-  return [...messages, ...(await installCapture(slots, identity, name))];
+  const label = String(entry.name || name);
+  return [...messages, ...(await installCapture(slots, identity, label))];
 }
 
-/** Installs the capture. */
+/** Installs the capture through the shared permanent-capture coordinator. */
 async function installCapture(slots: LiveSlotService, identity: string, sourceName: string): Promise<ServerMessage[]> {
-  const free = slots.freeSlots();
-  if (!free.length) return slots.notice("All 127 User IR slots are full. Clear a slot in the Library first.");
-  const slot = free[0]!;
   slots.busy = true;
   try {
-    const payload = await slots.payloads.payloadFor(identity);
-    await slots.installSlot(slot, payload);
+    const capture = await captureVersionReference(slots, identity, "original");
+    const outcome = await slots.permanentCapture(permanentRequest(slots, "drop", capture));
+    slots.sync();
+    slots.applyState();
+    return [
+      ...permanentOutcomeMessages(slots, outcome, sourceName, true, { name: sourceName, drawer: "captures" }),
+      ...slots.stateMessage(),
+      ...slots.libraryMessages(),
+    ];
   } catch (error) {
     return slots.failure(`${sourceName} could not be put on the Floor: ${errorText(error)}`);
   } finally {
     slots.busy = false;
   }
-  slots.sync();
-  slots.applyState();
-  const entry = slots.entry(identity) ?? {};
-  const label = typeof entry.name === "string" && entry.name ? entry.name : sourceName;
-  return [
-    ...slots.stateMessage(),
-    ...slots.libraryMessages(),
-    ...slots.notice(`${label} is now in User IR slot ${slot}.`),
-  ];
 }
 
 /** Imports the IR action. */

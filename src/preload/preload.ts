@@ -31,16 +31,6 @@ function filePath(file: File): string | null {
   }
 }
 
-/** Implements the `droppedPaths` helper in the preload module. */
-function droppedPaths(files: File[]): string[] {
-  const paths: string[] = [];
-  for (const file of Array.from(files || [])) {
-    const found = filePath(file);
-    if (found) paths.push(found);
-  }
-  return paths;
-}
-
 /** Exports the preset. */
 function exportPreset(): Promise<ServerMessage[]> {
   return Promise.resolve()
@@ -79,7 +69,15 @@ const api: WorkbenchApi = {
   },
   /** Imports the drop. */
   importDrop(kind, files) {
-    return bridge.dropFiles(kind, droppedPaths(files));
+    const offered = Array.from(files || []);
+    const paths: string[] = [];
+    const unresolved: string[] = [];
+    for (const file of offered) {
+      const found = filePath(file);
+      if (found) paths.push(found);
+      else unresolved.push(file.name || "Dropped file");
+    }
+    return bridge.dropFiles(kind, paths, unresolved);
   },
   exportPreset,
   /** Implements the `liveStatus` helper in the preload module. */

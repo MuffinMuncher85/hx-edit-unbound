@@ -27,6 +27,7 @@ export interface VersionChangeInput {
   snapshots: readonly VersionSnapshotInput[];
   controllers: readonly VersionControllerInput[];
   snapshotEdits: "recall" | "discard";
+  installedVersions?: readonly CaptureKind[];
   expectedRevision: string;
   expectedLoadContext: string;
 }
@@ -38,6 +39,7 @@ export function buildVersionChangePlan(input: VersionChangeInput): VersionChange
     ...controllerBlockers(input.controllers, input.targetVersion),
     ...singleAmpBlockers(input),
     ...discardBlockers(input),
+    ...missingVersionBlockers(input),
   ];
   const snapshots = input.snapshots.map((snapshot) => ({
     snapshotId: snapshot.snapshotId,
@@ -62,6 +64,14 @@ export function buildVersionChangePlan(input: VersionChangeInput): VersionChange
     expectedRevision: input.expectedRevision,
     expectedLoadContext: input.expectedLoadContext,
   };
+}
+
+/** A current firmware that does not list the target version blocks the write before any block change. */
+function missingVersionBlockers(input: VersionChangeInput): VersionBlocker[] {
+  if (input.installedVersions === undefined) return [];
+  return input.installedVersions.includes(input.targetVersion)
+    ? []
+    : [{ kind: "missing-version", version: input.targetVersion }];
 }
 
 /** Reports each snapshot whose amp lacks the requested version. */

@@ -76,8 +76,10 @@ export default function LibraryDrawer({ data, actions }: { data?: DrawerModel; a
     })),
   );
   const [menu, setMenu] = useState<DrawerMenuItem | null>(null);
+  const dropRows = useOptionalWorkbenchStore((state) => state.dropTransfers) ?? [];
   if (!data) return null;
   const act = actions;
+  const myDrops = dropRows.filter((row) => row.drawer === data.which);
   /** Opens the menu. */
   const openMenu = (event: MouseEvent, row: DrawerRowModel): void => {
     event.preventDefault();
@@ -149,6 +151,17 @@ export default function LibraryDrawer({ data, actions }: { data?: DrawerModel; a
         ))}
         {data.empty ? <div className="none">{data.empty}</div> : null}
       </div>
+      {myDrops.length ? (
+        <div className="dropresults" aria-live="polite">
+          {myDrops.map((row) => (
+            <div key={row.id} className="dropresult" data-state={row.state}>
+              <b>{row.name}</b>
+              <span>{row.label}</span>
+              <small>{row.detail}</small>
+            </div>
+          ))}
+        </div>
+      ) : null}
       <div className="dfoot">{data.foot}</div>
       {menu ? <DrawerContextMenu menu={menu} onClose={() => setMenu(null)} onDelete={deleteItem} /> : null}
     </>

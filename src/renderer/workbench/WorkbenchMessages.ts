@@ -29,6 +29,7 @@ import { metronomeView } from "./services/MetronomeService";
 import { namePreferenceService } from "./services/NamePreferenceService";
 import { captureMigrationViewStore } from "./services/CaptureMigrationService";
 import { captureVersionView } from "./services/CaptureVersionService";
+import { settleDropMessages } from "./DropTransferView";
 
 interface FacadeMessage {
   type?: string;
@@ -176,6 +177,10 @@ export function createWorkbenchReceiver(deps: WorkbenchMessageDeps): (input: Ser
       store.getState().showToast(server.notice);
       inspectorService.snapHeld.clear();
       render();
+      return;
+    } else if (message.type === "captureTransfer") {
+      // Per-file drop rows settle from the typed outcome, never from an acknowledgement.
+      settleDropMessages(store, [message as unknown as ServerMessage]);
       return;
     } else if (message.type === "shown") {
       // (hidden, a tool's window goes back over HX Edit's own panel: shown again, it is placed over its frame again)

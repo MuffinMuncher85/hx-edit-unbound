@@ -18,6 +18,7 @@ import type {
 import type { SnapshotAmpProgress, SnapshotAmpResult } from "../types/snapshotAmps";
 import type { SettingsChangeOutcome, SettingsReading } from "../types/floorSettings";
 import type { MetronomeOutcome, MetronomeState } from "../types/metronome";
+import type { TransferOutcome } from "../types/floorCapture";
 
 interface NoticeMessage {
   type: "notice";
@@ -143,6 +144,12 @@ interface VersionChangePlanMessage {
   type: "versionChangePlan";
   plan: VersionChangePlan;
 }
+interface CaptureTransferMessage {
+  type: "captureTransfer";
+  outcome: TransferOutcome;
+  name?: string;
+  drawer?: "captures" | "irs";
+}
 
 export type ServerMessage =
   | NoticeMessage
@@ -175,6 +182,7 @@ export type ServerMessage =
   | MetronomeChangeMessage
   | VersionChangeMessage
   | VersionChangeProgressMessage
-  | VersionChangePlanMessage;
+  | VersionChangePlanMessage
+  | CaptureTransferMessage;
 
 /** The static boot configuration the app injects as /api/boot.js. */

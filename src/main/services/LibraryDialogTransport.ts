@@ -56,6 +56,16 @@ export class LibraryTransport {
     return messages;
   }
 
+  /** Posts bytes the caller already read once, keeping the desktop file read in the main service. */
+  async uploadBytes(name: string, route: string, data: Uint8Array): Promise<ServerMessage[]> {
+    const response = (await this.fetchImpl(this.url(`${route}?name=${encodeURIComponent(name)}`), {
+      method: "POST",
+      headers: { "Content-Type": "application/octet-stream" },
+      body: data as unknown as BodyInit,
+    })) as unknown as Reply;
+    return this.readReply(response);
+  }
+
   /** Implements the `uploadFile` helper in the library dialog transport module. */
   private async uploadFile(file: string, route: string, extension: string, label: string): Promise<ServerMessage[]> {
     const name = path.basename(file);

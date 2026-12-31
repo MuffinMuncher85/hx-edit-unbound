@@ -36,6 +36,7 @@ export interface ToneTray {
   said?: string;
   busy?: boolean;
   replace?: unknown[];
+  can_save?: boolean;
   can_retry?: boolean;
   bound?: boolean;
   text?: string;

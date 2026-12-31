@@ -7,6 +7,12 @@ import type { LiveSlotService } from "./LiveSlotService";
 import { blockSlots, captureIdentity, errorText, numberSlots, versionChoice } from "./LiveSlotActionSupport";
 import { clearSlots } from "./LiveSlotClearActions";
 import { captureKindForVersionKey } from "./floor/FirmwareBlockService";
+import {
+  captureVersionReference,
+  permanentOutcomeMessages,
+  permanentRequest,
+  storeCaptureLocation,
+} from "./LiveSlotPermanent";
 
 interface VersionTarget {
   identity: string;
@@ -85,6 +91,10 @@ export async function useVersionAction(
   const kind = captureKindForVersionKey(resolved.key);
   const application = kind ? slots.captureBlock(kind) : null;
   if (!application?.ok) return slots.notice(application?.reason ?? "Unknown capture version.");
+  const stored = await storeCaptureLocation(slots, resolved.identity, resolved.key);
+  if (stored && application.placement === "store")
+    return useStoredVersion(slots, block, resolved, stored.address.number, application.symbol);
+  if (application.placement === "store") return installStoreVersion(slots, block, resolved, application.symbol);
   const places = versionPlaces(slots, resolved);
   const place = places.length ? places[0] : (target ?? slots.freeSlots()[0]);
   if (place === undefined) {
@@ -92,6 +102,49 @@ export async function useVersionAction(
     return slots.sessionStatus();
   }
   return installVersion(slots, block, resolved, places, place, application.symbol);
+}
+
+/** Uses a version that the current inventory already confirms in the capture store. */
+function useStoredVersion(
+  slots: LiveSlotService,
+  block: SessionBlock,
+  target: VersionTarget,
+  number: number,
+  symbol: string,
+): ServerMessage[] {
+  const result = slots.putCapture(block, number, symbol);
+  slots.applyState();
+  return [...result, ...slots.stateMessage(), ...slots.libraryMessages(), ...slots.sessionStatus()];
+}
+
+/** Installs one new store version through the coordinator, then puts its confirmed number on the block. */
+async function installStoreVersion(
+  slots: LiveSlotService,
+  block: SessionBlock,
+  target: VersionTarget,
+  symbol: string,
+): Promise<ServerMessage[]> {
+  slots.busy = true;
+  try {
+    const capture = await captureVersionReference(slots, target.identity, target.key);
+    const outcome = await slots.permanentCapture(permanentRequest(slots, "library", capture));
+    if ((outcome.state === "confirmed" || outcome.state === "unchanged") && outcome.address?.storage === "store") {
+      const result = slots.putCapture(block, outcome.address.number, symbol);
+      slots.applyState();
+      return [
+        ...permanentOutcomeMessages(slots, outcome, `“${String(target.entry.name || "Capture")}”`),
+        ...result,
+        ...slots.stateMessage(),
+        ...slots.libraryMessages(),
+        ...slots.sessionStatus(),
+      ];
+    }
+    return permanentOutcomeMessages(slots, outcome, `“${String(target.entry.name || "Capture")}”`);
+  } catch (error) {
+    return slots.notice(`Could not use that version: ${errorText(error)}`);
+  } finally {
+    slots.busy = false;
+  }
 }
 
 /** Installs the version. */
@@ -127,9 +180,30 @@ async function installVersion(
 }
 
 /** Implements the `floorRemoveAction` helper in the live slot version actions module. */
-export function floorRemoveAction(slots: LiveSlotService, identityValue: unknown, keyValue: unknown): ServerMessage[] {
+export async function floorRemoveAction(
+  slots: LiveSlotService,
+  identityValue: unknown,
+  keyValue: unknown,
+): Promise<ServerMessage[]> {
   const resolved = resolveVersion(slots, identityValue, keyValue);
   if ("messages" in resolved) return resolved.messages;
+  const stored = await storeCaptureLocation(slots, resolved.identity, resolved.key);
+  if (stored) {
+    const outcome = await slots.permanentCapture(
+      permanentRequest(slots, "library", stored.capture, "remove", {
+        chosenAddress: stored.address,
+        expectedIdentity: stored.expectedIdentity,
+      }),
+    );
+    slots.sync();
+    slots.applyState();
+    return [
+      ...permanentOutcomeMessages(slots, outcome, `“${String(resolved.entry.name || "Capture")}”`),
+      ...slots.stateMessage(),
+      ...slots.libraryMessages(),
+      ...slots.sessionStatus(),
+    ];
+  }
   const places = versionPlaces(slots, resolved);
   if (!places.length) return slots.notice("That version is not on the Floor.");
   const used = blockSlots(slots.host.state);

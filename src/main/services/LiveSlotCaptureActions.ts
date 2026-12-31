@@ -8,6 +8,7 @@ import type { LiveSlotService } from "./LiveSlotService";
 import { captureIdentity, errorText, numberSlots, wholeSlot } from "./LiveSlotActionSupport";
 import { useVersionAction } from "./LiveSlotVersionActions";
 import { CapturePreviewService } from "./floor/CapturePreviewService";
+import { captureVersionReference, permanentOutcomeMessages, permanentRequest } from "./LiveSlotPermanent";
 
 /** Loads the action. */
 export function loadAction(slots: LiveSlotService, arg: unknown): ServerMessage[] | Promise<ServerMessage[]> {
@@ -31,19 +32,15 @@ export async function loadManyAction(slots: LiveSlotService, arg: unknown): Prom
   return [...outcomes, ...slots.stateMessage(), ...slots.libraryMessages(), ...slots.sessionStatus()];
 }
 
-/** Places one selected capture in the next free slot or explains its own refusal. */
+/** Places one selected capture through the shared coordinator and explains its own outcome. */
 async function placeOneCapture(slots: LiveSlotService, id: string): Promise<ServerMessage[]> {
   const entry = slots.entry(id);
   if (!entry) return slots.notice(`“${id}” is no longer in the NAM library.`);
   const name = String(entry.name || "Capture");
-  const existing = numberSlots(entry.irSlots);
-  if (existing.length) return slots.notice(`“${name}” is already in User IR slot ${existing[0]}.`);
-  const place = slots.freeSlots()[0];
-  if (place === undefined) return slots.notice(`No free User IR slot remains for “${name}”.`);
   try {
-    const payload = await slots.payloads.payloadFor(id);
-    slots.installPut(place, payload, () => slots.sessionStatus());
-    return slots.notice(`Placed “${name}” in User IR slot ${place}.`);
+    const capture = await captureVersionReference(slots, id, "original");
+    const outcome = await slots.permanentCapture(permanentRequest(slots, "library", capture));
+    return permanentOutcomeMessages(slots, outcome, `Placed “${name}”`);
   } catch (error) {
     return slots.notice(`Could not place “${name}”: ${errorText(error)}`);
   }
