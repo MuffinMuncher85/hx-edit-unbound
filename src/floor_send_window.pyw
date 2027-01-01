@@ -201,6 +201,7 @@ class Window:
                 time.sleep(3)
                 continue
             break
+        last = floor_send.list_told(last, settings)
         if self.check and not (last.get('event') == 'error' and last.get('busy')):
             floor_send.keep_reading(last, Path(self.args.record).parent)
             last = {'event': 'look', 'message': {'status': 'Your Floor was read.'}.get(last.get('event'),

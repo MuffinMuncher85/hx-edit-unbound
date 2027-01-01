@@ -28,6 +28,10 @@ def made(tmp_path, monkeypatch):
             self.busy.wait(2)
             asked.append(dict(self.settings))
 
+        def start(self):
+            asked.append('start')
+            return True
+
         def pending(self):
             return self.waits
 
@@ -64,6 +68,23 @@ def test_what_waits_goes_only_when_it_is_turned_on_and_something_waits(made):
     doubles.until(lambda: made.asked)
     time.sleep(0.05)
     assert len(made.asked) == 1
+
+
+def test_a_nam_list_in_use_starts_the_tool_and_sends_no_look(made, tmp_path):
+    import floor_send
+    made.live._look.waits = False
+    floor_send.note_list(tmp_path, 'waits')
+    made.live.waiting()
+    time.sleep(0.1)
+    assert made.asked == []                                 # (the live look is off)
+    made.choices.save({'linkBridge': True})
+    made.live.waiting()
+    doubles.until(lambda: made.asked)
+    assert made.asked == ['start'] and made.pipe.starts == 1
+    floor_send.note_list(tmp_path, 'live')
+    made.live.waiting()
+    time.sleep(0.1)
+    assert made.asked == ['start']
 
 
 def test_quick_changes_become_one_with_the_newest_look(made):

@@ -2,7 +2,8 @@
 done by the Floor tools' own process (src/floor_live.py), which shares our link through the tools' pipe.
 
 It writes the Floor's storage, so nothing here starts by a clock: only a look the player changed or saved does, and one that
-waited (another capture's picture, a change made without a Floor) when a Floor has come or its captures are others; only with
+waited (another capture's picture, a change made without a Floor) when a Floor has come or its captures are others. A NAM list
+that was in use (floor_send.list_waits) is asked again by the tool, which writes nothing to the storage for it. Only with
 settings.json "linkBridge" true, and only where a send from this folder says what is on the Floor (floor_live.wanted): without
 that record the Floor's looks are not known here, and a whole table of them would be written over."""
 from __future__ import annotations
@@ -90,7 +91,11 @@ class LiveLooks:
                 with self._turn:
                     asked = self._asked or self._late       # (else: whether something waits)
                     self._late = self._asked = False
-                    if (asked or self._pending()) and self._ready():
+                    pending = asked or self._pending()
+                    if not pending and self._list_waits() and self._ready():
+                        self._forgive()
+                        self._look.start()              # (it asks the Floor's NAM list again as soon as it is ready)
+                    elif pending and self._ready():
                         self._forgive()
                         self._draft_of_before()
                         self._look.change()
@@ -110,6 +115,9 @@ class LiveLooks:
 
     def _pending(self) -> bool:
         return module("link_proxy").wanted(self._choices.settings) and self._look.pending()
+
+    def _list_waits(self) -> bool:
+        return module("link_proxy").wanted(self._choices.settings) and module("floor_send").list_waits(self._library.folder)
 
     def _wanted(self) -> bool:
         return module("floor_live").wanted(self._library, self._choices.settings)

@@ -386,6 +386,8 @@ class LiveLook:
         self.last_kind = kind
         if kind == 'state':
             self._set(phase='ready', ram=event.get('ram'), icons_ram=event.get('icons_ram'), why=None, blocks=None)
+            if floor_send.list_waits(folder):
+                self._ask('list')               # (from a send, an Apply now or an earlier worker: the card has the kinds)
         elif kind == 'live' and event.get('not_saving'):
             # (the worker stopped saving after a save that failed for a reason that stays: the change is on the
             # Floor's screen, not saved there. The look stays pending (Apply now), nothing is marked applied, and the
@@ -424,6 +426,9 @@ class LiveLook:
         elif kind == 'saved':
             self.failures, self.hold_until = 0, None
             self._done(folder, event.get('look'), event.get('list_ram'))
+            if event.get('list_ram') == 'waits':
+                floor_send.note_list(folder, 'waits')
+                self._ask('list')               # (the worker tries again until the player has closed the Floor's list)
             if 'saving' in event:
                 # (a newer look went to the Floor during this save and still waits for its own: "saving" stays until
                 # the "saved" that names it)
@@ -462,6 +467,8 @@ class LiveLook:
                 if event.get('look') is not None:
                     self._take(event.get('look'))
                 self._set(phase='error', why=why or 'error', saving=False, text=event.get('message') or '')
+        elif kind == 'list':
+            floor_send.note_list(folder, event.get('list_ram'))
         elif kind == 'gone':
             self._set(phase='off')
         entry = {'type': 'liveLook', 'event': kind, 'why': event.get('why'), 'ram': event.get('ram'),
@@ -478,6 +485,8 @@ class LiveLook:
             entry['waiting'] = event['waiting']
         if event.get('draft'):
             entry['draft'] = True
+        if event.get('list_ram'):
+            entry['list_ram'] = event['list_ram']
         self.trace(entry)
         self.on_change()
 
@@ -485,7 +494,7 @@ class LiveLook:
         """The look `look` (the hash the answer names) is on the Floor and saved (or needed no save): applied, as Apply
         now marks it; with capture pictures the Floor lacks, said once, as Apply now says it. Only that look: a later
         one asked meanwhile is not marked by an earlier one's save. list_ram: what the save says of the Floor's NAM list
-        (floor_send.list_has_kinds)."""
+        (floor_send.note_list)."""
         with self.lock:
             store, live = self.answered.get(look, (None, None))
         if store is None:

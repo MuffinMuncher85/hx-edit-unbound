@@ -434,6 +434,31 @@ def test_new_kinds_the_floors_list_took_need_no_restart(page, tools, monkeypatch
     assert floor_send.restart_due(rig.folder) == due and ('off and on' in rig.notices()[-1]) == due
 
 
+@pytest.mark.parametrize('action', ['send', 'apply'])
+@pytest.mark.parametrize('live', [True, False], ids=['live look on', 'live look off'])
+def test_a_nam_list_in_use_is_left_to_the_live_look(page, tools, monkeypatch, tmp_path, action, live):
+    """list_ram "waits": with the live look on it is woken to ask again and no restart is spoken of; without it, a restart."""
+    import floor_live
+    import link_proxy
+    store = {'nam': {'slots': {'6': None}, 'kinds': {'6': 2}}, 'backgrounds': {'assign': {'stored': {}}}}
+    monkeypatch.setattr(floor_send, 'mark_applied', REAL_MARK_APPLIED)
+    monkeypatch.setattr(floor_send, 'look_hash', lambda store, sent=None: 'x')
+    monkeypatch.setattr(floor_send, 'missing_slots', lambda event, store=None: None)
+    monkeypatch.setattr(floor_send, 'write_store', lambda *a, **k: (tmp_path / 's', store))
+    monkeypatch.setattr(link_proxy, 'wanted', lambda settings: live)
+    monkeypatch.setattr(floor_live, 'tools_live', lambda settings=None: True)
+    for name in ('done', 'look'):
+        tools.answers['send' if name == 'done' else 'look'] = {'event': name, 'ram': 'live', 'icons_ram': 'live', 'list_ram': 'waits'}
+    from hxhost.livelook import LiveLooks
+    rig, woken = page(), []
+    monkeypatch.setattr(LiveLooks, 'waiting', lambda self: woken.append(floor_send.list_waits(rig.folder)))
+    rig.floor(action)
+    rig.until(lambda: any('on your Floor' in text for text in rig.notices()))
+    rig.idle()
+    assert floor_send.list_waits(rig.folder) == live and (True in woken) == live
+    assert floor_send.restart_due(rig.folder) == (not live) and ('off and on' in rig.notices()[-1]) == (not live)
+
+
 MISSING = {'key': 'pictures-behind', 'scenes': 0}
 
 

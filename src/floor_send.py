@@ -37,6 +37,8 @@ ROOT = HERE.parent
 DATA = Path(os.environ.get('LOCALAPPDATA', Path.home())) / 'HX Edit NAM'
 STORE_FILE, SENT_FILE, LOOK_FILE = 'floor-send.json', 'floor-sent.json', 'floor-look.json'
 RESTART_FILE = 'floor-restart.json'     # a send (or a look) the Floor shows only after a restart, until it restarts
+LIST_FILE = 'floor-list.json'           # the Floor's NAM list was in use when its kinds came: the live look asks it again
+LIST_PATIENCE = 600                     # s after which Art packs says to restart the Floor for it all the same
 
 # The real-gear art pack (Suddl3/hx-unbound-art, release real-gear-2026-12-02; SHA256SUMS.txt there)
 ART_REPO = 'Suddl3/hx-unbound-art'
@@ -812,17 +814,48 @@ def mark_applied(store, folder=None, whole=False, event=None):
     look_path.write_text(json.dumps(entry) + '\n', encoding='utf-8')
 
 
-def list_has_kinds(event):
-    """The Floor's NAM list has the kinds this answer's look or send wrote, or takes them by itself (hx-unbound-floor
-    floor_list.py: "list_ram"). Tools before that say nothing of it: the list has them after a restart."""
-    return isinstance(event, dict) and event.get('list_ram') in ('live', 'next-open', 'same')
+LIST_HAS = 'live', 'next-open', 'same'   # "list_ram" (hx-unbound-floor floor_list.py): the NAM list has the kinds, or takes them by itself
+
+
+def _list_path(folder=None):
+    return paths(folder)[0].parent / LIST_FILE
+
+
+def note_list(folder, said):
+    """What the Floor tools say of the Floor's NAM list ("list_ram"). "waits": it was in use, or another screen was shown;
+    the live look asks it again (floor_live.LiveLook), and Art packs says nothing of it for LIST_PATIENCE. LIST_HAS: that is
+    over. "restart": only a restart brings the kinds there."""
+    try:
+        if said == 'waits':
+            _list_path(folder).write_text(json.dumps({'at': time.time()}), encoding='utf-8')
+            return
+        _list_path(folder).unlink(missing_ok=True)
+    except OSError:
+        pass
+    if said not in LIST_HAS:
+        note_restart(folder)
+
+
+def list_waits(folder=None):
+    """The Floor's NAM list still has to be asked to take the kinds."""
+    return _list_path(folder).is_file()
+
+
+def list_told(event, settings):
+    """A tool's answer as it is noted here: without the live look nobody asks a list that "waits" again, so it is a restart."""
+    if isinstance(event, dict) and event.get('list_ram') == 'waits':
+        import floor_live
+        import link_proxy
+        if not link_proxy.wanted(settings) or not floor_live.tools_live(settings):
+            return dict(event, list_ram='restart')
+    return event
 
 
 def note_kinds(store, told=None, folder=None, whole=False, event=None):
     """The capture slots' kinds on the Floor once this file's look (or send: whole) went on: {"<slot>": kind}, only the
     slots that are not 0. The Floor reads them once at start-up (hx-unbound-floor docs/PICTURE_STORE.md "The capture
     kinds"), so a change to them is a restart for Art packs to say (note_restart), as new pictures are, unless event (the
-    tool's answer) says that the Floor's list has them already (list_has_kinds). told: floor-look.json
+    tool's answer) says that the Floor's list has them already, or that it waits to be asked again (note_list). told: floor-look.json
     as it was (its "kinds": what an earlier look wrote; none: zeros, as tools before CONTRACT 9 left them). None when the
     file has no kinds (tools before CONTRACT 9): then what the Floor holds is not known here and nothing is said."""
     kinds = (store.get('nam') or {}).get('kinds') if isinstance(store, dict) else None
@@ -832,7 +865,10 @@ def note_kinds(store, told=None, folder=None, whole=False, event=None):
     after = {} if whole else dict(before)
     after.update({str(k): v for k, v in kinds.items()})
     after = {k: v for k, v in sorted(after.items(), key=lambda kv: int(kv[0])) if v}
-    if after != before and not list_has_kinds(event):
+    said = event.get('list_ram') if isinstance(event, dict) else None
+    if said == 'waits' or said in LIST_HAS:
+        note_list(folder, said)
+    elif after != before:                           # (tools before "list_ram" say nothing of the list: after a restart)
         note_restart(folder)
     return after
 
@@ -1020,7 +1056,7 @@ def apply_look(library, memory, settings=None, timeout=90, paint=False):
         return held
     store = look_store(store, _read(sent_path))
     floor_store.write(store_path, dict(store, packs=store_packs(store, settings)))
-    event = run_tool('look', store_path, sent_path, settings=settings, timeout=timeout, fresh=False)
+    event = list_told(run_tool('look', store_path, sent_path, settings=settings, timeout=timeout, fresh=False), settings)
     if missing_slots(event, store) is not None:
         # (the Floor lacks a capture picture of this look: said once, not tried again until the look changes; with
         # tools of CONTRACT 2 the rest of the look went on, and its line carries the manifest it wrote)
@@ -1667,17 +1703,23 @@ def note_restart(folder=None):
 
 
 def restart_due(folder=None):
-    return _restart_path(folder).is_file()
+    """A restart is noted, or the NAM list could not be had without one for LIST_PATIENCE (the live look still asks it)."""
+    waits = _read(_list_path(folder))
+    return _restart_path(folder).is_file() or isinstance(waits, dict) and \
+        not 0 <= time.time() - (waits.get('at') or 0) < LIST_PATIENCE
 
 
 def floor_restarted(folder=None):
     """The Floor restarted (it left USB while HX Edit Unbound ran: turned off), or the player said they did: the note goes.
     True when there was one."""
-    try:
-        _restart_path(folder).unlink()
-        return True
-    except OSError:
-        return False
+    there = False
+    for path in (_restart_path(folder), _list_path(folder)):        # (the NAM list takes its kinds at the start)
+        try:
+            path.unlink()
+            there = True
+        except OSError:
+            pass
+    return there
 
 
 def floor_side(seen, sent, launched_at=None):

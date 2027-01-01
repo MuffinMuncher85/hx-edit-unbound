@@ -461,6 +461,33 @@ class LiveTests(unittest.TestCase):
             self.assertEqual(floor_send.restart_due(self.folder), due, said)
             floor_send.floor_restarted(self.folder)
 
+    def test_a_list_in_use_is_asked_again_by_the_worker(self):
+        """The save says "waits": the worker is told to ask the NAM list again, and nothing is said of a restart until it
+        answers; a worker started later is told so too."""
+        live = self.live()
+        live.start()
+        self.answer(live, event='state', ram='live', icons_ram='live')
+        lists = lambda: [a for w in self.workers for a in w.asks if a['do'] == 'list']        # noqa: E731
+        self.assertEqual(lists(), [])
+        self.store = dict(self.store, nam=dict(self.store['nam'], kinds={'5': 1}))
+        self.assertTrue(live.change())
+        look = self.look()
+        self.answer(live, event='live', look=look, ram='live', saving=True, missing_captures=[], kinds={'5': 1})
+        self.answer(live, event='saved', look=look, ram='live', icons_ram='live', saving=False, list_ram='waits')
+        self.assertEqual(len(lists()), 1)
+        self.assertTrue(floor_send.list_waits(self.folder) and not floor_send.restart_due(self.folder))
+        self.assertEqual(self.applied()['kinds'], {'5': 1})
+        self.assertFalse(live.pending())
+        self.answer(live, event='state', ram='live', icons_ram='live')                         # (read again, or a new worker)
+        self.assertEqual(len(lists()), 2)
+        self.answer(live, event='list', list_ram='live', tries=3)
+        self.assertFalse(floor_send.list_waits(self.folder) or floor_send.restart_due(self.folder))
+        self.answer(live, event='state', ram='live', icons_ram='live')
+        self.assertEqual(len(lists()), 2)
+        floor_send.note_list(self.folder, 'waits')
+        self.answer(live, event='list', list_ram='restart', tries=1)
+        self.assertTrue(floor_send.restart_due(self.folder))
+
     def test_a_look_noted_missing_is_not_sent_again(self):
         """2026-12-09: a look with a capture picture the Floor lacks was answered (noted "missing"), then sent again at
         every click that left it as it was (nine times, 0 requests each)."""
