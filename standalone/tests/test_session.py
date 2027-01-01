@@ -293,22 +293,22 @@ def test_a_late_notice_of_our_own_write_is_not_the_end_of_a_load(rig):
 @pytest.mark.parametrize('then', ['a value', 'another buffer'])
 def test_a_written_buffer_is_told_late_while_more_is_done(rig, then):
     """A Floor kept busy tells of a buffer only after what came later (3.3 s was seen): that is no load, and undo stays."""
-    rig.session._pace = replace(rig.session._pace, told=1.0)
+    rig.session._pace = replace(rig.session._pace, told=2.5)
     rig.do('chain', [edits.clear(rig.view.preset, 1)])
     rig.until(lambda v: v.undo.at == 1)
     loads = rig.view.undo.loads
-    rig.fake.loaded_after = 1.3                                         # (longer than one is waited for)
+    rig.fake.loaded_after = 3.2                                         # (longer than one is waited for)
     rig.do('undo')
     rig.until(lambda v: v.undo.at == 0)
-    time.sleep(0.6)
-    rig.fake.loaded_after = 0.8
+    time.sleep(0.9)                                                     # (well before the end of the wait: a test machine can be slow)
+    rig.fake.loaded_after = 2.1
     if then == 'a value':
         rig.do('edit', edits.set_bypass(rig.view.preset, 1, False))
     else:
         rig.do('chain', [edits.clear(rig.view.preset, 1)])
         rig.do('undo')
         rig.do('redo')
-    time.sleep(1.6)
+    time.sleep(2.8)
     assert rig.view.undo.loads == loads and rig.view.undo.can_undo and rig.view.undo.at == 1
     rig.fake.loaded_after = 0.0
     rig.do('undo')
