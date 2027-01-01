@@ -271,6 +271,7 @@ class FloorLooks:
             drawn = artwork(store) if kind == "send" else None
             last = send.run_tool("look" if kind == "apply" else "send", path, self.record, on_event=heard, settings=settings,
                                  timeout=LOOK_TIME if kind == "apply" else None, link="pipe")
+            last = send.list_told(last, settings)
             if last.get("event") == "done":
                 send.note_send(last, folder)
                 self._keep_artwork(drawn)
@@ -286,6 +287,8 @@ class FloorLooks:
                 last = {**last, "restart": self._restart_said}      # (Art packs says so with the rest)
                 send.note_draft(folder, None)
                 self.guard.in_step()
+                if send.list_waits(folder):
+                    self.live.waiting()                 # (the Floor's NAM list is in use: the live look asks it again)
             return last
         with self.first():
             return self._alone(run)

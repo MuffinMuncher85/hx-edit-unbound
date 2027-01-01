@@ -328,6 +328,41 @@ class FloorSendTests(unittest.TestCase):
                 self.assertEqual(floor_send.restart_due(folder), due, said)
                 self.assertEqual(floor_send._read(folder / floor_send.LOOK_FILE)['kinds'][str(n)], 1)
 
+    def test_a_list_in_use_waits_and_is_a_restart_only_later(self):
+        """list_ram "waits": noted for the live look to ask again; Art packs says "restart" once LIST_PATIENCE is over."""
+        folder, store = self.root, {'nam': {'slots': {}, 'kinds': {'5': 1}}}
+        for kinds in ('others', 'the same'):                # (the list can lack kinds this PC knows to be on the card)
+            floor_send.mark_applied(store, folder, event={'event': 'look', 'list_ram': 'waits'})
+            self.assertTrue(floor_send.list_waits(folder), kinds)
+            self.assertFalse(floor_send.restart_due(folder), kinds)
+            floor_send.note_list(folder, 'live')
+            self.assertFalse(floor_send.list_waits(folder) or floor_send.restart_due(folder), kinds)
+        floor_send.note_list(folder, 'waits')
+        with mock.patch.object(floor_send.time, 'time', return_value=floor_send.time.time() + floor_send.LIST_PATIENCE + 1):
+            self.assertTrue(floor_send.restart_due(folder))
+            floor_send.note_list(folder, 'same')            # (it went through after all)
+            self.assertFalse(floor_send.restart_due(folder))
+        floor_send.note_list(folder, 'waits')
+        floor_send.note_list(folder, 'restart')             # (the worker found that it can't)
+        self.assertTrue(floor_send.restart_due(folder) and not floor_send.list_waits(folder))
+        floor_send.note_list(folder, 'waits')
+        self.assertTrue(floor_send.floor_restarted(folder))
+        self.assertFalse(floor_send.list_waits(folder) or floor_send.restart_due(folder) or floor_send.floor_restarted(folder))
+        floor_send.note_list(folder, 'waits')
+        floor_send._list_path(folder).write_text('{"at": 99999999999}')        # (a clock set back: not waited for forever)
+        self.assertTrue(floor_send.restart_due(folder))
+
+    def test_without_the_live_look_a_list_in_use_is_a_restart(self):
+        import floor_live
+        import link_proxy
+        event = {'event': 'done', 'list_ram': 'waits'}
+        for on, tools, said in ((True, True, 'waits'), (False, True, 'restart'), (True, False, 'restart')):
+            with mock.patch.object(link_proxy, 'wanted', return_value=on), mock.patch.object(floor_live, 'tools_live', return_value=tools):
+                self.assertEqual(floor_send.list_told(event, {})['list_ram'], said)
+                self.assertEqual(floor_send.list_told({'event': 'done', 'list_ram': 'live'}, {})['list_ram'], 'live')
+                self.assertEqual(floor_send.list_told({'event': 'done'}, {}), {'event': 'done'})
+                self.assertIsNone(floor_send.list_told(None, {}))
+
     def test_a_send_does_not_end_a_restart_its_list_still_needs(self):
         folder = self.root
         done = {'event': 'done', 'ram': 'live', 'icons_ram': 'live'}

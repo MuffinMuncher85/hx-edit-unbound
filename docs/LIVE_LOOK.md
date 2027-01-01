@@ -173,6 +173,8 @@ So a save is about 4 s in the background: 2 windows, `LIVE_GAP` apart. Its event
 
 When a RAM copy was **next-open** at the change, the save reads that copy again once (1 window). Focus View may have opened on the Floor between the change and the save, reading the eMMC from before the save. If it did, the change goes to RAM then too (`_catch_up`, event field `late`). Without this step, a Focus View opened in those few seconds would keep the old look until a restart.
 
+When the save wrote other **capture kinds** (the tabs of the Floor's NAM list), `saved` says in `list_ram` whether the list has them. With `waits` the player had the list open, or another screen was shown. The editor then asks the worker with `{"do": "list"}`, and the worker tries again after 5 s, with longer pauses up to 5 minutes, until it can say so (event `list`). Each try is two check windows and some short calls, and writes nothing to the eMMC. The note is `floor-list.json`, so a worker started later goes on with it, also after a send or Apply now. Art packs says to restart the Floor only when the worker can't do it (`restart`), or after 10 minutes.
+
 ## 4. The order, and what a cut or a restart leaves
 
 Today's `look` writes the eMMC first and RAM last, so that a cut link never leaves the manifest naming slots the headers don't have. The live look turns that round: RAM first, eMMC just after. Here is why that is safe.
