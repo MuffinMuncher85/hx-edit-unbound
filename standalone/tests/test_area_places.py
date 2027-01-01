@@ -478,3 +478,86 @@ def test_the_end_of_a_write_is_told_while_the_workbench_is_loaded_again(desk):
     before = len(desk.lines)
     desk.places._answer('done', ok=False, text='Look at 003.')
     assert desk.lines[before:] == [{'type': 'post', 'page': 'workbench', 'message': {'type': 'places', 'what': 'done', 'ok': False, 'text': 'Look at 003.'}}]
+
+
+# -- the name a place had before a save under another one there: the Floor does not take it back by itself (seen on a real one)
+def saved_as_in_its_own_place(desk, name='Mine'):
+    """The loaded preset under another name in its own place: that place, and the name it had."""
+    place = desk.session.view.place
+    was = desk.fake.presets[place.setlist, place.number].name
+    change(desk)
+    desk.place('saveAs', **at(place.setlist, place.number), name=name)
+    assert desk.go()['ok'] and desk.fake.presets[place.setlist, place.number].name == name
+    return (place.setlist, place.number), was
+
+
+def load(desk, setlist, number):
+    desk.session.ask(lambda: desk.session.load(setlist, number))
+    desk.until(lambda: (desk.session.view.place.setlist, desk.session.view.place.number) == (setlist, number))
+
+
+def renamed(desk, spot, name):
+    desk.session.ask(lambda: desk.session.rename(*spot, name))
+    desk.until(lambda: desk.session.view.rename and desk.session.view.rename.state != 'asked')
+
+
+def test_the_made_up_floor_keeps_the_name_like_a_real_one(desk):
+    spot, was = saved_as_in_its_own_place(desk)
+    for name, has in ((was, 'Mine'), ('Third', 'Third'), (was, was), ('Mine', 'Mine')):
+        desk.session.client.rename_preset(*spot, name)
+        assert desk.fake.presets[spot].name == has
+
+
+@pytest.mark.parametrize('name', ['Back', 'sixteen letters.', 'sixteen letters!', 'x', 'a.'])
+def test_a_preset_pasted_over_gives_the_place_its_former_name(desk, name):
+    spot = (desk.session.view.place.setlist, desk.session.view.place.number)
+    desk.session.client.rename_preset(*spot, name)
+    spot, was = saved_as_in_its_own_place(desk)
+    assert was == name
+    other = (1, 3)
+    desk.session.client.rename_preset(*other, name)
+    load(desk, *other)
+    source = next(place for place in desk.fake.presets if place not in (spot, other))
+    desk.session.client.rename_preset(*source, name)
+    desk.place('copy', **{'from': [at(*source)]})
+    desk.place('paste', **{'from': [at(*source)], 'to': at(*spot)})
+    done = desk.go()
+    assert done['ok'], done
+    assert desk.fake.presets[spot] == desk.fake.presets[source] and desk.fake.presets[spot].name == name
+
+
+def test_the_loaded_preset_gets_its_former_name_back(desk):
+    spot, was = saved_as_in_its_own_place(desk)
+    held = desk.fake.presets[spot].blob
+    renamed(desk, spot, was)
+    assert desk.fake.presets[spot] == StoredPreset(was, held)
+    assert desk.session.view.rename.state == 'ok' and desk.session.view.place.name == was
+
+
+def test_another_preset_loaded_meanwhile_keeps_the_name_as_it_is(desk, monkeypatch):
+    spot, was = saved_as_in_its_own_place(desk)
+    real, asked = desk.fake._rename, []
+
+    def rename(p):
+        asked.append(p)
+        real(p)
+        desk.fake.setlist, desk.fake.preset = 1, 3
+    desk.fake.serve(Service.LIBRARIAN, Lib.RENAME_PRESET, rename)
+    renamed(desk, spot, was)
+    assert len(asked) == 1 and desk.fake.presets[spot].name == 'Mine' and desk.session.view.rename.state == 'failed'
+
+
+def test_a_name_that_is_taken_is_not_written_twice(desk):
+    asked = desk.place('rename', **at(1, 3), name='Better')
+    assert desk.go(asked)['ok'] and Lib.RENAME_PRESET not in {c for _, c, _ in desk.fake.requests}
+
+
+def test_a_restore_gives_a_place_its_former_name(desk):
+    from hxhost.presetstore import Held, PresetStore
+    spot, was = saved_as_in_its_own_place(desk)
+    load(desk, 1, 3)
+    store = PresetStore(lambda: desk.session.client, desk.jobs, None)
+    store._content = lambda held: held.blob
+    now = store.read_all([spot])[spot]
+    store.write(spot, Held(was, desk.before[spot].blob), now)
+    assert desk.fake.presets[spot] == StoredPreset(was, desk.before[spot].blob)

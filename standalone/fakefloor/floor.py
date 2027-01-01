@@ -50,6 +50,7 @@ class FakeFloor:
     def __init__(self, blobs: BlobTools | None = None, presets: dict[tuple[int, int], StoredPreset] | None = None,
                  blank: bytes | None = None):
         self.blobs = blobs or SimpleBlobs()
+        self.former: dict = {}                          # place: its name before a save under another one there
         if blobs is not None and (presets is None or blank is None):
             raise ValueError("BlobTools of your own need presets and a blank blob of the same kind")
         if presets is None:
@@ -290,11 +291,19 @@ class FakeFloor:
         stored = self.presets.get((p[K.SETLIST], p[K.PRESET]))
         return stored.blob if stored else None
 
+    def _name_taken(self, place, name):
+        """The name a place has after a write or a rename to `name`. The name it had before a save under another one in its own place is
+        not taken, and nothing tells of it, until the place got a third one."""
+        if place in self.presets and self.former.get(place) == name:
+            return self.presets[place].name
+        self.former.pop(place, None)
+        return name
+
     def _rename(self, p):
         place, number = (p[K.SETLIST], p[K.PRESET]), self._reply[1]
         stored = self.presets[place]
         self._answer(Status.ACCEPTED)
-        self.presets[place] = StoredPreset(wire.from_name(p[K.NAME]), stored.blob)
+        self.presets[place] = StoredPreset(self._name_taken(place, wire.from_name(p[K.NAME])), stored.blob)
         if place == (self.setlist, self.preset):
             self.name = self.presets[place].name
         self._tell(N.LIBRARIAN_FINISHED, {K.SEQ: number, K.STATUS: 0, K.RESULT: None})
@@ -307,7 +316,7 @@ class FakeFloor:
         self.setlists[place[0]]
         self.blobs.check(p[K.BLOB])
         self._reply = None                              # (no answer but the notice)
-        self.presets[place] = StoredPreset(wire.from_name(p[K.NAME]), self.stores(p[K.BLOB]))
+        self.presets[place] = StoredPreset(self._name_taken(place, wire.from_name(p[K.NAME])), self.stores(p[K.BLOB]))
         self._tell(N.PRESET_NAMED, _nested(1, 1, 8, {K.SETLIST: place[0], K.PRESET: place[1], K.NAME: p[K.NAME]}))
         self._tell(N.LIBRARIAN_FINISHED, {K.SEQ: number, K.STATUS: 0, K.RESULT: None})
 
@@ -423,6 +432,8 @@ class FakeFloor:
         setlist, preset, name = p[K.SETLIST], p[K.PRESET], wire.from_name(p[K.NAME])
         self.setlists[setlist]
         moved = (setlist, preset) != (self.setlist, self.preset)
+        if not moved and (setlist, preset) in self.presets and self.presets[setlist, preset].name != name:
+            self.former.setdefault((setlist, preset), self.presets[setlist, preset].name)
         self.presets[setlist, preset] = StoredPreset(name, self.buffer)
         self.setlist, self.preset, self.name, self.edited = setlist, preset, name, False
         self._answer(Status.DONE)

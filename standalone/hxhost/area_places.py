@@ -411,6 +411,7 @@ class PlacesArea(Area):
                     self._put(write)
                 done += 1
                 self._answer("progress", done=done, of=len(plan.writes))
+            self._names_taken(plan.writes[0].setlist, {write.number: (write.old_name, write.name) for write in plan.writes if write.blob is not None})
             names = self._show_names(plan.writes[0].setlist)
             wrong = [write for write in plan.writes if names[write.number] != write.name]
             if wrong:
@@ -472,6 +473,7 @@ class PlacesArea(Area):
                 except (Stopped, FloorError) as error:
                     log.error("%d:%d could not be put back: %s", write.setlist, write.number, error)
                     left.append(write)
+            self._names_taken(writes[0].setlist, {write.number: (write.name, write.old_name) for write in writes if write not in left})
             now = self._show_names(writes[0].setlist)
             left += [write for write in writes if write not in left and now[write.number] != write.old_name]
         except FloorError as error:
@@ -515,6 +517,10 @@ class PlacesArea(Area):
     def _answer(self, what: str, **more: Any) -> None:
         # (sent whether or not the Workbench is there: the app takes these for Save As, which waits for the end of a write)
         self.send({"type": "post", "page": "workbench", "message": {"type": "places", "what": what, **more}})
+
+    def _names_taken(self, setlist: int, wanted: dict) -> None:
+        if wanted:
+            self.session.client.names_taken(setlist, wanted)
 
     def _show_names(self, setlist: int) -> list:
         names = self._listed(setlist)

@@ -49,7 +49,7 @@ class Pace:
     settle: float = 0.05                                # more notices of one change at the unit may come
     done: float = 1.0                                   # for the notice that ends what was asked; then it is read anyway
     labels: float = 0.3                                 # from a written buffer to the Floor's own labels in it
-    told: float = 3.0                                   # a written buffer's own notice comes within this time (0.7 was seen)
+    told: float = 10.0                                  # a written buffer's own notice comes within this time after the last change (3.3 was seen)
     late: float = 0.7                                   # from a command to what the Floor changes after it (0.6 was seen)
     show: float = 0.05                                  # between two views while more is waiting
     drag: float = 0.1                                   # and while a value is dragged here: the page shows its own meanwhile
@@ -408,7 +408,8 @@ class Session:
         self._show()
         try:
             self._client.rename_preset(setlist, number, name, lambda: self._client.still_on(setlist, number))
-            names = tuple(entry.name for entry in self._client.preset_names(setlist))
+            wanted = {number: (self._view.place.name, name)}
+            names = tuple(entry.name for entry in self._client.names_taken(setlist, wanted, lambda: self._client.still_on(setlist, number)))
         except LinkLost:
             told("failed")
             raise
@@ -606,6 +607,7 @@ class Session:
             self._command(command)
         else:
             self._await("own")
+            self._still_to_be_told()
             self._written.append(time.monotonic() + self._pace.told)
             try:
                 self._client.write_edit_buffer(selecting(after, self._view.selected).encode(), self.here)
@@ -616,7 +618,13 @@ class Session:
             self._know(written=self._view.written + 1)
             self._again = time.monotonic() + self._pace.labels
 
+    def _still_to_be_told(self) -> None:
+        """The Floor tells of a written buffer only when it rests: what is sent now can hold that up."""
+        now = time.monotonic()
+        self._written = [now + self._pace.told for until in self._written if until >= now]
+
     def _command(self, command: Command) -> None:
+        self._still_to_be_told()
         waits = {"check": self.here} if command.name == "set_tempo" else {}
         was = self._had(command)
         took = getattr(self._client, command.name)(**command.args, **waits)

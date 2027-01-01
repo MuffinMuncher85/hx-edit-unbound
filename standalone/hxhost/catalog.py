@@ -213,7 +213,7 @@ def _params(focus_view: Any, definition: dict, entry: dict, ids: list, controls:
 def _with_forms(lists: list, tree: dict, models: dict) -> list:
     """The picker's lists with what the editor's own page leaves out, a stock HX Edit's folders: Stereo with every model that
     has that form, Dual Legacy, and an amp with its older cab. A folder's form is what a pick there asks for (Catalog.forms).
-    A model that HX Edit hides for a newer one of the same name is left out."""
+    A model that HX Edit hides is left out: a newer one has its name, or the Floor refuses it (Transient Shaper, Poly Bass Wham)."""
     shelves = {str(c.get('name')): {str(s.get('name')): [m['id'] for m in s.get('models') or [] if m.get('id')]
                                     for s in c.get('subcategories') or []} for c in tree.get('categories') or []}
     hidden = {m['id'] for c in tree.get('categories') or [] for s in c.get('subcategories') or [] for m in s.get('models') or [] if m.get('hidden')}
@@ -223,8 +223,6 @@ def _with_forms(lists: list, tree: dict, models: dict) -> list:
     for group in lists:
         folders = [dict(folder) for folder in group['folders']]
         shown = [s for folder in folders for s in folder['models']]
-        names = [known[s].name for s in shown]
-        gone = {s for s in shown if s in hidden and names.count(known[s].name) > 1}
         stock = shelves.get(group['name'], {})
         if any(s in both for s in stock.get('Stereo', ())):
             own = {s for folder in folders if folder['name'] == 'Stereo' for s in folder['models']}
@@ -235,7 +233,7 @@ def _with_forms(lists: list, tree: dict, models: dict) -> list:
         if group.get('cab'):
             folders += [{'name': folder['name'] + '+Legacy', 'form': 'legacy', 'models': [s for s in folder['models'] if known[s].legacy_cab is not None]}
                         for folder in folders]
-        out.append({**group, 'folders': [{**folder, 'models': [s for s in folder['models'] if s not in gone]} for folder in folders]})
+        out.append({**group, 'folders': [{**folder, 'models': [s for s in folder['models'] if s not in hidden]} for folder in folders]})
     return out
 
 

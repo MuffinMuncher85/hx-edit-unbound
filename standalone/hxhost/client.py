@@ -74,6 +74,12 @@ class SwitchInfo:
     raw: dict
 
 
+def _another(name: str) -> str:
+    """A name that is not this one, and tells whose it is should it stay: at most 16 characters."""
+    short = name[:15]
+    return short + ("-" if name == short + "." else ".")
+
+
 class FloorClient:
     """The Floor's commands over a transport. Blocks are numbered by grid position.
 
@@ -379,6 +385,18 @@ class FloorClient:
         """WRITES STORAGE: another name for a stored preset. Returns when the Floor has finished."""
         with self._storing(setlist, preset), self._between_loads(check):
             self._librarian(Lib.RENAME_PRESET, {K.SETLIST: setlist, K.PRESET: preset, K.NAME: to_name(name)})
+
+    def names_taken(self, setlist: int, wanted: dict[int, tuple[str, str]], check: Check = None) -> list[ListEntry]:
+        """WRITES STORAGE where it has to. The setlist's list after its places were written or renamed; wanted: {place: (the name it had,
+        the one it was given)}. A preset saved under another name in its own place does not get the name back it had before: the Floor
+        leaves the name as it is and tells nothing. It takes a third name, and then that one."""
+        names = self.preset_names(setlist)
+        left = [(number, name) for number, (was, name) in wanted.items() if names[number].name == was != name]
+        for number, name in left:
+            log.info("%d:%d kept its name: named by way of another", setlist, number)
+            self.rename_preset(setlist, number, _another(name), check)
+            self.rename_preset(setlist, number, name, check)
+        return self.preset_names(setlist) if left else names
 
     # -- the edit buffer as a whole
     def current(self) -> Current:

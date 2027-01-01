@@ -113,6 +113,14 @@ def test_the_lists_have_hx_edits_folders_for_the_other_forms(catalog):
     assert len(loopers) == len({catalog.find(s).name for s in loopers}) == 3 and set(folders['Looper', 'Stereo']['models']) == set(loopers)
 
 
+def test_a_model_hx_edit_hides_is_not_offered(catalog):
+    """The Floor refuses these three (error -302); a preset that has one is still understood."""
+    offered = {s for group in catalog.lists for folder in group['folders'] for s in folder['models']}
+    for symbol in ('HD2_CompressorTransientShaper', 'L6SPB_PolyBassWham', 'HD2_DelayVintageDigital'):
+        assert symbol not in offered and catalog.find(symbol).id
+    assert 'HD2_DelayVintageDigitalV2' in offered
+
+
 def test_the_form_of_every_real_block_is_one_that_can_be_made(catalog):
     found = collections.Counter()
     for path in real_data.preset_files():
